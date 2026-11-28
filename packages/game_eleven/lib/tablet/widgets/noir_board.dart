@@ -14,7 +14,6 @@ import 'package:game_eleven/shared/widgets/noir_icons.dart';
 import 'package:game_eleven/shared/widgets/noir_crown.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
-import 'package:game_eleven/tablet/src/v2_copy.dart';
 import 'package:game_eleven/tablet/widgets/draw_grid.dart';
 
 /// 판정 직후에는 이번 기록을 작은 전적칸으로 확정하지 않습니다.
@@ -128,7 +127,7 @@ class ElevenTabletBoardView extends StatelessWidget {
             if (screen == ElevenTabletScreen.closing)
               Center(
                 child: Text(
-                  ElevenTabletV2Copy.gameEnd,
+                  ElevenScreenCopy.toastGameOver,
                   style: ElevenNoirText.toast(),
                 ),
               ),
@@ -332,7 +331,7 @@ class ElevenTabletBoardView extends StatelessWidget {
             animate: motion,
             fixedScale: drawFirstScale,
             child: Text(
-              ElevenTabletV2Copy.first,
+              ElevenScreenCopy.firstMark,
               style: ElevenNoirText.body(
                 132,
                 weight: FontWeight.w900,
@@ -450,10 +449,10 @@ class ElevenTabletBoardView extends StatelessWidget {
     final uid = _uid(seat);
     final won = entry.winnerUid == uid && !entry.isTie;
     final word = entry.isTie
-        ? ElevenTabletV2Copy.draw
+        ? ElevenScreenCopy.resultDraw
         : won
-        ? ElevenTabletV2Copy.win
-        : ElevenTabletV2Copy.lose;
+        ? ElevenScreenCopy.resultWin
+        : ElevenScreenCopy.resultLose;
     return Positioned(
       key: ValueKey('eleven-history-result-$round-$seat'),
       top: seat == 1 ? 142.5 : 691.5,
@@ -491,7 +490,7 @@ class ElevenTabletBoardView extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: big ? 5 : 4),
         child: Text(
-          ElevenTabletV2Copy.firstBadge,
+          ElevenScreenCopy.firstBadge,
           style: ElevenNoirText.firstBadge(inHistoryRow: !big),
         ),
       ),
@@ -638,7 +637,7 @@ class ElevenTabletBoardView extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              ElevenTabletV2Copy.remainingTiles,
+              ElevenScreenCopy.remainingTiles,
               style: ElevenNoirText.body(
                 26,
                 weight: FontWeight.w700,
@@ -704,7 +703,7 @@ class ElevenTabletBoardView extends StatelessWidget {
                   .clamp(0.0, 1.0);
           if (fraction <= 0) return const SizedBox.shrink();
           return Semantics(
-            label: ElevenTabletV2Copy.remainingSeconds(left.inSeconds),
+            label: ElevenScreenCopy.remainingSeconds(left.inSeconds),
             child: _RingPulse(
               fraction: fraction,
               warning: left <= ElevenV2RingMotion.warnFrom,
@@ -748,20 +747,20 @@ class ElevenTabletBoardView extends StatelessWidget {
                   _resultWord(
                     1,
                     tie
-                        ? ElevenTabletV2Copy.draw
+                        ? ElevenScreenCopy.resultDraw
                         : winner == _uid(1)
-                        ? ElevenTabletV2Copy.win
-                        : ElevenTabletV2Copy.lose,
+                        ? ElevenScreenCopy.resultWin
+                        : ElevenScreenCopy.resultLose,
                     motion,
                   ),
                 if (resultWordVisible && _uid(0) != null)
                   _resultWord(
                     0,
                     tie
-                        ? ElevenTabletV2Copy.draw
+                        ? ElevenScreenCopy.resultDraw
                         : winner == _uid(0)
-                        ? ElevenTabletV2Copy.win
-                        : ElevenTabletV2Copy.lose,
+                        ? ElevenScreenCopy.resultWin
+                        : ElevenScreenCopy.resultLose,
                     motion,
                   ),
                 if (end)
@@ -772,8 +771,8 @@ class ElevenTabletBoardView extends StatelessWidget {
                     child: Center(
                       child: Text(
                         screen == ElevenTabletScreen.t10EarlyEnd
-                            ? ElevenTabletV2Copy.earlyEnd
-                            : ElevenTabletV2Copy.gameEnd,
+                            ? ElevenScreenCopy.toastEarlyEnd
+                            : ElevenScreenCopy.toastGameOver,
                         style: ElevenNoirText.body(
                           34,
                           weight: FontWeight.w900,
@@ -832,9 +831,9 @@ class ElevenTabletBoardView extends StatelessWidget {
             style: ElevenNoirText.body(
               ElevenV2ResultMotion.wordSize,
               weight: FontWeight.w900,
-              color: word == ElevenTabletV2Copy.win
+              color: word == ElevenScreenCopy.resultWin
                   ? ElevenV2Colors.win
-                  : word == ElevenTabletV2Copy.lose
+                  : word == ElevenScreenCopy.resultLose
                   ? ElevenV2Colors.lose
                   : ElevenV2Colors.drawWord,
             ),
@@ -881,7 +880,7 @@ class ElevenTabletBoardView extends StatelessWidget {
         if (won) const ElevenNoirCrown() else const SizedBox(height: 40),
         Text(
           draw
-              ? ElevenTabletV2Copy.finalDraw
+              ? ElevenScreenCopy.gameDraw
               : won
               ? ElevenScreenCopy.pillWin
               : ElevenScreenCopy.pillLose,
@@ -892,7 +891,7 @@ class ElevenTabletBoardView extends StatelessWidget {
           ),
         ),
         Text(
-          ElevenTabletV2Copy.finalScore,
+          ElevenScreenCopy.finalScoreLabel,
           style: ElevenNoirText.body(20, color: ElevenV2Colors.lose),
         ),
         Row(

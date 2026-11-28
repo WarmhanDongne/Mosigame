@@ -1170,6 +1170,72 @@ abstract final class ElevenScreenCopy {
     zhHant: '抽到較大數字的人最終獲勝',
   );
 
+  // --- v2 새 UI (2026-11-29, #248) ----------------------------------------------
+  /// 상태 칩: P01·G1 “카드를 뽑아요”.
+  static String get drawStatusPick => GameLocale.select(
+    ko: '카드를 뽑아요',
+    en: 'Draw a card',
+    zhHans: '抽一张牌',
+    zhHant: '抽一張牌',
+  );
+
+  /// 안내: G1 “태블릿의 뒤집힌 카드 11장 중 하나를 골라 주세요”.
+  static String get drawPickEleven => GameLocale.select(
+    ko: '태블릿의 뒤집힌 카드 11장 중 하나를 골라 주세요',
+    en: 'Pick one of the 11 face-down cards on the tablet',
+    zhHans: '请从平板上的 11 张背面卡牌中选一张',
+    zhHant: '請從平板上的 11 張背面卡牌中選一張',
+  );
+
+  /// 게임 결과 제목: P10·T13-D-N “무승부”.
+  static String get gameDraw =>
+      GameLocale.select(ko: '무승부', en: 'Draw', zhHans: '平局', zhHant: '平局');
+
+  /// 짧은 안내: P04·P06 “결과는 태블릿에서”.
+  static String get resultOnTabletShort => GameLocale.select(
+    ko: '결과는 태블릿에서',
+    en: 'Results on the tablet',
+    zhHans: '结果请看平板',
+    zhHant: '結果請看平板',
+  );
+
+  /// 상태 칩: P03-D “상대 차례예요 · 기다려 주세요”.
+  static String get otherTurnWait => GameLocale.select(
+    ko: '상대 차례예요 · 기다려 주세요',
+    en: 'Opponent\'s turn · Please wait',
+    zhHans: '对手回合 · 请稍候',
+    zhHant: '對手回合 · 請稍候',
+  );
+
+  /// 접근성: P10 “무승부 · 최종 점수 x 대 y”.
+  static String drawSemantics(int mine, int theirs) => GameLocale.select(
+    ko: '무승부 · 최종 점수 $mine 대 $theirs',
+    en: 'Draw · Final score $mine to $theirs',
+    zhHans: '平局 · 最终比分 $mine 比 $theirs',
+    zhHant: '平局 · 最終比分 $mine 比 $theirs',
+  );
+
+  /// 태블릿 남은 타일 라벨: “상대 남은 타일”.
+  static String get remainingTiles => GameLocale.select(
+    ko: '상대 남은 타일',
+    en: 'Opponent\'s tiles left',
+    zhHans: '对手剩余牌',
+    zhHant: '對手剩餘牌',
+  );
+
+  /// 라운드 결과 큰 문구·전적 칸 표기. 디자인 문구라 모든 언어에서 같다.
+  static String get resultWin => 'WIN';
+  static String get resultLose => 'LOSE';
+  static String get resultDraw => 'DRAW';
+
+  /// 링 타이머 접근성: “남은 시간 n초”.
+  static String remainingSeconds(int seconds) => GameLocale.select(
+    ko: '남은 시간 $seconds초',
+    en: '$seconds seconds left',
+    zhHans: '剩余 $seconds 秒',
+    zhHant: '剩餘 $seconds 秒',
+  );
+
   // --- 규칙(룰북) -----------------------------------------------------------
   /// 규칙 창 제목. 게임 이름을 쓴다.
   static String get rulebookTitle => ElevenCopy.title;
@@ -1182,6 +1248,7 @@ abstract final class ElevenScreenCopy {
 두 사람이 각자 숫자 타일 11개(0–9, 11)로 11라운드를 겨뤄요. 10은 없어요.
 라운드마다 선공이 먼저 타일 하나를 내고, 후공이 이어서 하나를 내요. 낸 타일은 다시 쓸 수 없어요.
 제한 시간은 각각 60초예요. 시간이 지나면 남은 타일 중 하나가 무작위로 제출돼요.
+점수는 태블릿에 나오지 않아요. 나와 상대 점수는 각자 휴대폰에서 확인해요.
 
 # 카드 구성
 흑 타일은 0, 2, 4, 6, 8, 11이고 백 타일은 1, 3, 5, 7, 9예요.
@@ -1194,18 +1261,20 @@ abstract final class ElevenScreenCopy {
 이긴 사람은 1점을 얻고 다음 라운드 선공이 돼요. 동점이면 선공이 그대로예요.
 
 # 선공 뽑기
-첫 라운드 선공은 태블릿의 뒤집힌 카드 9장(1–9) 중 하나씩 골라 정해요.
-더 큰 숫자를 뽑은 사람이 1라운드 선공이에요.
+첫 라운드 선공은 태블릿의 뒤집힌 카드 11장(0–9, 11) 중 하나씩 골라 정해요.
+더 큰 숫자를 뽑은 사람이 1라운드 선공이에요. 카드 숫자가 모두 달라서 같은 숫자는 나오지 않아요.
 
 # 게임 종료
 점수 차가 남은 라운드 수보다 커지면 바로 끝나요.
-11라운드가 끝났을 때 점수가 같으면 같은 방식의 카드 뽑기로 최종 승자를 정해요.
+11라운드가 끝났을 때 점수가 같으면 무승부예요.
+다시하기를 누르면 같은 두 사람이 바로 새 게임을 시작해요.
 ''',
     en: '''
 # How to play
 Each player has 11 number tiles (0–9 and 11) and plays 11 rounds. There is no 10.
 Each round the first player plays one tile, then the second player plays one. Played tiles can't be used again.
 Each player has 60 seconds. When time runs out, one remaining tile is submitted at random.
+Scores aren't shown on the tablet. Each player checks both scores on their own phone.
 
 # Card set
 Black tiles are 0, 2, 4, 6, 8, 11 and white tiles are 1, 3, 5, 7, 9.
@@ -1218,18 +1287,20 @@ If the sum is under 10 the higher number wins; if it is 10 or more the lower num
 The winner scores 1 point and goes first next round. After a tie, the first player stays the same.
 
 # First-player draw
-For round 1, each player picks one of 9 face-down cards (1–9) on the tablet.
-The higher number goes first in round 1.
+For round 1, each player picks one of 11 face-down cards (0–9 and 11) on the tablet.
+The higher number goes first in round 1. Every card has a different number, so there is never a tie.
 
 # End of game
 The game ends as soon as the score gap is larger than the number of rounds left.
-If the score is tied after round 11, the same card draw decides the winner.
+If the score is tied after round 11, the game is a draw.
+Tap Play again to start a new game right away with the same two players.
 ''',
     zhHans: '''
 # 玩法
 两人各有 11 张数字牌（0–9 和 11），进行 11 个回合。没有 10。
 每回合先手先出一张牌，后手接着出一张。出过的牌不能再用。
 每人各有 60 秒。时间到时，会从剩余牌中随机提交一张。
+平板上不显示分数。双方比分请在各自手机上查看。
 
 # 卡牌构成
 黑牌是 0、2、4、6、8、11，白牌是 1、3、5、7、9。
@@ -1242,18 +1313,20 @@ If the score is tied after round 11, the same card draw decides the winner.
 胜者得 1 分，并在下一回合先手。平局时先手不变。
 
 # 先手抽签
-第 1 回合的先手由两人各在平板上从 9 张背面卡牌（1–9）中选一张决定。
-抽到较大数字的人在第 1 回合先手。
+第 1 回合的先手由两人各在平板上从 11 张背面卡牌（0–9 和 11）中选一张决定。
+抽到较大数字的人在第 1 回合先手。卡牌数字各不相同，不会抽到相同数字。
 
 # 游戏结束
 分差大于剩余回合数时立即结束。
-第 11 回合结束后若比分相同，用同样的抽卡方式决定最终胜者。
+第 11 回合结束后若比分相同，则为平局。
+点击「再来一局」，同样的两人会立即开始新游戏。
 ''',
     zhHant: '''
 # 玩法
 兩人各有 11 張數字牌（0–9 和 11），進行 11 個回合。沒有 10。
 每回合先手先出一張牌，後手接著出一張。出過的牌不能再用。
 每人各有 60 秒。時間到時，會從剩餘牌中隨機提交一張。
+平板上不顯示分數。雙方比分請在各自手機上查看。
 
 # 卡牌構成
 黑牌是 0、2、4、6、8、11，白牌是 1、3、5、7、9。
@@ -1266,12 +1339,13 @@ If the score is tied after round 11, the same card draw decides the winner.
 勝者得 1 分，並在下一回合先手。平局時先手不變。
 
 # 先手抽籤
-第 1 回合的先手由兩人各在平板上從 9 張背面卡牌（1–9）中選一張決定。
-抽到較大數字的人在第 1 回合先手。
+第 1 回合的先手由兩人各在平板上從 11 張背面卡牌（0–9 和 11）中選一張決定。
+抽到較大數字的人在第 1 回合先手。卡牌數字各不相同，不會抽到相同數字。
 
 # 遊戲結束
 分差大於剩餘回合數時立即結束。
-第 11 回合結束後若比分相同，用同樣的抽卡方式決定最終勝者。
+第 11 回合結束後若比分相同，則為平局。
+點擊「再來一局」，同樣的兩人會立即開始新遊戲。
 ''',
   );
 

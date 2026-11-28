@@ -104,8 +104,8 @@ class ElevenRoundView {
 }
 
 /// 공용 뽑기 목적입니다. 2026-11-29(#248)부터 서버는 `firstPlayer`만 보냅니다.
-/// `finalTie`는 레인 병합 때 화면 쪽 사용이 모두 사라지면 지웁니다(새 코드에서 쓰지 않음).
-enum ElevenDrawPurpose { firstPlayer, finalTie }
+/// 옛 `finalTie`(최종 동점 뽑기)는 삭제되어 알 수 없는 값처럼 `draw` 없음으로 읽습니다.
+enum ElevenDrawPurpose { firstPlayer }
 
 /// 공용 타일 뽑기 공개 상태입니다. 공개 전 배치는 서버에만 있습니다.
 @immutable
@@ -271,7 +271,6 @@ class ElevenPublicSnapshot {
     final interruption = map['interruption'];
     final purpose = switch (draw['purpose']) {
       'firstPlayer' => ElevenDrawPurpose.firstPlayer,
-      'finalTie' => ElevenDrawPurpose.finalTie,
       _ => null,
     };
     final players = <String, ElevenPlayerView>{};

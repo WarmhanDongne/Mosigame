@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/phone/providers/game_stage.dart';
-import 'package:game_eleven/phone/src/v2_copy.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
 import 'package:game_eleven/shared/models/tiles.dart';
@@ -175,7 +174,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
     return switch (screen) {
       ElevenPhoneScreen.p01DrawWait || ElevenPhoneScreen.g1DrawMyTurn => (
         ElevenScreenCopy.tagFirstDraw,
-        ElevenPhoneV2Copy.firstDrawStatus,
+        ElevenScreenCopy.drawStatusPick,
       ),
       ElevenPhoneScreen.g2DrawOtherFirst => (
         ElevenScreenCopy.tagFirstDraw,
@@ -199,7 +198,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
       ),
       ElevenPhoneScreen.p03SecondPreselect => (
         ElevenScreenCopy.tagSecond(round),
-        ElevenPhoneV2Copy.otherTurn,
+        ElevenScreenCopy.otherTurnWait,
       ),
       ElevenPhoneScreen.p04FirstSubmitted => (
         ElevenScreenCopy.tagSecondTurn(round),
@@ -595,7 +594,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
               right: 0,
               bottom: 0,
               height: 62,
-              child: _dashed(ElevenPhoneV2Copy.resultOnTabletShort),
+              child: _dashed(ElevenScreenCopy.resultOnTabletShort),
             ),
           if (isChoosing || isPreselect)
             Positioned(
@@ -704,7 +703,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
       ElevenPhoneScreen.g6RoundResultWait =>
         ElevenScreenCopy.resultShownOnTablet,
       ElevenPhoneScreen.g7EarlyEnd => ElevenScreenCopy.earlyEndReason,
-      _ => ElevenPhoneV2Copy.drawPickEleven,
+      _ => ElevenScreenCopy.drawPickEleven,
     };
     final sub = switch (screen) {
       ElevenPhoneScreen.g3DrawPicked => ElevenScreenCopy.resultOnTablet,
@@ -980,7 +979,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
       top: 114,
       bottom: 20,
       child: Semantics(
-        label: ElevenPhoneV2Copy.drawSemantics(mine, theirs),
+        label: ElevenScreenCopy.drawSemantics(mine, theirs),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -1033,7 +1032,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                                 vertical: 8,
                               ),
                               child: Text(
-                                ElevenPhoneV2Copy.drawTitle,
+                                ElevenScreenCopy.gameDraw,
                                 style: ElevenNoirText.pill(
                                   color: ElevenNoirColors.cream,
                                 ),

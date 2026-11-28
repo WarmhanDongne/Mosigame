@@ -126,21 +126,32 @@ ElevenGameState tabletFixture(ElevenTabletScreen screen, {int elapsedMs = 0}) {
             ? 'earlyEnd'
             : 'allRounds',
     }),
-    history: parseElevenHistory([
-      for (var r = 1; r <= historyCount; r++)
-        {
-          'round': r,
-          'firstUid': 'a',
-          'colors': {
-            'a': 'black',
-            'b': r == round && screen == ElevenTabletScreen.t08RoundTie
-                ? 'black'
-                : 'white',
-          },
-          if (r % 3 != 0 &&
-              !(r == round && screen == ElevenTabletScreen.t08RoundTie))
-            'winnerUid': r % 2 == 0 ? 'b' : 'a',
-        },
-    ]),
+    history: parseElevenHistory(_history(historyCount, round, screen)),
   );
+}
+
+/// 전적 픽스처. 이긴 사람이 다음 라운드 선공이고 동점이면 선공이 그대로다(1라운드 선공 a).
+/// 홀수 라운드는 선공, 짝수 라운드는 후공이 이기고 3의 배수 라운드는 동점(같은 숫자라 같은 색)이다.
+/// 이 규칙으로 1·5·11라운드 선공이 공개 상태 `firstUid: 'a'`와 맞는다.
+List<Map<String, Object?>> _history(
+  int count,
+  int round,
+  ElevenTabletScreen screen,
+) {
+  final entries = <Map<String, Object?>>[];
+  var first = 'a';
+  for (var r = 1; r <= count; r++) {
+    final second = first == 'a' ? 'b' : 'a';
+    final tie =
+        r % 3 == 0 || (r == round && screen == ElevenTabletScreen.t08RoundTie);
+    final winner = tie ? null : (r.isOdd ? first : second);
+    entries.add({
+      'round': r,
+      'firstUid': first,
+      'colors': {'a': 'black', 'b': tie ? 'black' : 'white'},
+      'winnerUid': ?winner,
+    });
+    if (winner != null) first = winner;
+  }
+  return entries;
 }

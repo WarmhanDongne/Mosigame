@@ -573,3 +573,15 @@
 - 하준 결정: `game_final_call/lib/tutorial/final_call_tutorial.dart` 패키지 경계 위반 1건은 #248에서 고치지 않고 별도
   이슈 #250(진성 담당 제안)으로 분리한다. #248 검증에서는 이 1건 외 새 위반 0건이면 통과로 본다.
 - 남은 결정: 없음. 다음은 레인 검수 요청 대기.
+
+<a id="v2-merge-20261129"></a>
+### 2026-11-29 v2 레인 A·B·C 검수·병합 (#248)
+
+- 검수: REVIEW-C 1회차 PASS, REVIEW-A 2회차 PASS(FIX 2건 반영), REVIEW-B 2회차 PASS(FIX 3건 반영).
+- 병합: 세 레인 미커밋 변경을 `git apply`로 가져와 커밋 "기능개선: ELEVEN 새 UI 레인 A·B·C 병합". 레인 worktree는 그대로 둔다.
+- 공유 파일 반영: `v2_copy.dart` 2개 → `game_copy.dart` `ElevenScreenCopy` 4개 언어(새 키 11개, 기존 키 재사용 5개),
+  규칙 창 문구 4개 언어 갱신(11장 뽑기·무승부·점수 비표시), `timing.dart` v2 값(drawReveal 1830ms·roundResult 2100ms)과
+  phase_clock 단일 출처, `ElevenDrawPurpose.finalTie` 삭제, 태블릿 전적 픽스처 선공 규칙 정합, 시스템 맵 ELEVEN 갱신(캡처 v2로 교체, 무승부 행 추가, 확인일 2026-11-29).
+- 남은 것: 옛 v1 문구 키(`tieDraw`·G8·`finalTie(...)`)와 토스트 스케줄은 v1 문구 테스트와 함께 정리 필요(동작 영향 없음).
+  `lib/preview/lobby_preview.dart` 9장 뽑기 표시는 참고 보드(Main-pfut) 범위라 미변경.
+- 다음: FULL(승인) → TEST에서 진행 중 ELEVEN 방 정리 확인 → TEST Functions 배포(승인) → 실기기 → develop·TEST 반영(컨펌).

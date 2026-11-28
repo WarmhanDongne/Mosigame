@@ -249,6 +249,21 @@ void main() {
       expect(snapshot.startedAt, 1000);
     });
 
+    test('removed finalTie draw purpose reads as no draw', () {
+      final snapshot = ElevenPublicSnapshot.fromValue({
+        'status': 'playing',
+        'phase': 'drawPick',
+        'round': 11,
+        'revision': 40,
+        'draw': {
+          'purpose': 'finalTie',
+          'order': ['a', 'b'],
+          'nextPickerUid': 'a',
+        },
+      });
+      expect(snapshot.draw, isNull);
+    });
+
     test('reads RTDB map-shaped arrays, colors, auto flags and early end', () {
       final snapshot = ElevenPublicSnapshot.fromValue({
         'status': 'finished',
@@ -256,7 +271,7 @@ void main() {
         'round': 7,
         'revision': 30,
         'draw': {
-          'purpose': 'finalTie',
+          'purpose': 'firstPlayer',
           'order': {'1': 'a', '0': 'b'},
           'picks': {'a': 3, 'b': 8},
           'revealed': {'a': 9, 'b': 1},

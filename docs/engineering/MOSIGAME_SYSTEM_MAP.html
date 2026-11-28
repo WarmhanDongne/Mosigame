@@ -330,7 +330,7 @@
 </head>
 <body>
   <div class="shell">
-    <div class="topline"><div class="mark"><span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 84 84"><rect x="0" y="0" width="60" height="20" rx="6"/><rect x="64" y="0" width="20" height="60" rx="6"/><rect x="24" y="64" width="60" height="20" rx="6"/><rect x="0" y="24" width="20" height="60" rx="6"/></svg></span>모시겜 <small>/ 개발자용 코드 안내</small></div><div class="meta-control"><button id="meta-trigger" type="button" aria-label="현재 페이지 선택" aria-expanded="false" aria-controls="page-menu"><span id="page-current-label">프론트</span><span class="meta-stamp">확인일 2026.11.26 · 앱 1.0.1+9</span><span class="meta-chevron" aria-hidden="true">⌄</span></button><nav id="page-menu" aria-label="페이지 선택" hidden><button type="button" data-sheet="front" aria-current="page">01 · 프론트</button><button type="button" data-sheet="game">02 · 게임</button><button type="button" data-sheet="backend">03 · 백엔드·파이어베이스</button><button type="button" data-sheet="other">04 · 기타</button><button type="button" data-sheet="recovery">05 · 재연결·복구</button></nav></div></div>
+    <div class="topline"><div class="mark"><span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 84 84"><rect x="0" y="0" width="60" height="20" rx="6"/><rect x="64" y="0" width="20" height="60" rx="6"/><rect x="24" y="64" width="60" height="20" rx="6"/><rect x="0" y="24" width="20" height="60" rx="6"/></svg></span>모시겜 <small>/ 개발자용 코드 안내</small></div><div class="meta-control"><button id="meta-trigger" type="button" aria-label="현재 페이지 선택" aria-expanded="false" aria-controls="page-menu"><span id="page-current-label">프론트</span><span class="meta-stamp">확인일 2026.11.29 · 앱 1.0.1+9</span><span class="meta-chevron" aria-hidden="true">⌄</span></button><nav id="page-menu" aria-label="페이지 선택" hidden><button type="button" data-sheet="front" aria-current="page">01 · 프론트</button><button type="button" data-sheet="game">02 · 게임</button><button type="button" data-sheet="backend">03 · 백엔드·파이어베이스</button><button type="button" data-sheet="other">04 · 기타</button><button type="button" data-sheet="recovery">05 · 재연결·복구</button></nav></div></div>
     <header class="hero">
       <div class="hero-copy">
         <div class="eyebrow">개발자 참고 문서</div>
@@ -590,15 +590,14 @@
         ['최종 결과','status: finished · phase: finished','승자 또는 종료 확인','최종 생존자 표시','game_russian_roulette_complete_phase / end_game','functions/src/russian-roulette/callables.ts']
       ]}
 ,
-      eleven:{name:'일레븐',id:'eleven',family:'숫자 추리 · 1대1',count:'정확히 2명',orientation:'휴대폰 가로 · 태블릿 양쪽 좌석',description:'각자 0–9·11 숫자 타일 11장으로 11라운드를 겨룹니다. 선공이 먼저, 후공이 이어서 한 장씩 내고 서버가 판정합니다. 상대에게는 낸 타일의 색(흑·백)만 공개되고 숫자·합·판정 유형은 공개되지 않습니다. 첫 선공과 11라운드 뒤 동점은 1–9 공용 카드 9장 뽑기로 정합니다.',entry:'packages/game_eleven/lib/game_eleven.dart',phone:'packages/game_eleven/lib/phone/noir_view.dart',tablet:'packages/game_eleven/lib/tablet/widgets/noir_board.dart',shared:'packages/game_eleven/lib/shared/providers/game_controller.dart',server:'functions/src/eleven/',note:'서버가 뽑기 배치·판정·점수·선후공·조기 종료를 결정합니다. 공개 상태(game/public)에는 색·점수·직전 라운드 승자(lastRoundResult)만 있고, 지난 라운드 기록은 game/controller/history에서 태블릿만 읽습니다. 화면 선택은 phone·tablet providers/game_stage.dart의 resolveElevenPhoneScreen·resolveElevenTabletScreen(P01–P11·G1–G8, T01–T13·T13-B), 디자인 값은 lib/shared/noir/와 lib/shared/widgets/noir_*.dart(시안 A 느와르)만 씁니다. 태블릿이 연출 뒤 complete_phase, 마감 뒤 timeout_turn을 보냅니다. 카탈로그는 TEST에서 paid · storeVisible=false · 테스트 계정 ownedGames로 등록할 예정이며 운영은 아직 등록 전입니다. 로비 상세의 플레이 미리보기(세 판정 반복 연출)·구성품(숫자 타일 11장·뽑기 카드 9장·판정표)은 lib/preview/lobby_preview.dart를 lib/ui.dart로 공개해 앱 game_detail_*.dart가 씁니다. 표지(H1 · 사선 카드와 빨간 물음표)·책등(S1 · 흑백 대각선, _ElevenSpine)·상세 테마·대기실 자리 색은 game_kit mosi_game_art.dart의 eleven 항목입니다. 구성품의 카드 예시 줄은 규칙 블록 아래(_PartsLayout.bottomStrip)에 둡니다. 게임 안 설정·규칙 창은 MosiGameModalTheme.eleven(느와르 카드룸: 먹색 사선 판·크림 칸·빨간 선택)으로 그리고, 자리 배치 완료 연출의 원탁·자리 카드는 TemplateGame.buildLayoutTable·buildLayoutChair(lib/preview/seat_layout.dart)로 그립니다. 소리는 태블릿에서만 냅니다. 경로는 lib/game_sounds.dart(ElevenSounds, 음원 packages/game_eleven/assets/games/eleven/sounds/*.m4a), 재생 시점 판정은 lib/tablet/src/sound_cues.dart(공개 상태 이전→다음: 새 판 인트로·타일 놓기), 재생은 tablet/src/board_state.dart가 맡습니다. 새 판 시작 때 인트로 뒤 2.5초에 배경음악(game_kit GameBackgroundMusic)을 깔고, 뽑기 공개(flipAt)·라운드 결과 강조(emphasisAt)에 카드 소리를 내며, 최종 결과에서 페이드아웃·승부 없는 종료와 화면 종료에서 정지합니다. 새 음원은 앱 번들에 포함되어야 하므로 Shorebird 패치로 전달되지 않습니다.',stages:[
-        ['첫 선공 뽑기','status: playing · phase: drawPick(firstPlayer)','내 차례 안내 G1 / 상대 먼저 G2 / 뽑은 뒤 G3','뒤집힌 카드 9장에서 차례대로 고름 T01→T02','game_eleven_start_game / pick_draw_tile','functions/src/eleven/callables.ts'],
-        ['뽑기 공개','phase: drawReveal(firstPlayer)','내가 선공 G4 / 상대가 선공 G5','두 숫자 동시 공개, 큰 숫자가 선공 T03','game_eleven_complete_phase','functions/src/eleven/callables.ts'],
-        ['선공 제출','phase: firstSubmit','선공 P02(마지막 타일 P09) / 후공 미리 선택 P03','선공 60초, 2라운드부터 새 라운드 안내 T04·T09','game_eleven_submit_tile / timeout_turn','functions/src/eleven/callables.ts'],
-        ['후공 제출','phase: secondSubmit','선공 제출 완료 P04 / 후공 P05 / 제출 뒤 P07 / 자동 제출 P06','선공 색 공개, 후공 60초 T05·자동 제출 T06','game_eleven_submit_tile / timeout_turn','functions/src/eleven/callables.ts'],
-        ['라운드 결과','phase: roundResult','결과 확인 안내 G6 → 승·패·동점 P08','이긴 카드 강조·점수 +1/+0·전적 행 T07·T08','game_eleven_complete_phase','functions/src/eleven/callables.ts'],
-        ['최종 동점 뽑기','phase: drawPick→drawReveal(finalTie)','동점 뽑기 안내 G8 → 공개 즉시 P10/P11','11라운드 뒤 동점, 직전 선공부터 다시 9장 뽑기 T11→T12','game_eleven_pick_draw_tile / complete_phase','functions/src/eleven/callables.ts'],
-        ['조기 종료','status: finished · finishDetail: earlyEnd','조기 종료 안내 G7','점수 차가 남은 라운드보다 큼 T10','서버가 결과 반영 때 결정','functions/src/eleven/game.ts'],
-        ['최종 결과','status: finished','이긴 사람 P10 / 진 사람 P11(승자 표시)','최종 점수 또는 동점 뽑기 승자, 다시하기·HOME T13·T13-B','game_eleven_start_game(재시작) / end_game','functions/src/eleven/callables.ts']
+      eleven:{name:'일레븐',id:'eleven',family:'숫자 추리 · 1대1',count:'정확히 2명',orientation:'휴대폰 가로 · 태블릿 양쪽 좌석',description:'각자 0–9·11 숫자 타일 11장으로 11라운드를 겨룹니다. 선공이 먼저, 후공이 이어서 한 장씩 내고 서버가 판정합니다. 상대에게는 낸 타일의 색(흑·백)만 공개되고 숫자·합·판정 유형은 공개되지 않습니다. 첫 선공은 0–9·11 공용 카드 11장 뽑기로 정하고, 11라운드 뒤 총점이 같으면 무승부(finishReason: draw)로 끝납니다.',entry:'packages/game_eleven/lib/game_eleven.dart',phone:'packages/game_eleven/lib/phone/noir_view.dart',tablet:'packages/game_eleven/lib/tablet/widgets/noir_board.dart',shared:'packages/game_eleven/lib/shared/providers/game_controller.dart',server:'functions/src/eleven/',note:'서버가 뽑기 배치·판정·점수·선후공·조기 종료를 결정합니다. 공개 상태(game/public)에는 색·점수·직전 라운드 승자(lastRoundResult)만 있고, 지난 라운드 기록은 game/controller/history에서 태블릿만 읽습니다. 본인이 낸 타일 순서는 game/private/{uid}/played(직접·자동 제출, 본인만 읽음)로 휴대폰 낸 순서 배지에 씁니다. 화면 선택은 phone·tablet providers/game_stage.dart의 resolveElevenPhoneScreen·resolveElevenTabletScreen(v2 2026-11-29: P01–P10·G1–G7, T01-F4–T13-N·T13-D-N, docs/design/eleven/v2/README.md), 디자인 값은 lib/shared/noir/(ElevenV2Colors·ElevenV2*Motion)와 lib/shared/widgets/noir_*.dart만 씁니다. 휴대폰은 내 차례면 크림·상대 차례면 먹색 무대 배경, 태블릿은 차례 쪽 크림·11칸 전적판·링 타이머를 그립니다. 태블릿이 연출 뒤 complete_phase(공개 1.83초·결과 2.1초, lib/shared/models/timing.dart), 마감 뒤 timeout_turn을 보냅니다. 카탈로그는 TEST에서 paid · storeVisible=false · 테스트 계정 ownedGames로 등록할 예정이며 운영은 아직 등록 전입니다. 로비 상세의 플레이 미리보기(세 판정 반복 연출)·구성품(숫자 타일 11장·뽑기 카드 9장·판정표)은 lib/preview/lobby_preview.dart를 lib/ui.dart로 공개해 앱 game_detail_*.dart가 씁니다. 표지(H1 · 사선 카드와 빨간 물음표)·책등(S1 · 흑백 대각선, _ElevenSpine)·상세 테마·대기실 자리 색은 game_kit mosi_game_art.dart의 eleven 항목입니다. 구성품의 카드 예시 줄은 규칙 블록 아래(_PartsLayout.bottomStrip)에 둡니다. 게임 안 설정·규칙 창은 MosiGameModalTheme.eleven(느와르 카드룸: 먹색 사선 판·크림 칸·빨간 선택)으로 그리고, 자리 배치 완료 연출의 원탁·자리 카드는 TemplateGame.buildLayoutTable·buildLayoutChair(lib/preview/seat_layout.dart)로 그립니다. 소리는 태블릿에서만 냅니다. 경로는 lib/game_sounds.dart(ElevenSounds, 음원 packages/game_eleven/assets/games/eleven/sounds/*.m4a), 재생 시점 판정은 lib/tablet/src/sound_cues.dart(공개 상태 이전→다음: 새 판 인트로·타일 놓기), 재생은 tablet/src/board_state.dart가 맡습니다. 새 판 시작 때 인트로 뒤 2.5초에 배경음악(game_kit GameBackgroundMusic)을 깔고, 뽑기 공개(flipAt)·라운드 결과 강조(emphasisAt)에 카드 소리를 내며, 최종 결과에서 페이드아웃·승부 없는 종료와 화면 종료에서 정지합니다. 새 음원은 앱 번들에 포함되어야 하므로 Shorebird 패치로 전달되지 않습니다.',stages:[
+        ['첫 선공 뽑기','status: playing · phase: drawPick(firstPlayer)','뽑기 대기 P01 / 내 차례 G1 / 상대 먼저 G2 / 뽑은 뒤 G3','뒤집힌 카드 11장에서 차례대로 고름, 차례 쪽 크림 띠 T01-F4→T02-F4→T02-F4-2','game_eleven_start_game / pick_draw_tile','functions/src/eleven/callables.ts'],
+        ['뽑기 공개','phase: drawReveal(firstPlayer)','내가 선공 G4 / 상대가 선공 G5','두 칸 동시 뒤집기 → 딤·선공 팝 T03-F4·T03-F4-D → 카드 11장이 11칸 전적판으로(DrawToGameV2)','game_eleven_complete_phase','functions/src/eleven/callables.ts'],
+        ['선공 제출','phase: firstSubmit','선공 P02·내 차례 P05-C(마지막 타일 P07) / 후공 미리 선택 P03·상대 차례 P03-D','선공 쪽 크림·링 타이머 60초 T04-N(R11 T04-N-11), 2라운드부터 칸 이동 T09-N-R','game_eleven_submit_tile / timeout_turn','functions/src/eleven/callables.ts'],
+        ['후공 제출','phase: secondSubmit','선공 제출 완료 P04 / 후공 P05 / 자동 제출 P06(1.5초 뒤 P04 또는 G6)','선공 색 공개, 후공 60초 T05-N·자동 제출 카드 진입 T06-N·T06-N-A','game_eleven_submit_tile / timeout_turn','functions/src/eleven/callables.ts'],
+        ['라운드 결과','phase: roundResult','결과 확인 안내 G6(두 휴대폰 공통)','딤 → WIN/LOSE 또는 DRAW → 언딤 T07-N-D·T08-N-D, 전적 칸에 각자 결과와 선 표식','game_eleven_complete_phase','functions/src/eleven/callables.ts'],
+        ['조기 종료','status: finished · finishDetail: earlyEnd','조기 종료 안내 G7','점수 차가 남은 라운드보다 큼, 종료 연출 × 2 T10-N-D','서버가 결과 반영 때 결정','functions/src/eleven/game.ts'],
+        ['최종 결과','status: finished · finishReason: winner | draw','이긴 사람 P08 / 진 사람 P09 / 무승부 P10','11라운드 종료 연출 T11-N-D → 가로 마주 앉기 최종 점수·다시하기·HOME T13-N, 동점이면 무승부 T13-D-N(방 자동 복귀 없음)','game_eleven_start_game(재시작) / end_game','functions/src/eleven/callables.ts']
       ]}
     };
     const functionData=JSON.parse(document.getElementById('function-data').textContent);
@@ -707,11 +706,11 @@
       game_russian_roulette_complete_phase:['태블릿에서 공개·회전·발사·결과 연출이 끝날 때','controller 세션과 현재 연출 phase를 확인','공개→회전→발사→결과→다음 턴 순서로 진행하고 탈락·승패를 판정'],
       game_russian_roulette_end_game:['태블릿이 수동 종료할 때','controller 세션과 현재 게임 인스턴스를 확인','게임을 finished로 기록'],
       game_russian_roulette_leave_game:['플레이어가 직접 나갈 때','현재 방 참가·게임 인스턴스를 확인','공용 이탈 처리로 남은 생존 인원과 진행 여부를 판단'],
-      game_eleven_start_game:['태블릿이 자리 배치를 마치고 시작하거나 결과에서 다시하기','controller 세션·선택 게임·참가자 정확히 2명을 확인','1–9 공용 뽑기 배치(server)와 뽑기 순서를 만들고 drawPick으로 시작'],
-      game_eleven_pick_draw_tile:['태블릿에서 안내된 차례의 사람이 뒤집힌 카드를 누름','controller 세션·drawPick·nextPickerUid·slotIndex 0–8·중복 위치를 확인','두 번째 선택이면 두 숫자를 한 번에 공개하고 drawReveal로 전환'],
-      game_eleven_submit_tile:['휴대폰에서 차례인 사람이 타일을 제출','본인·차례(선공/후공)·라운드·남은 타일·deadline을 확인','색만 공개하고 후공 차례로 넘기거나, 두 번째 제출이면 판정해 roundResult로 전환'],
-      game_eleven_timeout_turn:['마감 약 1초 뒤 태블릿이, 3초 뒤 휴대폰이 예비로 요청','서버 시각이 deadline 이후인지와 현재 phase·round를 확인','첫 요청만 반영해 남은 타일 중 무작위 하나를 자동 제출'],
-      game_eleven_complete_phase:['태블릿이 공개(4.7초)·결과(3.2초) 연출을 끝낼 때','controller 세션과 revision 일치를 확인','다음 라운드·조기 종료·최종 동점 뽑기·종료 중 하나로 진행'],
+      game_eleven_start_game:['태블릿이 자리 배치를 마치고 시작하거나 결과에서 다시하기','controller 세션·선택 게임·참가자 정확히 2명을 확인','0–9·11 공용 뽑기 11장 배치(server)와 뽑기 순서를 만들고 private.played를 비운 채 drawPick으로 시작'],
+      game_eleven_pick_draw_tile:['태블릿에서 안내된 차례의 사람이 뒤집힌 카드를 누름','controller 세션·drawPick·nextPickerUid·slotIndex 0–10(실제 배치 길이로 재확인)·중복 위치를 확인','두 번째 선택이면 두 숫자를 한 번에 공개하고 drawReveal로 전환'],
+      game_eleven_submit_tile:['휴대폰에서 차례인 사람이 타일을 제출','본인·차례(선공/후공)·라운드·남은 타일·deadline을 확인','같은 transaction에서 private.played에 덧붙이고 색만 공개하고 후공 차례로 넘기거나, 두 번째 제출이면 판정해 roundResult로 전환'],
+      game_eleven_timeout_turn:['마감 약 1초 뒤 태블릿이, 3초 뒤 휴대폰이 예비로 요청','서버 시각이 deadline 이후인지와 현재 phase·round를 확인','첫 요청만 반영해 남은 타일 중 무작위 하나를 자동 제출(private.played에도 기록)'],
+      game_eleven_complete_phase:['태블릿이 공개(1.83초)·결과(2.1초) 연출을 끝낼 때','controller 세션과 revision 일치를 확인','다음 라운드·조기 종료·11라운드 승부 종료·무승부 종료 중 하나로 진행. 배포 전 옛 finalTie 뽑기 상태는 무승부로 정리'],
       game_eleven_end_game:['태블릿 설정에서 수동 종료할 때','controller 세션과 현재 게임 인스턴스를 확인','승자 없이 manual로 종료'],
       game_eleven_leave_game:['플레이어가 직접 나갈 때','현재 방 참가·게임 인스턴스를 확인','공용 이탈 처리, 2인 게임이라 승자 없이 인원 부족 종료']
     };
@@ -888,7 +887,7 @@
         scenes:[
           ['타일 선택','태블릿에서 카드를 뽑아요','',['카드 뽑기']],['숫자 공개','큰 숫자가 1라운드 선공','',[]],
           ['1라운드','타일을 고르고 제출하세요','',['제출하기']],['제출 완료','후공 차례','',['제출하기']],
-          ['A 승리','태블릿에서 결과를 확인해요','',[]],['최종 승부','동점 · 다시 뽑기','',['카드 뽑기']],
+          ['A 승리','태블릿에서 결과를 확인해요','',[]],['무승부','11라운드 뒤 같은 점수','',['다시하기']],
           ['게임 조기 종료','남은 라운드를 모두 이겨도 결과가 바뀌지 않아요','',[]],['승자','최종 점수와 다시하기·HOME','',[]]
         ]
       }
@@ -946,14 +945,14 @@
         {tablet:'russian_tablet_finished',phone:'russian_phone_finished',note:'마지막 생존자 결과 화면입니다.'},
       ],
       eleven:[
-        {tablet:'eleven_tablet_draw.jpg',phone:'eleven_phone_draw.jpg',note:'레인 검수 캡처(T01·G1). 뒤집힌 공용 카드 9장과 내 차례 안내입니다.'},
-        {tablet:'eleven_tablet_draw_reveal.jpg',phone:'eleven_phone_draw_reveal.jpg',note:'T03·G4. 두 숫자를 동시에 공개하고 큰 숫자가 선공입니다.'},
-        {tablet:'eleven_tablet_first.jpg',phone:'eleven_phone_first.jpg',note:'T04·P02. 선공이 고르는 중이며 서버 deadline 기준 시간 바·타이머를 표시합니다.'},
-        {tablet:'eleven_tablet_second.jpg',phone:'eleven_phone_second.jpg',note:'T05·P05. 선공 색만 공개되고 후공 차례입니다.'},
-        {tablet:'eleven_tablet_result.jpg',phone:'eleven_phone_result.jpg',note:'T07·P08. 숫자 없이 승패·점수만 표시합니다.'},
-        {tablet:'eleven_tablet_tie_draw.jpg',phone:'eleven_phone_tie_draw.jpg',note:'T11·G8. 11라운드 뒤 동점이면 다시 9장 뽑기입니다.'},
-        {tablet:'eleven_tablet_early_end.jpg',phone:'eleven_phone_early_end.jpg',note:'T10·G7. 조기 종료 안내입니다.'},
-        {tablet:'eleven_tablet_final.jpg',phone:'eleven_phone_final.jpg',note:'T13·P10. 최종 결과, 진 사람 화면(P11)도 승자를 보여 줍니다.'},
+        {tablet:'eleven_tablet_draw.jpg',phone:'eleven_phone_draw.jpg',note:'v2 검수 캡처(T01-F4·G1). 뒤집힌 공용 카드 11장과 내 차례 안내입니다.'},
+        {tablet:'eleven_tablet_draw_reveal.jpg',phone:'eleven_phone_draw_reveal.jpg',note:'T03-F4·G4. 두 숫자를 동시에 공개하고 큰 숫자가 선공입니다.'},
+        {tablet:'eleven_tablet_first.jpg',phone:'eleven_phone_first.jpg',note:'T04-N·P02. 선공 쪽 크림과 서버 deadline 기준 링 타이머를 표시합니다.'},
+        {tablet:'eleven_tablet_second.jpg',phone:'eleven_phone_second.jpg',note:'T05-N·P05-C. 선공 색만 공개되고 후공 차례(내 차례 크림 배경)입니다.'},
+        {tablet:'eleven_tablet_result.jpg',phone:'eleven_phone_result.jpg',note:'T07-N-D·G6. 숫자 없이 WIN/LOSE만 표시하고 점수는 휴대폰에만 있습니다.'},
+        {tablet:'eleven_tablet_early_end.jpg',phone:'eleven_phone_early_end.jpg',note:'T10-N-D·G7. 조기 종료 안내입니다.'},
+        {tablet:'eleven_tablet_final.jpg',phone:'eleven_phone_final.jpg',note:'T13-N·P08. 최종 결과, 진 사람 화면(P09)도 승자를 보여 줍니다.'},
+        {tablet:'eleven_tablet_game_draw.jpg',phone:'eleven_phone_game_draw.jpg',note:'T13-D-N·P10. 11라운드 뒤 같은 점수면 무승부이며 다시하기·HOME을 고릅니다.'},
       ],
 
     };

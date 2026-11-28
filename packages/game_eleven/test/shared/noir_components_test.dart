@@ -118,12 +118,9 @@ void main() {
       );
     });
 
-    test('client timing follows the prototypes (changed in S5-0b)', () {
-      expect(ElevenTiming.roundResult, const Duration(milliseconds: 3200));
-      expect(ElevenTiming.drawReveal, const Duration(milliseconds: 4700));
-      expect(ElevenTiming.roundIntro, const Duration(milliseconds: 1400));
-      expect(ElevenTiming.submit, const Duration(milliseconds: 350));
-      expect(ElevenTiming.finalWin, const Duration(milliseconds: 1500));
+    test('client timing follows motion kit v2 (#248)', () {
+      expect(ElevenTiming.roundResult, const Duration(milliseconds: 2100));
+      expect(ElevenTiming.drawReveal, const Duration(milliseconds: 1830));
       expect(ElevenDrawMotion.dealAll, const Duration(milliseconds: 500));
     });
   });

@@ -36,7 +36,6 @@ import 'package:game_eleven/shared/services/public_state_mapper.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/src/phase_clock.dart';
 import 'package:game_eleven/tablet/src/sound_cues.dart';
-import 'package:game_eleven/tablet/src/v2_copy.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
 
 part 'src/board_state.dart';
@@ -64,7 +63,7 @@ Future<void> showElevenTabletRules(BuildContext context) => showDialog<void>(
   context: context,
   builder: (_) => TabletGameRulebookDialog(
     title: ElevenScreenCopy.rulebookTitle,
-    markdown: ElevenTabletV2Copy.rulebookMarkdown,
+    markdown: ElevenScreenCopy.rulebookMarkdown,
   ),
 );
 
@@ -120,7 +119,7 @@ Future<void> showElevenTabletSettings(
     ),
     ElevenTabletStage.result => (
       pub.isDraw
-          ? ElevenScreenCopy.pillTie
+          ? ElevenScreenCopy.gameDraw
           : ElevenCopy.winner(pub.nicknameOf(pub.winnerUid)),
       switch ((pub.finishDetail, pub.earlyEnd)) {
         ('earlyEnd', final early?) => ElevenCopy.earlyEnd(
