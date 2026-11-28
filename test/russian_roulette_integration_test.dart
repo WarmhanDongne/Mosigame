@@ -37,4 +37,18 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('book spine shows the supported 2-8 player range', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MosiGameSpine(gameId: 'russian_roulette', onTap: () {}),
+      ),
+    );
+
+    expect(find.text('2–8'), findsOneWidget);
+    expect(find.text('2–6'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

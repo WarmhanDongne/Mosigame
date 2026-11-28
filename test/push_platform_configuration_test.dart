@@ -113,15 +113,27 @@ void main() {
     );
   });
 
-  test('iOS 푸시는 앱이 열린 중에도 배너와 소리를 표시한다', () {
+  test('iOS 푸시는 앱이 열린 중에는 배너와 소리를 숨긴다', () {
     final host = File(
       'lib/platform/notifications/push_notification_host.dart',
     ).readAsStringSync();
 
     expect(host, contains('setForegroundNotificationPresentationOptions('));
-    expect(host, contains('alert: true'));
-    expect(host, contains('sound: true'));
+    expect(host, contains('alert: false'));
+    expect(host, contains('sound: false'));
     expect(host, contains('badge: false'));
+    expect(host, isNot(contains('alert: true')));
+    expect(host, isNot(contains('sound: true')));
+  });
+
+  test('백그라운드·종료 상태의 게임 푸시 payload는 그대로 유지한다', () {
+    final gamePush = File(
+      'functions/src/notifications/game-push.ts',
+    ).readAsStringSync();
+
+    expect(gamePush, contains('notification: notificationText(kind'));
+    expect(gamePush, contains('apns: {payload: {aps: {sound: "default"}}}'));
+    expect(gamePush, contains('android: {priority: "high"}'));
   });
 }
 

@@ -681,8 +681,9 @@ class MosiAuthHeader extends StatelessWidget {
               const SizedBox(width: 10),
             ],
             Expanded(
-              child: Text(
+              child: MosiBalancedText(
                 title,
+                maxLines: 2,
                 style: MosiFonts.sans(
                   size: titleSize,
                   weight: FontWeight.w700,
@@ -1022,8 +1023,9 @@ class MosiNotice extends StatelessWidget {
             leading ?? Icon(icon, size: 18, color: fg),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
+              child: MosiBalancedText(
                 message,
+                maxLines: 5,
                 style: MosiFonts.sans(
                   size: 13,
                   weight: FontWeight.w600,
@@ -1078,8 +1080,9 @@ Future<bool?> showMosiLeaveDialog(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          MosiBalancedText(
             title,
+            maxLines: 2,
             style: MosiFonts.sans(
               size: 18,
               weight: FontWeight.w700,
@@ -1087,8 +1090,9 @@ Future<bool?> showMosiLeaveDialog(
             ),
           ),
           const SizedBox(height: 10),
-          Text(
+          MosiBalancedText(
             message,
+            maxLines: 5,
             style: MosiFonts.sans(
               size: 13,
               color: MosiColors.muted,

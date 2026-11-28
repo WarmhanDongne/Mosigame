@@ -5,7 +5,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:game_liars_poker/game_copy.dart';
 import 'package:game_liars_poker/shared/widgets/wood_table_background.dart';
 import 'package:game_liars_poker/phone/widgets/exit_modal.dart';
 import 'package:game_liars_poker/phone/widgets/settings_dialog.dart';
@@ -14,7 +13,7 @@ import 'package:game_kit/errors/widgets/leave_failure_notice.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/phone/widgets/ripple_dialog.dart';
-import 'package:game_kit/phone/widgets/rulebook_dialog.dart';
+import 'package:game_liars_poker/shared/widgets/rule_summary.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
 
@@ -315,10 +314,7 @@ class PhoneSpectator extends StatelessWidget {
     showPhoneRippleDialog<void>(
       context: context,
       origin: origin,
-      builder: (_) => PhoneGameRulebookDialog(
-        title: "LIAR'S POKER",
-        markdown: LiarsPokerCopy.tabletRules,
-      ),
+      builder: (_) => const LiarsPokerPhoneRuleSummary(),
     );
   }
 

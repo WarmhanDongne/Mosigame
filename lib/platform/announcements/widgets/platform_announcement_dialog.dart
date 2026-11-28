@@ -56,7 +56,6 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
         : copy.title;
     final body = copy.body;
     final period = announcement.maintenancePeriod;
-    final isPhone = MediaQuery.sizeOf(context).shortestSide < 600;
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
       backgroundColor: Colors.transparent,
@@ -67,108 +66,117 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Container(
-              padding: const EdgeInsets.fromLTRB(28, 58, 28, 25),
+              key: const Key('platform-announcement-frame'),
               decoration: BoxDecoration(
                 color: MosiColors.white,
-                border: Border.all(color: MosiColors.ink, width: 3),
                 borderRadius: BorderRadius.circular(25),
                 boxShadow: const [
                   BoxShadow(color: MosiColors.navy, offset: Offset(8, 8)),
                 ],
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: maintenance ? MosiColors.sun : MosiColors.coral,
-                      border: Border.all(color: MosiColors.ink, width: 1.5),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      maintenance ? 'MAINTENANCE' : 'NOTICE',
-                      style: MosiFonts.sans(
-                        size: 11,
-                        weight: FontWeight.w900,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 11),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: MosiFonts.sans(size: 23, weight: FontWeight.w900),
-                  ),
-                  if (body.isNotEmpty) ...[
-                    const SizedBox(height: 9),
-                    Text(
-                      body,
-                      textAlign: TextAlign.center,
-                      style: MosiFonts.sans(
-                        size: 15,
-                        color: MosiColors.muted,
-                        height: 1.55,
-                      ),
-                    ),
-                  ],
-                  if (maintenance && period != null && period.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(
-                        color: MosiColors.navy,
-                        border: Border.all(color: MosiColors.ink, width: 2),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            GameLocale.select(
-                              ko: '점검 시간',
-                              en: 'Maintenance window',
-                              zhHans: '维护时间',
-                              zhHant: '維護時間',
-                            ),
-                            style: MosiFonts.sans(
-                              size: 12,
-                              color: MosiColors.white.withValues(alpha: .76),
-                            ),
+              child: CustomPaint(
+                key: const Key('platform-announcement-open-top-border-v2'),
+                foregroundPainter: const _OpenTopBorderPainter(),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 58, 28, 25),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: maintenance
+                              ? MosiColors.sun
+                              : MosiColors.coral,
+                          border: Border.all(color: MosiColors.ink, width: 1.5),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          maintenance ? 'MAINTENANCE' : 'NOTICE',
+                          style: MosiFonts.sans(
+                            size: 11,
+                            weight: FontWeight.w900,
+                            letterSpacing: 1.1,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            period,
-                            textAlign: TextAlign.center,
-                            style: MosiFonts.sans(
-                              size: 18,
-                              weight: FontWeight.w900,
-                              color: MosiColors.sun,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
-                  if (!maintenance) ...[
-                    const SizedBox(height: 21),
-                    _buildNoticeActions(isPhone: isPhone),
-                  ],
-                ],
+                      const SizedBox(height: 11),
+                      MosiBalancedText(
+                        title,
+                        textAlign: TextAlign.center,
+                        maxLines: 3,
+                        style: MosiFonts.sans(
+                          size: 23,
+                          weight: FontWeight.w900,
+                        ),
+                      ),
+                      if (body.isNotEmpty) ...[
+                        const SizedBox(height: 9),
+                        MosiBalancedText(
+                          body,
+                          textAlign: TextAlign.center,
+                          maxLines: 8,
+                          style: MosiFonts.sans(
+                            size: 15,
+                            color: MosiColors.muted,
+                            height: 1.55,
+                          ),
+                        ),
+                      ],
+                      if (maintenance &&
+                          period != null &&
+                          period.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(15),
+                          decoration: BoxDecoration(
+                            color: MosiColors.navy,
+                            border: Border.all(color: MosiColors.ink, width: 2),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                GameLocale.select(
+                                  ko: '점검 시간',
+                                  en: 'Maintenance window',
+                                  zhHans: '维护时间',
+                                  zhHant: '維護時間',
+                                ),
+                                style: MosiFonts.sans(
+                                  size: 12,
+                                  color: MosiColors.white.withValues(
+                                    alpha: .76,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              MosiBalancedText(
+                                period,
+                                textAlign: TextAlign.center,
+                                maxLines: 3,
+                                style: MosiFonts.sans(
+                                  size: 18,
+                                  weight: FontWeight.w900,
+                                  color: MosiColors.sun,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (!maintenance) ...[
+                        const SizedBox(height: 21),
+                        _buildNoticeActions(),
+                      ],
+                    ],
+                  ),
+                ),
               ),
-            ),
-            // 둥근 모서리는 남기되 아이콘 높이를 가로지르는 카드 윗선은
-            // 공지·점검 모두 흰색으로 덮어 보이지 않게 합니다.
-            Positioned(
-              key: const Key('platform-announcement-top-rule-mask'),
-              top: -1,
-              left: 25,
-              right: 25,
-              child: Container(height: 5, color: MosiColors.white),
             ),
             Positioned(
               top: -44,
@@ -189,7 +197,7 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
                   child: Icon(
                     maintenance
                         ? Icons.construction_rounded
-                        : Icons.campaign_rounded,
+                        : Icons.notifications_rounded,
                     color: MosiColors.ink,
                     size: 38,
                   ),
@@ -202,14 +210,14 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildNoticeActions({required bool isPhone}) {
+  Widget _buildNoticeActions() {
     final close = GameLocale.select(
       ko: '닫기',
       en: 'Close',
       zhHans: '关闭',
       zhHant: '關閉',
     );
-    if (isPhone || onOpenStore == null) {
+    if (onOpenStore == null || !announcement.showStoreButton) {
       return MosiButton(
         label: close,
         height: 51,
@@ -246,4 +254,39 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 아이콘 뒤로 선이 비치지 않도록 상단 중앙선 자체를 그리지 않는 카드 테두리입니다.
+class _OpenTopBorderPainter extends CustomPainter {
+  const _OpenTopBorderPainter();
+
+  static const _strokeWidth = 3.0;
+  static const _radius = 25.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final inset = _strokeWidth / 2;
+    final left = inset;
+    final top = inset;
+    final right = size.width - inset;
+    final bottom = size.height - inset;
+    final radius = (_radius - inset).clamp(0.0, size.shortestSide / 2);
+    final paint = Paint()
+      ..color = MosiColors.ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _strokeWidth;
+    final path = Path()
+      ..moveTo(left + radius, top)
+      ..quadraticBezierTo(left, top, left, top + radius)
+      ..lineTo(left, bottom - radius)
+      ..quadraticBezierTo(left, bottom, left + radius, bottom)
+      ..lineTo(right - radius, bottom)
+      ..quadraticBezierTo(right, bottom, right, bottom - radius)
+      ..lineTo(right, top + radius)
+      ..quadraticBezierTo(right, top, right - radius, top);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _OpenTopBorderPainter oldDelegate) => false;
 }

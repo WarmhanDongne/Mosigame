@@ -14,12 +14,12 @@ import 'package:game_kit/sound/game_background_music.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/sound/sound_effects.dart';
 import 'package:game_kit/tablet/widgets/game_menu_overlay.dart';
-import 'package:game_kit/tablet/widgets/game_rulebook_dialog.dart';
 import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
 import 'package:game_russian_roulette/game_sounds.dart';
 import 'package:game_russian_roulette/src/service.dart';
 import 'package:game_russian_roulette/src/session.dart';
 import 'package:game_russian_roulette/src/stage.dart';
+import 'package:game_russian_roulette/src/rule_summary.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';
 import 'package:game_russian_roulette/src/view.dart';
@@ -225,7 +225,14 @@ class _RussianRouletteTabletScreenState
     if (game.phase == 'rotating') {
       if (remaining > 0 || _phaseAdvanceStartedKey == key) return;
       _phaseAdvanceStartedKey = key;
-      unawaited(_advancePhase(key));
+      // build 중 곧바로 명령을 실행하면 session provider의
+      // commandInFlight 상태를 같은 프레임에서 바꾸게 되어 Riverpod이 변경을
+      // 거부할 수 있습니다. 화면에 마지막 회전 칸을 그린 뒤 다음 프레임에서
+      // 서버 단계 전환을 요청합니다.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _scheduledKey != key) return;
+        unawaited(_advancePhase(key));
+      });
       return;
     }
     if (_phaseTimer != null || _phaseAdvanceStartedKey == key) return;
@@ -523,19 +530,8 @@ class _RussianRouletteTabletScreenState
                 Icons.settings,
                 color: RouletteColors.cream,
               ),
-              roleDialogBuilder: (_) => TabletGameRulebookDialog(
-                title: RouletteCopy.title,
-                markdown: RouletteCopy.rulesMarkdown,
-                cards: const [
-                  Icon(Icons.rotate_right, color: RouletteColors.red, size: 52),
-                  Icon(Icons.shield, color: RouletteColors.red, size: 52),
-                  Icon(
-                    Icons.remove_circle_outline,
-                    color: RouletteColors.red,
-                    size: 52,
-                  ),
-                ],
-              ),
+              roleDialogBuilder: (_) =>
+                  RussianRouletteTabletRuleSummary(provider: widget.provider),
               settingDialogBuilder: (_) => TabletGameSettingsDialog(
                 provider: widget.provider,
                 onRestartGame: () => unawaited(_restart()),

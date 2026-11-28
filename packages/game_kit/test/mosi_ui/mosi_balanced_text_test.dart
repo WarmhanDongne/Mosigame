@@ -54,6 +54,18 @@ void main() {
     expect(lines.every((line) => line.trim().runes.length > 2), isTrue);
   });
 
+  testWidgets('균형 잡힌 줄이 폭을 넘으면 글자를 줄여 문장을 유지한다', (tester) async {
+    const text = '재연결합니다 기다려주세요';
+    await tester.pumpWidget(_app(width: 80, text: text));
+
+    final rendered = _renderedText(tester);
+    final lines = rendered.data!.split('\n');
+    expect(lines, hasLength(2));
+    expect(lines.every((line) => line.trim().runes.length > 2), isTrue);
+    expect(rendered.style!.fontSize, lessThan(16));
+    expect(lines.join(' '), text);
+  });
+
   testWidgets('의도적으로 넣은 줄바꿈과 공백 없는 이름은 바꾸지 않는다', (tester) async {
     await tester.pumpWidget(_app(width: 80, text: '위 문장\n아래 문장'));
     expect(_renderedText(tester).data, '위 문장\n아래 문장');

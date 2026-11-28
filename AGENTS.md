@@ -182,6 +182,7 @@ dart run :mosigame validate --full
 | 개발환경·TEST/local 실행 | [`DEVELOPMENT_GUIDE.md`](docs/development/DEVELOPMENT_GUIDE.md) |
 | Cloud Functions | [`CLOUD_FUNCTIONS.md`](docs/engineering/CLOUD_FUNCTIONS.md), `functions/src/index.ts` |
 | 새 게임 | [`NEW_GAME_GUIDE.md`](docs/engineering/NEW_GAME_GUIDE.md), `packages/game_template/` |
+| 게임 룰북·조작 안내 디자인 | [`GAME_RULEBOOK_GUIDE.md`](docs/design/GAME_RULEBOOK_GUIDE.md), `packages/game_kit/lib/rulebook/` |
 | 테스트·스토어·Firebase 운영 | [`TEST_AND_RELEASE_GUIDE.md`](docs/operations/TEST_AND_RELEASE_GUIDE.md) |
 | 현재 작업 | [`TASKS.md`](docs/planning/TASKS.md)와 해당 task 상세 |
 

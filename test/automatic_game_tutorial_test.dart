@@ -133,4 +133,68 @@ void main() {
       }
     }
   });
+
+  testWidgets('상세 튜토리얼은 끝까지 본 뒤 한 번만 완료 처리한다', (tester) async {
+    var completions = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameTutorialStandalonePage(
+          tutorial: const _FastTutorial(),
+          device: GameTutorialStandaloneDevice.phone,
+          onCompleted: () async => completions++,
+        ),
+      ),
+    );
+
+    expect(find.text('phone 0'), findsOneWidget);
+    expect(completions, 0);
+
+    await tester.pump(const Duration(milliseconds: 11));
+    expect(
+      find.byKey(const ValueKey('standalone-tutorial-done')),
+      findsOneWidget,
+    );
+    expect(completions, 1);
+
+    await tester.tap(find.byKey(const ValueKey('standalone-tutorial-replay')));
+    await tester.pump();
+    expect(find.text('phone 0'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('standalone-tutorial-done')),
+      findsNothing,
+    );
+
+    await tester.pump(const Duration(milliseconds: 11));
+    expect(completions, 1);
+  });
+}
+
+class _FastTutorial extends GameTutorial {
+  const _FastTutorial();
+
+  @override
+  String get gameId => 'fast';
+
+  @override
+  String get title => 'Fast';
+
+  @override
+  int get stepCount => 2;
+
+  @override
+  bool get autoPlay => true;
+
+  @override
+  Duration autoDuration(int step) => const Duration(milliseconds: 10);
+
+  @override
+  bool isInfo(int step, int phase) => true;
+
+  @override
+  Widget buildTablet(BuildContext context, TutorialTabletView view) =>
+      Center(child: Text('tablet ${view.step}'));
+
+  @override
+  Widget buildPhone(BuildContext context, TutorialPhoneView view) =>
+      Center(child: Text('phone ${view.step}'));
 }

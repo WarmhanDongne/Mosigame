@@ -690,17 +690,17 @@ class _RrPhone extends StatelessWidget {
             5.8,
           ),
           p(
-            '안 함: 아무것도 바꾸지 않아요',
-            'Nothing: nothing changes',
-            '不行动：什么都不改变',
-            '不行動：什麼都不改變',
+            '아무것도 안 하기: 총구가 그대로 있어요',
+            'Do nothing: the gun stays put',
+            '什么都不做：枪口保持不动',
+            '什麼都不做：槍口保持不動',
             8.0,
           ),
           p(
-            '시간 안에 못 고르면 “안 함”이 자동 선택돼요',
-            'No pick in time → “Nothing” is chosen',
-            '超时未选会自动选择“不行动”',
-            '超時未選會自動選擇「不行動」',
+            '시간 안에 못 고르면 “아무것도 안 하기”가 자동 선택돼요',
+            'No pick in time → “Do nothing” is chosen',
+            '超时未选会自动选择“什么都不做”',
+            '超時未選會自動選擇「什麼都不做」',
             10.8,
           ),
         ],
@@ -1053,7 +1053,10 @@ class _IntroGunState extends State<_IntroGun>
   );
 }
 
-/// 행동 버튼 세 개입니다(돌리기·방패·안 함).
+/// 행동 버튼 세 개입니다(돌리기·방패·아무것도 안 하기).
+///
+/// 글자는 실제 게임 휴대폰 화면과 같습니다. 태블릿 자리표는 칸이 좁아 실제
+/// 게임도 '안 함'으로 줄여 쓰므로 그쪽은 그대로 둡니다.
 class _Buttons extends StatelessWidget {
   const _Buttons({required this.intro});
 
@@ -1085,7 +1088,13 @@ class _Buttons extends StatelessWidget {
         const SizedBox(width: 6),
         _button(
           icon: Icons.remove_circle_outline,
-          label: _t('안 함', 'Nothing', '不行动', '不行動'),
+          label: _t(
+            '아무것도\n안 하기',
+            'Do\nnothing',
+            '什么都\n不做',
+            '什麼都\n不做',
+          ),
+          labelSize: 17,
           desc: _t('총구 그대로', 'Gun stays', '枪口不动', '槍口不動'),
           descAt: .4,
           on: intro ? (_sec(8.0), null) : null,
@@ -1102,8 +1111,14 @@ class _Buttons extends StatelessWidget {
     required double descAt,
     required (Duration, Duration?)? on,
     bool auto = false,
+    double labelSize = 20,
   }) {
-    final box = _RrActionBox(icon: icon, label: label, on: on);
+    final box = _RrActionBox(
+      icon: icon,
+      label: label,
+      on: on,
+      labelSize: labelSize,
+    );
     return SizedBox(
       width: 96,
       child: Column(
@@ -1158,11 +1173,15 @@ class _RrActionBox extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.on,
+    this.labelSize = 20,
   });
 
   final IconData icon;
   final String label;
   final (Duration, Duration?)? on;
+
+  /// 두 줄짜리 글자는 조금 작게 넣습니다.
+  final double labelSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1180,7 +1199,15 @@ class _RrActionBox extends StatelessWidget {
         children: [
           Icon(icon, size: 38, color: lit ? _ink : _cream),
           const SizedBox(height: 6),
-          Text(label, style: RouletteType.display(20, lit ? _ink : _cream)),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: RouletteType.display(
+              labelSize,
+              lit ? _ink : _cream,
+              height: 1.15,
+            ),
+          ),
         ],
       ),
     );

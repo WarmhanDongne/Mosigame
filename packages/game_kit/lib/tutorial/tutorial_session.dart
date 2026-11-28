@@ -4,12 +4,13 @@
 // - [TutorialSession] : 태블릿(진행자)만 쓰는 진행 상태(단계·라운드·결과)
 // - [TutorialEntry] : 휴대폰마다 자기 칸에만 쓰는 응답(확인·연습·건너뛰기·선택)
 // - [GameTutorialService] : 위 두 값을 구독하고 쓰는 통신 도구
-// - [TutorialSeenStore] : 이 기기에서 그 게임 튜토리얼을 끝까지 봤는지 기억
+// - [TutorialSeenStore] : 계정별 게임 튜토리얼 완료 버전을 서버·기기에 기억
 //
 // 튜토리얼은 실제 게임 상태(`game/`)를 건드리지 않습니다. 게임 시작 명령은
 // 튜토리얼이 끝난 뒤 기존 자리 배치 흐름이 그대로 보냅니다.
 
 // ========================[ import ]==========================
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:firebase_database/firebase_database.dart';
@@ -45,7 +46,8 @@ class TutorialSession {
   /// 모두 건너뛰기를 눌러 끝 화면(게임 시작/다시 보기)으로 간 상태입니다.
   final bool ended;
 
-  /// `start`면 튜토리얼이 끝나 게임을 시작합니다. null이면 진행 중입니다.
+  /// `start`면 튜토리얼 뒤 게임을 시작하고, `done`이면 로비·진행 중 게임으로
+  /// 돌아갑니다. null이면 진행 중입니다.
   final String? result;
 
   /// 튜토리얼에 참여하는 플레이어 uid(자리 배치 순서)입니다.
@@ -100,7 +102,10 @@ class TutorialEntry {
   final String uid;
   final String? gameId;
 
-  /// 이 기기에서 그 게임 튜토리얼을 이미 끝까지 봤는지입니다.
+  /// 방의 튜토리얼 필요 판정에 쓰는 호환 필드입니다.
+  ///
+  /// 현재 앱과 이전 앱 모두 해당 게임 튜토리얼 완료 여부를 보냅니다.
+  /// 필드명은 배포된 RTDB Rules와의 호환을 위해 유지합니다.
   final bool seen;
   final String? sid;
   final int round;
@@ -235,7 +240,7 @@ class GameTutorialService {
   Future<TutorialSnapshot> read() async =>
       TutorialSnapshot.fromValue((await _root.get()).value);
 
-  //[태블릿] 새 튜토리얼을 엽니다. 휴대폰 응답 칸(이미 본 기록 포함)은 그대로 둡니다.
+  //[태블릿] 새 튜토리얼을 엽니다. 휴대폰의 완료 응답 칸은 그대로 둡니다.
   Future<String> open({
     required String gameId,
     required List<String> players,
@@ -270,23 +275,104 @@ class GameTutorialService {
       _root.child('players').child(entry.uid).set(entry.toMap());
 }
 
-//==========[ 이미 본 튜토리얼 기억 ]==========
-/// 같은 기기·같은 계정이 그 게임 튜토리얼을 끝까지 봤는지 기억합니다.
+//==========[ 완료한 튜토리얼 기억 ]==========
+/// 같은 계정이 그 게임 튜토리얼을 어느 버전까지 끝냈는지 기억합니다.
 ///
-/// 서버 사용자 문서는 클라이언트가 쓸 수 없으므로 기기에 저장합니다.
-/// 다른 기기로 바꾸면 한 번 더 보게 되며, 그때는 모두 건너뛰기로 넘길 수 있습니다.
+/// RTDB의 `tutorialProgress/{uid}/{gameId}`는 로그인한 사용자 본인만 읽고
+/// 씁니다. 기기 저장소는 오프라인·Rules 배포 전 폴백이며, 예전 bool 기록은
+/// 버전 1로 한 번 승계합니다.
 abstract final class TutorialSeenStore {
-  static String _key(String uid, String gameId) =>
+  static String _legacyKey(String uid, String gameId) =>
       'mosigame.tutorialSeen.$uid.$gameId';
+  static String _versionKey(String uid, String gameId) =>
+      'mosigame.tutorialVersion.$uid.$gameId';
 
-  static Future<bool> isSeen(String uid, String gameId) async {
+  static Future<bool> isSeen(
+    String uid,
+    String gameId, {
+    int version = 1,
+    bool syncRemote = true,
+  }) async {
+    if (uid.isEmpty || gameId.isEmpty) return false;
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_key(uid, gameId)) ?? false;
+    var localVersion = prefs.getInt(_versionKey(uid, gameId)) ?? 0;
+    if (localVersion == 0 &&
+        (prefs.getBool(_legacyKey(uid, gameId)) ?? false)) {
+      localVersion = 1;
+      await prefs.setInt(_versionKey(uid, gameId), localVersion);
+    }
+    if (!syncRemote) return localVersion >= version;
+
+    try {
+      final ref = _progressRef(uid, gameId);
+      final snapshot = await ref.get().timeout(const Duration(seconds: 2));
+      final remoteVersion = _progressVersion(snapshot.value);
+      final completedVersion = math.max(localVersion, remoteVersion);
+      if (completedVersion > localVersion) {
+        await prefs.setInt(_versionKey(uid, gameId), completedVersion);
+        await prefs.setBool(_legacyKey(uid, gameId), true);
+      } else if (localVersion > remoteVersion) {
+        unawaited(
+          _writeRemote(
+            ref,
+            version: localVersion,
+            source: 'migration',
+          ).catchError((Object _) {}),
+        );
+      }
+      return completedVersion >= version;
+    } on Object {
+      return localVersion >= version;
+    }
   }
 
-  static Future<void> markSeen(String uid, String gameId) async {
+  static Future<void> markSeen(
+    String uid,
+    String gameId, {
+    int version = 1,
+    String source = 'room',
+    bool syncRemote = true,
+  }) async {
+    if (uid.isEmpty || gameId.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_key(uid, gameId), true);
+    final key = _versionKey(uid, gameId);
+    final current = prefs.getInt(key) ?? 0;
+    if (version > current) await prefs.setInt(key, version);
+    await prefs.setBool(_legacyKey(uid, gameId), true);
+    if (!syncRemote) return;
+    unawaited(
+      _writeRemote(
+        _progressRef(uid, gameId),
+        version: math.max(current, version),
+        source: source,
+      ).catchError((Object _) {
+        // 로컬 완료 기록은 이미 저장했습니다. 연결이 복구되면 다음 조회에서
+        // 서버로 다시 올리므로 상세 화면과 게임 시작을 막지 않습니다.
+      }),
+    );
+  }
+
+  static DatabaseReference _progressRef(String uid, String gameId) =>
+      FirebaseBackend.database.ref('tutorialProgress/$uid/$gameId');
+
+  static int _progressVersion(Object? value) {
+    if (value is! Map) return 0;
+    return _int(value['version']);
+  }
+
+  static Future<void> _writeRemote(
+    DatabaseReference ref, {
+    required int version,
+    required String source,
+  }) async {
+    await ref.runTransaction((current) {
+      if (_progressVersion(current) >= version) return Transaction.abort();
+      return Transaction.success({
+        'version': version,
+        'completedAt': ServerValue.timestamp,
+        'source': source,
+      });
+    });
   }
 }
 

@@ -26,16 +26,15 @@ const _iconViolet = Color(0xFF5B47E0);
 const _iconBarRatio = 0.47;
 
 /// 아이콘 모서리 비율입니다(1024 기준 229.07).
-const _iconRadiusRatio = 0.2237;
 
 /// 장면이 바뀌는 시각입니다.
-const _grow = 500;
-const _spinEnd = 1300;
-const _wordEnd = 1700;
-const _introEnd = 2100;
+const _grow = 780;
+const _spinEnd = 1900;
+const _wordEnd = 2450;
+const _introEnd = 3000;
 
 /// 준비가 늦어질 때 안내가 붙는 시각입니다.
-const _waitingAt = Duration(milliseconds: 2500);
+const _waitingAt = Duration(milliseconds: 3600);
 const _retryAt = Duration(seconds: 8);
 
 //=======================시작 화면==============================
@@ -173,9 +172,9 @@ class _StartupSplashState extends State<StartupSplash>
             opacity: 1 - exit,
             child: Stack(
               children: [
-                // 네이티브 시작 화면과 같은 흰 바탕입니다.
-                const Positioned.fill(child: ColoredBox(color: Colors.white)),
-                _tile(width, height),
+                // 네이티브 시작 화면과 같은 보라 바탕입니다. 첫 프레임부터
+                // 같은 색이라 흰 화면이 끼어들지 않습니다.
+                _background(),
                 _logo(logo, exit),
                 _below(logo, height, exit),
               ],
@@ -186,23 +185,17 @@ class _StartupSplashState extends State<StartupSplash>
     },
   );
 
-  /// 아이콘이 화면으로 펼쳐집니다. 검은 겹침 없이 이 사각형이 곧 배경이 됩니다.
-  Widget _tile(double width, double height) {
+  /// 시작 화면 바탕입니다. 네이티브 아이콘의 보라에서 앱 보라로 옮겨 갑니다.
+  ///
+  /// 예전에는 아이콘 크기의 사각형이 흰 바탕 위로 커졌지만, 네이티브 시작
+  /// 화면이 흰색이어서 첫 순간이 하얗게 보였습니다. 이제 네이티브까지 같은
+  /// 보라로 맞춰 두고, 여기서는 색만 천천히 옮깁니다.
+  Widget _background() {
     final t = Curves.easeInOutCubic.transform(
-      (_intro.value * _introEnd / _grow).clamp(0.0, 1.0),
+      (_intro.value * _introEnd / _spinEnd).clamp(0.0, 1.0),
     );
-    final start = _startSize;
-    return Center(
-      child: Container(
-        width: start + (width - start) * t,
-        height: start + (height - start) * t,
-        decoration: BoxDecoration(
-          color: Color.lerp(_iconViolet, MosiColors.violet, t),
-          borderRadius: BorderRadius.circular(
-            start * _iconRadiusRatio * (1 - t),
-          ),
-        ),
-      ),
+    return Positioned.fill(
+      child: ColoredBox(color: Color.lerp(_iconViolet, MosiColors.violet, t)!),
     );
   }
 
@@ -382,9 +375,10 @@ class _StartupSplashState extends State<StartupSplash>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        MosiBalancedText(
           title,
           textAlign: TextAlign.center,
+          maxLines: 2,
           style: TextStyle(
             fontFamily: 'packages/${MosiFonts.package}/${MosiFonts.logo}',
             color: MosiColors.white,
@@ -393,9 +387,10 @@ class _StartupSplashState extends State<StartupSplash>
           ),
         ),
         const SizedBox(height: 12),
-        Text(
+        MosiBalancedText(
           message,
           textAlign: TextAlign.center,
+          maxLines: 3,
           style: TextStyle(
             color: MosiColors.white.withValues(alpha: 0.84),
             fontSize: 15,

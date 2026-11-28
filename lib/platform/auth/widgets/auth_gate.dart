@@ -823,8 +823,9 @@ class _GateErrorView extends StatelessWidget {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
+                            child: MosiBalancedText(
                               message,
+                              maxLines: 4,
                               style: MosiFonts.sans(
                                 size: 13,
                                 weight: FontWeight.w600,

@@ -29,6 +29,66 @@ const memberRead = ({
   },
 );
 
+test("튜토리얼 완료 기록은 로그인한 사용자 본인에게만 열린다", () => {
+  const progress = rules.rules.tutorialProgress.$uid;
+  const allowed = (expression, authUid, uid = "me") => vm.runInNewContext(
+    String(expression),
+    {auth: authUid == null ? null : {uid: authUid}, $uid: uid},
+  );
+
+  assert.equal(allowed(progress[".read"], "me"), true);
+  assert.equal(allowed(progress[".read"], "other"), false);
+  assert.equal(allowed(progress[".read"], null), false);
+
+  const game = progress.$gameId;
+  assert.equal(allowed(game[".write"], "me"), true);
+  assert.equal(allowed(game[".write"], "other"), false);
+  assert.equal(allowed(game[".write"], null), false);
+  assert.equal(game.$other[".validate"], false);
+  assert.match(game.version[".validate"], /!data\.exists\(\)/);
+  assert.match(game.version[".validate"], /newData\.val\(\) >= data\.val\(\)/);
+  assert.match(game.source[".validate"], /detail/);
+  assert.match(game.source[".validate"], /room/);
+});
+
+test("공용 튜토리얼은 대기·자리배치·게임 중에만 방 구성원이 쓴다", () => {
+  const tutorial = rules.rules.rooms.$roomCode.tutorial;
+  const sessionWrite = tutorial.session[".write"];
+  const playerWrite = tutorial.players.$playerUid[".write"];
+  const room = (status) => ({
+    status,
+    controllerUid: "controller",
+    players: {player: {status: "active"}},
+  });
+  const controllerAllowed = (status, uid = "controller") =>
+    vm.runInNewContext(String(sessionWrite), {
+      auth: uid == null ? null : {uid},
+      $roomCode: "ABCDE",
+      root: snapshot({rooms: {ABCDE: room(status)}}),
+    });
+  const playerAllowed = (status, uid = "player", playerUid = "player") =>
+    vm.runInNewContext(String(playerWrite), {
+      auth: uid == null ? null : {uid},
+      $roomCode: "ABCDE",
+      $playerUid: playerUid,
+      root: snapshot({rooms: {ABCDE: room(status)}}),
+    });
+
+  for (const status of ["waiting", "seating", "playing"]) {
+    assert.equal(controllerAllowed(status), true, `${status}: controller`);
+    assert.equal(playerAllowed(status), true, `${status}: active player`);
+  }
+  for (const status of ["finished", "closed", null]) {
+    assert.equal(controllerAllowed(status), false, `${status}: controller denied`);
+    assert.equal(playerAllowed(status), false, `${status}: player denied`);
+  }
+  assert.equal(controllerAllowed("waiting", "player"), false);
+  assert.equal(playerAllowed("waiting", "other"), false);
+  assert.equal(playerAllowed("waiting", "player", "other"), false);
+  assert.match(tutorial.session.result[".validate"], /start/);
+  assert.match(tutorial.session.result[".validate"], /done/);
+});
+
 test("방 메타데이터와 참가자 목록은 controller와 참가자만 읽는다", () => {
   const protectedFields = [
     "createdAt",

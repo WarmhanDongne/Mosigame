@@ -426,6 +426,7 @@ void main() {
       expect(find.text('그룹 나가기'), findsOneWidget);
       expect(find.text('ABCDE'), findsOneWidget);
       expect(find.byType(MosiFace), findsOneWidget);
+      expect(find.textContaining('방장이 완료를 누르면 시작해요'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       provider.dispose();
@@ -784,6 +785,10 @@ void main() {
       expect(name.style?.fontSize, 36);
       expect(description.style?.fontSize, 22);
       expect(description.style?.fontWeight, FontWeight.w500);
+      expect(
+        find.byKey(const ValueKey('phone-game-detail-tutorial')),
+        findsNothing,
+      );
       for (final key in const [
         ValueKey('selected-game-time'),
         ValueKey('selected-game-player-count'),
@@ -797,9 +802,11 @@ void main() {
               )
               .style
               ?.fontSize,
-          18,
+          20,
         );
       }
+      expect(find.byIcon(Icons.access_time_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.group_rounded), findsOneWidget);
       expect(
         tester.getRect(find.byKey(const ValueKey('selected-game-name'))).right,
         lessThanOrEqualTo(tester.getRect(summary).right),

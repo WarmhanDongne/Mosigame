@@ -37,11 +37,13 @@ class _FourCardRevealTable extends StatefulWidget {
     super.key,
     required this.controller,
     required this.result,
+    required this.seatLayoutMode,
     required this.onCompleted,
   });
 
   final FinalCallController controller;
   final FinalCallRoundResult result;
+  final SeatLayoutMode seatLayoutMode;
   final VoidCallback onCompleted;
 
   @override
@@ -76,6 +78,7 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
         final centers = finalCallSeatCenters(
           playerCount: players.length,
           boardSize: boardSize,
+          mode: widget.seatLayoutMode,
         );
         final cardWidth = (104 * scale).clamp(72.0, 132.0).toDouble();
         final cardHeight = cardWidth * finalCallCardHeightRatio;
@@ -243,6 +246,9 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
                         width: _FourCardSeat.size.width,
                         height: _FourCardSeat.size.height,
                         child: Transform.rotate(
+                          key: ValueKey(
+                            'final-call-four-card-seat-${player.uid}',
+                          ),
                           angle: finalCallSeatRotationForCenter(
                             center: centers[player.seatIndex],
                             boardSize: boardSize,

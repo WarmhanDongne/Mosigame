@@ -81,11 +81,11 @@ Flutter587개·session/auth 5단계 PASS, FULL·실기기·배포는 대기다.
 
 | ID | 작업 | 상태 | 다음 행동 |
 | --- | --- | --- | --- |
-| [LOBBY-DESIGN-01](tasks/LOBBY-DESIGN-01.md#lobby-design-01) | 로비 전체 디자인 개선 | 진행 중 | 10/22 로그인 비밀번호 눈 아이콘 표시·숨김 추가. 단일9·auth Flutter81/Functions38·scoped FULL 13단계 PASS. 기존 로비 개선 근거 유지. 다음 체감 항목 결정 후 실기기 확인 |
+| [LOBBY-DESIGN-01](tasks/LOBBY-DESIGN-01.md#lobby-design-01) | 로비 전체 디자인 개선 | 검증 대기 — #240 태블릿 전체 반응형·비네트 targeted PASS | 사용자 승인 후 FULL, iPad·Android 태블릿 세로/가로·분할 화면 실기기 확인 |
 | [STORE-ENTITLEMENT-01](tasks/STORE-ENTITLEMENT-01.md#store-entitlement-01) | 게임 상점과 소유권·구매 기반 구조 | 검증 대기 — 비과금 gateway·상점/library 분리 targeted PASS | 사용자 승인 FULL. 실제 과금은 별도 승인 후 서버 검증·entitlement·스토어 sandbox 구현 |
 | [GAME-DESIGN-01](tasks/GAME-DESIGN-01.md#game-design-01) | 게임 디자인 개선 | 요구사항 확인 | 대상 게임·화면·우선순위 결정 |
 | [LOBBY-TUTORIAL-01](tasks/LOBBY-TUTORIAL-01.md#lobby-tutorial-01) | 로비 첫 입장 튜토리얼 | 요구사항 확인 | 첫 사용 안내 범위 결정 |
-| [GAME-TUTORIAL-01](tasks/GAME-TUTORIAL-01.md#game-tutorial-01) | 게임 첫 플레이 튜토리얼 | 요구사항 확인 | 게임별 안내 범위 결정 |
+| [GAME-TUTORIAL-01](tasks/GAME-TUTORIAL-01.md#game-tutorial-01) | 게임 첫 플레이 튜토리얼 | 검증 대기 — 상세 실행·UID/게임/버전 완료 기록 targeted PASS, session 환경 BLOCKED | Node 22 전환 후 session·사용자 승인 FULL, TEST Rules·실기기 확인 |
 | [GAME-PAUSE-UX-01](tasks/GAME-PAUSE-UX-01.md#game-pause-ux-01) | 남은 시간 재개 안내 | 관찰 중 | 기존 타이머 계약 안에서 안내 검토 |
 | [WINNER-CONNECTION-LAYER-01](tasks/WINNER-CONNECTION-LAYER-01.md#winner-connection-layer-01) | winner 아래 연결 안내 겹침 | 관찰 중 | 결과·연결 안내의 표시 순서 확인 |
 | [ACCESSIBILITY-SCALE-01](tasks/ACCESSIBILITY-SCALE-01.md#accessibility-scale-01) | 글씨·화면 확대 설정 대응 | 관찰 중 | 기기·빌드·확대 설정별 재현 |

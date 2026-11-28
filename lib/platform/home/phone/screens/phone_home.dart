@@ -47,6 +47,7 @@ class _PhoneHomeState extends State<PhoneHome> {
   bool _restoreInFlight = false;
   bool _waitingRoomOpen = false;
   bool _checkingPreviousRoom = true;
+  bool _returnNavigationPending = false;
   bool _detectionInFlight = false;
   bool _detectionFailed = false;
 
@@ -97,6 +98,10 @@ class _PhoneHomeState extends State<PhoneHome> {
     }
     if (_restoredRoomProvider.isLeaving) return;
     if (_restoredRoomProvider.isInRoom) {
+      setState(() {
+        _checkingPreviousRoom = true;
+        _returnNavigationPending = true;
+      });
       await _openWaitingRoom();
       return;
     }
@@ -113,7 +118,10 @@ class _PhoneHomeState extends State<PhoneHome> {
       if (restorable == RestorableSession.activeGame) {
         // 진행 중 게임은 사용자가 이미 참가 중인 세션입니다. 로비에 선택 화면을
         // 만들지 않고 같은 membership·자리·손패를 복원해 게임으로 돌아갑니다.
-        setState(() => _restorable = RestorableSession.none);
+        setState(() {
+          _restorable = RestorableSession.none;
+          _returnNavigationPending = true;
+        });
         unawaited(_acceptReturn(automatic: true));
       } else {
         setState(() => _restorable = restorable);
@@ -122,7 +130,9 @@ class _PhoneHomeState extends State<PhoneHome> {
       if (mounted && !_declined) setState(() => _detectionFailed = true);
     } finally {
       _detectionInFlight = false;
-      if (mounted) setState(() => _checkingPreviousRoom = false);
+      if (mounted && !_returnNavigationPending) {
+        setState(() => _checkingPreviousRoom = false);
+      }
     }
   }
 
@@ -133,7 +143,11 @@ class _PhoneHomeState extends State<PhoneHome> {
     // 참가자를 다시 만들고 heartbeat를 시작하므로, 결과를 버릴 상황이면 애초에
     // 부르지 않아야 합니다.
     if (ModalRoute.of(context)?.isCurrent != true) return;
-    setState(() => _restoreInFlight = true);
+    setState(() {
+      _restoreInFlight = true;
+      _checkingPreviousRoom = true;
+      _returnNavigationPending = true;
+    });
     var restored = false;
     try {
       restored = await _restoredRoomProvider.restorePlayerRoom();
@@ -144,7 +158,11 @@ class _PhoneHomeState extends State<PhoneHome> {
     setState(() {
       _restoreInFlight = false;
       if (restored) _restorable = RestorableSession.none;
-      if (!restored && automatic) _detectionFailed = true;
+      if (!restored) {
+        _returnNavigationPending = false;
+        _checkingPreviousRoom = false;
+        if (automatic) _detectionFailed = true;
+      }
     });
     if (!restored) return;
     await _openWaitingRoom();
@@ -196,7 +214,13 @@ class _PhoneHomeState extends State<PhoneHome> {
       ),
     );
     _waitingRoomOpen = false;
-    if (mounted) setState(() => _restorable = RestorableSession.none);
+    if (mounted) {
+      setState(() {
+        _restorable = RestorableSession.none;
+        _returnNavigationPending = false;
+        _checkingPreviousRoom = false;
+      });
+    }
   }
 
   /// 닉네임 화면에서 돌아오면 방 상태를 다시 확인합니다.

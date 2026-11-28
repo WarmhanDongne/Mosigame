@@ -63,7 +63,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('이미 가입된 이메일입니다. 로그인해주세요.'), findsOneWidget);
+      expect(find.bySemanticsLabel('이미 가입된 이메일입니다. 로그인해주세요.'), findsOneWidget);
       expect(tester.widget<MosiButton>(button).onPressed, isNotNull);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
