@@ -103,6 +103,8 @@ class ElevenRoundView {
   );
 }
 
+/// 공용 뽑기 목적입니다. 2026-11-29(#248)부터 서버는 `firstPlayer`만 보냅니다.
+/// `finalTie`는 레인 병합 때 화면 쪽 사용이 모두 사라지면 지웁니다(새 코드에서 쓰지 않음).
 enum ElevenDrawPurpose { firstPlayer, finalTie }
 
 /// 공용 타일 뽑기 공개 상태입니다. 공개 전 배치는 서버에만 있습니다.
@@ -122,7 +124,7 @@ class ElevenDrawView {
   /// 뽑는 순서입니다. [0]이 먼저 고릅니다.
   final List<String> order;
 
-  /// uid → 고른 칸(0–8).
+  /// uid → 고른 칸(0–10).
   final Map<String, int> picks;
   final String? nextPickerUid;
 
@@ -350,7 +352,7 @@ class ElevenPublicSnapshot {
   final String? winnerUid;
   final String? finishReason;
 
-  /// `earlyEnd` | `allRounds` | `tieDraw`. 정상 승부 종료에만 있습니다.
+  /// `earlyEnd` | `allRounds`. 승부·무승부 종료에만 있습니다(`tieDraw`는 2026-11-29 삭제).
   final String? finishDetail;
   final ElevenEarlyEnd? earlyEnd;
 
@@ -360,6 +362,10 @@ class ElevenPublicSnapshot {
   final GameInterruption? interruption;
 
   bool get isFinished => status == 'finished';
+
+  /// 11라운드 뒤 총점 동점 무승부입니다(`finishReason: draw`, 계약 3절 #248).
+  /// 공용 `isNaturalGameResult`는 승자가 없으면 false이므로 화면은 이 값을 먼저 봅니다.
+  bool get isDraw => isFinished && finishReason == 'draw';
 
   /// 좌석 순서로 정렬한 참가자입니다.
   List<ElevenPlayerView> get seatedPlayers =>

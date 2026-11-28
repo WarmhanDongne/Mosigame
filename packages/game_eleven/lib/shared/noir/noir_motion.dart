@@ -341,3 +341,112 @@ abstract final class ElevenGameEndFlowMotion {
 abstract final class ElevenPhoneLayerMotion {
   static const crossFade = Duration(milliseconds: 200);
 }
+
+// ========================[ v2 · 새 UI ]======================
+// docs/design/eleven/v2/README.md 2절(MotionKitV2.dc.html 확정값, #248).
+// 옛 토스트 연출(ElevenToastMotion·ElevenRoundFlowMotion·ElevenGameEndFlowMotion 등)은
+// 새 UI에서 쓰지 않는다. 시점(`...At`)은 그 연출이 시작된 순간 기준이다.
+
+/// v2 곡선.
+abstract final class ElevenV2Curves {
+  /// 뽑기 → 본게임 카드 비행 `cubic-bezier(.6,0,.3,1)`.
+  static const fly = Cubic(0.6, 0, 0.3, 1);
+
+  /// 전적판 칸 열림 `cubic-bezier(.2,.9,.3,1.15)`.
+  static const open = Cubic(0.2, 0.9, 0.3, 1.15);
+
+  /// 차례 색·링은 linear.
+  static const linear = ElevenCurves.linear;
+}
+
+/// 01 차례 전환 · 턴 색. 한 시계 t(0 = A 차례, 1 = B 차례).
+abstract final class ElevenV2TurnMotion {
+  static const duration = Duration(milliseconds: 500);
+
+  /// 라운드 숫자는 칸 높이의 45% 위치에서 바뀐다.
+  static const roundNumberAt = 0.45;
+
+  /// 휴대폰 P-Turn 칩 흔들림 ±4px, 제출 버튼 팝 1.04.
+  static const phoneShakeOffset = 4.0;
+  static const phoneSubmitPop = 1.04;
+}
+
+/// 02 링 타이머.
+abstract final class ElevenV2RingMotion {
+  static const lap = Duration(seconds: 60);
+  static const strokeWidth = 6.0;
+  static const warnFrom = Duration(seconds: 10);
+  static const warnColorChange = Duration(seconds: 1);
+  static const warnStrokeFrom = 9.0;
+  static const warnStrokeTo = 10.0;
+  static const warnScales = [1.0, 1.04, 1.06];
+  static const blinkSlow = Duration(milliseconds: 240);
+  static const blinkSlowCount = 3;
+  static const blinkFast = Duration(milliseconds: 120);
+  static const blinkFastCount = 3;
+}
+
+/// 03 시간 초과 자동 제출.
+abstract final class ElevenV2AutoSubmitMotion {
+  static const duration = Duration(milliseconds: 560);
+  static const offsetY = 190.0;
+  static const fadeIn = Duration(milliseconds: 120);
+}
+
+/// 04 결과 · 딤 → 문구 → 언딤 (08 공통 팝·딤 포함).
+abstract final class ElevenV2ResultMotion {
+  static const dimIn = Duration(milliseconds: 200);
+  static const wordIn = Duration(milliseconds: 200);
+  static const hold = Duration(milliseconds: 900);
+  static const out = Duration(milliseconds: 200);
+  static const total = Duration(milliseconds: 1500);
+  static const popFrom = 0.94;
+  static const popPeak = 1.04;
+  static const exitScale = 0.97;
+  static const wordSize = 132.0;
+  static const wordStroke = 10.0;
+}
+
+/// 05 다음 라운드 전환(roundResult 진입 기준).
+abstract final class ElevenV2NextRoundMotion {
+  static const resultAt = Duration(milliseconds: 600);
+  static const resultEnd = Duration(milliseconds: 2100);
+  static const slotMoveAt = Duration(milliseconds: 2500);
+  static const slotMove = Duration(milliseconds: 600);
+  static const creamOutAt = Duration(milliseconds: 3100);
+  static const creamOut = Duration(milliseconds: 240);
+  static const creamInAt = Duration(milliseconds: 3400);
+  static const creamIn = Duration(milliseconds: 400);
+  static const ringStartAt = Duration(milliseconds: 3800);
+}
+
+/// 06 첫 선공 뽑기 · 자리 띠.
+abstract final class ElevenV2DrawMotion {
+  /// 차례 쪽 화면 2/3이 크림으로 찬다.
+  static const bandFraction = 2 / 3;
+  static const bandIn = Duration(milliseconds: 300);
+  static const bandOut = Duration(milliseconds: 240);
+  static const bandInNext = Duration(milliseconds: 400);
+  static const flip = Duration(milliseconds: 400);
+  static const firstDimIn = Duration(milliseconds: 200);
+  static const firstPop = Duration(milliseconds: 130);
+  static const firstHold = Duration(milliseconds: 900);
+  static const firstOut = Duration(milliseconds: 200);
+}
+
+/// 07 뽑기 → 본게임 연결(연결 시작 기준).
+abstract final class ElevenV2DrawToGameMotion {
+  static const foldAt = Duration(milliseconds: 1440);
+  static const foldEnd = Duration(milliseconds: 2400);
+  static const flyAt = Duration(milliseconds: 2640);
+  static const flyEnd = Duration(milliseconds: 4560);
+  static const flyStagger = Duration(milliseconds: 40);
+  static const flattenEnd = Duration(milliseconds: 5280);
+  static const openAt = Duration(milliseconds: 4800);
+  static const openEnd = Duration(milliseconds: 6240);
+}
+
+/// 휴대폰 P06 시간 초과 표시 시간(1.5초 뒤 G6).
+abstract final class ElevenV2PhoneMotion {
+  static const timeoutHold = Duration(milliseconds: 1500);
+}

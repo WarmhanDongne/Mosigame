@@ -80,6 +80,47 @@ abstract final class ElevenNoirColors {
   static const innerLineOnDark = Color(0x73F7F0E4);
 }
 
+/// 새 UI(v2, #248) 색. docs/design/eleven/v2/README.md 2·3절.
+///
+/// 차례인 쪽은 크림([ElevenNoirColors.creamCard] `#efe6d6`), 기다리는 쪽은 먹색([turnInk])이다.
+abstract final class ElevenV2Colors {
+  /// 차례 = 크림 `#efe6d6` (휴대폰 내 차례 무대, 태블릿 차례 쪽 면).
+  static const turnCream = ElevenNoirColors.creamCard;
+
+  /// 대기 = 먹색 `#1f1e1d` (휴대폰 상대 차례 무대, 태블릿 대기 쪽 면).
+  static const turnInk = Color(0xFF1F1E1D);
+
+  /// 결과 딤 `#0e0d0c` 86%.
+  static const dim = Color(0xDB0E0D0C);
+
+  /// 링 타이머 바탕 선(크림 면) `#d8ccb8`. 크림 면 구분선도 같은 색.
+  static const ringTrackOnCream = Color(0xFFD8CCB8);
+
+  /// 링 타이머 바탕 선(먹색 면) `#4a4540`.
+  static const ringTrackOnInk = Color(0xFF4A4540);
+
+  /// 링 타이머 선 `#c9242a` · 마지막 10초 `#e23a3a`.
+  static const ring = ElevenNoirColors.red;
+  static const ringWarn = ElevenNoirColors.accentRed;
+
+  /// 대기 쪽 흐린 글자·비활성 제출 버튼 글자 `#8f8576`.
+  static const mutedOnDim = Color(0xFF8F8576);
+
+  /// 비활성 제출 버튼 면 `#e7dccb`.
+  static const buttonOff = ElevenNoirColors.avatarCream;
+
+  /// 결과 화면 어두운 칸 `#3a3734`.
+  static const resultSlot = Color(0xFF3A3734);
+
+  /// 최종 결과 글자 외곽 `#0a0a0a`.
+  static const resultOutline = Color(0xFF0A0A0A);
+
+  /// 결과 문구 색: WIN `#e23a3a` · LOSE `#b9ae9c` · DRAW 크림.
+  static const win = ElevenNoirColors.accentRed;
+  static const lose = ElevenNoirColors.greyBeige;
+  static const drawWord = ElevenNoirColors.cream;
+}
+
 /// screens.md 1-2 글꼴.
 ///
 /// 숫자 글꼴 StardosStencil(700)은 루트 pubspec에 등록되어 있다. 생성 상수

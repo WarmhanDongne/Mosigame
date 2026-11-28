@@ -549,3 +549,17 @@
   “로그인이 필요합니다”(공개 호출 권한 유지). 운영 접근 없음.
 - 남은 일: develop 코드 `MOSIGAME_BACKEND=test` 빌드로 실기기 재확인(시작·한 판·룰북·다시하기·종료 뒤 방 복귀·
   자리 배치 2인 고정, 러시안 룰렛 8명), push, Issue·`hajun` 브랜치 경유 develop PR(컨펌 후), 운영 배포 계획(별도 승인).
+
+<a id="v2-s0-20261129"></a>
+### 2026-11-29 새 UI(v2)·룰 변경 S0 공통 기반 (#248)
+
+- 이슈 #248, 브랜치 `hajun_일레븐새UI_248`(최신 `origin/develop` 4724f51c를 병합한 `hajun`에서 생성. `hajun`은 로컬만
+  앞당겼고 push하지 않음).
+- 근거: 디자인 캔버스 Page 1(version 1795900824-f1fc), 노션 'ELEVEN 게임 룰 및 정책' 2026-11-29 변경(첫 선공 공용 뽑기
+  0–9·11 11장, 11라운드 뒤 총점 동점 무승부, 최종 동점 뽑기 삭제). ELEVEN은 main(운영)에 아직 없어 state machine 변경의
+  운영 소비자는 없다.
+- S0: 계약 문서 2·3·4·5·7·9절 갱신(`finishReason: "draw"`, `private.played` 추가), v2 디자인 기준
+  `docs/design/eleven/v2/`(보드 원본 55개·README), 공유 Dart(`elevenDrawTiles` 11장, `isDraw`, `played`/`playOrderOf`,
+  `ElevenV2Colors`, `ElevenV2*Motion`), 레인 지시문 `docs/planning/eleven-lanes/`, `scripts/eleven_lanes.sh`(v2 경로).
+- 미결정(범위 밖): 연결 끊김 '2인 정리안'(`IntTablet2P`)은 공통 `game_kit` 중단 창 변경이라 하준 결정 대기.
+- 다음: 레인 A·B·C(Codex) → Claude 검수 → 병합·번역·시스템 맵 → FULL(승인) → TEST Functions 배포(승인) → 실기기.
