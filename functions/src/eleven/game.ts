@@ -8,6 +8,8 @@ import {
 import {ElevenGameState, ElevenPlayer} from "./types.js";
 
 type StartPlayer = Pick<ElevenPlayer, "uid" | "nickname" | "characterId" | "seatIndex">;
+// 진행 중인 옛 게임의 최종 동점 뽑기만 정리하기 위한 호환 상수입니다.
+const LEGACY_FINAL_TIE_PURPOSE = "finalTie";
 
 /** RTDB는 빈 객체·배열을 저장하지 않으므로 명령 전에 슬롯을 복원합니다. */
 export function normalizeElevenGame(game: ElevenGameState): ElevenGameState {
@@ -16,7 +18,10 @@ export function normalizeElevenGame(game: ElevenGameState): ElevenGameState {
   game.controller ??= {history: []};
   game.controller.history ??= [];
   game.private ??= {};
-  for (const player of Object.values(game.private)) player.tiles ??= [];
+  for (const player of Object.values(game.private)) {
+    player.tiles ??= [];
+    player.played ??= [];
+  }
   game.public.currentRound ??= {round: game.public.round, autoSubmitted: {}};
   game.public.currentRound.autoSubmitted ??= {};
   // 뽑기 시작 직후 picks는 빈 객체라 RTDB에 저장되지 않습니다.
@@ -43,7 +48,7 @@ export function createElevenGame(players: StartPlayer[], now: number): ElevenGam
       winnerUid: null, startedAt: now, updatedAt: now,
     },
     controller: {history: []},
-    private: Object.fromEntries(ordered.map((p) => [p.uid, {tiles: [...ELEVEN_TILES]}])),
+    private: Object.fromEntries(ordered.map((p) => [p.uid, {tiles: [...ELEVEN_TILES], played: []}])),
     server: {draw: {purpose: draw.purpose, slots: draw.slots}, submissions: {}},
   };
 }
@@ -56,6 +61,10 @@ export function pickElevenTile(game: ElevenGameState, pickerUid: string, slotInd
   const pub = game.public;
   if (pub.status !== "playing" || pub.phase !== "drawPick" || !pub.draw || !game.server.draw) {
     throw new HttpsError("failed-precondition", "지금은 공용 타일을 뽑을 수 없습니다.");
+  }
+  if ((pub.draw.purpose as string) === LEGACY_FINAL_TIE_PURPOSE) {
+    finishElevenGame(game, now, "draw", null, "allRounds");
+    return;
   }
   let picked;
   try {
@@ -110,6 +119,7 @@ function applySubmission(game: ElevenGameState, uid: string, value: number, auto
     throw new HttpsError("failed-precondition", "제출할 수 없는 타일입니다.");
   }
   privatePlayer.tiles = privatePlayer.tiles.filter((tile) => tile !== value);
+  (privatePlayer.played ??= []).push(value);
   privatePlayer.submission = {round: pub.round, value, auto};
   game.server.submissions[uid] = value;
   if (auto) pub.currentRound.autoSubmitted[uid] = true;
@@ -152,11 +162,12 @@ function resolveRound(game: ElevenGameState, now: number): void {
 export function completeElevenPhase(game: ElevenGameState, revision: number, now: number): boolean {
   const pub = game.public;
   if (pub.status !== "playing" || pub.revision !== revision) return false;
+  if ((pub.draw?.purpose as string | undefined) === LEGACY_FINAL_TIE_PURPOSE &&
+      ["drawPick", "drawReveal"].includes(pub.phase)) {
+    finishElevenGame(game, now, "draw", null, "allRounds");
+    return true;
+  }
   if (pub.phase === "drawReveal" && pub.draw) {
-    if (pub.draw.purpose === "finalTie") {
-      finishElevenGame(game, now, "winner", pub.draw.winnerUid ?? null, "tieDraw");
-      return true;
-    }
     const first = pub.draw.winnerUid;
     if (!first) throw new HttpsError("data-loss", "뽑기 승자가 없습니다.");
     const second = pub.draw.order.find((uid) => uid !== first)!;
@@ -175,15 +186,9 @@ export function completeElevenPhase(game: ElevenGameState, revision: number, now
   const decision = decideElevenAfterRound(pub.scores, pub.round, pub.firstUid, pub.secondUid);
   if (decision.kind === "finish") {
     if (decision.detail === "earlyEnd") {
-      pub.earlyEnd = {remainingRounds: decision.remainingRounds, leaderUid: decision.winnerUid, gap: decision.gap};
+      pub.earlyEnd = {remainingRounds: decision.remainingRounds, leaderUid: decision.winnerUid!, gap: decision.gap};
     }
-    finishElevenGame(game, now, "winner", decision.winnerUid, decision.detail);
-  } else if (decision.kind === "finalTie") {
-    const draw = createElevenDraw("finalTie", decision.order);
-    pub.phase = "drawPick";
-    pub.draw = {purpose: "finalTie", order: draw.order, picks: {}, nextPickerUid: draw.order[0]};
-    game.server.draw = {purpose: "finalTie", slots: draw.slots};
-    touch(game, now);
+    finishElevenGame(game, now, decision.winnerUid ? "winner" : "draw", decision.winnerUid, decision.detail);
   } else {
     const first = game.server.nextFirstUid;
     if (!first) throw new HttpsError("data-loss", "다음 선공이 없습니다.");
@@ -218,9 +223,9 @@ export function finishElevenForInsufficientPlayers(game: ElevenGameState, now: n
 }
 
 export function finishElevenGame(game: ElevenGameState, now: number,
-  reason: "winner" | "manual" | "insufficientPlayers" = "manual",
+  reason: "winner" | "draw" | "manual" | "insufficientPlayers" = "manual",
   winnerUid: string | null = null,
-  detail?: "earlyEnd" | "allRounds" | "tieDraw"): void {
+  detail?: "earlyEnd" | "allRounds"): void {
   normalizeElevenGame(game);
   const pub = game.public;
   if (pub.status === "finished") return;
@@ -233,6 +238,7 @@ export function finishElevenGame(game: ElevenGameState, now: number,
   pub.turnDeadlineAt = null;
   pub.finishedAt = now;
   game.server.submissions = {};
+  delete pub.draw;
   delete game.server.draw;
   delete game.server.lastJudgeReason;
   touch(game, now);

@@ -12,7 +12,7 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
   /// 로컬 선택(P03 미리 선택 포함). 서버에는 제출할 때만 보냅니다.
   int? _selected;
 
-  /// 제출 응답이 성공한 라운드입니다(P07).
+  /// 제출 응답이 성공한 라운드입니다.
   int? _submittedRound;
   bool _submitting = false;
   bool _reportedReady = false;
@@ -24,9 +24,12 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
   late final AnimationController _selectionController;
   late final AnimationController _endController;
   Timer? _revealTimer;
+  Timer? _autoHoldTimer;
+  int? _autoHoldRound;
+  bool _autoHoldElapsed = false;
   String? _previousPhase;
+  String? _previousTurnUid;
   String? _previousDrawPickerUid;
-  bool _roundResultRevealed = true;
   bool _gameEndRevealed = true;
 
   /// 뽑기 공개 직후 태블릿이 카드를 뒤집기 전까지 결과를 숨긴다(재접속 때는 바로 보임).
@@ -39,17 +42,17 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
     super.initState();
     _turnController = AnimationController(
       vsync: this,
-      duration: ElevenTurnMotion.total,
+      duration: ElevenV2TurnMotion.duration,
       value: 1,
     )..addListener(_rebuildForMotion);
     _selectionController = AnimationController(
       vsync: this,
-      duration: ElevenTurnMotion.popTotal,
+      duration: ElevenV2TurnMotion.duration,
       value: 1,
     )..addListener(_rebuildForMotion);
     _endController = AnimationController(
       vsync: this,
-      duration: ElevenPhoneEndMotion.total,
+      duration: ElevenV2ResultMotion.total,
       value: 1,
     )..addListener(_rebuildForMotion);
     final uid = FirebaseBackend.auth.currentUser?.uid;
@@ -74,6 +77,7 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
   void dispose() {
     _timeoutTimer?.cancel();
     _revealTimer?.cancel();
+    _autoHoldTimer?.cancel();
     _turnController.dispose();
     _selectionController.dispose();
     _endController.dispose();
@@ -86,6 +90,10 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
   }
 
   void _playTurnMotion() {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _turnController.value = 1;
+      return;
+    }
     _turnController.forward(from: 0);
     HapticFeedback.lightImpact();
   }
@@ -113,6 +121,25 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
     }
     _closingScheduled = false;
     final phase = game.public.phase;
+    final turnUid = game.public.turnUid;
+    final turnChanged = _previousTurnUid != null && _previousTurnUid != turnUid;
+    if (!game.loading) _previousTurnUid = turnUid;
+    final auto = game.private.submissionFor(game.public.round)?.auto == true;
+    if (auto && _autoHoldRound != game.public.round) {
+      _autoHoldTimer?.cancel();
+      _autoHoldRound = game.public.round;
+      _autoHoldElapsed =
+          _previousPhase == null || MediaQuery.disableAnimationsOf(context);
+      if (!_autoHoldElapsed) {
+        _autoHoldTimer = Timer(ElevenV2PhoneMotion.timeoutHold, () {
+          if (mounted) setState(() => _autoHoldElapsed = true);
+        });
+      }
+    } else if (!auto && _autoHoldRound != null) {
+      _autoHoldTimer?.cancel();
+      _autoHoldRound = null;
+      _autoHoldElapsed = false;
+    }
     final pickerUid = phase == 'drawPick'
         ? game.public.draw?.nextPickerUid
         : null;
@@ -126,25 +153,22 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
       final previous = _previousPhase;
       _previousPhase = phase;
       _revealTimer?.cancel();
-      _roundResultRevealed = true;
       _gameEndRevealed = true;
       _drawResultRevealed = true;
-      if (previous != null && phase == 'drawReveal') {
+      if (previous != null &&
+          phase == 'drawReveal' &&
+          !MediaQuery.disableAnimationsOf(context)) {
         _drawResultRevealed = false;
-        _revealTimer = Timer(ElevenDrawMotion.flipAt, () {
+        _revealTimer = Timer(ElevenV2DrawMotion.flip, () {
           if (mounted) setState(() => _drawResultRevealed = true);
-        });
-      } else if (previous != null && phase == 'roundResult') {
-        _roundResultRevealed = false;
-        _revealTimer = Timer(ElevenRoundFlowMotion.toastAt, () {
-          if (mounted) setState(() => _roundResultRevealed = true);
         });
       } else if (previous != null &&
           game.public.isFinished &&
-          game.public.finishDetail == 'earlyEnd') {
+          game.public.finishDetail == 'earlyEnd' &&
+          !MediaQuery.disableAnimationsOf(context)) {
         _gameEndRevealed = false;
         _endController.value = 0;
-        _revealTimer = Timer(ElevenGameEndFlowMotion.crownAt, () {
+        _revealTimer = Timer(ElevenV2ResultMotion.total, () {
           if (!mounted) return;
           setState(() => _gameEndRevealed = true);
           _endController.forward();
@@ -153,13 +177,14 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
         _endController.forward(from: 0);
       } else if (previous != null &&
           (drawTurnArrived ||
-              (game.public.turnUid == uid &&
+              (turnChanged &&
                   (phase == 'firstSubmit' || phase == 'secondSubmit')))) {
         _playTurnMotion();
       } else {
         _turnController.value = 1;
       }
-    } else if (drawTurnArrived) {
+    } else if (drawTurnArrived ||
+        (turnChanged && (phase == 'firstSubmit' || phase == 'secondSubmit'))) {
       _playTurnMotion();
     }
     final round = game.public.round;
@@ -284,7 +309,7 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
       game,
       uid: uid,
       locallySubmittedRound: _submittedRound,
-      roundResultRevealed: _roundResultRevealed,
+      autoHoldElapsed: _autoHoldElapsed,
       gameEndRevealed: _gameEndRevealed,
       drawResultRevealed: _drawResultRevealed,
     );
@@ -301,11 +326,7 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
           onExpired: controller.expireInterruption,
         ),
         child: AnimatedSwitcher(
-          duration: stage == ElevenPhoneStage.finished
-              ? screen == ElevenPhoneScreen.p11Loser
-                    ? ElevenPhoneEndMotion.crossFadeLoser
-                    : ElevenPhoneEndMotion.crossFade
-              : ElevenPhoneLayerMotion.crossFade,
+          duration: ElevenV2TurnMotion.duration,
           child: ElevenPhoneNoirView(
             key: ValueKey(screen),
             game: game,

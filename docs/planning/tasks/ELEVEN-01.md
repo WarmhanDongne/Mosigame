@@ -563,3 +563,13 @@
   `ElevenV2Colors`, `ElevenV2*Motion`), 레인 지시문 `docs/planning/eleven-lanes/`, `scripts/eleven_lanes.sh`(v2 경로).
 - 미결정(범위 밖): 연결 끊김 '2인 정리안'(`IntTablet2P`)은 공통 `game_kit` 중단 창 변경이라 하준 결정 대기.
 - 다음: 레인 A·B·C(Codex) → Claude 검수 → 병합·번역·시스템 맵 → FULL(승인) → TEST Functions 배포(승인) → 실기기.
+
+<a id="v2-decision-20261129"></a>
+### 2026-11-29 연결 끊김 2인 정리안 분리 결정 (#248)
+
+- 하준 결정: 연결 끊김 '2인 정리안'(`IntTablet2P`)은 #248에서 제외하고 별도 이슈 #249로 분리한다. ELEVEN은 현재
+  공용 `game_kit` 중단 창(`IntTabletNow`, develop 그대로)을 쓴다.
+- 레인 상태(06:44 KST): A·C 진행 중(LOG·검수 요청 없음), B 변경 없음. REVIEW·병합은 각 레인 "검수 요청: 예" 이후.
+- 하준 결정: `game_final_call/lib/tutorial/final_call_tutorial.dart` 패키지 경계 위반 1건은 #248에서 고치지 않고 별도
+  이슈 #250(진성 담당 제안)으로 분리한다. #248 검증에서는 이 1건 외 새 위반 0건이면 통과로 본다.
+- 남은 결정: 없음. 다음은 레인 검수 요청 대기.

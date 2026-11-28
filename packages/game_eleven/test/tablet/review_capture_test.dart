@@ -1,355 +1,333 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_eleven/shared/noir/noir_motion.dart';
-import 'package:game_eleven/shared/noir/noir_toast_schedule.dart';
-import 'package:game_eleven/shared/noir/noir_tokens.dart';
-import 'package:game_eleven/shared/widgets/noir_toast.dart';
-import 'package:game_eleven/shared/models/game_state.dart';
+import 'package:game_kit/models/game_room_context.dart';
+import 'package:game_kit/sound/providers/sound_provider.dart';
+import 'package:game_kit/sound/services/sound_service.dart';
+import 'package:game_eleven/game_copy.dart';
+import 'package:game_eleven/tablet/tablet_board.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
+// game_kit 설정 창이 런타임에서 쓰는 provider를 검수 호스트에도 붙입니다.
+// ignore: depend_on_referenced_packages
+import 'package:provider/provider.dart';
+// 검수에서는 저장소를 읽지 않으며 game_kit의 런타임 타입만 구현합니다.
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/eleven_test_support.dart';
 import 'screen_fixtures.dart';
 
 const _surface = ValueKey('tablet-review-surface');
 
-Widget _host(
-  ElevenTabletScreen screen, {
-  bool animate = true,
-  bool drawRevealed = true,
-  bool showLastToast = false,
-  String? prototype,
+Future<void> _loadModalFonts() async {
+  Future<ByteData> read(String path) async =>
+      ByteData.sublistView(File(path).readAsBytesSync());
+  final root = '../../packages/game_kit/assets/fonts';
+  final body = FontLoader('packages/game_kit/IBMPlexSansKR');
+  for (final weight in ['Regular', 'SemiBold', 'Bold']) {
+    body.addFont(read('$root/IBMPlexSansKR-$weight.ttf'));
+  }
+  final display = FontLoader('packages/game_kit/SpaceGrotesk')
+    ..addFont(read('$root/SpaceGrotesk-Bold.ttf'));
+  final serif = FontLoader('packages/game_kit/PlayfairDisplay')
+    ..addFont(read('$root/PlayfairDisplay-Black.ttf'));
+  final flutterBinary = (Process.runSync('which', ['flutter']).stdout as String)
+      .trim();
+  final flutterRoot = File(File(flutterBinary).resolveSymbolicLinksSync());
+  final icons = FontLoader('MaterialIcons')
+    ..addFont(
+      read(
+        '${flutterRoot.parent.parent.path}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      ),
+    );
+  await Future.wait([body.load(), display.load(), serif.load(), icons.load()]);
+}
+
+class _ReviewGame implements GameRoomMetadata {
+  @override
+  String get name => 'ELEVEN';
+  @override
+  String get imageUrl => '';
+  @override
+  String get ruleVideoUrl => '';
+}
+
+class _ReviewPlayer implements GameRoomPlayer {
+  const _ReviewPlayer(this.uid, this.nickname, this.seatIndex);
+
+  @override
+  final String uid;
+  @override
+  final String nickname;
+  @override
+  final int seatIndex;
+  @override
+  String get characterId => '';
+  @override
+  bool get isConnected => true;
+  @override
+  String get role => 'player';
+  @override
+  String get status => 'playing';
+  @override
+  bool get isPlayer => true;
+  @override
+  bool get isActive => true;
+}
+
+class _ReviewRoom extends GameRoomContext {
+  @override
+  String? get roomCode => 'ABCDE';
+  @override
+  GameRoomMetadata? get selectedGame => _ReviewGame();
+  @override
+  List<GameRoomPlayer> get players => const [
+    _ReviewPlayer('a', 'Ann', 0),
+    _ReviewPlayer('b', 'Bo', 1),
+  ];
+  @override
+  bool get isLeaving => false;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _ReviewPreferences implements SharedPreferencesAsync {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _ReviewSoundService implements SoundService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<void> _capture(
+  WidgetTester tester,
+  ElevenTabletScreen screen,
+  String name, {
+  bool reveal = true,
+  bool emphasis = true,
+  bool wordVisible = true,
   int elapsedMs = 0,
-}) {
-  final game = tabletFixture(
-    screen,
-    prototype: prototype,
-    elapsedMs: elapsedMs,
-  );
-  final lastToast = showLastToast ? _lastToast(screen, game) : null;
-  return MaterialApp(
-    home: RepaintBoundary(
-      key: _surface,
-      child: Scaffold(
-        body: Stack(
-          children: [
-            ElevenTabletBoardView(
-              key: ValueKey('review-board-$animate'),
-              game: game,
-              screen: screen,
-              animate: animate,
-              drawRevealed: drawRevealed,
-              resultEmphasized:
-                  !{'04_result', '05_result-tie'}.contains(prototype) ||
-                  elapsedMs >= 800,
-              onPick: (_) {},
-              onRules: () {},
-              onSettings: () {},
-              onRestart: () {},
-              onHome: () {},
-            ),
-            if (lastToast != null)
-              Positioned.fromRect(
-                rect: ElevenNoirSpacing.toastRect,
-                child: Center(
-                  child: ElevenToastText(
-                    text: lastToast.text,
-                    accent: lastToast.accent,
-                  ),
-                ),
-              ),
-          ],
+  int? displayRound,
+  bool showCream = true,
+  bool showRing = true,
+  int transitionStep = -1,
+  bool boardOpen = true,
+  double? transitionFlyProgress,
+  double? transitionFlattenProgress,
+  double? drawFirstScale,
+  double? resultWordScale,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: RepaintBoundary(
+        key: _surface,
+        child: Scaffold(
+          body: ElevenTabletBoardView(
+            key: ValueKey(name),
+            game: tabletFixture(screen, elapsedMs: elapsedMs),
+            screen: screen,
+            drawRevealed: reveal,
+            resultEmphasized: emphasis,
+            resultWordVisible: wordVisible,
+            animate: false,
+            displayRound: displayRound,
+            showCream: showCream,
+            showRing: showRing,
+            drawTransitionStep: transitionStep,
+            boardOpen: boardOpen,
+            drawTransition: transitionStep >= 0
+                ? tabletFixture(ElevenTabletScreen.t03DrawReveal).public.draw
+                : null,
+            transitionFlyProgress: transitionFlyProgress,
+            transitionFlattenProgress: transitionFlattenProgress,
+            drawFirstScale: drawFirstScale,
+            resultWordScale: resultWordScale,
+            onPick: (_) {},
+            onRules: () {},
+            onSettings: () {},
+            onRestart: () {},
+            onHome: () {},
+          ),
         ),
       ),
     ),
   );
+  await tester.pump();
+  expect(tester.takeException(), isNull, reason: name);
+  await captureElevenReview(
+    tester,
+    find.byKey(_surface),
+    lane: 'v2-lane-b',
+    name: name,
+  );
 }
 
-ElevenToastStep? _lastToast(ElevenTabletScreen screen, ElevenGameState game) {
-  final pub = game.public;
-  final steps = switch (screen) {
-    ElevenTabletScreen.t01DrawStart ||
-    ElevenTabletScreen.t02DrawSecondPick => ElevenToastSchedule.pickTile(),
-    ElevenTabletScreen.t03DrawReveal => ElevenToastSchedule.firstPlayer(
-      pub.nicknameOf(pub.draw?.winnerUid),
+Future<void> _captureDialog(
+  WidgetTester tester, {
+  required String name,
+  required bool rules,
+  String? page,
+}) async {
+  final room = _ReviewRoom();
+  final sound = SoundProvider(
+    service: _ReviewSoundService(),
+    preferences: _ReviewPreferences(),
+  );
+  addTearDown(room.dispose);
+  addTearDown(sound.dispose);
+  await tester.pumpWidget(
+    ChangeNotifierProvider<SoundProvider>.value(
+      value: sound,
+      child: RepaintBoundary(
+        key: _surface,
+        child: MaterialApp(
+          key: ValueKey('review-dialog-$name'),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevenTabletBoardView(
+                game: tabletFixture(ElevenTabletScreen.t04FirstChoosing),
+                screen: ElevenTabletScreen.t04FirstChoosing,
+                animate: false,
+                onPick: (_) {},
+                onRules: () => unawaited(showElevenTabletRules(context)),
+                onSettings: () => unawaited(
+                  showElevenTabletSettings(
+                    context,
+                    provider: room,
+                    onRestartGame: () {},
+                    onEndGame: () {},
+                  ),
+                ),
+                onRestart: () {},
+                onHome: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
     ),
-    ElevenTabletScreen.t04FirstChoosing => ElevenToastSchedule.firstRound(),
-    ElevenTabletScreen.t05SecondChoosing => ElevenToastSchedule.submitted(),
-    ElevenTabletScreen.t06AutoSubmitted => ElevenToastSchedule.autoSubmitted(),
-    ElevenTabletScreen.t07RoundWin => ElevenToastSchedule.roundWinner(
-      pub.nicknameOf(game.currentRoundResult?.winnerUid),
+  );
+  await tester.tap(
+    find.byTooltip(
+      rules ? ElevenScreenCopy.menuRules : ElevenScreenCopy.menuSettings,
     ),
-    ElevenTabletScreen.t08RoundTie => ElevenToastSchedule.roundTie(),
-    ElevenTabletScreen.t09RoundIntro => ElevenToastSchedule.roundIntro(
-      pub.round,
-      pub.nicknameOf(pub.firstUid),
-    ),
-    ElevenTabletScreen.t10EarlyEnd => ElevenToastSchedule.earlyEnd(
-      pub.nicknameOf(pub.winnerUid),
-    ),
-    ElevenTabletScreen.t11TieDraw => ElevenToastSchedule.tieDrawStart(),
-    ElevenTabletScreen.t12TieReveal => ElevenToastSchedule.tieDrawWinner(
-      pub.nicknameOf(pub.draw?.winnerUid),
-    ),
-    _ => <ElevenToastStep>[],
-  };
-  return steps.isEmpty ? null : steps.last;
+  );
+  await tester.pumpAndSettle();
+  if (page != null && page != '게임 방법') {
+    await tester.tap(find.text(page).first);
+    await tester.pumpAndSettle();
+  }
+  expect(tester.takeException(), isNull, reason: name);
+  await captureElevenReview(
+    tester,
+    find.byKey(_surface),
+    lane: 'v2-lane-b',
+    name: name,
+  );
 }
-
-void _size(WidgetTester tester) {
-  tester.view.physicalSize = const Size(1194, 834);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
-}
-
-Future<void> _capture(WidgetTester tester, String name) => captureElevenReview(
-  tester,
-  find.byKey(_surface),
-  lane: 'lane-b',
-  name: name,
-);
 
 void main() {
   setUpAll(() async {
-    Directory('review_out/lane-b').createSync(recursive: true);
     await loadElevenTestFonts();
+    await _loadModalFonts();
   });
 
-  testWidgets('14 tablet screens and toast hold frames', (tester) async {
-    _size(tester);
+  testWidgets('all Page 1 tablet states', (tester) async {
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     for (final screen in ElevenTabletScreen.values.where((s) => s.id != null)) {
-      final id = screen.id!;
-      await tester.pumpWidget(
-        _host(screen, animate: false, showLastToast: true),
-      );
-      await _capture(tester, id);
-      if (screen == ElevenTabletScreen.t13Final ||
-          screen == ElevenTabletScreen.t13bFinalTieDraw) {
-        continue;
-      }
-      await tester.pumpWidget(_host(screen, animate: false));
-      await _capture(tester, '$id--base');
-      await tester.pumpWidget(_host(screen));
-      final delayedReveal =
-          screen == ElevenTabletScreen.t03DrawReveal ||
-          screen == ElevenTabletScreen.t12TieReveal;
-      if (delayedReveal) {
-        await tester.pump(ElevenDrawMotion.revealToastAt);
-        await tester.pump(const Duration(milliseconds: 350));
-      } else {
-        await tester.pump(const Duration(milliseconds: 650));
-      }
-      await _capture(tester, '$id--toast1');
-      if (screen == ElevenTabletScreen.t03DrawReveal ||
-          screen == ElevenTabletScreen.t10EarlyEnd ||
-          screen == ElevenTabletScreen.t11TieDraw ||
-          screen == ElevenTabletScreen.t12TieReveal) {
-        if (delayedReveal) {
-          await tester.pump(const Duration(milliseconds: 1450));
-          await tester.pump(const Duration(milliseconds: 450));
-        } else {
-          await tester.pump(
-            screen == ElevenTabletScreen.t11TieDraw
-                ? const Duration(milliseconds: 1000)
-                : const Duration(milliseconds: 1900),
-          );
-        }
-        await _capture(tester, '$id--toast2');
-      }
-      if (screen == ElevenTabletScreen.t11TieDraw) {
-        await tester.pump(const Duration(milliseconds: 1400));
-        await _capture(tester, '$id--toast3');
-      }
+      await _capture(tester, screen, screen.id!);
     }
+    await _capture(tester, ElevenTabletScreen.t01DrawStart, 'F4B-a');
+    await _capture(tester, ElevenTabletScreen.t02DrawSecondPick, 'F4B-b');
   }, skip: !elevenReviewEnabled);
 
-  final prototypes = <String, (List<int>, ElevenTabletScreen Function(int))>{
-    '01_draw': (
-      [
-        0,
-        470,
-        2000,
-        3400,
-        4000,
-        5000,
-        5550,
-        6100,
-        6900,
-        7450,
-        7900,
-        9700,
-        10099,
-        10800,
-        11300,
-      ],
-      (ms) => ms < 5000
-          ? ElevenTabletScreen.t01DrawStart
-          : ms < 6100
-          ? ElevenTabletScreen.t02DrawSecondPick
-          : ms < 9700
-          ? ElevenTabletScreen.t03DrawReveal
-          : ElevenTabletScreen.t04FirstChoosing,
-    ),
-    '02_round': (
-      [
-        0,
-        700,
-        1200,
-        1800,
-        2050,
-        2600,
-        2900,
-        3100,
-        3400,
-        3700,
-        3900,
-        4600,
-        4850,
-        5050,
-        5500,
-      ],
-      (ms) => ms < 2600
-          ? ElevenTabletScreen.t04FirstChoosing
-          : ElevenTabletScreen.t05SecondChoosing,
-    ),
-    '03_timeout': (
-      [0, 2000, 2100, 2200, 2300, 2400, 3000, 3200, 3300, 3400],
-      (ms) => ms < 2200
-          ? ElevenTabletScreen.t05SecondChoosing
-          : ElevenTabletScreen.t06AutoSubmitted,
-    ),
-    '04_result': (
-      [
-        0,
-        300,
-        800,
-        1100,
-        1400,
-        1750,
-        2700,
-        3200,
-        3450,
-        3700,
-        3940,
-        4200,
-        4400,
-        4900,
-        5100,
-      ],
-      (ms) => ms < 3200
-          ? ElevenTabletScreen.t07RoundWin
-          : ElevenTabletScreen.t09RoundIntro,
-    ),
-    '05_result-tie': (
-      [
-        0,
-        300,
-        800,
-        1400,
-        1600,
-        2500,
-        2700,
-        3200,
-        3450,
-        3700,
-        3940,
-        4200,
-        4400,
-        4900,
-        5100,
-      ],
-      (ms) => ms < 3200
-          ? ElevenTabletScreen.t08RoundTie
-          : ElevenTabletScreen.t09RoundIntro,
-    ),
-    '06_early-end': (
-      [
-        0,
-        200,
-        1000,
-        1200,
-        1400,
-        1600,
-        3100,
-        3300,
-        3700,
-        3800,
-        3950,
-        4050,
-        4200,
-        4300,
-        4450,
-      ],
-      (ms) => ms < 3300
-          ? ElevenTabletScreen.t10EarlyEnd
-          : ElevenTabletScreen.t13Final,
-    ),
-    '07_final11': (
-      [
-        0,
-        400,
-        550,
-        1000,
-        1200,
-        1400,
-        1600,
-        3100,
-        3300,
-        3700,
-        3950,
-        4050,
-        4200,
-        4300,
-        4450,
-      ],
-      (ms) => ms < 3300
-          ? ElevenTabletScreen.t07RoundWin
-          : ElevenTabletScreen.t13Final,
-    ),
-    '08_tie-draw': (
-      [
-        0,
-        680,
-        1400,
-        2600,
-        3401,
-        4000,
-        5000,
-        5550,
-        6100,
-        6900,
-        7600,
-        7901,
-        9700,
-        10100,
-        10700,
-      ],
-      (ms) => ms < 5000
-          ? ElevenTabletScreen.t11TieDraw
-          : ms < 9700
-          ? ElevenTabletScreen.t12TieReveal
-          : ElevenTabletScreen.t13bFinalTieDraw,
-    ),
-  };
+  testWidgets('actual rules and settings dialog states', (tester) async {
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final (name, page) in [
+      ('RulesWindow-01', '게임 방법'),
+      ('RulesWindow-03', '승패 판정'),
+      ('RulesWindow-04', '선공 뽑기'),
+      ('RulesWindow-05', '게임 종료'),
+    ]) {
+      await _captureDialog(tester, name: name, rules: true, page: page);
+    }
+    await _captureDialog(tester, name: 'Settings', rules: false);
+  }, skip: !elevenReviewEnabled);
 
-  testWidgets('eight prototype tablet frame timelines', (tester) async {
-    _size(tester);
-    for (final entry in prototypes.entries) {
-      var lastMs = 0;
-      for (final ms in entry.value.$1) {
-        final screen = entry.value.$2(ms);
-        if (ms > lastMs) {
-          await tester.pump(Duration(milliseconds: ms - lastMs));
-        }
-        await tester.pumpWidget(
-          _host(screen, prototype: entry.key, elapsedMs: ms),
-        );
-        await _capture(tester, '${entry.key}-${ms.toString().padLeft(5, '0')}');
-        lastMs = ms;
-      }
+  testWidgets('specified motion reference frames', (tester) async {
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final ms in [0, 200, 330, 1230, 1430]) {
+      final screen = ms < 330 || ms >= 1430
+          ? ElevenTabletScreen.t03DrawReveal
+          : ElevenTabletScreen.t03DrawFirst;
+      await _capture(
+        tester,
+        screen,
+        'T03-F4-D-${ms.toString().padLeft(5, '0')}',
+        reveal: ms >= 200,
+        drawFirstScale: ms == 330 ? 1.04 : 1,
+      );
+    }
+    for (final ms in [0, 1440, 2640, 4560, 6240]) {
+      await _capture(
+        tester,
+        ElevenTabletScreen.t04FirstChoosing,
+        'DrawToGameV2-${ms.toString().padLeft(5, '0')}',
+        transitionStep: switch (ms) {
+          0 => 0,
+          1440 => 0,
+          2640 => 2,
+          4560 => 3,
+          _ => -1,
+        },
+        transitionFlyProgress: ms == 2640 ? 0 : 1,
+        transitionFlattenProgress: ms == 4560 ? 0 : 1,
+        showRing: ms >= 6240,
+        boardOpen: ms >= 4800,
+      );
+    }
+    for (final ms in [0, 200, 400, 1300, 1500]) {
+      await _capture(
+        tester,
+        ElevenTabletScreen.t07RoundWin,
+        'T07-N-D-${ms.toString().padLeft(5, '0')}',
+        emphasis: ms >= 200 && ms < 1500,
+        wordVisible: ms >= 400 && ms < 1500,
+        resultWordScale: ms == 400 ? 1.04 : 1,
+      );
+    }
+    for (final ms in [2500, 3100, 3400, 3800]) {
+      await _capture(
+        tester,
+        ElevenTabletScreen.t09RoundIntro,
+        'T09-N-R-${ms.toString().padLeft(5, '0')}',
+        displayRound: ms < 3100 ? 4 : null,
+        showCream: ms >= 3400,
+        showRing: ms >= 3800,
+      );
+    }
+    for (final ms in [50000, 51000, 59900]) {
+      await _capture(
+        tester,
+        ElevenTabletScreen.t04FirstChoosing,
+        'T04-N-ring-${ms.toString().padLeft(5, '0')}',
+        elapsedMs: ms,
+      );
     }
   }, skip: !elevenReviewEnabled);
 }

@@ -1,109 +1,100 @@
-// 태블릿 phase → 시안 화면 ID(T01–T13, T13-B) 순수 함수 검사(S5-0b 6).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
-import 'package:game_eleven/shared/services/history_mapper.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 
-ElevenGameState _game(
-  Map<String, Object?> public, {
-  List<Object?> history = const [],
-}) => ElevenGameState.initial().copyWith(
-  loading: false,
-  public: ElevenPublicSnapshot.fromValue({
-    'status': 'playing',
-    'round': 4,
-    'firstUid': 'a',
-    'secondUid': 'b',
-    ...public,
-  }),
-  history: parseElevenHistory(history),
-);
+ElevenGameState _game(Map<String, Object?> fields) =>
+    ElevenGameState.initial().copyWith(
+      loading: false,
+      public: ElevenPublicSnapshot.fromValue({
+        'status': 'playing',
+        'phase': 'firstSubmit',
+        'round': 4,
+        'firstUid': 'a',
+        'secondUid': 'b',
+        ...fields,
+      }),
+    );
 
 ElevenTabletScreen _screen(
-  Map<String, Object?> public, {
-  List<Object?> history = const [],
-  bool roundIntroActive = false,
-  bool roundResultRevealed = true,
-  bool gameEndRevealed = true,
+  Map<String, Object?> fields, {
+  bool roundIntro = false,
+  bool resultRevealed = true,
+  bool endRevealed = true,
+  bool drawRevealed = true,
+  bool firstVisible = false,
 }) => resolveElevenTabletScreen(
-  _game(public, history: history),
-  roundIntroActive: roundIntroActive,
-  roundResultRevealed: roundResultRevealed,
-  gameEndRevealed: gameEndRevealed,
+  _game(fields),
+  roundIntroActive: roundIntro,
+  roundResultRevealed: resultRevealed,
+  gameEndRevealed: endRevealed,
+  drawRevealed: drawRevealed,
+  drawFirstVisible: firstVisible,
 );
 
-Map<String, Object?> _draw(String purpose, Map<String, int> picks) => {
-  'purpose': purpose,
-  'order': ['a', 'b'],
-  'picks': picks,
-  'nextPickerUid': picks.isEmpty ? 'a' : 'b',
-};
-
 void main() {
-  test('every screen id is unique and covers T01–T13 and T13-B', () {
-    final ids = [for (final s in ElevenTabletScreen.values) ?s.id];
+  test('v2 screen IDs are unique', () {
+    final ids = [for (final screen in ElevenTabletScreen.values) ?screen.id];
     expect(ids.toSet().length, ids.length);
-    expect(ids.toSet(), {
-      for (var i = 1; i <= 13; i++) 'T${i.toString().padLeft(2, '0')}',
-      'T13-B',
-    });
-  });
-
-  test('T01 no picks, T02 one pick (slot 8 is valid), T03 reveal', () {
     expect(
-      _screen({'phase': 'drawPick', 'draw': _draw('firstPlayer', {})}),
-      ElevenTabletScreen.t01DrawStart,
-    );
-    expect(
-      _screen({
-        'phase': 'drawPick',
-        'draw': _draw('firstPlayer', {'a': 8}),
-      }),
-      ElevenTabletScreen.t02DrawSecondPick,
-    );
-    expect(
-      _screen({
-        'phase': 'drawReveal',
-        'draw': _draw('firstPlayer', {'a': 8, 'b': 0}),
-      }),
-      ElevenTabletScreen.t03DrawReveal,
+      ids,
+      containsAll([
+        'T01-F4',
+        'T02-F4',
+        'T02-F4-2',
+        'T03-F4',
+        'T03-F4-D',
+        'T04-N',
+        'T04-N-11',
+        'T05-N',
+        'T06-N',
+        'T06-N-A',
+        'T07-N-D',
+        'T08-N-D',
+        'T09-N-R',
+        'T10-N-D',
+        'T11-N-D',
+        'T13-N',
+        'T13-D-N',
+      ]),
     );
   });
 
-  test('T11 / T12 final tie draw', () {
+  test('draw screens follow picks and reveal timing', () {
+    Map<String, Object?> draw(Map<String, int> picks) => {
+      'phase': 'drawPick',
+      'draw': {
+        'purpose': 'firstPlayer',
+        'order': ['a', 'b'],
+        'picks': picks,
+        'nextPickerUid': picks.isEmpty ? 'a' : 'b',
+      },
+    };
+    expect(_screen(draw({})), ElevenTabletScreen.t01DrawStart);
+    expect(_screen(draw({'a': 0})), ElevenTabletScreen.t02DrawSecondPick);
     expect(
-      _screen({
-        'phase': 'drawPick',
-        'draw': _draw('finalTie', {'b': 3}),
-      }),
-      ElevenTabletScreen.t11TieDraw,
+      _screen(draw({'a': 0, 'b': 10})),
+      ElevenTabletScreen.t02DrawBothPicked,
     );
+    final reveal = {
+      ...draw({'a': 0, 'b': 10}),
+      'phase': 'drawReveal',
+    };
     expect(
-      _screen({
-        'phase': 'drawReveal',
-        'draw': _draw('finalTie', {'a': 2, 'b': 3}),
-      }),
-      ElevenTabletScreen.t12TieReveal,
+      _screen(reveal, drawRevealed: false),
+      ElevenTabletScreen.t02DrawBothPicked,
+    );
+    expect(_screen(reveal), ElevenTabletScreen.t03DrawReveal);
+    expect(
+      _screen(reveal, firstVisible: true),
+      ElevenTabletScreen.t03DrawFirst,
     );
   });
 
-  test('T04 first choosing, T09 round intro only after round 1', () {
-    expect(
-      _screen({'phase': 'firstSubmit'}),
-      ElevenTabletScreen.t04FirstChoosing,
-    );
-    expect(
-      _screen({'phase': 'firstSubmit'}, roundIntroActive: true),
-      ElevenTabletScreen.t09RoundIntro,
-    );
-    expect(
-      _screen({'phase': 'firstSubmit', 'round': 1}, roundIntroActive: true),
-      ElevenTabletScreen.t04FirstChoosing,
-    );
-  });
-
-  test('T05 second choosing, T06 when the first player timed out', () {
+  test('submit screens cover last round and both timeout directions', () {
+    expect(_screen({}), ElevenTabletScreen.t04FirstChoosing);
+    expect(_screen({'round': 11}), ElevenTabletScreen.t04LastRound);
+    expect(_screen({}, roundIntro: true), ElevenTabletScreen.t09RoundIntro);
     expect(
       _screen({'phase': 'secondSubmit'}),
       ElevenTabletScreen.t05SecondChoosing,
@@ -116,11 +107,21 @@ void main() {
           'autoSubmitted': {'a': true},
         },
       }),
+      ElevenTabletScreen.t06FirstAutoSubmitted,
+    );
+    expect(
+      _screen({
+        'phase': 'roundResult',
+        'currentRound': {
+          'round': 4,
+          'autoSubmitted': {'b': true},
+        },
+      }, resultRevealed: false),
       ElevenTabletScreen.t06AutoSubmitted,
     );
   });
 
-  test('T07 win / T08 tie from lastRoundResult, history as fallback', () {
+  test('round result and final result include natural draw', () {
     expect(
       _screen({
         'phase': 'roundResult',
@@ -135,63 +136,29 @@ void main() {
       }),
       ElevenTabletScreen.t08RoundTie,
     );
-    expect(
-      _screen(
-        {'phase': 'roundResult'},
-        history: [
-          {'round': 4, 'firstUid': 'a', 'winnerUid': null},
-        ],
-      ),
-      ElevenTabletScreen.t08RoundTie,
-    );
-    expect(
-      _screen(
-        {'phase': 'roundResult'},
-        history: [
-          {'round': 4, 'firstUid': 'a', 'winnerUid': 'b'},
-        ],
-      ),
-      ElevenTabletScreen.t07RoundWin,
-    );
-  });
-
-  test('T06 before revealing a round that ended by timeout', () {
-    final timedOut = {
-      'phase': 'roundResult',
-      'currentRound': {
-        'round': 4,
-        'autoSubmitted': {'b': true},
-      },
-      'lastRoundResult': {'round': 4, 'winnerUid': 'a'},
-    };
-    expect(
-      _screen(timedOut, roundResultRevealed: false),
-      ElevenTabletScreen.t06AutoSubmitted,
-    );
-    expect(_screen(timedOut), ElevenTabletScreen.t07RoundWin);
-  });
-
-  test('T10 early end, T13 final, T13-B tie draw final', () {
-    Map<String, Object?> finished(String detail) => {
+    Map<String, Object?> ended(String reason, String detail) => {
       'status': 'finished',
       'phase': 'finished',
-      'winnerUid': 'a',
-      'finishReason': 'winner',
+      'finishReason': reason,
       'finishDetail': detail,
+      if (reason == 'winner') 'winnerUid': 'a',
     };
     expect(
-      _screen(finished('earlyEnd'), gameEndRevealed: false),
+      _screen(ended('winner', 'earlyEnd'), endRevealed: false),
       ElevenTabletScreen.t10EarlyEnd,
     );
-    expect(_screen(finished('earlyEnd')), ElevenTabletScreen.t13Final);
-    expect(_screen(finished('allRounds')), ElevenTabletScreen.t13Final);
     expect(
-      _screen(finished('allRounds'), gameEndRevealed: false),
-      ElevenTabletScreen.t13Final,
+      _screen(ended('winner', 'allRounds'), endRevealed: false),
+      ElevenTabletScreen.t11AllRounds,
     );
-    expect(_screen(finished('tieDraw')), ElevenTabletScreen.t13bFinalTieDraw);
+    expect(_screen(ended('winner', 'allRounds')), ElevenTabletScreen.t13Final);
+    expect(_screen(ended('draw', 'allRounds')), ElevenTabletScreen.t13Draw);
     expect(
-      _screen({'status': 'finished', 'finishReason': 'insufficientPlayers'}),
+      resolveElevenTabletStage(_game(ended('draw', 'allRounds'))),
+      ElevenTabletStage.result,
+    );
+    expect(
+      _screen(ended('insufficientPlayers', 'allRounds')),
       ElevenTabletScreen.closing,
     );
   });

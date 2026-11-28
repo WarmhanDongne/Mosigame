@@ -36,8 +36,8 @@ export interface ElevenGameState {
     currentRound: {round: number; firstColor?: ElevenColor; secondColor?: ElevenColor; autoSubmitted: Record<string, true>};
     draw?: {purpose: ElevenDrawPurpose; order: [string, string]; picks: Record<string, number>; nextPickerUid: string | null; revealed?: Record<string, number>; winnerUid?: string};
     winnerUid: string | null;
-    finishReason?: "winner" | "manual" | "insufficientPlayers";
-    finishDetail?: "earlyEnd" | "allRounds" | "tieDraw";
+    finishReason?: "winner" | "draw" | "manual" | "insufficientPlayers";
+    finishDetail?: "earlyEnd" | "allRounds";
     earlyEnd?: {remainingRounds: number; leaderUid: string; gap: number};
     /** 직전 라운드 결과. winnerUid가 없거나 null이면 동점입니다. 숫자·합·판정 유형은 넣지 않습니다. */
     lastRoundResult?: {round: number; winnerUid: string | null};
@@ -52,7 +52,7 @@ export interface ElevenGameState {
     recovery?: RecoveryPublic;
   };
   controller: {history: ElevenHistoryEntry[]};
-  private: Record<string, {tiles: number[]; submission?: {round: number; value: number; auto: boolean}; _context?: Record<string, unknown>}>;
+  private: Record<string, {tiles: number[]; played?: number[]; submission?: {round: number; value: number; auto: boolean}; _context?: Record<string, unknown>}>;
   server: {
     draw?: {purpose: ElevenDrawPurpose; slots: number[]};
     submissions: Record<string, number>;

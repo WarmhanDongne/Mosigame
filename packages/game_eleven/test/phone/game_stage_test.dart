@@ -86,14 +86,23 @@ void main() {
     expect(_stage({'phase': 'roundResult'}), ElevenPhoneStage.roundResult);
   });
 
-  test('P10/P11 natural finish shows result; others close', () {
+  test('P08/P09 natural finish and P10 draw stay; others close', () {
     expect(
       _stage({
         'status': 'finished',
         'phase': 'finished',
         'winnerUid': 'b',
         'finishReason': 'winner',
-        'finishDetail': 'tieDraw',
+        'finishDetail': 'allRounds',
+      }),
+      ElevenPhoneStage.finished,
+    );
+    expect(
+      _stage({
+        'status': 'finished',
+        'phase': 'finished',
+        'finishReason': 'draw',
+        'finishDetail': 'allRounds',
       }),
       ElevenPhoneStage.finished,
     );
