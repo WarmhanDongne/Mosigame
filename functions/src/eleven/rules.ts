@@ -11,8 +11,8 @@ import {gameRandomInt} from "../common/transaction-random.js";
 
 /** 개인 손패의 타일 값입니다. 10은 없습니다. */
 export const ELEVEN_TILES: readonly number[] = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
-/** 공용 뽑기 묶음(첫 선공·최종 동점)의 카드 값입니다. 2026-11-25 계약 변경으로 1–9 9장입니다. */
-export const ELEVEN_DRAW_TILES: readonly number[] = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+/** 첫 선공을 정하는 공용 뽑기 묶음입니다. 개인 손패와 별개입니다. */
+export const ELEVEN_DRAW_TILES: readonly number[] = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
 export const ELEVEN_MAX_ROUNDS = 11;
 export const ELEVEN_TURN_MS = 60000;
 export const ELEVEN_PLAYER_COUNT = 2;
@@ -20,7 +20,7 @@ export const ELEVEN_PLAYER_COUNT = 2;
 export type ElevenColor = "black" | "white";
 export type ElevenOutcome = "first" | "second" | "tie";
 export type ElevenJudgeReason = "sameNumber" | "sum20" | "under10" | "atLeast10";
-export type ElevenDrawPurpose = "firstPlayer" | "finalTie";
+export type ElevenDrawPurpose = "firstPlayer";
 
 /** 최대값을 받아 [0, max) 정수를 돌려주는 무작위 함수입니다. 테스트에서 주입합니다. */
 export type ElevenRandomInt = (maxExclusive: number) => number;
@@ -178,14 +178,13 @@ export function removeElevenTile(remaining: readonly number[], value: number): n
 
 export type ElevenAfterRound =
   | {kind: "continue"; nextRound: number}
-  | {kind: "finish"; winnerUid: string; detail: "earlyEnd" | "allRounds"; remainingRounds: number; gap: number}
-  | {kind: "finalTie"; order: [string, string]};
+  | {kind: "finish"; winnerUid: string | null; detail: "earlyEnd" | "allRounds"; remainingRounds: number; gap: number};
 
 /**
  * 라운드 결과를 반영한 뒤 다음 진행을 정합니다.
  *
  * 점수 차가 남은 라운드 수보다 클 때만 조기 종료합니다. 같으면 동점 가능성이
- * 남아 계속합니다. 11라운드 뒤 동점이면 직전 선공 → 후공 순서로 최종 뽑기를 합니다.
+ * 남아 계속합니다. 11라운드 뒤 동점이면 무승부로 끝납니다.
  *
  * @param {Record<string, number>} scores 반영 후 점수(정확히 2명)
  * @param {number} completedRounds 끝난 라운드 수
@@ -218,7 +217,7 @@ export function decideElevenAfterRound(
   }
   if (remainingRounds > 0) return {kind: "continue", nextRound: completedRounds + 1};
   // 11라운드가 끝났고 gap(0)이 remainingRounds(0)보다 크지 않으므로 동점이다.
-  return {kind: "finalTie", order: [lastFirstUid, lastSecondUid]};
+  return {kind: "finish", winnerUid: null, detail: "allRounds", remainingRounds, gap};
 }
 
 /**
@@ -255,7 +254,7 @@ export function shuffleEleven<T>(values: readonly T[], randomInt: ElevenRandomIn
 
 export interface ElevenDraw {
   purpose: ElevenDrawPurpose;
-  /** 뽑는 순서. 첫 선공은 무작위, 최종 동점은 직전 선공 → 후공. */
+  /** 뽑는 순서. 첫 선공은 무작위입니다. */
   order: [string, string];
   /** 서버 전용. 위치별 숫자입니다. */
   slots: number[];
@@ -265,7 +264,7 @@ export interface ElevenDraw {
 
 /**
  * 공용 뽑기를 만듭니다.
- * @param {ElevenDrawPurpose} purpose 첫 선공 또는 최종 동점
+ * @param {ElevenDrawPurpose} purpose 첫 선공
  * @param {[string, string]} order 뽑는 순서
  * @param {ElevenRandomInt} randomInt 무작위 함수
  * @return {ElevenDraw} 새 뽑기
@@ -311,7 +310,7 @@ export function nextElevenDrawPicker(draw: ElevenDraw): string | null {
  * 순서와 중복 위치만 검증합니다.
  * @param {ElevenDraw} draw 진행 중인 뽑기
  * @param {string} pickerUid 화면이 안내한 차례
- * @param {number} slotIndex 고른 위치(0–8)
+ * @param {number} slotIndex 고른 위치(새 게임은 0–10, 진행 중인 옛 게임은 0–8)
  * @return {ElevenDraw} 선택이 반영된 새 뽑기
  */
 export function pickElevenDrawSlot(draw: ElevenDraw, pickerUid: string, slotIndex: number): ElevenDraw {

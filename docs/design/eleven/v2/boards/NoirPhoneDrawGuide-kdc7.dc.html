@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시안 A · 느와르 카드룸 · G1</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&amp;family=Stardos+Stencil:wght@700&amp;display=swap">
+<style>
+body{margin:0;font-family:"Noto Sans KR",system-ui,sans-serif;color:#141414}
+a{color:#c9242a}a:hover{color:#c9242a}
+.stage{background-color:#262524;background-image:radial-gradient(rgba(255,255,255,.08) 1.5px,transparent 1.5px);background-size:22px 22px}
+.chip{background:#f7f0e4;border:3px solid #141414;border-radius:16px;box-shadow:0 5px 0 #141414}
+.tile{width:64px;height:84px;border-radius:12px;box-sizing:border-box;border:3px solid #141414;box-shadow:0 5px 0 #141414;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;font-family:inherit;padding:0;position:relative}
+.blk{background:#1b1b1b;color:#f7f0e4}
+.wht{background:#f7f0e4;color:#141414}
+.used{opacity:.28;box-shadow:none}
+.sel{outline:4px solid #e23a3a;outline-offset:4px;transform:translateY(-8px) rotate(-3deg)}
+.badge{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%) rotate(-3deg);background:#e23a3a;color:#141414;border:2px solid #141414;border-radius:8px;font-size:12px;font-weight:900;padding:1px 8px;white-space:nowrap}
+.btn{border:3px solid #141414;border-radius:16px;box-shadow:0 5px 0 #141414;font-family:inherit;font-weight:900}
+.wait{opacity:.6}
+.auto{position:absolute;top:-12px;left:22px;transform:rotate(8deg);background:#d42a2f;color:#f7f0e4;border:2px solid #141414;border-radius:8px;font-size:12px;font-weight:900;padding:1px 8px;white-space:nowrap}
+.turnFlash{animation:turnFlash 4s ease-out infinite}
+@keyframes turnFlash{0%{background:#e23a3a;color:#141414;transform:translateX(0)}2%{transform:translateX(-4px)}4%{transform:translateX(4px)}6%{transform:translateX(-3px)}8%{transform:translateX(0)}12.5%{background:#e23a3a;color:#141414}20%,100%{background:#c9242a;color:#f7f0e4}}
+.submitPop{animation:submitPop 4s ease-out infinite;transform-origin:center}
+@keyframes submitPop{0%{transform:scale(1);opacity:.5}6%{opacity:1}12%{transform:scale(1.08)}22%,100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.turnFlash,.submitPop{animation:none}}
+
+/* ===== 시안 A · 느와르 카드룸 · 카드 타일 디자인 ===== */
+.stage{background-color:#262524;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 14px);background-size:auto}
+.slot,.tile,.mini{position:relative;font-family:"Stardos Stencil","Noto Sans KR",serif;font-weight:700}
+.slot::before,.tile::before,.mini::before{content:"";position:absolute;pointer-events:none;border:1px solid color-mix(in srgb,#141414 55%,transparent);box-sizing:border-box}
+.blk::before{border-color:color-mix(in srgb,#f7f0e4 45%,transparent)}
+.slot::after,.tile::after,.mini::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.slot::before{inset:9px;border-radius:9px}
+.slot::after{background:radial-gradient(circle at calc(100% - 15px) 21.0px,#d42a2f 2.4px,transparent 3.0px),radial-gradient(circle at 15px calc(100% - 21.0px),#d42a2f 2.4px,transparent 3.0px),radial-gradient(circle at calc(100% - 21px) 18.0px,#d42a2f 2.4px,transparent 3.0px),radial-gradient(circle at 21px calc(100% - 18.0px),#d42a2f 2.4px,transparent 3.0px),radial-gradient(circle at calc(100% - 27px) 15.0px,#d42a2f 2.4px,transparent 3.0px),radial-gradient(circle at 27px calc(100% - 15.0px),#d42a2f 2.4px,transparent 3.0px)}
+.tile::before{inset:5px;border-radius:6px;content:attr(data-n);font-size:11px;line-height:1;padding:3px 0 0 4px;text-align:left;font-family:"Stardos Stencil","Noto Sans KR",serif}
+.tile::after{background:radial-gradient(circle at calc(100% - 8px) 12.0px,#d42a2f 1.5px,transparent 2.1px),radial-gradient(circle at 8px calc(100% - 12.0px),#d42a2f 1.5px,transparent 2.1px),radial-gradient(circle at calc(100% - 12px) 10.0px,#d42a2f 1.5px,transparent 2.1px),radial-gradient(circle at 12px calc(100% - 10.0px),#d42a2f 1.5px,transparent 2.1px),radial-gradient(circle at calc(100% - 16px) 8.0px,#d42a2f 1.5px,transparent 2.1px),radial-gradient(circle at 16px calc(100% - 8.0px),#d42a2f 1.5px,transparent 2.1px)}
+.mini::before{inset:4px;border-radius:4px}
+.mini::after{background:radial-gradient(circle at calc(100% - 7.0px) 10.2px,#d42a2f 1.2px,transparent 1.7999999999999998px),radial-gradient(circle at 7.0px calc(100% - 10.2px),#d42a2f 1.2px,transparent 1.7999999999999998px),radial-gradient(circle at calc(100% - 10.2px) 8.6px,#d42a2f 1.2px,transparent 1.7999999999999998px),radial-gradient(circle at 10.2px calc(100% - 8.6px),#d42a2f 1.2px,transparent 1.7999999999999998px),radial-gradient(circle at calc(100% - 13.4px) 7.0px,#d42a2f 1.2px,transparent 1.7999999999999998px),radial-gradient(circle at 13.4px calc(100% - 7.0px),#d42a2f 1.2px,transparent 1.7999999999999998px)}
+.empty::before,.empty::after{display:none}
+.score div{font-family:"Stardos Stencil","Noto Sans KR",serif}
+.score > div:first-child{font-family:"Noto Sans KR",sans-serif}
+
+/* 아주 작은 타일은 장식 생략 */
+.tile[style*="width: 22px"]::before,.tile[style*="width: 22px"]::after{display:none}
+
+/* 뽑기 카드: 모서리 점 없음 (태블릿 선택 카드와 동일) */
+.tile::after{display:none}
+</style>
+</helmet>
+<div class="stage" style="width: 844px; height: 390px; box-sizing: border-box; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; position: relative">
+<div style="display: flex; align-items: center; gap: 14px; height: 56px">
+<div class="chip" style="display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; height: 52px; box-sizing: border-box">
+<div style="width: 38px; height: 38px; border-radius: 19px; background: #e7dccb; border: 2px solid #141414; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px">A</div>
+<div style="font-size: 17px; font-weight: 900">나</div>
+<div style="font-size: 17px; font-weight: 900; color: #c9242a">0 : 0</div>
+</div>
+<div class="chip turnFlash" style="flex: 1; height: 52px; box-sizing: border-box; background: #c9242a; color: #f7f0e4; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 16px">
+<div style="font-size: 13px; font-weight: 700; color: #f7f0e4; background: #141414; border-radius: 8px; padding: 2px 8px">선공 뽑기</div>
+<div style="flex: 1; font-size: 17px; font-weight: 900">카드를 뽑아요</div>
+
+</div>
+<button type="button" class="btn" aria-label="규칙 보기" style="width: 52px; height: 52px; background: #f7f0e4; font-size: 22px; color: #141414">?</button>
+<button type="button" class="btn" aria-label="나가기" style="width: 52px; height: 52px; background: #f7f0e4; color: #141414; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5"></path><path d="M10 8l-4 4 4 4"></path><path d="M6 12h10"></path></svg>
+</button>
+</div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center">
+<div class="chip" style="border-radius: 32px; width: 680px; height: 240px; box-sizing: border-box; padding: 16px 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; text-align: center"><div style="font-size: 34px; font-weight: 900; line-height: 1.2">태블릿에서 카드를 뽑아요</div><div style="display: flex; gap: 10px; margin: 14px 0 4px" aria-hidden="true"><div class="tile" style="width: 50px; height: 66px; border-width: 3px; box-shadow: none; background: repeating-linear-gradient(45deg,#7d1d22 0 8px,#9b262c 8px 16px)"></div><div class="tile" style="width: 50px; height: 66px; border-width: 3px; box-shadow: none; background: repeating-linear-gradient(45deg,#7d1d22 0 8px,#9b262c 8px 16px)"></div><div class="tile" style="width: 50px; height: 66px; border-width: 3px; box-shadow: none; background: repeating-linear-gradient(45deg,#7d1d22 0 8px,#9b262c 8px 16px)"></div></div><div style="font-size: 19px; color: #6e655a; margin-top: 12px; line-height: 1.35">태블릿의 뒤집힌 카드 11장 중 하나를 골라 주세요</div><div style="font-size: 16px; color: #6e655a; margin-top: 4px; line-height: 1.35">더 큰 숫자를 뽑은 사람이 1라운드 선공이에요</div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

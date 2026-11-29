@@ -3,262 +3,155 @@ import 'package:game_eleven/shared/services/history_mapper.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 
-ElevenGameState tabletFixture(
-  ElevenTabletScreen screen, {
-  String? prototype,
-  int elapsedMs = 0,
-}) {
-  final firstRoundPrototype = {
-    '01_draw',
-    '02_round',
-    '03_timeout',
-    '04_result',
-    '05_result-tie',
-  }.contains(prototype);
-  final firstRound = prototype == null
-      ? screen == ElevenTabletScreen.t04FirstChoosing
-      : firstRoundPrototype;
-  final round =
-      prototype == '07_final11' ||
-          screen == ElevenTabletScreen.t11TieDraw ||
-          screen == ElevenTabletScreen.t12TieReveal ||
-          screen == ElevenTabletScreen.t13bFinalTieDraw
-      ? 11
-      : firstRound
-      ? (screen == ElevenTabletScreen.t09RoundIntro ? 2 : 1)
-      : screen == ElevenTabletScreen.t09RoundIntro
-      ? 6
-      : screen == ElevenTabletScreen.t10EarlyEnd
-      ? 10
-      : 5;
-  final historyCount = prototype == '07_final11'
-      ? 10
-      : firstRound
-      ? (screen == ElevenTabletScreen.t09RoundIntro ? 1 : 0)
-      : screen == ElevenTabletScreen.t09RoundIntro
-      ? 5
-      : screen == ElevenTabletScreen.t10EarlyEnd
-      ? 9
-      : screen == ElevenTabletScreen.t01DrawStart ||
-            screen == ElevenTabletScreen.t02DrawSecondPick ||
-            screen == ElevenTabletScreen.t03DrawReveal
-      ? 0
-      : 4;
-  final scores = prototype == '07_final11'
-      ? elapsedMs >= 1400
-            ? {'a': 7, 'b': 4}
-            : {'a': 6, 'b': 4}
-      : firstRound
-      ? prototype == '04_result' && elapsedMs >= 1400
-            ? {'a': 1, 'b': 0}
-            : {'a': 0, 'b': 0}
-      : screen == ElevenTabletScreen.t13Final ||
-            screen == ElevenTabletScreen.t10EarlyEnd
-      ? {'a': 6, 'b': 2}
-      : screen == ElevenTabletScreen.t11TieDraw ||
-            screen == ElevenTabletScreen.t12TieReveal ||
-            screen == ElevenTabletScreen.t13bFinalTieDraw
-      ? {'a': 5, 'b': 5}
-      : screen == ElevenTabletScreen.t07RoundWin ||
-            screen == ElevenTabletScreen.t09RoundIntro
-      ? {'a': 3, 'b': 1}
-      : {'a': 2, 'b': 1};
-  final draw = <String, Object?>{
-    'purpose':
-        screen == ElevenTabletScreen.t11TieDraw ||
-            screen == ElevenTabletScreen.t12TieReveal ||
-            screen == ElevenTabletScreen.t13bFinalTieDraw
-        ? 'finalTie'
-        : 'firstPlayer',
-    'order':
-        screen == ElevenTabletScreen.t11TieDraw ||
-            screen == ElevenTabletScreen.t12TieReveal ||
-            screen == ElevenTabletScreen.t13bFinalTieDraw
-        ? ['b', 'a']
-        : ['a', 'b'],
-    'picks': switch (screen) {
-      ElevenTabletScreen.t01DrawStart ||
-      ElevenTabletScreen.t11TieDraw => <String, int>{},
-      ElevenTabletScreen.t02DrawSecondPick => {'a': 4},
-      ElevenTabletScreen.t12TieReveal ||
-      ElevenTabletScreen.t13bFinalTieDraw => {'a': 8, 'b': 2},
-      _ => {'a': 4, 'b': 8},
-    },
-    'nextPickerUid': screen == ElevenTabletScreen.t01DrawStart
-        ? 'a'
-        : screen == ElevenTabletScreen.t11TieDraw
-        ? 'b'
-        : screen == ElevenTabletScreen.t03DrawReveal ||
-              screen == ElevenTabletScreen.t12TieReveal
-        ? null
-        : 'b',
-    if (screen == ElevenTabletScreen.t03DrawReveal ||
-        screen == ElevenTabletScreen.t12TieReveal)
-      'revealed': screen == ElevenTabletScreen.t12TieReveal
-          ? {'a': 4, 'b': 9}
-          : {'a': 7, 'b': 3},
-    if (screen == ElevenTabletScreen.t03DrawReveal ||
-        screen == ElevenTabletScreen.t12TieReveal)
-      'winnerUid': screen == ElevenTabletScreen.t12TieReveal ? 'b' : 'a',
-  };
-  final drawScreen = {
+ElevenGameState tabletFixture(ElevenTabletScreen screen, {int elapsedMs = 0}) {
+  final drawScreen = const {
     ElevenTabletScreen.t01DrawStart,
     ElevenTabletScreen.t02DrawSecondPick,
+    ElevenTabletScreen.t02DrawBothPicked,
     ElevenTabletScreen.t03DrawReveal,
-    ElevenTabletScreen.t11TieDraw,
-    ElevenTabletScreen.t12TieReveal,
+    ElevenTabletScreen.t03DrawFirst,
   }.contains(screen);
-  final resultScreen = {
+  final finished = const {
+    ElevenTabletScreen.t10EarlyEnd,
+    ElevenTabletScreen.t11AllRounds,
+    ElevenTabletScreen.t13Final,
+    ElevenTabletScreen.t13Draw,
+  }.contains(screen);
+  final result = const {
     ElevenTabletScreen.t07RoundWin,
     ElevenTabletScreen.t08RoundTie,
   }.contains(screen);
-  final finalScreen = {
-    ElevenTabletScreen.t10EarlyEnd,
-    ElevenTabletScreen.t13Final,
-    ElevenTabletScreen.t13bFinalTieDraw,
-  }.contains(screen);
+  final round = switch (screen) {
+    ElevenTabletScreen.t04LastRound ||
+    ElevenTabletScreen.t11AllRounds ||
+    ElevenTabletScreen.t13Draw => 11,
+    ElevenTabletScreen.t10EarlyEnd => 9,
+    ElevenTabletScreen.t04FirstChoosing => 1,
+    _ => 5,
+  };
   final phase = switch (screen) {
     ElevenTabletScreen.t01DrawStart ||
     ElevenTabletScreen.t02DrawSecondPick ||
-    ElevenTabletScreen.t11TieDraw => 'drawPick',
+    ElevenTabletScreen.t02DrawBothPicked => 'drawPick',
     ElevenTabletScreen.t03DrawReveal ||
-    ElevenTabletScreen.t12TieReveal => 'drawReveal',
+    ElevenTabletScreen.t03DrawFirst => 'drawReveal',
     ElevenTabletScreen.t05SecondChoosing ||
-    ElevenTabletScreen.t06AutoSubmitted => 'secondSubmit',
+    ElevenTabletScreen.t06FirstAutoSubmitted => 'secondSubmit',
+    ElevenTabletScreen.t06AutoSubmitted ||
     ElevenTabletScreen.t07RoundWin ||
     ElevenTabletScreen.t08RoundTie => 'roundResult',
     _ => 'firstSubmit',
   };
+  final draw = <String, Object?>{
+    'purpose': 'firstPlayer',
+    'order': ['a', 'b'],
+    'picks': switch (screen) {
+      ElevenTabletScreen.t01DrawStart => <String, int>{},
+      ElevenTabletScreen.t02DrawSecondPick => {'a': 4},
+      _ => {'a': 4, 'b': 10},
+    },
+    'nextPickerUid': screen == ElevenTabletScreen.t01DrawStart
+        ? 'a'
+        : screen == ElevenTabletScreen.t02DrawSecondPick
+        ? 'b'
+        : null,
+    if (screen == ElevenTabletScreen.t03DrawReveal ||
+        screen == ElevenTabletScreen.t03DrawFirst)
+      'revealed': {'a': 7, 'b': 11},
+    if (screen == ElevenTabletScreen.t03DrawReveal ||
+        screen == ElevenTabletScreen.t03DrawFirst)
+      'winnerUid': 'b',
+  };
+  final submittedA =
+      phase == 'secondSubmit' || phase == 'roundResult' || finished;
+  final submittedB = phase == 'roundResult' || finished;
+  final historyCount = drawScreen
+      ? 0
+      : result || finished
+      ? round
+      : round - 1;
   return ElevenGameState.initial().copyWith(
     loading: false,
     public: ElevenPublicSnapshot.fromValue({
-      'status': finalScreen ? 'finished' : 'playing',
-      'phase': phase,
+      'status': finished ? 'finished' : 'playing',
+      'phase': finished ? 'finished' : phase,
+      'startedAt': 1000,
       'revision': 5,
       'round': round,
       'players': {
         'a': {'uid': 'a', 'nickname': 'Ann', 'seatIndex': 0},
         'b': {'uid': 'b', 'nickname': 'Bo', 'seatIndex': 1},
       },
-      'scores': scores,
-      'firstUid': screen == ElevenTabletScreen.t11TieDraw ? 'b' : 'a',
-      'secondUid': screen == ElevenTabletScreen.t11TieDraw ? 'a' : 'b',
-      'turnUid':
-          screen == ElevenTabletScreen.t04FirstChoosing ||
-              screen == ElevenTabletScreen.t09RoundIntro
+      'scores': screen == ElevenTabletScreen.t13Draw
+          ? {'a': 5, 'b': 5}
+          : {'a': 6, 'b': 4},
+      'firstUid': 'a',
+      'secondUid': 'b',
+      'turnUid': phase == 'firstSubmit'
           ? 'a'
-          : screen == ElevenTabletScreen.t05SecondChoosing
-          ? 'b'
-          : screen == ElevenTabletScreen.t11TieDraw
+          : phase == 'secondSubmit'
           ? 'b'
           : null,
       'turnDeadlineAt':
           DateTime.now().millisecondsSinceEpoch +
-          (prototype == '03_timeout'
-              ? (2200 - elapsedMs).clamp(0, 2200).toInt()
-              : screen == ElevenTabletScreen.t05SecondChoosing
-              ? 42000
-              : 48000),
+          (elapsedMs > 0
+              ? 60000
+              : screen == ElevenTabletScreen.t04LastRound
+              ? 9000
+              : 48000) -
+          elapsedMs,
       'currentRound': {
         'round': round,
-        'firstColor':
-            screen == ElevenTabletScreen.t04FirstChoosing ||
-                screen == ElevenTabletScreen.t09RoundIntro
-            ? null
-            : 'black',
-        'secondColor':
-            resultScreen || screen == ElevenTabletScreen.t06AutoSubmitted
-            ? screen == ElevenTabletScreen.t06AutoSubmitted
-                  ? 'black'
-                  : 'white'
-            : null,
+        if (submittedA) 'firstColor': 'black',
+        if (submittedB) 'secondColor': 'white',
+        if (screen == ElevenTabletScreen.t08RoundTie) 'secondColor': 'black',
+        if (screen == ElevenTabletScreen.t06FirstAutoSubmitted)
+          'autoSubmitted': {'a': true},
         if (screen == ElevenTabletScreen.t06AutoSubmitted)
           'autoSubmitted': {'b': true},
       },
       if (drawScreen) 'draw': draw,
-      if (resultScreen)
+      if (result)
         'lastRoundResult': {
           'round': round,
           if (screen == ElevenTabletScreen.t07RoundWin) 'winnerUid': 'a',
         },
-      if (finalScreen)
-        'winnerUid': screen == ElevenTabletScreen.t13bFinalTieDraw ? 'b' : 'a',
-      if (finalScreen) 'finishReason': 'winner',
-      if (finalScreen)
-        'finishDetail': screen == ElevenTabletScreen.t13bFinalTieDraw
-            ? 'tieDraw'
-            : 'earlyEnd',
+      if (finished && screen != ElevenTabletScreen.t13Draw) 'winnerUid': 'a',
+      if (finished)
+        'finishReason': screen == ElevenTabletScreen.t13Draw
+            ? 'draw'
+            : 'winner',
+      if (finished)
+        'finishDetail': screen == ElevenTabletScreen.t10EarlyEnd
+            ? 'earlyEnd'
+            : 'allRounds',
     }),
-    history: parseElevenHistory(
-      [
-        {
-          'round': 1,
-          'firstUid': 'a',
-          if (prototype != '05_result-tie') 'winnerUid': 'a',
-          'colors': prototype == '05_result-tie'
-              ? {'a': 'black', 'b': 'black'}
-              : {'a': 'black', 'b': 'white'},
-        },
-        {
-          'round': 2,
-          'firstUid': 'a',
-          'winnerUid': 'b',
-          'colors': {'a': 'white', 'b': 'white'},
-        },
-        {
-          'round': 3,
-          'firstUid': 'b',
-          'colors': {'a': 'white', 'b': 'white'},
-        },
-        {
-          'round': 4,
-          'firstUid': 'b',
-          'winnerUid': 'a',
-          'colors': {'a': 'black', 'b': 'black'},
-        },
-        {
-          'round': 5,
-          'firstUid': 'a',
-          'winnerUid': 'a',
-          'colors': {'a': 'black', 'b': 'white'},
-        },
-        {
-          'round': 6,
-          'firstUid': 'a',
-          'winnerUid': 'a',
-          'colors': {'a': 'white', 'b': 'black'},
-        },
-        {
-          'round': 7,
-          'firstUid': 'a',
-          'winnerUid': 'b',
-          'colors': {'a': 'black', 'b': 'black'},
-        },
-        {
-          'round': 8,
-          'firstUid': 'b',
-          'winnerUid': 'a',
-          'colors': {'a': 'white', 'b': 'black'},
-        },
-        {
-          'round': 9,
-          'firstUid': 'a',
-          'winnerUid': 'a',
-          'colors': {'a': 'black', 'b': 'white'},
-        },
-        {
-          'round': 10,
-          'firstUid': 'b',
-          'winnerUid': 'b',
-          'colors': {'a': 'white', 'b': 'black'},
-        },
-        {
-          'round': 11,
-          'firstUid': 'a',
-          'winnerUid': 'a',
-          'colors': {'a': 'black', 'b': 'white'},
-        },
-      ].take(historyCount).toList(),
-    ),
+    history: parseElevenHistory(_history(historyCount, round, screen)),
   );
+}
+
+/// 전적 픽스처. 이긴 사람이 다음 라운드 선공이고 동점이면 선공이 그대로다(1라운드 선공 a).
+/// 홀수 라운드는 선공, 짝수 라운드는 후공이 이기고 3의 배수 라운드는 동점(같은 숫자라 같은 색)이다.
+/// 이 규칙으로 1·5·11라운드 선공이 공개 상태 `firstUid: 'a'`와 맞는다.
+List<Map<String, Object?>> _history(
+  int count,
+  int round,
+  ElevenTabletScreen screen,
+) {
+  final entries = <Map<String, Object?>>[];
+  var first = 'a';
+  for (var r = 1; r <= count; r++) {
+    final second = first == 'a' ? 'b' : 'a';
+    final tie =
+        r % 3 == 0 || (r == round && screen == ElevenTabletScreen.t08RoundTie);
+    final winner = tie ? null : (r.isOdd ? first : second);
+    entries.add({
+      'round': r,
+      'firstUid': first,
+      'colors': {'a': 'black', 'b': tie ? 'black' : 'white'},
+      'winnerUid': ?winner,
+    });
+    if (winner != null) first = winner;
+  }
+  return entries;
 }

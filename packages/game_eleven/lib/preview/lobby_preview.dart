@@ -504,18 +504,20 @@ class ElevenTileSetArt extends StatelessWidget {
   }
 }
 
-/// 첫 선공·최종 동점 뽑기에 쓰는 공용 카드 9장(뒷면, 3×3).
+/// 첫 선공 뽑기에 쓰는 공용 카드 11장(0–9·11, 뒷면). 태블릿 뽑기판처럼 6장 + 5장으로 놓는다.
 class ElevenDrawDeckArt extends StatelessWidget {
   const ElevenDrawDeckArt({super.key});
+
+  static const _rows = [6, 5];
 
   @override
   Widget build(BuildContext context) => Semantics(
     image: true,
     label: GameLocale.select(
-      ko: '뒷면 뽑기 카드 9장',
-      en: 'Nine face-down draw cards',
-      zhHans: '9 张背面抽牌',
-      zhHant: '9 張背面抽牌',
+      ko: '뒷면 뽑기 카드 11장',
+      en: 'Eleven face-down draw cards',
+      zhHans: '11 张背面抽牌',
+      zhHant: '11 張背面抽牌',
     ),
     excludeSemantics: true,
     child: Padding(
@@ -523,12 +525,12 @@ class ElevenDrawDeckArt extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var r = 0; r < 3; r++) ...[
+          for (var r = 0; r < _rows.length; r++) ...[
             if (r > 0) const SizedBox(height: 12),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (var c = 0; c < 3; c++) ...[
+                for (var c = 0; c < _rows[r]; c++) ...[
                   if (c > 0) const SizedBox(width: 10),
                   const ElevenNoirTile(
                     face: ElevenTileFace.back,

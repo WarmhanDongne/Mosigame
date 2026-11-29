@@ -13,7 +13,7 @@ const players = [
   {uid: 'b', nickname: 'B', characterId: 'bee', seatIndex: 1},
 ];
 const makeGame = () => withTransactionRandom(Buffer.alloc(32, 7), () => createElevenGame(players, 1000));
-const forbiddenKeys = new Set(['value', 'values', 'slots', 'submissions', 'sum', 'reason', 'lastJudgeReason']);
+const forbiddenKeys = new Set(['value', 'values', 'slots', 'submissions', 'sum', 'reason', 'lastJudgeReason', 'played']);
 const forbiddenReasons = new Set(['sum20', 'under10', 'atLeast10']);
 const numericPublicFields = new Set([
   'revision', 'round', 'turnDeadlineAt', 'startedAt', 'updatedAt', 'finishedAt',
@@ -56,6 +56,7 @@ function assertBoundary(game, expectedLastRound, submittedValues = []) {
   assert.equal('history' in pub, false);
   assert.equal('server' in pub, false);
   assert.equal('private' in pub, false);
+  assert.equal('played' in pub, false);
   assert.deepEqual(pub.lastRoundResult, expectedLastRound);
   if (pub.draw && pub.phase === 'drawPick') {
     assert.equal('revealed' in pub.draw, false);
@@ -72,7 +73,7 @@ function assertBoundary(game, expectedLastRound, submittedValues = []) {
 function begin(game) {
   assertBoundary(game, undefined);
   const [first, second] = game.public.draw.order;
-  assert.deepEqual([...game.server.draw.slots].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual([...game.server.draw.slots].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
   pickElevenTile(game, first, 0, 1100);
   assert.equal(game.public.phase, 'drawPick');
   assertBoundary(game, undefined);
@@ -141,24 +142,18 @@ test('gap equal to remaining rounds continues; greater gap finishes early', () =
   assert.equal(game.public.winnerUid, first);
 });
 
-test('eleven ties lead to final shared draw, then tieDraw finish', () => {
+test('eleven ties finish as a draw after eleven rounds', () => {
   const game = makeGame(); begin(game);
   for (const [index, value] of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11].entries()) {
     assert.deepEqual(round(game, value, value, 3000 + index * 10), {round: index + 1, winnerUid: null});
   }
-  assert.equal(game.public.phase, 'drawPick');
-  assert.equal(game.public.draw.purpose, 'finalTie');
-  assert.deepEqual(game.public.draw.order, [game.public.firstUid, game.public.secondUid]);
-  const [first, second] = game.public.draw.order;
-  pickElevenTile(game, first, 0, 3200);
-  assertBoundary(game, {round: 11, winnerUid: null});
-  pickElevenTile(game, second, 8, 3201);
-  assertBoundary(game, {round: 11, winnerUid: null});
-  const winner = game.public.draw.winnerUid;
-  assert.equal(completeElevenPhase(game, game.public.revision, 3202), true);
-  assert.equal(game.public.finishReason, 'winner');
-  assert.equal(game.public.finishDetail, 'tieDraw');
-  assert.equal(game.public.winnerUid, winner);
+  assert.equal(game.public.phase, 'finished');
+  assert.equal(game.public.status, 'finished');
+  assert.equal(game.public.finishReason, 'draw');
+  assert.equal(game.public.finishDetail, 'allRounds');
+  assert.equal(game.public.winnerUid, null);
+  assert.equal(game.public.draw, undefined);
+  assert.equal(game.server.draw, undefined);
   assertBoundary(game, {round: 11, winnerUid: null});
 });
 

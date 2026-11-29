@@ -1,7 +1,7 @@
 // [game_stage.dart] 는 ELEVEN 서버 상태를 휴대폰 화면 단계로 번역하는 파일이다.
 //
 // - [Package] : ELEVEN
-// - [Stage] : 계약 7절 P01–P11 대응, 시안 화면 ID P01–P11·G1–G8([ElevenPhoneScreen])
+// - [Stage] : 계약 7절 v2 P01–P10·G1–G7 대응([ElevenPhoneScreen])
 //
 // 서버 status/phase 문자열은 [resolveElevenPhoneStage] 한곳에서만 해석한다.
 // [resolveElevenPhoneScreen]은 그 결과와 뽑기·제출·직전 결과 공개 값으로 시안 화면을 고른다.
@@ -9,7 +9,6 @@
 // ========================[ import ]==========================
 import 'package:game_kit/game_flow/game_finish.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
-import 'package:game_eleven/shared/services/public_state_mapper.dart';
 
 // ============================================================
 
@@ -32,13 +31,13 @@ enum ElevenPhoneStage {
   /// P05 후공 제출 가능 (`secondSubmit`, 본인 = 후공, 아직 제출 전).
   secondChoosing,
 
-  /// P07 후공 제출 완료 (`secondSubmit`, 본인 제출 접수 후 `roundResult` 수신 전).
+  /// 후공 제출 완료 (`secondSubmit`, 본인 제출 접수 후 `roundResult` 수신 전).
   secondSubmitted,
 
-  /// P08 결과·다음 라운드 전환 (`roundResult`).
+  /// G6 결과 확인 안내 (`roundResult`).
   roundResult,
 
-  /// P10/P11 게임 종료 (정상 승부).
+  /// P08–P10 게임 종료 (정상 승부·무승부).
   finished,
 
   /// 승부 없이 종료(수동·인원 부족). 상위 라우트가 화면을 닫습니다.
@@ -54,7 +53,7 @@ enum ElevenPhoneStage {
 }
 
 /// [locallySubmittedRound]는 제출 응답이 성공한 라운드입니다. 개인 상태
-/// `submission`이 오기 전에도 P07 완료 표시를 하기 위해 씁니다(서버 거절 시 null).
+/// `submission`이 오기 전에도 완료 표시를 하기 위해 씁니다(서버 거절 시 null).
 ElevenPhoneStage resolveElevenPhoneStage(
   ElevenGameState game, {
   required String uid,
@@ -63,6 +62,7 @@ ElevenPhoneStage resolveElevenPhoneStage(
   final pub = game.public;
   if (game.loading) return ElevenPhoneStage.connecting;
   if (pub.isFinished) {
+    if (pub.isDraw) return ElevenPhoneStage.finished;
     final natural = isNaturalGameResult(
       isFinished: true,
       winnerUid: pub.winnerUid,
@@ -113,20 +113,17 @@ enum ElevenPhoneScreen {
   /// P06 시간 초과 자동 제출(본인 `submission.auto`).
   p06AutoSubmitted('P06'),
 
-  /// P07 후공 · 제출 완료, 결과 대기.
-  p07SecondSubmitted('P07'),
+  /// P07 마지막 타일 1개(제출 phase에서 본인 손패가 한 장일 때).
+  p07LastTile('P07'),
 
-  /// P08 결과·다음 라운드 전환(`lastRoundResult`로 승·패·동점).
-  p08RoundResult('P08'),
+  /// P08 게임 종료 · 이긴 사람.
+  p08Winner('P08'),
 
-  /// P09 마지막 타일 1개(제출할 수 있을 때).
-  p09LastTile('P09'),
+  /// P09 게임 종료 · 진 사람.
+  p09Loser('P09'),
 
-  /// P10 게임 종료 · 이긴 사람.
-  p10Winner('P10'),
-
-  /// P11 게임 종료 · 진 사람(승자 표시는 그대로, 결정 10).
-  p11Loser('P11'),
+  /// P10 게임 종료 · 무승부.
+  p10Draw('P10'),
 
   /// G1 선공 뽑기 · 내 차례(P01과 같은 화면, 결정 9).
   g1DrawMyTurn('G1'),
@@ -149,9 +146,6 @@ enum ElevenPhoneScreen {
   /// G7 조기 종료 안내(T10 동안).
   g7EarlyEnd('G7'),
 
-  /// G8 최종 동점 뽑기 안내(T11–T12).
-  g8TieDraw('G8'),
-
   /// 승부 없이 종료(수동·인원 부족). 상위 라우트가 화면을 닫습니다.
   closing(null);
 
@@ -163,20 +157,16 @@ enum ElevenPhoneScreen {
 
 /// 서버 상태를 휴대폰 시안 화면으로 번역합니다. 순수 함수입니다.
 ///
-/// - [locallySubmittedRound]: [resolveElevenPhoneStage]와 같습니다(P07).
-/// - [roundResultRevealed]: false면 `roundResult`에서 결과 공개 전 안내 G6을,
-///   true면 P08을 돌려줍니다. 프로토타입 ④는 0초 G6 → 1.4초 P08입니다.
-/// - [drawResultRevealed]: false면 뽑기 공개(`drawReveal`) 직후에도 결과(G4/G5, 최종 동점 뽑기의
-///   P10/P11)를 보여 주지 않고 대기 화면(G3, G8)을 유지한다. 태블릿이 카드를 뒤집는 시점
-///   (`ElevenDrawMotion.flipAt`)에 맞추기 위해서다(하준 실기기 확인 2026-11-25).
+/// - [locallySubmittedRound]: [resolveElevenPhoneStage]와 같습니다.
+/// - [autoHoldElapsed]: 시간 초과 화면 P06을 1.5초 유지한 뒤 현재 제출 상태로 돌아갑니다.
+/// - [drawResultRevealed]: 뽑기 공개 연출 전에는 G3을 유지합니다.
 /// - [gameEndRevealed]: false면 조기 종료(`finishDetail: earlyEnd`)에서 G7을,
-///   true면 P10/P11을 돌려줍니다. 프로토타입 ⑥은 G7 → 3.7초 P10/P11입니다.
-///   11라운드 종료·동점 뽑기 종료는 바로 P10/P11입니다(프로토타입 ⑦·⑧).
+///   true면 P08–P10을 돌려줍니다.
 ElevenPhoneScreen resolveElevenPhoneScreen(
   ElevenGameState game, {
   required String uid,
   int? locallySubmittedRound,
-  bool roundResultRevealed = true,
+  bool autoHoldElapsed = false,
   bool gameEndRevealed = true,
   bool drawResultRevealed = true,
 }) {
@@ -187,10 +177,17 @@ ElevenPhoneScreen resolveElevenPhoneScreen(
     locallySubmittedRound: locallySubmittedRound,
   );
   ElevenPhoneScreen endFor(String? winnerUid) => winnerUid == uid
-      ? ElevenPhoneScreen.p10Winner
-      : ElevenPhoneScreen.p11Loser;
+      ? ElevenPhoneScreen.p08Winner
+      : ElevenPhoneScreen.p09Loser;
   final submission = game.private.submissionFor(pub.round);
   final lastTile = game.private.tiles.length == 1;
+  if (submission?.auto == true &&
+      !autoHoldElapsed &&
+      (stage == ElevenPhoneStage.firstSubmitted ||
+          stage == ElevenPhoneStage.secondSubmitted ||
+          stage == ElevenPhoneStage.roundResult)) {
+    return ElevenPhoneScreen.p06AutoSubmitted;
+  }
   switch (stage) {
     case ElevenPhoneStage.connecting:
       return ElevenPhoneScreen.connecting;
@@ -200,17 +197,11 @@ ElevenPhoneScreen resolveElevenPhoneScreen(
       if (pub.finishDetail == 'earlyEnd' && !gameEndRevealed) {
         return ElevenPhoneScreen.g7EarlyEnd;
       }
+      if (pub.isDraw) return ElevenPhoneScreen.p10Draw;
       return endFor(pub.winnerUid);
     case ElevenPhoneStage.drawWaiting:
       final draw = pub.draw;
       if (draw == null) return ElevenPhoneScreen.p01DrawWait;
-      if (draw.purpose == ElevenDrawPurpose.finalTie) {
-        // 프로토타입 ⑧: 공개되면 휴대폰은 바로 게임 종료 화면(왕관은 아직 없음).
-        final winner = draw.winnerUid;
-        return pub.phase == 'drawReveal' && winner != null && drawResultRevealed
-            ? endFor(winner)
-            : ElevenPhoneScreen.g8TieDraw;
-      }
       if (pub.phase == 'drawReveal') {
         final winner = draw.winnerUid;
         if (winner == null || !drawResultRevealed) {
@@ -225,25 +216,25 @@ ElevenPhoneScreen resolveElevenPhoneScreen(
       return ElevenPhoneScreen.g2DrawOtherFirst;
     case ElevenPhoneStage.firstChoosing:
       return lastTile
-          ? ElevenPhoneScreen.p09LastTile
+          ? ElevenPhoneScreen.p07LastTile
           : ElevenPhoneScreen.p02FirstChoosing;
     case ElevenPhoneStage.secondPreselect:
       return ElevenPhoneScreen.p03SecondPreselect;
     case ElevenPhoneStage.firstSubmitted:
-      return submission?.auto == true
-          ? ElevenPhoneScreen.p06AutoSubmitted
-          : ElevenPhoneScreen.p04FirstSubmitted;
+      if (pub.currentRound.firstColor != null &&
+          pub.currentRound.secondColor != null) {
+        return ElevenPhoneScreen.g6RoundResultWait;
+      }
+      return ElevenPhoneScreen.p04FirstSubmitted;
     case ElevenPhoneStage.secondChoosing:
       return lastTile
-          ? ElevenPhoneScreen.p09LastTile
+          ? ElevenPhoneScreen.p07LastTile
           : ElevenPhoneScreen.p05SecondChoosing;
     case ElevenPhoneStage.secondSubmitted:
-      return submission?.auto == true
+      return submission?.auto == true && !autoHoldElapsed
           ? ElevenPhoneScreen.p06AutoSubmitted
-          : ElevenPhoneScreen.p07SecondSubmitted;
-    case ElevenPhoneStage.roundResult:
-      return roundResultRevealed && game.currentRoundResult != null
-          ? ElevenPhoneScreen.p08RoundResult
           : ElevenPhoneScreen.g6RoundResultWait;
+    case ElevenPhoneStage.roundResult:
+      return ElevenPhoneScreen.g6RoundResultWait;
   }
 }

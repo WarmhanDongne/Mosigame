@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
+import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/models/tiles.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
 
@@ -13,12 +14,14 @@ class ElevenTileRack extends StatelessWidget {
     required this.selected,
     required this.enabled,
     required this.onSelect,
+    this.playOrderOf,
   });
 
   final List<int> remaining;
   final int? selected;
   final bool enabled;
   final ValueChanged<int> onSelect;
+  final int? Function(int tile)? playOrderOf;
 
   static const blackRow = [0, 2, 4, 6, 8, 11];
   static const whiteRow = [1, 3, 5, 7, 9];
@@ -69,23 +72,47 @@ class ElevenTileRack extends StatelessWidget {
         : enabled
         ? ElevenTileState.normal
         : ElevenTileState.locked;
+    final order = !available ? playOrderOf?.call(value) : null;
+    final tile = ElevenNoirTile(
+      face: ElevenTileFace.ofValue(value),
+      value: value,
+      spec: ElevenTileSpec.phoneHand,
+      state: state,
+      badgeLabel: ElevenScreenCopy.selectedBadge,
+      creamEdge: true,
+      semanticsLabel: ElevenScreenCopy.tileName(
+        ElevenTileColor.of(value) == ElevenTileColor.black
+            ? ElevenScreenCopy.black
+            : ElevenScreenCopy.white,
+        value,
+      ),
+    );
     return Semantics(
       button: tappable,
+      label: order == null ? null : '$value · $order번째로 냄',
       child: GestureDetector(
         key: ValueKey('eleven-tile-$value'),
         onTap: tappable ? () => onSelect(value) : null,
-        child: ElevenNoirTile(
-          face: ElevenTileFace.ofValue(value),
-          value: value,
-          spec: ElevenTileSpec.phoneHand,
-          state: state,
-          badgeLabel: ElevenScreenCopy.selectedBadge,
-          semanticsLabel: ElevenScreenCopy.tileName(
-            ElevenTileColor.of(value) == ElevenTileColor.black
-                ? ElevenScreenCopy.black
-                : ElevenScreenCopy.white,
-            value,
-          ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            tile,
+            if (order != null)
+              Positioned(
+                right: 5,
+                top: 5,
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: ElevenNoirColors.red,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text('$order', style: ElevenNoirText.tag()),
+                ),
+              ),
+          ],
         ),
       ),
     );

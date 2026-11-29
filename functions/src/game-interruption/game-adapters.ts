@@ -18,7 +18,7 @@ import {ElevenGameState} from "../eleven/types.js";
 
 const RECOVERY_EXCLUSION_GAMES = new Set([
   "liars_poker", "final_call", "mafia", "holdem", "yut",
-  "strategy_yut", "strategy_yut_edition", "russian_roulette",
+  "strategy_yut", "strategy_yut_edition", "russian_roulette", "eleven",
 ]);
 
 export function supportsRecoveryExclusion(gameId: unknown): boolean {

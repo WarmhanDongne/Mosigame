@@ -66,22 +66,6 @@ abstract final class ElevenNoirText {
   static TextStyle finalNumber() =>
       number(84, color: ElevenNoirColors.cream, letterSpacing: 2);
 
-  /// 최종 헤더 이름 fhName 84/900 자간 2.
-  static TextStyle finalName() => body(
-    84,
-    weight: FontWeight.w900,
-    color: ElevenNoirColors.cream,
-    letterSpacing: 2,
-  );
-
-  /// 최종 헤더 라벨 fhLabel 20/700 자간 2.
-  static TextStyle finalLabel() => body(
-    20,
-    weight: FontWeight.w700,
-    color: ElevenNoirColors.greyBeige,
-    letterSpacing: 2,
-  );
-
   /// 상태 pill 26/900 (T09 30, T10 28, T13 계열 26).
   static TextStyle pill({
     double size = 26,
@@ -92,49 +76,14 @@ abstract final class ElevenNoirText {
   static TextStyle tabletButton() =>
       body(22, weight: FontWeight.w900, color: ElevenNoirColors.cream);
 
-  /// 전적 결과 `◀ 승` 20/900.
-  static TextStyle historyResult({Color color = ElevenNoirColors.ink}) =>
-      body(20, weight: FontWeight.w900, color: color);
-
-  /// 전적 동점 기호 `=` 24/900, line-height .8(`.resTie`, 보조 글자색).
-  static TextStyle historyTieMark() => body(
-    24,
-    weight: FontWeight.w900,
-    color: ElevenNoirColors.mutedText,
-    height: 0.8,
-  );
-
-  /// 전적 동점 글자 “동점” 20/900 보조 글자색(`.resTie`).
-  static TextStyle historyTie() =>
-      body(20, weight: FontWeight.w900, color: ElevenNoirColors.mutedText);
-
   /// `+1` 배지 20/900.
   static TextStyle plusBadge() => body(20, weight: FontWeight.w900);
-
-  /// 전적 라운드 번호 resRn 14/700.
-  static TextStyle historyRound() =>
-      body(14, weight: FontWeight.w700, color: ElevenNoirColors.mutedText);
-
-  /// 열 머리 colHead 13/900.
-  static TextStyle columnHead() =>
-      body(13, weight: FontWeight.w900, color: ElevenNoirColors.mutedText);
 
   /// 선 배지 15/900 (전적행 12).
   static TextStyle firstBadge({bool inHistoryRow = false}) => body(
     inHistoryRow ? 12 : 15,
     weight: FontWeight.w900,
     color: ElevenNoirColors.cream,
-  );
-
-  /// A/B 표식 14/900.
-  static TextStyle seatMark() =>
-      body(14, weight: FontWeight.w900, color: ElevenNoirColors.cream);
-
-  /// 태블릿 note 15/700 (T13 13).
-  static TextStyle note({double size = 15}) => body(
-    size,
-    weight: FontWeight.w700,
-    color: ElevenNoirColors.lightGreyCream,
   );
 
   // ---------------------------------------------------------------------------
@@ -210,14 +159,7 @@ abstract final class ElevenNoirText {
   /// 승자 아바타 글자 36/900.
   static TextStyle winnerAvatar() => body(36, weight: FontWeight.w900);
 
-  /// P10/P11 하단 안내 13/700.
-  static TextStyle endNote() =>
-      body(13, weight: FontWeight.w700, color: ElevenNoirColors.lightGreyCream);
-
   /// G7 점수 46/900. 소스가 Noto Sans KR로 지정한 글자다(Stardos 대상 목록에 없음).
   static TextStyle earlyEndScore() =>
       body(46, weight: FontWeight.w900, color: ElevenNoirColors.red);
-
-  /// P08 “6라운드” 30/900.
-  static TextStyle nextRound() => body(30, weight: FontWeight.w900);
 }

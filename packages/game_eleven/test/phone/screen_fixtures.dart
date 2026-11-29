@@ -12,7 +12,7 @@ class PhoneCase {
     this.private = const {},
     this.selected,
     this.countdownSeconds,
-    this.resultRevealed = true,
+    this.autoHoldElapsed = false,
     this.endRevealed = true,
     required this.text,
     this.canSubmit = false,
@@ -24,7 +24,7 @@ class PhoneCase {
   final Map<String, Object?> private;
   final int? selected;
   final int? countdownSeconds;
-  final bool resultRevealed;
+  final bool autoHoldElapsed;
   final bool endRevealed;
   final String text;
   final bool canSubmit;
@@ -60,7 +60,7 @@ class PhoneCase {
   ElevenPhoneScreen get screen => resolveElevenPhoneScreen(
     game,
     uid: uid,
-    roundResultRevealed: resultRevealed,
+    autoHoldElapsed: autoHoldElapsed,
     gameEndRevealed: endRevealed,
   );
 
@@ -88,10 +88,12 @@ const phoneCases = <PhoneCase>[
     'P02',
     {
       'phase': 'firstSubmit',
+      'turnUid': 'a',
       'scores': {'a': 2, 'b': 1},
     },
     private: {
       'tiles': [0, 2, 6, 11, 5, 7, 9],
+      'played': [1, 4, 3, 8],
     },
     selected: 6,
     countdownSeconds: 42,
@@ -102,24 +104,28 @@ const phoneCases = <PhoneCase>[
     'P03',
     {
       'phase': 'firstSubmit',
+      'turnUid': 'a',
       'scores': {'a': 2, 'b': 1},
     },
     uid: 'b',
     private: {
       'tiles': [0, 4, 6, 8, 11, 3, 7],
+      'played': [9, 5, 1, 2],
     },
     selected: 7,
-    text: '상대가 고르는 중 · 미리 골라두세요',
+    text: '상대 차례예요 · 기다려 주세요',
   ),
   PhoneCase(
     'P04',
     {
       'phase': 'secondSubmit',
+      'turnUid': 'b',
       'scores': {'a': 2, 'b': 1},
       'currentRound': {'round': 5, 'firstColor': 'black'},
     },
     private: {
       'tiles': [0, 2, 11, 5, 7, 9],
+      'played': [1, 4, 3, 8, 6],
       'submission': {'round': 5, 'value': 6, 'auto': false},
     },
     text: '상대가 고르는 중이에요',
@@ -128,12 +134,14 @@ const phoneCases = <PhoneCase>[
     'P05',
     {
       'phase': 'secondSubmit',
+      'turnUid': 'b',
       'scores': {'a': 2, 'b': 1},
       'currentRound': {'round': 5, 'firstColor': 'black'},
     },
     uid: 'b',
     private: {
       'tiles': [0, 4, 6, 8, 11, 3, 7],
+      'played': [9, 5, 1, 2],
     },
     selected: 7,
     countdownSeconds: 58,
@@ -149,6 +157,7 @@ const phoneCases = <PhoneCase>[
     uid: 'b',
     private: {
       'tiles': [4, 6, 8, 11, 3, 7],
+      'played': [9, 5, 1, 2, 0],
       'submission': {'round': 5, 'value': 0, 'auto': true},
     },
     text: '시간이 지나 타일이 자동으로 제출됐어요',
@@ -156,44 +165,21 @@ const phoneCases = <PhoneCase>[
   PhoneCase(
     'P07',
     {
-      'phase': 'secondSubmit',
-      'scores': {'a': 2, 'b': 1},
-    },
-    uid: 'b',
-    private: {
-      'tiles': [0, 4, 6, 8, 11, 3],
-      'submission': {'round': 5, 'value': 7, 'auto': false},
-    },
-    text: '두 사람 모두 냈어요',
-  ),
-  PhoneCase(
-    'P08',
-    {
-      'phase': 'roundResult',
-      'scores': {'a': 3, 'b': 1},
-      'lastRoundResult': {'round': 5, 'winnerUid': 'a'},
-    },
-    private: {
-      'tiles': [0, 2, 11, 5, 7, 9],
-    },
-    text: '내가 이겼어요! +1',
-  ),
-  PhoneCase(
-    'P09',
-    {
       'phase': 'firstSubmit',
+      'turnUid': 'a',
       'round': 11,
       'scores': {'a': 4, 'b': 5},
     },
     private: {
       'tiles': [11],
+      'played': [9, 5, 1, 2, 0, 4, 3, 6, 7, 8],
     },
     selected: 11,
     countdownSeconds: 51,
     text: '마지막 타일이에요 · 제출 버튼을 눌러 주세요',
     canSubmit: true,
   ),
-  PhoneCase('P10', {
+  PhoneCase('P08', {
     'status': 'finished',
     'phase': 'finished',
     'scores': {'a': 6, 'b': 2},
@@ -202,7 +188,7 @@ const phoneCases = <PhoneCase>[
     'finishDetail': 'earlyEnd',
   }, text: 'WINNER'),
   PhoneCase(
-    'P11',
+    'P09',
     {
       'status': 'finished',
       'phase': 'finished',
@@ -214,6 +200,13 @@ const phoneCases = <PhoneCase>[
     uid: 'b',
     text: 'WINNER',
   ),
+  PhoneCase('P10', {
+    'status': 'finished',
+    'phase': 'finished',
+    'scores': {'a': 5, 'b': 5},
+    'finishReason': 'draw',
+    'finishDetail': 'allRounds',
+  }, text: '무승부'),
   PhoneCase('G1', {
     'phase': 'drawPick',
     'draw': _drawPick,
@@ -243,21 +236,12 @@ const phoneCases = <PhoneCase>[
     uid: 'b',
     text: '3 vs 7 · A가 더 큰 숫자를 뽑았어요',
   ),
-  PhoneCase(
-    'G6',
-    {
-      'phase': 'roundResult',
-      'scores': {'a': 3, 'b': 1},
-      'currentRound': {
-        'round': 5,
-        'firstColor': 'black',
-        'secondColor': 'white',
-      },
-      'lastRoundResult': {'round': 5, 'winnerUid': 'a'},
-    },
-    resultRevealed: false,
-    text: '태블릿에서 결과를 확인해요',
-  ),
+  PhoneCase('G6', {
+    'phase': 'roundResult',
+    'scores': {'a': 3, 'b': 1},
+    'currentRound': {'round': 5, 'firstColor': 'black', 'secondColor': 'white'},
+    'lastRoundResult': {'round': 5, 'winnerUid': 'a'},
+  }, text: '태블릿에서 결과를 확인해요'),
   PhoneCase(
     'G7',
     {
@@ -271,33 +255,7 @@ const phoneCases = <PhoneCase>[
     endRevealed: false,
     text: '게임이 일찍 끝났어요',
   ),
-  PhoneCase('G8', {
-    'phase': 'drawPick',
-    'scores': {'a': 5, 'b': 5},
-    'draw': {
-      'purpose': 'finalTie',
-      'order': ['a', 'b'],
-      'picks': <String, int>{},
-      'nextPickerUid': 'a',
-    },
-  }, text: '최종 점수가 5 : 5 동점이에요'),
 ];
-
-/// P08 result variants, including a tie that preserves B as the next first player.
-PhoneCase p08Variant(String variant) {
-  assert(variant == 'lose' || variant == 'tie' || variant == 'second');
-  final base = phoneCases.firstWhere((item) => item.id == 'P08');
-  return PhoneCase(
-    'P08',
-    {
-      ...base.public,
-      if (variant == 'second') ...{'firstUid': 'b', 'secondUid': 'a'},
-      'lastRoundResult': {'round': 5, if (variant == 'lose') 'winnerUid': 'b'},
-    },
-    private: base.private,
-    text: '',
-  );
-}
 
 /// Prototype ② starts at round one with the full, unused hand on both phones.
 PhoneCase roundMotionCase(int milliseconds) {

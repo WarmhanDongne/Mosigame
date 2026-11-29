@@ -1827,7 +1827,7 @@ class _YutParts extends StatelessWidget {
 
 //=======================구성품 · ELEVEN==============================
 /// 라이어스·룰렛과 같은 형식: 흰 블록 없이 게임 테이블 위에 숫자 타일 11장과
-/// 공용 뽑기 카드 9장을 놓고, 판정표를 가운데 줄에, 규칙만 흰 블록에 둡니다.
+/// 공용 뽑기 카드 11장을 놓고, 판정표를 가운데 줄에, 규칙만 흰 블록에 둡니다.
 class _ElevenParts extends StatelessWidget {
   const _ElevenParts();
 
@@ -1865,10 +1865,10 @@ class _ElevenParts extends StatelessWidget {
             zhHant: '抽牌',
           ),
           count: GameLocale.select(
-            ko: '1–9 9장',
-            en: '1–9 ×9',
-            zhHans: '1–9 共 9 张',
-            zhHant: '1–9 共 9 張',
+            ko: '0–9·11 11장',
+            en: '0–9·11 ×11',
+            zhHans: '0–9·11 共 11 张',
+            zhHant: '0–9·11 共 11 張',
           ),
           flex: 4,
           child: const eleven.ElevenDrawDeckArt(),
