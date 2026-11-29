@@ -605,3 +605,13 @@
   골든 `tablet_parts.png`를 동점 글자 없이 다시 만들었다(왕관·조각·전적 칸 그대로).
 - 검증: `packages/game_eleven` `flutter test --no-pub` PASS 126 · skip 29, analyze No issues, format 0 changed,
   루트 `game_preview_localization_test`·`eleven_integration_test` PASS 27, 경계 검사 #250 1건만.
+
+<a id="v2-full-deploy-20261129"></a>
+### 2026-11-29 FULL 검증·TEST Functions 배포 (#248)
+
+- 하준 승인 후 HEAD `63b3e72c`(origin `hajun_일레븐새UI_248`과 같음)에서 `dart run :mosigame validate --full` 1회:
+  PASS — 15 passed, 0 failed, 0 blocked, 0 invalid, exit 0. Functions 테스트 688(pass 687, skip 1). 실행 전후 working tree 동일(변경 0).
+- 배포 전 TEST RTDB(`ban-pick-simulator`) `/rooms` 읽기 전용 조회: 방 58개 중 ELEVEN 방 0개 → 옛 9장 뽑기·최종 동점 뽑기 진행 중 방 없음, 정리 불필요.
+- `npm --prefix functions run deploy:test -- --project=ban-pick-simulator`: exit 0, "Deploy complete!". 108개 함수 모두
+  "Successful update operation"(ELEVEN 7개 포함). 일부 함수가 분당 변경 요청 한도(HTTP 429)로 재시도된 뒤 성공했다.
+- 다음: 새 앱 빌드(`--dart-define=MOSIGAME_BACKEND=test`)로 실기기 확인 → develop·TEST 반영(컨펌).
