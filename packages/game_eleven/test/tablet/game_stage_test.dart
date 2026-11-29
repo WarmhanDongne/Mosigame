@@ -34,7 +34,7 @@ Map<String, Object?> _draw(String purpose, {bool revealed = false}) => {
 };
 
 void main() {
-  test('T01–T03 first player draw and T11–T12 final tie draw', () {
+  test('T01–T03 first player draw', () {
     expect(
       resolveElevenTabletStage(
         _game({'phase': 'drawPick', 'draw': _draw('firstPlayer')}),
@@ -49,21 +49,6 @@ void main() {
         }),
       ),
       ElevenTabletStage.firstDrawReveal,
-    );
-    expect(
-      resolveElevenTabletStage(
-        _game({'phase': 'drawPick', 'draw': _draw('finalTie')}),
-      ),
-      ElevenTabletStage.tieDrawPick,
-    );
-    expect(
-      resolveElevenTabletStage(
-        _game({
-          'phase': 'drawReveal',
-          'draw': _draw('finalTie', revealed: true),
-        }),
-      ),
-      ElevenTabletStage.tieDrawReveal,
     );
   });
 
@@ -127,7 +112,7 @@ void main() {
     },
   );
 
-  test('T10/T13 natural finish is result; no-winner finish is closing', () {
+  test('T10/T13 win and draw are results; interrupted finish closes', () {
     final early = _game({
       'status': 'finished',
       'phase': 'finished',
@@ -143,6 +128,17 @@ void main() {
     );
     expect(title, contains('Ann'));
     expect(subtitle, isNotEmpty);
+    expect(
+      resolveElevenTabletStage(
+        _game({
+          'status': 'finished',
+          'phase': 'finished',
+          'finishReason': 'draw',
+          'finishDetail': 'allRounds',
+        }),
+      ),
+      ElevenTabletStage.result,
+    );
     expect(
       resolveElevenTabletStage(
         _game({

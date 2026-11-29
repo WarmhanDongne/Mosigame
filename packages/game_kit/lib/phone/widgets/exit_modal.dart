@@ -204,11 +204,16 @@ class SharedPhoneExitModal extends StatelessWidget {
   Widget _buildLandscape(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
     final modalWidth = math.min(screenSize.width - 40, 680.0);
+    final modalHeight = math.min(
+      math.max(0.0, screenSize.height - 32),
+      showText ? 320.0 : 250.0,
+    );
 
-    return Container(
+    return SizedBox(
       width: modalWidth,
-      decoration: _surface,
-      child: IntrinsicHeight(
+      height: modalHeight,
+      child: Container(
+        decoration: _surface,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -228,7 +233,7 @@ class SharedPhoneExitModal extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

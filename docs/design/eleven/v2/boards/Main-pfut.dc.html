@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ELEVEN 게임 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&amp;family=Space+Grotesk:wght@500;700&amp;family=Stardos+Stencil:wght@700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#f7f0e4}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 1194px; height: 834px; box-sizing: border-box; background: #0b0b0b; padding: 24px; font-family: 'IBM Plex Sans KR', sans-serif; color: #f7f0e4">
+<div style="width: 100%; height: 100%; box-sizing: border-box; background: #262524; border-radius: 28px; padding: 28px 36px 32px; display: flex; flex-direction: column; gap: 22px">
+
+<div style="display: flex; align-items: center; justify-content: space-between; height: 52px">
+<button type="button" style="height: 48px; padding: 0 20px; display: flex; align-items: center; gap: 10px; background: transparent; border: 2px solid #f7f0e4; border-radius: 8px; color: #f7f0e4; font-family: 'IBM Plex Sans KR', sans-serif; font-size: 17px; font-weight: 700; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#f7f0e4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"></path></svg>
+선반
+</button>
+<div style="font-size: 34px; font-weight: 700; letter-spacing: 1px">모시겜</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<button type="button" aria-label="언어 선택" style="width: 52px; height: 52px; border-radius: 26px; background: #141414; border: 2px solid #f7f0e4; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f7f0e4" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"></path></svg>
+</button>
+<div style="height: 52px; box-sizing: border-box; padding: 0 6px 0 18px; display: flex; align-items: center; gap: 10px; border: 2px solid #f7f0e4; border-radius: 26px; font-size: 16px; font-weight: 700">
+사용자
+<span style="width: 38px; height: 38px; border-radius: 19px; background: #c9242a; border: 2px solid #141414; display: flex; align-items: center; justify-content: center; font-size: 15px">사</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1; min-height: 0; display: flex; gap: 32px">
+
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 34px; font-weight: 700; line-height: 1.2">일레븐</h1>
+<div style="display: flex; align-items: center; gap: 8px; margin-top: 8px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; color: #e23a3a; letter-spacing: 1px">ELEVEN</span>
+<span style="height: 28px; box-sizing: border-box; padding: 0 12px; border: 2px solid #f7f0e4; border-radius: 14px; display: flex; align-items: center; font-size: 13px; font-weight: 700">2명</span>
+<span style="height: 28px; box-sizing: border-box; padding: 0 12px; border: 2px solid #f7f0e4; border-radius: 14px; display: flex; align-items: center; font-size: 13px; font-weight: 700">[플레이 시간]</span>
+</div>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: #f7f0e4">숫자 타일을 한 장씩 내고, 두 수의 합으로 승부를 가르는 1대1 추리 게임.</p>
+
+<div style="display: flex; margin-top: 14px">
+<div style="display: flex; border: 2px solid #f7f0e4; border-radius: 6px; overflow: hidden">
+<button type="button" onClick="{{ showPlay }}" style="{{ playTabStyle }}">플레이 미리보기</button>
+<button type="button" onClick="{{ showParts }}" style="{{ partsTabStyle }}">구성품</button>
+</div>
+</div>
+
+<div style="flex: 1; min-height: 0; margin-top: 14px; border: 3px solid #141414; border-radius: 10px; overflow: hidden; position: relative; background-color: #262524; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.035) 0 2px, transparent 2px 14px)">
+
+<sc-if value="{{ isPlay }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 22px 28px 26px; box-sizing: border-box">
+<div style="height: 46px; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; background: #f7f0e4; color: #141414; border: 3px solid #141414; border-radius: 18px; box-shadow: 0 5px 0 #141414; font-size: 19px; font-weight: 700">{{ roundLabel }}</div>
+
+<div style="flex: 1; width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 6px">
+<div style="width: 96px; display: flex; flex-direction: column; align-items: center; gap: 8px">
+<div style="width: 46px; height: 46px; border-radius: 23px; background: #c9242a; border: 3px solid #141414; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700">A</div>
+<div style="font-size: 17px; font-weight: 700; color: #b9ae9c">점수</div>
+<div style="display: flex; align-items: center; gap: 6px">
+<span style="font-family: 'Stardos Stencil', serif; font-size: 72px; line-height: 1">{{ scoreA }}</span>
+<sc-if value="{{ plusA }}" hint-placeholder-val="{{ false }}">
+<span style="padding: 0 6px; background: #e23a3a; border: 2px solid #141414; border-radius: 8px; font-size: 16px; font-weight: 700">+1</span>
+</sc-if>
+</div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 22px">
+<div style="position: relative">
+<div style="{{ slotA.style }}">
+<div style="{{ slotA.inner }}"></div>
+<span style="{{ slotA.numStyle }}">{{ slotA.label }}</span>
+</div>
+<sc-if value="{{ firstA }}" hint-placeholder-val="{{ true }}">
+<span style="position: absolute; top: -14px; left: 50%; transform: translateX(-50%); padding: 2px 10px; background: #c9242a; border: 2px solid #141414; border-radius: 8px; font-size: 13px; font-weight: 700; white-space: nowrap">선</span>
+</sc-if>
+</div>
+<span style="font-size: 22px; font-weight: 700; color: #8a8072">vs</span>
+<div style="position: relative">
+<div style="{{ slotB.style }}">
+<div style="{{ slotB.inner }}"></div>
+<span style="{{ slotB.numStyle }}">{{ slotB.label }}</span>
+</div>
+<sc-if value="{{ firstB }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; top: -14px; left: 50%; transform: translateX(-50%); padding: 2px 10px; background: #c9242a; border: 2px solid #141414; border-radius: 8px; font-size: 13px; font-weight: 700; white-space: nowrap">선</span>
+</sc-if>
+</div>
+</div>
+
+<div style="width: 96px; display: flex; flex-direction: column; align-items: center; gap: 8px">
+<div style="width: 46px; height: 46px; border-radius: 23px; background: #c9242a; border: 3px solid #141414; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700">B</div>
+<div style="font-size: 17px; font-weight: 700; color: #b9ae9c">점수</div>
+<div style="display: flex; align-items: center; gap: 6px">
+<span style="font-family: 'Stardos Stencil', serif; font-size: 72px; line-height: 1">{{ scoreB }}</span>
+<sc-if value="{{ plusB }}" hint-placeholder-val="{{ false }}">
+<span style="padding: 0 6px; background: #e23a3a; border: 2px solid #141414; border-radius: 8px; font-size: 16px; font-weight: 700">+1</span>
+</sc-if>
+</div>
+</div>
+</div>
+
+<div style="width: 100%; max-width: 520px; height: 84px; box-sizing: border-box; background: #efe6d6; color: #141414; border: 4px solid #141414; border-radius: 18px; box-shadow: 0 6px 0 #141414; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+<div style="{{ captionHeadStyle }}">{{ captionHead }}</div>
+<div style="{{ captionSubStyle }}">{{ captionSub }}</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isParts }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 12px; font-weight: 700; color: #b9ae9c; letter-spacing: 1px">구성품</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 0">
+<div style="flex: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<div style="display: flex; gap: 7px">
+<sc-for list="{{ blackTiles }}" as="t" hint-placeholder-count="6">
+<div style="width: 44px; height: 58px; box-sizing: border-box; background: #1b1b1b; border: 3px solid #141414; border-radius: 9px; box-shadow: 0 4px 0 #141414; display: flex; align-items: center; justify-content: center; font-family: 'Stardos Stencil', serif; font-size: 24px; color: #f7f0e4">{{ t }}</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 7px">
+<sc-for list="{{ whiteTiles }}" as="t" hint-placeholder-count="5">
+<div style="width: 44px; height: 58px; box-sizing: border-box; background: #f7f0e4; border: 3px solid #141414; border-radius: 9px; box-shadow: 0 4px 0 #141414; display: flex; align-items: center; justify-content: center; font-family: 'Stardos Stencil', serif; font-size: 24px; color: #141414">{{ t }}</div>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; margin-top: 4px">
+<span style="font-size: 14px; font-weight: 700">숫자 타일</span>
+<span style="padding: 1px 8px; background: #ffffff; color: #17124a; border: 2px solid #141414; border-radius: 999px; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700">1인 11장</span>
+</div>
+</div>
+<div style="width: 2px; margin: 6px 12px; background: rgba(247,240,228,0.25)"></div>
+<div style="flex: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px">
+<sc-for list="{{ drawCards }}" as="c" hint-placeholder-count="9">
+<div style="width: 50px; height: 36px; box-sizing: border-box; border: 3px solid #141414; border-radius: 8px; box-shadow: 0 3px 0 #141414; background: repeating-linear-gradient(45deg, #7d1d22 0 6px, #9b262c 6px 12px)"></div>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; margin-top: 4px">
+<span style="font-size: 14px; font-weight: 700">뽑기 카드</span>
+<span style="padding: 1px 8px; background: #ffffff; color: #17124a; border: 2px solid #141414; border-radius: 999px; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700">1–9 9장</span>
+</div>
+</div>
+</div>
+
+<div style="background: #ffffff; color: #17124a; border: 3px solid #141414; border-radius: 12px; box-shadow: 0 5px 0 #141414; padding: 12px 16px">
+<div style="font-size: 12px; font-weight: 700; color: #6b6890; letter-spacing: 1px; margin-bottom: 8px">이렇게 해요</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+<sc-for list="{{ rules }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; gap: 8px; align-items: flex-start">
+<span style="flex: none; width: 24px; height: 24px; border-radius: 12px; background: #17124a; color: #ffffff; border: 2px solid #141414; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700">{{ r.n }}</span>
+<div>
+<div style="font-size: 15px; font-weight: 700">{{ r.title }}</div>
+<div style="font-size: 12.5px; line-height: 1.45; margin-top: 2px">{{ r.body }}</div>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="height: 68px; box-sizing: border-box; padding: 8px 10px; background: #1b1b1b; border: 2px solid #b9ae9c; border-radius: 12px; display: flex; align-items: center; gap: 10px">
+<span style="flex: none; font-size: 12px; font-weight: 700; color: #b9ae9c; letter-spacing: 1px; line-height: 1.3">카드<br>예시</span>
+<div style="flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ judges }}" as="j" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 6px; min-width: 0">
+<div style="{{ j.aStyle }}">{{ j.a }}</div>
+<div style="{{ j.bStyle }}">{{ j.b }}</div>
+<div style="display: flex; flex-direction: column; min-width: 0">
+<span style="font-size: 12px; font-weight: 700; color: #f7f0e4; white-space: nowrap">{{ j.title }}</span>
+<span style="font-size: 12px; font-weight: 700; color: #e23a3a; white-space: nowrap">{{ j.body }}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+
+<div style="width: 330px; flex: none; background: #ffffff; color: #17124a; border: 3px solid #141414; border-radius: 10px; box-shadow: 8px 8px 0 #141414; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column">
+<div style="display: flex; gap: 16px; align-items: flex-start">
+<div role="img" aria-label="참가 QR 코드" style="width: 128px; height: 128px; flex: none; box-sizing: border-box; border: 3px solid #141414; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(90deg, #17124a 0 8px, #ffffff 8px 14px), #ffffff; background-blend-mode: normal">
+<span style="background: #ffffff; padding: 4px 8px; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700">QR</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 4px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 3px">JOIN ROOM</span>
+<span style="font-size: 13px; font-weight: 700; line-height: 1.4">휴대폰 카메라로 찍으면 바로 들어와요</span>
+<span style="font-size: 12px; font-weight: 700; margin-top: 4px">방 코드</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: 4px">53DR6</span>
+</div>
+</div>
+<div style="border-top: 3px dashed #17124a; margin: 18px 0 16px"></div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 18px; font-weight: 700">플레이어 <span style="font-family: 'Space Grotesk', sans-serif; margin-left: 6px">0 / 2</span></span>
+<button type="button" style="height: 34px; padding: 0 14px; background: #ffffff; color: #17124a; border: 2px solid #141414; border-radius: 17px; font-family: 'IBM Plex Sans KR', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer">초기화</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px">
+<div style="height: 52px; box-sizing: border-box; border: 2px dashed #9b98b8; border-radius: 26px; padding: 0 18px; display: flex; align-items: center; font-size: 15px; color: #57547a">빈 자리 · A</div>
+<div style="height: 52px; box-sizing: border-box; border: 2px dashed #9b98b8; border-radius: 26px; padding: 0 18px; display: flex; align-items: center; font-size: 15px; color: #57547a">빈 자리 · B</div>
+</div>
+<div style="flex: 1"></div>
+<button type="button" disabled="" style="height: 64px; background: #ece3d3; color: #57547a; border: 3px solid #141414; border-radius: 10px; font-family: 'IBM Plex Sans KR', sans-serif; font-size: 17px; font-weight: 700">플레이어를 기다리는 중</button>
+</div>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["play","parts"],"default":"play"},"autoplay":{"editor":"boolean","default":true},"scene":{"editor":"enum","options":["color","reveal","result"],"default":"result"},"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: null, ms: 0 };
+  }
+  componentDidMount() {
+    var self = this;
+    this.timer = setInterval(function () {
+      if (self.props.autoplay === false) return;
+      self.setState({ ms: (self.state.ms + 100) % 13500 });
+    }, 100);
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+  }
+  frame(ms) {
+    // 실제 앱 미리보기(ElevenPreviewFrame)와 같은 3라운드 반복: 1R 8+3, 2R 6+1, 3R 11+9.
+    var rounds = [
+      { first: 0, a: 8, b: 3, w: 1 },
+      { first: 1, a: 6, b: 1, w: 0 },
+      { first: 0, a: 11, b: 9, w: 0 }
+    ];
+    var idx = Math.min(2, Math.floor(ms / 4500));
+    var local = ms - idx * 4500;
+    var r = rounds[idx];
+    var resolved = local >= 2700;
+    var revealed = local >= 2100;
+    var scores = [0, 0];
+    for (var i = 0; i < idx; i++) scores[rounds[i].w]++;
+    if (resolved) scores[r.w]++;
+    var self = this;
+    var slot = function (seat) {
+      var v = seat === 0 ? r.a : r.b;
+      var played = local >= (seat === r.first ? 500 : 1300);
+      var face = played ? ([0, 2, 4, 6, 8, 11].indexOf(v) >= 0 ? 'black' : 'white') : 'empty';
+      return self.tile(face, revealed ? v : null, resolved ? (seat === r.w ? 'win' : 'lose') : '', played);
+    };
+    var firstName = r.first === 0 ? 'A' : 'B';
+    var secondName = r.first === 0 ? 'B' : 'A';
+    var sum = r.a + r.b;
+    var lo = Math.min(r.a, r.b), hi = Math.max(r.a, r.b);
+    var head, sub;
+    if (local < 1300) { head = firstName + ' 선공: 타일 한 장'; sub = '상대에게는 색(흑·백)만 보여요'; }
+    else if (local < 2100) { head = secondName + ' 후공: 색을 보고 응수'; sub = '흑 0·2·4·6·8·11 / 백 1·3·5·7·9'; }
+    else { head = lo + ' + ' + hi + ' = ' + sum; sub = sum === 20 ? '9와 11이면 11이 이겨요' : (sum < 10 ? '합이 10 미만이면 큰 수 승' : '합이 10 이상이면 작은 수 승'); }
+    return {
+      roundLabel: (idx + 1) + '라운드 / 11',
+      scoreA: scores[0], scoreB: scores[1],
+      plusA: resolved && r.w === 0, plusB: resolved && r.w === 1,
+      firstA: r.first === 0, firstB: r.first === 1,
+      slotA: slot(0), slotB: slot(1),
+      captionHead: head, captionSub: sub,
+      captionHeadStyle: revealed ? "font-family: 'Stardos Stencil', serif; font-size: 30px; line-height: 1.1" : 'font-size: 21px; font-weight: 700',
+      captionSubStyle: 'font-size: 15px; font-weight: 700; color: ' + (revealed ? '#c9242a' : '#6e655a')
+    };
+  }
+  tile(face, value, state, played) {
+    var dark = face === 'black';
+    var empty = face === 'empty';
+    var bg = empty ? 'rgba(255,255,255,0.08)' : (dark ? '#1b1b1b' : '#f7f0e4');
+    var border = empty ? '3px dashed #b9ae9c' : '3px solid #141414';
+    var shadow = empty ? 'none' : '0 6px 0 #141414';
+    if (state === 'win') shadow = '0 6px 0 #141414, 0 0 0 4px #e23a3a, 0 0 0 11px rgba(226,58,58,0.22)';
+    var opacity = state === 'lose' ? '0.38' : '1';
+    return {
+      style: 'position: relative; width: 132px; height: 176px; box-sizing: border-box; border-radius: 18px; background: ' + bg + '; border: ' + border + '; box-shadow: ' + shadow + '; opacity: ' + opacity + '; transform: scale(' + (played === false ? '0.9' : '1') + '); transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s, box-shadow 0.3s, background 0.2s; display: flex; align-items: center; justify-content: center',
+      inner: empty ? 'display: none' : 'position: absolute; inset: 9px; border-radius: 9px; border: 1px solid ' + (dark ? 'rgba(247,240,228,0.45)' : 'rgba(20,20,20,0.55)'),
+      numStyle: "position: relative; font-family: 'Stardos Stencil', serif; font-size: 72px; line-height: 1; color: " + (empty ? '#b9ae9c' : (dark ? '#f7f0e4' : '#141414')),
+      label: empty ? '?' : (value == null ? '' : String(value))
+    };
+  }
+  renderVals() {
+    var tab = this.state.tab || this.props.tab || 'play';
+    var scene = this.props.scene || 'result';
+    var ms = this.props.autoplay === false ? ({ color: 900, reveal: 2300, result: 3200 })[scene] : this.state.ms;
+    var f = this.frame(ms);
+    var on = "height: 44px; padding: 0 20px; border: none; background: #f7f0e4; color: #262524; font-family: 'IBM Plex Sans KR', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer";
+    var off = "height: 44px; padding: 0 20px; border: none; background: transparent; color: #f7f0e4; font-family: 'IBM Plex Sans KR', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer";
+    var self = this;
+    var mini = function (v, s) {
+      var dark = [0, 2, 4, 6, 8, 11].indexOf(v) >= 0;
+      return "flex: none; width: 34px; height: 44px; box-sizing: border-box; border-radius: 8px; border: 3px solid #141414; display: flex; align-items: center; justify-content: center; font-family: 'Stardos Stencil', serif; font-size: 18px; background: " + (dark ? '#1b1b1b' : '#f7f0e4') + '; color: ' + (dark ? '#f7f0e4' : '#141414') + (s === 'win' ? '; outline: 3px solid #e23a3a; outline-offset: 2px' : '') + (s === 'lose' ? '; opacity: 0.45' : '');
+    };
+    var judge = function (a, b, w, title, body) {
+      return { a: a, b: b, title: title, body: body, aStyle: mini(a, w == null ? '' : (a === w ? 'win' : 'lose')), bStyle: mini(b, w == null ? '' : (b === w ? 'win' : 'lose')) };
+    };
+    return {
+      isPlay: tab === 'play',
+      isParts: tab === 'parts',
+      showPlay: function () { self.setState({ tab: 'play' }); },
+      showParts: function () { self.setState({ tab: 'parts' }); },
+      playTabStyle: tab === 'play' ? on : off,
+      partsTabStyle: (tab === 'parts' ? on : off) + '; border-left: 2px solid #f7f0e4',
+      roundLabel: f.roundLabel,
+      scoreA: f.scoreA,
+      scoreB: f.scoreB,
+      plusA: f.plusA,
+      plusB: f.plusB,
+      firstA: f.firstA,
+      firstB: f.firstB,
+      slotA: f.slotA,
+      slotB: f.slotB,
+      captionHead: f.captionHead,
+      captionSub: f.captionSub,
+      captionHeadStyle: f.captionHeadStyle,
+      captionSubStyle: f.captionSubStyle,
+      blackTiles: [0, 2, 4, 6, 8, 11],
+      whiteTiles: [1, 3, 5, 7, 9],
+      drawCards: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      judges: [
+        judge(3, 5, 5, '합 10 미만', '큰 수 승'),
+        judge(4, 7, 4, '합 10 이상', '작은 수 승'),
+        judge(9, 11, 11, '9 + 11', '11 승'),
+        judge(6, 6, null, '같은 수', '동점 · 0점')
+      ],
+      rules: [
+        { n: 1, title: '한 장씩 대결', body: '선공이 먼저, 후공이 이어 내요. 상대 타일은 색만 보여요.' },
+        { n: 2, title: '합으로 판정', body: '합이 10 미만이면 큰 수, 10 이상이면 작은 수가 이겨요.' },
+        { n: 3, title: '11라운드', body: '이기면 1점. 점수가 높은 사람이 승리하고, 역전이 불가능하면 일찍 끝나요.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

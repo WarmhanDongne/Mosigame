@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모션 키트 v2 · 새 UI (태블릿 확정값)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&amp;family=Stardos+Stencil:wght@700&amp;display=swap">
+<style>
+body{margin:0}
+.bd{width:1760px;height:1240px;box-sizing:border-box;padding:56px 64px;background:#262524;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 14px);font-family:"Noto Sans KR",sans-serif;color:#f7f0e4}
+.hd{display:flex;align-items:flex-end;gap:24px}
+.hd h1{margin:0;font-size:52px;font-weight:900;letter-spacing:-1px}
+.hd span{font-size:18px;color:#b9ae9c;padding-bottom:10px}
+.grid{margin-top:34px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.cd{background:#efe6d6;color:#141414;border:4px solid #141414;border-radius:22px;box-shadow:0 8px 0 #000;padding:20px 20px 18px;box-sizing:border-box;display:flex;flex-direction:column}
+.no{font-family:"Stardos Stencil",serif;font-size:22px;color:#c9242a}
+.tt{font-size:22px;font-weight:900;margin-top:2px;line-height:1.25}
+.src{font-size:13px;color:#6e655a;margin-top:4px}
+.dm{position:relative;height:150px;margin:14px 0 12px;border-radius:14px;overflow:hidden;border:3px solid #141414;background:#efe6d6;flex:none;display:flex;align-items:center;justify-content:center}
+.dk{background:#1f1e1d}
+table{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.4}
+td{padding:5px 0;border-top:1px solid #d8ccb8;vertical-align:top}
+td:first-child{width:84px;font-weight:900;color:#6e655a;padding-right:8px}
+.cd.nod table{margin-top:14px}
+@property --t{syntax:'<number>';inherits:true;initial-value:0}
+.dm .hb,.dm .ha{position:absolute;left:0;right:0;height:50%}
+.dm .hb{top:0}.dm .ha{bottom:0}
+.dm:has(.hb){animation:tk 3s infinite}
+@keyframes tk{0%,40%{--t:0}56.67%,90%{--t:1}100%{--t:0}}
+.hb{background:color-mix(in srgb,#efe6d6 calc(var(--t)*100%),#1f1e1d)}
+.ha{background:color-mix(in srgb,#1f1e1d calc(var(--t)*100%),#efe6d6)}
+.dl{position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:#b9ae9c}
+.rr{animation:rk 4s linear infinite;transform-origin:60px 75px}
+@keyframes rk{0%{stroke-dashoffset:0;stroke:#c9242a;stroke-width:6}50%{stroke:#c9242a;stroke-width:6}60%{stroke:#e23a3a;stroke-width:10}66%{opacity:1}70%{opacity:.25}74%{opacity:1}78%{opacity:.25}82%{opacity:1}86%{opacity:.2}88%{opacity:1}90%{opacity:.2}92%{opacity:1}95%{stroke-dashoffset:100;opacity:1}96%,100%{stroke-dashoffset:100;opacity:0}}
+.sl{width:80px;height:106px;border:2px dashed #8f8576;border-radius:12px;box-sizing:border-box}
+.ac{position:absolute;left:50%;top:50%;width:80px;height:106px;margin:-53px 0 0 -40px;border-radius:12px;background:#f7f0e4;border:3px solid #141414;box-sizing:border-box;animation:ak 3s infinite}
+@keyframes ak{0%,30%{opacity:0;transform:translateY(-140px)}34%{opacity:1}48.67%,90%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.dd{position:absolute;inset:0;background:#0e0d0c;animation:dk2 3s linear infinite}
+.dt{position:relative;font-weight:900;font-size:56px;letter-spacing:6px;color:#e23a3a;-webkit-text-stroke:5px #141414;paint-order:stroke fill;text-shadow:0 4px 0 #141414;animation:tk2 3s linear infinite}
+@keyframes dk2{0%,20%{opacity:0}26.67%,63.33%{opacity:.86}70%,100%{opacity:0}}
+@keyframes tk2{0%,26.67%{opacity:0;transform:scale(.94)}31.33%{opacity:1;transform:scale(1.04)}33.33%,63.33%{opacity:1;transform:scale(1)}70%,100%{opacity:0;transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){*{animation:none !important}}
+</style>
+</helmet>
+<div class="bd">
+<div class="hd"><h1>모션 키트 v2 · 새 UI</h1><span>태블릿 Page 1 보드에서 뽑은 확정값 · 2026-11-29 · 옛 모션 키트(토스트 기준)를 대체</span></div>
+<div class="grid"><div class="cd"><div class="no">01</div><div class="tt">차례 전환 · 턴 색</div><div class="src">T04-N, T05-N</div><div class="dm"><div class="hb t1"></div><div class="ha t2"></div><div class="dl"></div></div><table><tr><td>전환 시간</td><td>0.5s · linear</td></tr><tr><td>방식</td><td>한 시계 변수 --t (0=A 차례, 1=B 차례)</td></tr><tr><td>색</td><td>차례 = 크림 #efe6d6 · 대기 = 먹색 #1f1e1d</td></tr><tr><td>함께 바뀌는 것</td><td>라운드 숫자(45%), 남은 타일 글자, LOSE 글자, 링 위치</td></tr><tr><td>규칙</td><td>배경과 글자는 같은 --t로 계산해 어긋나지 않음</td></tr></table></div><div class="cd"><div class="no">02</div><div class="tt">링 타이머 · 마지막 10초 경고</div><div class="src">T04-N, T06-N</div><div class="dm dk"><svg viewBox="0 0 120 150" width="96" height="120"><rect x="4" y="4" width="112" height="142" rx="16" fill="none" stroke="#4a4540" stroke-width="6"/><rect class="rr" x="4" y="4" width="112" height="142" rx="16" fill="none" stroke="#c9242a" stroke-width="6" pathLength="100" stroke-dasharray="100 100" stroke-linecap="round"/></svg></div><table><tr><td>한 바퀴</td><td>60s · linear · 12시 방향에서 시계 방향으로 줄어듦</td></tr><tr><td>기본</td><td>선 6px #c9242a · 바탕 선 #d8ccb8</td></tr><tr><td>남은 10초</td><td>약 1s 동안 #e23a3a · 9→10px · 크기 1→1.04→1.06</td></tr><tr><td>깜빡임</td><td>3번 0.24s 간격 → 마지막 빠른 3번 0.12s 간격</td></tr><tr><td>0초</td><td>링 사라짐 → 자동 제출</td></tr></table></div><div class="cd"><div class="no">03</div><div class="tt">시간 초과 · 자동 제출</div><div class="src">T06-N, T06-N-A</div><div class="dm dk"><div class="sl"></div><div class="ac"></div></div><table><tr><td>시작</td><td>링이 0이 되는 순간</td></tr><tr><td>카드</td><td>내 쪽 가장자리에서 칸으로 직선으로 밀려 들어옴</td></tr><tr><td>움직임</td><td>translateY 190px → 0 · 0.56s · 기울기·튕김 없음</td></tr><tr><td>투명도</td><td>첫 0.12s 안에 0 → 1</td></tr><tr><td>뒤</td><td>결과 연출(04)로 이어짐</td></tr></table></div><div class="cd"><div class="no">04</div><div class="tt">라운드 결과 · 딤 → 문구 → 언딤</div><div class="src">T07-N-D, T08-N-D, T10/T11-N-D</div><div class="dm"><div class="dd"></div><div class="dt">WIN</div></div><table><tr><td>딤 인</td><td>0.2s · #0e0d0c 86%</td></tr><tr><td>문구 인</td><td>0.2s · scale .94 → 1.04 → 1</td></tr><tr><td>유지</td><td>0.9s (낸 두 칸은 딤 위로 떠오름)</td></tr><tr><td>아웃</td><td>0.2s · 문구 scale .97, 딤 함께 걷힘</td></tr><tr><td>문구</td><td>WIN #e23a3a · LOSE #b9ae9c · DRAW 크림 · 900 132px · 외곽선 10px</td></tr></table></div><div class="cd nod"><div class="no">05</div><div class="tt">다음 라운드로 넘어가기</div><div class="src">T09-N-R (한 시계 8s)</div><table><tr><td>0.6–2.1s</td><td>04 결과 연출</td></tr><tr><td>2.1–2.5s</td><td>멈춤</td></tr><tr><td>2.5–3.1s</td><td>지난 큰 칸 → 작은 칸, 다음 칸 → 큰 칸 (0.6s)</td></tr><tr><td>3.1–3.34s</td><td>대기 쪽 크림이 가장자리로 걷힘</td></tr><tr><td>3.4–3.8s</td><td>새 선공 쪽 크림이 가장자리에서 차오름 → 링 시작</td></tr></table></div><div class="cd nod"><div class="no">06</div><div class="tt">첫 선공 뽑기 · 자리 띠</div><div class="src">T01→T03-F4-D (F4B, 14s)</div><table><tr><td>차례 표시</td><td>차례인 쪽 2/3가 크림으로 차오름 0.3s · 넘길 때 걷힘 0.24s → 상대 차오름 0.4s</td></tr><tr><td>뽑기</td><td>고른 카드가 자리에서 사라지고 내 칸에 뒷면</td></tr><tr><td>공개</td><td>두 칸 동시에 가로로 뒤집힘 0.4s</td></tr><tr><td>선공 안내</td><td>딤 0.2s → '선공' 0.13s 팝(1.04) → 유지 0.9s → 아웃 0.2s</td></tr><tr><td>끝</td><td>딤이 걷히며 전체 크림</td></tr></table></div><div class="cd nod"><div class="no">07</div><div class="tt">뽑기 → 본게임 연결</div><div class="src">연결 시안 2 (확정, 12s)</div><table><tr><td>0–1.44s</td><td>뽑기 끝 화면 유지</td></tr><tr><td>1.44–2.4s</td><td>7·3 카드가 가로로 접히고 빈 자리에 뒷면 복귀</td></tr><tr><td>2.64–4.56s</td><td>11장이 가운데 선의 11칸 자리로 비행 · cubic-bezier(.6,0,.3,1) · 카드당 40ms 시차</td></tr><tr><td>4.56–5.28s</td><td>납작해지며 사라짐 · 배경 먹색/크림으로</td></tr><tr><td>4.8–6.24s</td><td>칸이 위아래로 열림 · cubic-bezier(.2,.9,.3,1.15) → 남은 타일·링</td></tr></table></div><div class="cd nod"><div class="no">08</div><div class="tt">공통 규칙</div><div class="src">모든 연출</div><table><tr><td>한 시계</td><td>한 장면의 값은 하나의 @property 변수에서 계산 (어긋남 방지)</td></tr><tr><td>팝</td><td>등장 .94 → 1.04 → 1 · 퇴장 .97</td></tr><tr><td>딤</td><td>#0e0d0c 86% · 인/아웃 0.2s</td></tr><tr><td>동작 줄이기</td><td>prefers-reduced-motion이면 마지막 정지 상태만</td></tr><tr><td>폐기</td><td>옛 토스트(등장 0.2 · 유지 0.8 · 퇴장 0.2)는 새 UI에서 쓰지 않음</td></tr></table></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1760,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

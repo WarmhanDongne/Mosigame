@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시안 A · 느와르 카드룸 · P10 · 게임 종료 · 무승부</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&amp;family=Stardos+Stencil:wght@700&amp;display=swap">
+<style>
+body{margin:0;font-family:"Noto Sans KR",system-ui,sans-serif;color:#141414}
+.stage{background-color:#262524;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 14px)}
+.chip{background:#f7f0e4;border:3px solid #141414;border-radius:16px;box-shadow:0 5px 0 #141414}
+.btn{border:3px solid #141414;border-radius:16px;box-shadow:0 5px 0 #141414;font-family:inherit;font-weight:900}
+.av{width:96px;height:96px;border-radius:48px;box-sizing:border-box;background:#c9242a;border:4px solid #141414;box-shadow:0 5px 0 #141414;display:flex;align-items:center;justify-content:center}
+.av>div{width:70px;height:70px;border-radius:35px;background:#f7f0e4;border:3px solid #141414;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900}
+.side{display:flex;flex-direction:column;align-items:center;gap:6px}
+.crown{display:block;margin-bottom:-18px;position:relative;z-index:2}
+.win{font-size:14px;font-weight:900;color:#e23a3a;letter-spacing:3px}
+.nm{font-size:22px;font-weight:900;color:#f7f0e4;margin-top:4px}
+.ctr{position:relative;display:flex;flex-direction:column;align-items:center;margin:0 44px}
+.deco{position:absolute;top:-40px;width:58px;height:78px;border-radius:12px;box-sizing:border-box;border:3px solid #141414;box-shadow:0 5px 0 #000;opacity:.9}
+.deco.k{left:50%;margin-left:-88px;background:#1b1b1b;border-color:#f7f0e4;transform:rotate(-14deg)}
+.deco.w{left:50%;margin-left:30px;background:#f7f0e4;transform:rotate(12deg)}
+.pill{position:relative;z-index:2;height:60px;box-sizing:border-box;padding:0 30px;display:flex;align-items:center;border-radius:16px;background:#c9242a;color:#f7f0e4;border:3px solid #141414;box-shadow:0 5px 0 #141414;font-size:28px;font-weight:900;letter-spacing:4px;transform:rotate(-2deg)}
+.sc{display:flex;align-items:baseline;gap:14px;margin-top:16px;font-family:"Stardos Stencil",serif;color:#f7f0e4;line-height:1}
+.sc b{font-size:60px;font-weight:700}.sc i{font-style:normal;font-size:44px;color:#8f8576}
+.sub{margin-top:10px;font-size:13px;font-weight:900;color:#8f8576;letter-spacing:3px}
+</style>
+</helmet>
+<div class="stage" style="width: 844px; height: 390px; box-sizing: border-box; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; position: relative">
+<div style="display: flex; align-items: center; gap: 14px; height: 56px">
+<div class="chip" style="display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; height: 52px; box-sizing: border-box">
+<div style="width: 38px; height: 38px; border-radius: 19px; background: #e7dccb; border: 2px solid #141414; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px">A</div>
+<div style="font-size: 17px; font-weight: 900">나</div>
+<div style="font-size: 17px; font-weight: 900; color: #c9242a">5 : 5</div>
+</div>
+<div style="flex: 1"></div>
+<button type="button" class="btn" aria-label="규칙 보기" style="width: 52px; height: 52px; background: #f7f0e4; font-size: 22px; color: #141414">?</button>
+<button type="button" class="btn" aria-label="나가기" style="width: 52px; height: 52px; background: #f7f0e4; color: #141414; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5"></path><path d="M10 8l-4 4 4 4"></path><path d="M6 12h10"></path></svg>
+</button>
+</div>
+<div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none"><i style="position:absolute;left:150px;top:110px;width:10px;height:4px;background:#e23a3a;transform:rotate(30deg);border-radius:2px"></i><i style="position:absolute;left:250px;top:330px;width:8px;height:8px;background:#f7f0e4;transform:rotate(45deg);border-radius:2px"></i><i style="position:absolute;left:300px;top:96px;width:6px;height:12px;background:#f7f0e4;transform:rotate(-20deg);border-radius:2px"></i><i style="position:absolute;left:540px;top:92px;width:10px;height:4px;background:#e23a3a;transform:rotate(-35deg);border-radius:2px"></i><i style="position:absolute;left:580px;top:340px;width:8px;height:8px;background:#e23a3a;transform:rotate(20deg);border-radius:2px"></i><i style="position:absolute;left:690px;top:120px;width:6px;height:12px;background:#f7f0e4;transform:rotate(15deg);border-radius:2px"></i><i style="position:absolute;left:120px;top:250px;width:6px;height:6px;background:#e23a3a;transform:rotate(0deg);border-radius:2px"></i><i style="position:absolute;left:720px;top:220px;width:10px;height:4px;background:#f7f0e4;transform:rotate(60deg);border-radius:2px"></i><i style="position:absolute;left:400px;top:330px;width:8px;height:4px;background:#e23a3a;transform:rotate(-10deg);border-radius:2px"></i><i style="position:absolute;left:470px;top:84px;width:6px;height:6px;background:#e23a3a;transform:rotate(45deg);border-radius:2px"></i></div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; position: relative" role="status" aria-label="무승부 · 둘 다 승리 · 최종 점수 5 대 5">
+<div class="side"><svg class="crown" width="68" height="40" viewBox="0 0 54 34" aria-hidden="true"><path d="M4 30 L8 8 L19 20 L27 3 L35 20 L46 8 L50 30 Z" fill="#e23a3a" stroke="#141414" stroke-width="3" stroke-linejoin="round"></path></svg><div class="av"><div>A</div></div><span class="nm">A</span></div>
+<div class="ctr"><span class="deco k" aria-hidden="true"></span><span class="deco w" aria-hidden="true"></span><div class="pill">무승부</div><div class="sc"><b>5</b><i>:</i><b>5</b></div></div>
+<div class="side"><svg class="crown" width="68" height="40" viewBox="0 0 54 34" aria-hidden="true"><path d="M4 30 L8 8 L19 20 L27 3 L35 20 L46 8 L50 30 Z" fill="#e23a3a" stroke="#141414" stroke-width="3" stroke-linejoin="round"></path></svg><div class="av"><div>B</div></div><span class="nm">B</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

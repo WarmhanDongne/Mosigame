@@ -24,20 +24,19 @@ void main() {
     });
   });
 
-  group('shared draw deck (contract 2, 2026-11-25)', () {
-    test('is 1–9, nine cards, separate from the 0–9,11 hand', () {
-      expect(elevenDrawTiles, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
-      expect(elevenDrawSlotCount, 9);
+  group('shared draw deck (contract 2, 2026-11-29 #248)', () {
+    test('is 0–9 and 11, eleven cards, the same values as the hand', () {
+      expect(elevenDrawTiles, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
+      expect(elevenDrawSlotCount, 11);
       expect(elevenDrawTiles.length, elevenDrawSlotCount);
-      expect(elevenDrawTiles, isNot(contains(0)));
-      expect(elevenDrawTiles, isNot(contains(11)));
+      expect(elevenDrawTiles, isNot(contains(10)));
+      expect(elevenDrawTiles.toSet().length, elevenDrawSlotCount);
     });
 
-    test('slot 0 and 8 are pickable, 9 and -1 are not', () {
+    test('slot 0 and 10 are pickable, 11 and -1 are not', () {
       expect(elevenIsDrawSlot(0), isTrue);
-      expect(elevenIsDrawSlot(8), isTrue);
-      expect(elevenIsDrawSlot(9), isFalse);
-      expect(elevenIsDrawSlot(10), isFalse);
+      expect(elevenIsDrawSlot(10), isTrue);
+      expect(elevenIsDrawSlot(11), isFalse);
       expect(elevenIsDrawSlot(-1), isFalse);
     });
 
@@ -54,12 +53,13 @@ void main() {
       expect(draw.canPick(0), isTrue);
       expect(draw.canPick(7), isTrue);
       expect(draw.canPick(8), isFalse, reason: 'already taken by a');
-      expect(draw.canPick(9), isFalse, reason: 'outside 0–8');
+      expect(draw.canPick(10), isTrue);
+      expect(draw.canPick(11), isFalse, reason: 'outside 0–10');
       expect(
         [
           for (var i = 0; i < elevenDrawSlotCount; i++) draw.canPick(i),
         ].where((ok) => ok).length,
-        8,
+        10,
       );
     });
 
@@ -68,13 +68,69 @@ void main() {
         elevenDrawTiles.where(
           (v) => ElevenTileColor.of(v) == ElevenTileColor.black,
         ),
-        [2, 4, 6, 8],
+        [0, 2, 4, 6, 8, 11],
       );
       expect(
         elevenDrawTiles.where(
           (v) => ElevenTileColor.of(v) == ElevenTileColor.white,
         ),
         [1, 3, 5, 7, 9],
+      );
+    });
+  });
+
+  group('final draw and played order (contract 3, 4.2, #248)', () {
+    test('finishReason draw is a draw result without a winner', () {
+      final pub = ElevenPublicSnapshot.fromValue({
+        'status': 'finished',
+        'phase': 'finished',
+        'finishReason': 'draw',
+        'finishDetail': 'allRounds',
+      });
+      expect(pub.isDraw, isTrue);
+      expect(pub.winnerUid, isNull);
+    });
+
+    test('winner and manual endings are not draws', () {
+      for (final reason in ['winner', 'manual', 'insufficientPlayers']) {
+        final pub = ElevenPublicSnapshot.fromValue({
+          'status': 'finished',
+          'finishReason': reason,
+        });
+        expect(pub.isDraw, isFalse, reason: reason);
+      }
+      expect(
+        ElevenPublicSnapshot.fromValue({
+          'status': 'playing',
+          'finishReason': 'draw',
+        }).isDraw,
+        isFalse,
+      );
+    });
+
+    test('played keeps submission order and numbers badges from 1', () {
+      final private = ElevenPrivateSnapshot.fromValue({
+        'tiles': [0, 3, 4, 6, 7, 8, 11],
+        'played': [9, 5, 1, 2],
+      });
+      expect(private.played, [9, 5, 1, 2]);
+      expect(private.playOrderOf(9), 1);
+      expect(private.playOrderOf(2), 4);
+      expect(private.playOrderOf(7), isNull);
+    });
+
+    test('missing or malformed played reads as empty', () {
+      expect(
+        ElevenPrivateSnapshot.fromValue({
+          'tiles': [1],
+        }).played,
+        isEmpty,
+      );
+      expect(
+        ElevenPrivateSnapshot.fromValue({
+          'played': [10, 'x', 3],
+        }).played,
+        [3],
       );
     });
   });
@@ -193,6 +249,21 @@ void main() {
       expect(snapshot.startedAt, 1000);
     });
 
+    test('removed finalTie draw purpose reads as no draw', () {
+      final snapshot = ElevenPublicSnapshot.fromValue({
+        'status': 'playing',
+        'phase': 'drawPick',
+        'round': 11,
+        'revision': 40,
+        'draw': {
+          'purpose': 'finalTie',
+          'order': ['a', 'b'],
+          'nextPickerUid': 'a',
+        },
+      });
+      expect(snapshot.draw, isNull);
+    });
+
     test('reads RTDB map-shaped arrays, colors, auto flags and early end', () {
       final snapshot = ElevenPublicSnapshot.fromValue({
         'status': 'finished',
@@ -200,7 +271,7 @@ void main() {
         'round': 7,
         'revision': 30,
         'draw': {
-          'purpose': 'finalTie',
+          'purpose': 'firstPlayer',
           'order': {'1': 'a', '0': 'b'},
           'picks': {'a': 3, 'b': 8},
           'revealed': {'a': 9, 'b': 1},

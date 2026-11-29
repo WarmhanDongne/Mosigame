@@ -21,6 +21,12 @@ enum ElevenNoirIconKind {
 
   /// 태블릿 “게임 설정 열기”(톱니).
   settings,
+
+  /// T13 다시하기(되돌림 화살표). svg `M20 12a8 8 0 1 1-2.3-5.6`, `M20 4v5h-5`.
+  restart,
+
+  /// T13 HOME(집). svg `M3 11 12 4l9 7`, `M5 10v10h14V10`, `M10 20v-5h4v5`.
+  home,
 }
 
 class ElevenNoirIcon extends StatelessWidget {
@@ -112,6 +118,41 @@ class _IconPainter extends CustomPainter {
         canvas
           ..drawPath(teeth, paint)
           ..drawCircle(const Offset(12, 12), 6.5, paint);
+      case ElevenNoirIconKind.restart:
+        // 반지름 8 원호: (20,12)에서 시계 방향으로 큰 호를 돌아 (17.7,6.4)까지.
+        const start = 0.0;
+        final end = math.atan2(6.4 - 12, 17.7 - 12) + 2 * math.pi;
+        canvas
+          ..drawArc(
+            Rect.fromCircle(center: const Offset(12, 12), radius: 8),
+            start,
+            end - start,
+            false,
+            paint,
+          )
+          ..drawPath(
+            Path()
+              ..moveTo(20, 4)
+              ..lineTo(20, 9)
+              ..lineTo(15, 9),
+            paint,
+          );
+      case ElevenNoirIconKind.home:
+        canvas.drawPath(
+          Path()
+            ..moveTo(3, 11)
+            ..lineTo(12, 4)
+            ..lineTo(21, 11)
+            ..moveTo(5, 10)
+            ..lineTo(5, 20)
+            ..lineTo(19, 20)
+            ..lineTo(19, 10)
+            ..moveTo(10, 20)
+            ..lineTo(10, 15)
+            ..lineTo(14, 15)
+            ..lineTo(14, 20),
+          paint,
+        );
     }
   }
 
