@@ -25,7 +25,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   TestFirebaseCoreHostApi.setUp(_Core());
   setUpAll(initializeFirebaseAppsForTest);
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // 첫 실행 안내는 first_launch_guide_test.dart에서 따로 확인합니다.
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'auth.firstLaunchGuideSeen': true,
+    }),
+  );
 
   test('게스트 로그인은 Firebase 익명 API를 호출하고 비활성 오류를 안내한다', () async {
     final auth = _Auth();

@@ -5,11 +5,79 @@ import {getDatabase} from "firebase-admin/database";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {assertOnboardingComplete} from "../auth/require-complete-onboarding.js";
 import {allocateRoom, RoomAllocation, RoomReservation, TerminalRoomReservation, terminalRoom} from "./room-allocation.js";
-import {operationFingerprint, parseSessionId} from "./session-contract.js";
+import {allocateRoomConnection, operationFingerprint, parseSessionId, roomOperationResult, SessionRoom} from "./session-contract.js";
 import {reconcileTerminal, sameCleanupTarget} from "./room-cleanup.js";
 import {runPrimedTransaction} from "./room-transaction.js";
 import {assertPlatformMaintenanceInactive} from "../operations/announcements.js";
 import {ROOM_MAX_PLAYERS} from "./room-seating-policy.js";
+import {currentPresence} from "./current-presence.js";
+import {decorateRecoveryCauses} from "../game-interruption/game-adapters.js";
+import {RecoveryRoom, registerRecoveryFailure} from "../game-interruption/recovery-state.js";
+
+type ControllerMapping = {roomCode?: string; roomInstanceId?: string; allocationGeneration?: number};
+type CreationSlot = {operationId?: string; status?: string; roomInstanceId?: string; allocationGeneration?: number};
+type RecoverableRoom = RoomAllocation & SessionRoom & RecoveryRoom & {selectedGame?: string};
+
+async function reconcileMissingMappedAllocation(
+  database: ReturnType<typeof getDatabase>, uid: string, mapping: ControllerMapping,
+): Promise<void> {
+  if (!mapping.roomCode || !mapping.roomInstanceId || !Number.isSafeInteger(mapping.allocationGeneration)) return;
+  const slot = (await database.ref(`roomCreateSlots/${uid}`).get()).val() as CreationSlot | null;
+  if (slot?.operationId && sameCleanupTarget(slot, mapping)) {
+    await reconcileTerminal(mapping.roomCode, {
+      roomInstanceId: mapping.roomInstanceId,
+      allocationGeneration: mapping.allocationGeneration!,
+      controllerUid: uid,
+      creationOperationId: slot.operationId,
+      status: "terminal",
+    });
+    return;
+  }
+  await runPrimedTransaction(database.ref(`controllerRooms/${uid}`), (raw) =>
+    sameCleanupTarget(raw as RoomAllocation | null, mapping) ? null : undefined);
+}
+
+async function recoverDisconnectedMappedRoom(
+  database: ReturnType<typeof getDatabase>, roomCode: string, mapping: ControllerMapping,
+  uid: string, operationId: string, now: number,
+): Promise<Record<string, unknown> | null> {
+  const roomRef = database.ref(`rooms/${roomCode}`);
+  const controllerSessionId = randomUUID();
+  const connectionId = randomUUID();
+  let response: Record<string, unknown> | null = null;
+  const result = await runPrimedTransaction(roomRef, (raw) => {
+    response = null;
+    if (!raw || typeof raw !== "object") return;
+    const room = raw as RecoverableRoom;
+    if (room.controllerUid !== uid || !sameCleanupTarget(room, mapping) ||
+        room.status === "closed" || room.status === "terminal") return;
+    const replay = roomOperationResult(room, uid, operationId);
+    if (replay?.recoveredExisting === true &&
+        replay.controllerSessionId === room.controllerSessionId) {
+      response = {success: true, roomCode, selectedGame: room.selectedGame ?? null,
+        roomStatus: room.status ?? "waiting", ...replay};
+      return room;
+    }
+    const current = currentPresence(room, uid, "controller");
+    // Missing canonical evidence fails closed. A still-connected controller on
+    // another installation must never be replaced by pressing Invite again.
+    if (!current || current.connected !== false) return;
+    room.controllerSessionId = controllerSessionId;
+    const connection = allocateRoomConnection(room, {
+      uid, role: "controller", operationId, roomInstanceId: room.roomInstanceId!,
+      expectedConnectionSeq: room.controllerConnectionSeq!, connectionId, now,
+      presenceProtocol: 2,
+    });
+    Object.assign(connection, {controllerSessionId, recoveredExisting: true});
+    if (room.status === "seating") room.status = "waiting";
+    registerRecoveryFailure(room, uid, "controller", now, "preparationFailed");
+    decorateRecoveryCauses(room, now);
+    response = {success: true, roomCode, selectedGame: room.selectedGame ?? null,
+      roomStatus: room.status ?? "waiting", ...connection};
+    return room;
+  });
+  return result.committed ? response : null;
+}
 
 async function abandonReservation(code: string, reservation: RoomReservation, uid: string, operationId: string, now: number): Promise<void> {
   const target = {...reservation, status: "terminal", controllerUid: uid, creationOperationId: operationId};
@@ -50,15 +118,25 @@ export const createRealtimeRoom = onCall({region: "asia-northeast3"}, async (req
   const {database, snapshot: previousMappingSnapshot} = mapping.value;
   const now = Date.now();
   let closedAllocation: RoomAllocation | null = null;
-  const previousMapping = previousMappingSnapshot.val();
+  let previousMapping = previousMappingSnapshot.val() as ControllerMapping | null;
   if (previousMapping?.roomCode) {
-    const previous = (await timing.measure("previous_room", () => database.ref(`rooms/${previousMapping.roomCode}`).get())).val();
-    if (previous?.controllerUid === uid && sameCleanupTarget(previous, previousMapping) &&
-        ["closed", "terminal"].includes(previous.status)) {
-      closedAllocation = previous;
-    }
-    if (previous?.roomInstanceId === previousMapping.roomInstanceId && !["closed", "terminal"].includes(previous.status) && previous.creationOperationId !== operationId) {
-      throw new HttpsError("failed-precondition", "이미 사용 중인 방이 있습니다.");
+    const previousRoomCode = previousMapping.roomCode;
+    const previous = (await timing.measure("previous_room", () => database.ref(`rooms/${previousRoomCode}`).get())).val() as RecoverableRoom | null;
+    if (!previous || !sameCleanupTarget(previous, previousMapping)) {
+      await timing.measure("compensation", () =>
+        reconcileMissingMappedAllocation(database, uid, previousMapping!));
+      previousMapping = null;
+    } else {
+      if (previous.controllerUid === uid && ["closed", "terminal"].includes(previous.status)) {
+        closedAllocation = previous;
+      }
+      if (!["closed", "terminal"].includes(previous.status) && previous.creationOperationId !== operationId) {
+        const recovered = await recoverDisconnectedMappedRoom(
+          database, previousRoomCode, previousMapping!, uid, operationId, now,
+        );
+        if (recovered) return recovered;
+        throw new HttpsError("failed-precondition", "이미 사용 중인 방이 있습니다.");
+      }
     }
   }
   const slot = database.ref(`roomCreateSlots/${uid}`);

@@ -223,7 +223,8 @@ class RoomService {
       // A first, confirmed creation already owns the server's initial connection.
       // Replayed/unknown results still allocate a fresh connection through resume,
       // so an old onDisconnect reservation cannot tear down the current session.
-      if (operation['state'] == 'requested' && data['connectionSeq'] == 1) {
+      if ((operation['state'] == 'requested' && data['connectionSeq'] == 1) ||
+          data['recoveredExisting'] == true) {
         await markControllerConnected(roomCode);
       } else if (await restoreControllerRoom() != roomCode) {
         throw const RoomCommandException('방 연결을 확인하지 못했습니다. 다시 시도해주세요.');

@@ -21,7 +21,7 @@ void main() {
   TestFirebaseCoreHostApi.setUp(_Core());
   setUpAll(initializeFirebaseAppsForTest);
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'auth.firstLaunchGuideSeen': true});
     await SignupConsentStore().save(
       const SignupConsents(age14: true, terms: true, privacy: true),
     );

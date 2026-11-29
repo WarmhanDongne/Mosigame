@@ -257,6 +257,25 @@ void main() {
           expect(actual.dy, closeTo(expected.dy, 0.01));
         }
 
+        final titleLayer = find.byKey(
+          const ValueKey('final-call-four-card-title-layer'),
+        );
+        final callerSeatLayer = find.byKey(
+          const ValueKey('final-call-four-card-seat-layer-p0'),
+        );
+        expect(titleLayer, findsOneWidget);
+        expect(callerSeatLayer, findsOneWidget);
+        final revealStack = tester.widget<Stack>(
+          find.ancestor(of: titleLayer, matching: find.byType(Stack)).first,
+        );
+        final titleWidget = tester.widget<Positioned>(titleLayer);
+        final callerSeatWidget = tester.widget<Positioned>(callerSeatLayer);
+        expect(
+          revealStack.children.indexOf(titleWidget),
+          greaterThan(revealStack.children.indexOf(callerSeatWidget)),
+          reason: 'FOUR CARD CALL 문구는 좌석 프로필보다 위에 그려져야 합니다.',
+        );
+
         await tester.pumpWidget(const SizedBox.shrink());
       }
     }

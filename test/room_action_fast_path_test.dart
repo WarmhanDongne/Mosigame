@@ -66,6 +66,21 @@ void main() {
     expect(h.calls, ['createRealtimeRoom', 'resumeRealtimeControllerRoom']);
   });
 
+  test(
+    'reinstalled app adopts a server-recovered controller without a second resume',
+    () async {
+      h
+        ..createdSequence = 2
+        ..recoveredExisting = true;
+
+      expect(await h.service.createRoom(), 'ABCDE');
+
+      expect(h.calls, ['createRealtimeRoom']);
+      expect(h.paths.single, endsWith('/connection-initial'));
+      expect((await h.service.roomIdentity('ABCDE')).connectionSeq, 2);
+    },
+  );
+
   for (final legacyServer in [false, true]) {
     test(
       'seating uses ${legacyServer ? 'legacy roster read' : 'committed roster response'}',
@@ -451,6 +466,7 @@ class _Harness {
   bool failClose = false;
   bool failPresence = false;
   bool failLeave = false;
+  bool recoveredExisting = false;
   String? intentAtLeave;
   int createdSequence = 1;
   int disconnectRegistrations = 0;
@@ -496,6 +512,8 @@ class _Harness {
         'connectionSeq': name == 'createRealtimeRoom'
             ? createdSequence
             : createdSequence + 1,
+        if (name == 'createRealtimeRoom' && recoveredExisting)
+          'recoveredExisting': true,
       },
       'closeRoom' => {'success': true},
       'beginRealtimeRoomSeating' => {
