@@ -2,7 +2,8 @@
 // board와 같은 Dart library의 part로 유지해 private 상태를 외부에 노출하지 않습니다.
 part of '../tablet_board.dart';
 
-class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
+class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
+    with SingleTickerProviderStateMixin {
   late final ElevenService _service = widget.service ?? ElevenService();
   ElevenSessionArgs? _args;
   ProviderSubscription<ElevenGameState>? _subscription;
@@ -31,11 +32,18 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
   Timer? _closingTimer;
   Timer? _resultRevealTimer;
   Timer? _resultEmphasisTimer;
-  Timer? _resultWordTimer;
-  Timer? _resultFadeTimer;
-  Timer? _resultOutTimer;
   Timer? _gameEndTimer;
-  final List<Timer> _endCycleTimers = [];
+
+  /// 라운드 결과 '카드 모으기' 연출의 한 시계(T07/T08/T10/T11-N-D). 딤·카드·문구가 모두
+  /// 이 값 하나를 따른다. [_resultTimeline]이 null이면 연출 없이 최종 상태를 그린다.
+  late final AnimationController _resultClock = AnimationController(
+    vsync: this,
+  );
+  ElevenResultTimeline? _resultTimeline;
+
+  /// 이 태블릿이 `roundResult`에서 결과 연출을 끝까지 튼 라운드(판 시작 시각, 라운드).
+  /// 같은 라운드로 게임이 끝나면 종료 연출은 이어서 종료 문구만 튼다.
+  (int?, int)? _playedResultRound;
   Timer? _drawFaceTimer;
   Timer? _drawFirstTimer;
   final List<Timer> _drawTransitionTimers = [];
@@ -47,10 +55,6 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
   Object? _visualKey;
   bool _seenSnapshot = false;
   bool _roundResultRevealed = true;
-  bool _resultEmphasized = true;
-  bool _resultWordVisible = true;
-  bool _resultFading = false;
-  int _resultCycle = 0;
   bool _gameEndRevealed = true;
   bool _drawRevealed = true;
   bool _drawFirstVisible = false;
@@ -98,14 +102,9 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
       _creamTimer?.cancel();
       _resultRevealTimer?.cancel();
       _resultEmphasisTimer?.cancel();
-      _resultWordTimer?.cancel();
-      _resultFadeTimer?.cancel();
-      _resultOutTimer?.cancel();
       _gameEndTimer?.cancel();
-      for (final timer in _endCycleTimers) {
-        timer.cancel();
-      }
-      _endCycleTimers.clear();
+      _resultClock.stop();
+      _resultTimeline = null;
       _drawFaceTimer?.cancel();
       _drawFirstTimer?.cancel();
       for (final timer in _drawTransitionTimers) {
@@ -120,7 +119,6 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
       _boardOpen = true;
       _introFade = false;
       _roundResultRevealed = true;
-      _resultEmphasized = false;
       _gameEndRevealed = true;
       _drawRevealed = true;
       _drawFirstVisible = false;
@@ -155,13 +153,8 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
     _closingTimer?.cancel();
     _resultRevealTimer?.cancel();
     _resultEmphasisTimer?.cancel();
-    _resultWordTimer?.cancel();
-    _resultFadeTimer?.cancel();
-    _resultOutTimer?.cancel();
     _gameEndTimer?.cancel();
-    for (final timer in _endCycleTimers) {
-      timer.cancel();
-    }
+    _resultClock.dispose();
     _drawFaceTimer?.cancel();
     _drawFirstTimer?.cancel();
     for (final timer in _drawTransitionTimers) {
@@ -367,14 +360,9 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
     if (_visualKey == key) return;
     _resultRevealTimer?.cancel();
     _resultEmphasisTimer?.cancel();
-    _resultWordTimer?.cancel();
-    _resultFadeTimer?.cancel();
-    _resultOutTimer?.cancel();
     _gameEndTimer?.cancel();
-    for (final timer in _endCycleTimers) {
-      timer.cancel();
-    }
-    _endCycleTimers.clear();
+    _resultClock.stop();
+    _resultTimeline = null;
     _drawFaceTimer?.cancel();
     _drawFirstTimer?.cancel();
     for (final timer in _drawTransitionTimers) {
@@ -464,79 +452,32 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
         !animate ||
         stage != ElevenTabletStage.roundResult ||
         pub.currentRound.autoSubmitted.isEmpty;
-    _resultEmphasized =
-        animate &&
-        (stage == ElevenTabletStage.roundResult ||
-            stage == ElevenTabletStage.result);
-    _resultWordVisible = false;
-    _resultFading = false;
-    _resultCycle = 0;
+    // 라운드 결과 '카드 모으기'(T07/T08-N-D 4.0초)와 게임 끝(T10/T11-N-D 5.6초)은 한 시계로
+    // 돈다. 같은 라운드 결과를 `roundResult`에서 이미 튼 태블릿은 종료 문구만 이어서 튼다.
+    final resultRound = (pub.startedAt, pub.round);
+    ElevenResultTimeline? timeline;
     if (animate && stage == ElevenTabletStage.roundResult) {
-      final resultStart = pub.currentRound.autoSubmitted.isEmpty
-          ? Duration.zero
-          : ElevenV2AutoSubmitMotion.duration;
-      _resultEmphasisTimer = Timer(
-        resultStart + ElevenV2ResultMotion.dimIn,
-        () {
+      timeline = ElevenResultTimeline.round;
+      _playedResultRound = resultRound;
+    } else if (animate && stage == ElevenTabletStage.result) {
+      timeline = _playedResultRound == resultRound
+          ? ElevenResultTimeline.endTail
+          : ElevenResultTimeline.end;
+    }
+    _resultTimeline = timeline;
+    if (timeline != null) {
+      final total = ElevenV2ResultTimeline.total(timeline);
+      final from = ElevenV2ResultTimeline.startFraction(timeline);
+      _resultClock
+        ..duration = total
+        ..forward(from: from);
+      if (timeline != ElevenResultTimeline.endTail) {
+        _resultEmphasisTimer = Timer(ElevenV2ResultTimeline.liftAt, () {
           if (mounted && _visualKey == key) {
             _playSound(ElevenSounds.cardFlip);
           }
-        },
-      );
-      _resultWordTimer = Timer(resultStart + ElevenV2ResultMotion.dimIn, () {
-        if (mounted && _visualKey == key) {
-          setState(() => _resultWordVisible = true);
-        }
-      });
-      _resultOutTimer = Timer(resultStart + ElevenV2ResultMotion.total, () {
-        if (mounted && _visualKey == key) {
-          setState(() => _resultEmphasized = false);
-        }
-      });
-      _resultFadeTimer = Timer(
-        resultStart + ElevenV2ResultMotion.total - ElevenV2ResultMotion.out,
-        () {
-          if (mounted && _visualKey == key) {
-            setState(() => _resultFading = true);
-          }
-        },
-      );
-    } else if (animate && stage == ElevenTabletStage.result) {
-      void endFrame(Duration at, void Function() update) {
-        _endCycleTimers.add(
-          Timer(at, () {
-            if (mounted && _visualKey == key) setState(update);
-          }),
-        );
+        });
       }
-
-      // T10-N-D·T11-N-D: 1) 라운드 결과 문구(1.5초) → 0.6초 평소 → 2) 게임 종료 문구
-      // (딤 0.2 → 문구 0.2 → 유지 1.5 → 아웃 0.2).
-      endFrame(ElevenV2ResultMotion.dimIn, () {
-        _playSound(ElevenSounds.cardFlip);
-        _resultWordVisible = true;
-      });
-      endFrame(
-        ElevenV2ResultMotion.total - ElevenV2ResultMotion.out,
-        () => _resultFading = true,
-      );
-      endFrame(ElevenV2ResultMotion.total, () {
-        _resultEmphasized = false;
-        _resultWordVisible = false;
-      });
-      endFrame(ElevenV2GameEndBannerMotion.start, () {
-        _resultCycle = 1;
-        _resultEmphasized = true;
-        _resultFading = false;
-      });
-      endFrame(
-        ElevenV2GameEndBannerMotion.start + ElevenV2ResultMotion.dimIn,
-        () => _resultWordVisible = true,
-      );
-      endFrame(
-        ElevenV2GameEndBannerMotion.end - ElevenV2ResultMotion.out,
-        () => _resultFading = true,
-      );
     }
     _gameEndRevealed = !animate || stage != ElevenTabletStage.result;
     _drawRevealed = !animate || !stage.isDrawReveal;
@@ -549,11 +490,18 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
       });
     }
     if (!_gameEndRevealed) {
-      _gameEndTimer = Timer(ElevenV2GameEndBannerMotion.end, () {
-        if (mounted && _visualKey == key) {
-          setState(() => _gameEndRevealed = true);
-        }
-      });
+      final startMs =
+          ElevenV2ResultTimeline.startFraction(_resultTimeline!) *
+          ElevenV2ResultTimeline.endTotal.inMilliseconds;
+      _gameEndTimer = Timer(
+        ElevenV2ResultTimeline.endSettled -
+            Duration(milliseconds: startMs.round()),
+        () {
+          if (mounted && _visualKey == key) {
+            setState(() => _gameEndRevealed = true);
+          }
+        },
+      );
     }
     if (!_drawRevealed) {
       _drawFaceTimer = Timer(ElevenV2DrawMotion.flip, () {
@@ -658,10 +606,8 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
             drawRevealed: _drawRevealed,
             drawFirstVisible: _drawFirstVisible,
           ),
-          resultEmphasized: _resultEmphasized,
-          resultWordVisible: _resultWordVisible,
-          resultOverlayOpacity: _resultFading ? 0 : 1,
-          resultCycle: _resultCycle,
+          resultClock: _resultTimeline == null ? null : _resultClock,
+          resultTimeline: _resultTimeline ?? ElevenResultTimeline.round,
           animate: _animateVisuals,
           displayRound: _introRound == game.public.round && !_roundMoveReady
               ? game.public.round - 1

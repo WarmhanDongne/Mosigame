@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
+import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/services/history_mapper.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
@@ -16,6 +17,8 @@ Widget _host(
   VoidCallback? onRestart,
   VoidCallback? onHome,
   ElevenGameState? game,
+  int? resultMs,
+  ElevenResultTimeline resultTimeline = ElevenResultTimeline.round,
 }) => MaterialApp(
   home: Scaffold(
     body: ElevenTabletBoardView(
@@ -27,6 +30,13 @@ Widget _host(
       onRestart: onRestart ?? () {},
       onHome: onHome ?? () {},
       animate: false,
+      resultClock: resultMs == null
+          ? null
+          : AlwaysStoppedAnimation(
+              resultMs /
+                  ElevenV2ResultTimeline.total(resultTimeline).inMilliseconds,
+            ),
+      resultTimeline: resultTimeline,
     ),
   ),
 );
@@ -141,16 +151,182 @@ void main() {
     }
 
     final oldBadge = find.byKey(const ValueKey('eleven-first-1-0'));
-    final currentBadge = find.byKey(const ValueKey('eleven-first-5-0'));
     expect(oldBadge, findsOneWidget);
-    expect(currentBadge, findsOneWidget);
+    // 현재 라운드 큰 칸에는 선 표시가 없다(2026-11-29 하준 요청).
+    expect(find.byKey(const ValueKey('eleven-first-5-0')), findsNothing);
     expect(find.byKey(const ValueKey('eleven-first-1-1')), findsNothing);
     expect(find.byKey(const ValueKey('eleven-first-2-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('eleven-first-2-0')), findsNothing);
     expect(tester.widget<Positioned>(oldBadge).top, -8);
     expect(tester.widget<Positioned>(oldBadge).left, -8);
-    expect(tester.widget<Positioned>(currentBadge).top, -10);
-    expect(tester.widget<Positioned>(currentBadge).left, -10);
+  });
+
+  testWidgets('current round big slot never shows the first-player badge', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    // 선공 타일이 놓인 뒤(T05-N)와 결과 딤(T07-N-D)에도 큰 칸에는 선 표시가 없다.
+    for (final screen in [
+      ElevenTabletScreen.t05SecondChoosing,
+      ElevenTabletScreen.t07RoundWin,
+    ]) {
+      await tester.pumpWidget(_host(screen));
+      expect(
+        find.byKey(const ValueKey('eleven-first-5-0')),
+        findsNothing,
+        reason: screen.id,
+      );
+      expect(find.text('선'), findsWidgets, reason: '전적 칸 선 표시는 유지');
+    }
+  });
+
+  group('round result card gather (T07/T08/T10/T11-N-D)', () {
+    Future<void> pumpAt(
+      WidgetTester tester,
+      ElevenTabletScreen screen,
+      int? ms, {
+      ElevenResultTimeline timeline = ElevenResultTimeline.round,
+    }) async {
+      tester.view.physicalSize = const Size(1194, 834);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        _host(screen, resultMs: ms, resultTimeline: timeline),
+      );
+    }
+
+    Positioned positioned(WidgetTester tester, String key) =>
+        tester.widget<Positioned>(find.byKey(ValueKey(key)));
+
+    testWidgets('cards lift in their big slots, then gather to x 330 / 864', (
+      tester,
+    ) async {
+      await pumpAt(tester, ElevenTabletScreen.t07RoundWin, 800);
+      final slotLeft = positioned(tester, 'eleven-result-card-0').left!;
+      expect(positioned(tester, 'eleven-result-card-1').left, slotLeft);
+      expect(positioned(tester, 'eleven-result-card-1').top, 96.5);
+      expect(positioned(tester, 'eleven-result-card-0').top, 513.5);
+
+      await pumpAt(tester, ElevenTabletScreen.t07RoundWin, 1200);
+      final a = positioned(tester, 'eleven-result-card-0');
+      final b = positioned(tester, 'eleven-result-card-1');
+      // 중심 x = left + 84: A 330, B 864(보드 k2 −173px·k3 +361px).
+      expect(a.left! + a.width! / 2, 330);
+      expect(b.left! + b.width! / 2, 864);
+      expect(a.width, 168);
+      expect(a.height, 224);
+      expect(
+        tester
+            .widget<RotatedBox>(
+              find
+                  .descendant(
+                    of: find.byKey(const ValueKey('eleven-result-card-1')),
+                    matching: find.byType(RotatedBox),
+                  )
+                  .first,
+            )
+            .quarterTurns,
+        2,
+      );
+      // 띄운 카드에는 이긴 칸 외곽선도 붙이지 않는다(타이머 링처럼 보임, 하준 요청).
+      for (final seat in [0, 1]) {
+        final card = tester.widget<ElevenNoirTile>(
+          find.descendant(
+            of: find.byKey(ValueKey('eleven-result-card-$seat')),
+            matching: find.byType(ElevenNoirTile),
+          ),
+        );
+        expect(card.state, ElevenTileState.normal);
+      }
+      // 문구는 1.2초부터 뜬다.
+      expect(find.byKey(const ValueKey('eleven-result-word-0')), findsNothing);
+    });
+
+    testWidgets('words sit beside the gathered cards and draw above them', (
+      tester,
+    ) async {
+      await pumpAt(tester, ElevenTabletScreen.t07RoundWin, 1400);
+      final a = positioned(tester, 'eleven-result-word-0');
+      final b = positioned(tester, 'eleven-result-word-1');
+      // 640×160 상자 중심: A (790, 625), B (404, 208).
+      expect(a.left! + a.width! / 2, 790);
+      expect(a.top! + a.height! / 2, 625);
+      expect(b.left! + b.width! / 2, 404);
+      expect(b.top! + b.height! / 2, 208);
+      expect(find.text('승리'), findsWidgets);
+      expect(find.text('패배'), findsWidgets);
+      final stack = tester.widget<Stack>(
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey('eleven-result-word-0')),
+              matching: find.byType(Stack),
+            )
+            .first,
+      );
+      final keys = stack.children.map((child) => child.key).toList();
+      expect(
+        keys.indexOf(const ValueKey('eleven-result-word-0')),
+        greaterThan(keys.indexOf(const ValueKey('eleven-result-card-0'))),
+      );
+    });
+
+    testWidgets('tie shows 동점 on both sides', (tester) async {
+      await pumpAt(tester, ElevenTabletScreen.t08RoundTie, 1400);
+      expect(find.text('동점'), findsWidgets);
+      expect(find.text('승리'), findsNothing);
+    });
+
+    testWidgets('cards are back and gone after 2.95s', (tester) async {
+      await pumpAt(tester, ElevenTabletScreen.t07RoundWin, 2950);
+      expect(find.byKey(const ValueKey('eleven-result-card-0')), findsNothing);
+      expect(find.byKey(const ValueKey('eleven-result-word-0')), findsNothing);
+    });
+
+    testWidgets('game end banner pops at 3.3–4.6s, 112px, both sides', (
+      tester,
+    ) async {
+      await pumpAt(
+        tester,
+        ElevenTabletScreen.t10EarlyEnd,
+        3500,
+        timeline: ElevenResultTimeline.end,
+      );
+      expect(find.byKey(const ValueKey('eleven-result-card-0')), findsNothing);
+      expect(find.byKey(const ValueKey('eleven-result-banner-0')), findsOne);
+      expect(find.byKey(const ValueKey('eleven-result-banner-1')), findsOne);
+      final banner = positioned(tester, 'eleven-result-banner-0');
+      expect(banner.left! + banner.width! / 2, 597);
+      expect(banner.top! + banner.height! / 2, 625);
+      final text = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('eleven-result-banner-0')),
+              matching: find.byType(Text),
+            ),
+          )
+          .first;
+      expect(text.style?.fontSize, 112);
+      expect(text.style?.letterSpacing, 10);
+
+      await pumpAt(
+        tester,
+        ElevenTabletScreen.t11AllRounds,
+        3500,
+        timeline: ElevenResultTimeline.endTail,
+      );
+      expect(find.byKey(const ValueKey('eleven-result-banner-0')), findsOne);
+    });
+
+    testWidgets('without a clock the result screen draws no overlay', (
+      tester,
+    ) async {
+      await pumpAt(tester, ElevenTabletScreen.t07RoundWin, null);
+      expect(find.byKey(const ValueKey('eleven-result-overlay')), findsNothing);
+    });
   });
 
   testWidgets('turn cream and deadline ring follow public turn', (

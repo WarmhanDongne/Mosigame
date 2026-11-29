@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_eleven/phone/noir_view.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
@@ -71,6 +72,60 @@ void main() {
       }
     });
   }
+
+  testWidgets('player chip shows the chosen character face', (tester) async {
+    final p02 = phoneCases.firstWhere((fixture) => fixture.id == 'P02');
+    await render(tester, p02);
+    // 픽스처의 내 캐릭터는 'bear'다. 좌석 글자 대신 캐릭터 얼굴을 그린다.
+    expect(find.byType(MosiFace), findsOneWidget);
+    expect(tester.widget<MosiFace>(find.byType(MosiFace)).characterId, 'bear');
+
+    final noCharacter = PhoneCase(
+      'P02',
+      {
+        ...p02.public,
+        'players': {
+          'a': {'uid': 'a', 'nickname': 'A', 'seatIndex': 0},
+          'b': {'uid': 'b', 'nickname': 'B', 'seatIndex': 1},
+        },
+      },
+      private: p02.private,
+      countdownSeconds: p02.countdownSeconds,
+      text: p02.text,
+      canSubmit: p02.canSubmit,
+    );
+    await render(tester, noCharacter);
+    // 캐릭터 값이 없으면 좌석 글자로 돌아간다.
+    expect(find.byType(MosiFace), findsNothing);
+    expect(find.text('A'), findsWidgets);
+  });
+
+  testWidgets('P03 empty panel has no pre-select prompt or dash', (
+    tester,
+  ) async {
+    PhoneCase unselected(String id) {
+      final base = phoneCases.firstWhere((fixture) => fixture.id == id);
+      return PhoneCase(
+        base.id,
+        base.public,
+        uid: base.uid,
+        private: base.private,
+        countdownSeconds: base.countdownSeconds,
+        text: base.text,
+        canSubmit: base.canSubmit,
+      );
+    }
+
+    // 2026-11-29 하준 요청: 후공 미리 선택 전 빈 패널에 안내 문구·“—”를 쓰지 않는다.
+    await render(tester, unselected('P03'));
+    expect(find.text('미리 골라 둘 수 있어요'), findsNothing);
+    expect(find.text('—'), findsNothing);
+
+    // 선공 고르는 중(P02)의 빈 패널 안내는 그대로다.
+    await render(tester, unselected('P02'));
+    expect(find.text('타일을 골라 주세요'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+  });
 
   testWidgets('P02 selection submits one command; P03 is locked', (
     tester,

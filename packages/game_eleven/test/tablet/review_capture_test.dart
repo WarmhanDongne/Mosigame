@@ -8,6 +8,9 @@ import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/sound/services/sound_service.dart';
 import 'package:game_eleven/game_copy.dart';
+import 'package:game_eleven/preview/seat_layout.dart';
+import 'package:game_eleven/shared/noir/noir_motion.dart';
+import 'package:game_eleven/shared/widgets/noir_stage.dart';
 import 'package:game_eleven/tablet/tablet_board.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
@@ -110,8 +113,8 @@ Future<void> _capture(
   ElevenTabletScreen screen,
   String name, {
   bool reveal = true,
-  bool emphasis = true,
-  bool wordVisible = true,
+  int? resultMs,
+  ElevenResultTimeline resultTimeline = ElevenResultTimeline.round,
   int elapsedMs = 0,
   int? displayRound,
   bool showCream = true,
@@ -121,7 +124,6 @@ Future<void> _capture(
   double? transitionFlyProgress,
   double? transitionFlattenProgress,
   double? drawFirstScale,
-  double? resultWordScale,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -133,8 +135,15 @@ Future<void> _capture(
             game: tabletFixture(screen, elapsedMs: elapsedMs),
             screen: screen,
             drawRevealed: reveal,
-            resultEmphasized: emphasis,
-            resultWordVisible: wordVisible,
+            resultClock: resultMs == null
+                ? null
+                : AlwaysStoppedAnimation(
+                    resultMs /
+                        ElevenV2ResultTimeline.total(
+                          resultTimeline,
+                        ).inMilliseconds,
+                  ),
+            resultTimeline: resultTimeline,
             animate: false,
             displayRound: displayRound,
             showCream: showCream,
@@ -147,7 +156,6 @@ Future<void> _capture(
             transitionFlyProgress: transitionFlyProgress,
             transitionFlattenProgress: transitionFlattenProgress,
             drawFirstScale: drawFirstScale,
-            resultWordScale: resultWordScale,
             onPick: (_) {},
             onRules: () {},
             onSettings: () {},
@@ -250,6 +258,61 @@ void main() {
     await _capture(tester, ElevenTabletScreen.t02DrawSecondPick, 'F4B-b');
   }, skip: !elevenReviewEnabled);
 
+  testWidgets('seat layout felt table (SeatTableC1)', (tester) async {
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    // 보드 배치: 테이블 (417, 237) 360, 자리 카드 좌우 196px · 위 337px.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RepaintBoundary(
+          key: _surface,
+          child: const Material(
+            type: MaterialType.transparency,
+            child: SizedBox(
+              width: 1194,
+              height: 834,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: ElevenNoirStage()),
+                  Positioned(
+                    left: 417,
+                    top: 237,
+                    width: 360,
+                    height: 360,
+                    child: ElevenLayoutTable(),
+                  ),
+                  Positioned(
+                    left: 196,
+                    top: 337,
+                    width: 136,
+                    child: ElevenLayoutSeat(seatIndex: 0),
+                  ),
+                  Positioned(
+                    right: 196,
+                    top: 337,
+                    width: 136,
+                    child: ElevenLayoutSeat(seatIndex: 1),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await captureElevenReview(
+      tester,
+      find.byKey(_surface),
+      lane: 'v2-lane-b',
+      name: 'SeatTableC1',
+    );
+  }, skip: !elevenReviewEnabled);
+
   testWidgets('actual rules and settings dialog states', (tester) async {
     tester.view.physicalSize = const Size(1194, 834);
     tester.view.devicePixelRatio = 1;
@@ -301,15 +364,33 @@ void main() {
         boardOpen: ms >= 4800,
       );
     }
-    for (final ms in [0, 200, 400, 1300, 1500]) {
-      await _capture(
-        tester,
-        ElevenTabletScreen.t07RoundWin,
-        'T07-N-D-${ms.toString().padLeft(5, '0')}',
-        emphasis: ms >= 200 && ms < 1500,
-        wordVisible: ms >= 400 && ms < 1500,
-        resultWordScale: ms == 400 ? 1.04 : 1,
-      );
+    // 카드 모으기(T07/T08-N-D 4.0초, T10/T11-N-D 5.6초) 보드 keyframes 시점.
+    for (final screen in [
+      ElevenTabletScreen.t07RoundWin,
+      ElevenTabletScreen.t08RoundTie,
+    ]) {
+      for (final ms in [600, 800, 1000, 1200, 1330, 1400, 2500, 2700, 2900]) {
+        await _capture(
+          tester,
+          screen,
+          '${screen.id}-${ms.toString().padLeft(5, '0')}',
+          resultMs: ms,
+        );
+      }
+    }
+    for (final screen in [
+      ElevenTabletScreen.t10EarlyEnd,
+      ElevenTabletScreen.t11AllRounds,
+    ]) {
+      for (final ms in [1400, 2900, 3100, 3300, 3430, 4400, 4600, 4800]) {
+        await _capture(
+          tester,
+          screen,
+          '${screen.id}-${ms.toString().padLeft(5, '0')}',
+          resultMs: ms,
+          resultTimeline: ElevenResultTimeline.end,
+        );
+      }
     }
     for (final ms in [2500, 3100, 3400, 3800]) {
       await _capture(

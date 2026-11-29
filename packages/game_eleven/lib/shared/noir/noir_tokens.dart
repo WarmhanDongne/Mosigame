@@ -74,6 +74,23 @@ abstract final class ElevenNoirColors {
   static const innerLineOnDark = Color(0x73F7F0E4);
 }
 
+/// 자리 배치 화면 펠트 테이블 색(보드 `SeatTableC1-tae6` 테이블 C1 펠트 각인).
+abstract final class ElevenFeltColors {
+  /// 금색 각인 선·리벳 `#c9a24a`.
+  static const gold = Color(0xFFC9A24A);
+
+  /// 펠트 가운데 밝은 쪽 `#3a3632` → `#2a2724` → 가장자리 `#1c1a18`.
+  static const feltLight = Color(0xFF3A3632);
+  static const feltMid = Color(0xFF2A2724);
+  static const feltDark = Color(0xFF1C1A18);
+
+  /// 각인 숫자 `#1f1d1b`.
+  static const engrave = Color(0xFF1F1D1B);
+
+  /// 테이블 아래 그림자 `#0b0b0b`.
+  static const tableShadow = Color(0xFF0B0B0B);
+}
+
 /// 새 UI(v2, #248) 색. docs/design/eleven/v2/README.md 2·3절.
 ///
 /// 차례인 쪽은 크림([ElevenNoirColors.creamCard] `#efe6d6`), 기다리는 쪽은 먹색([turnInk])이다.

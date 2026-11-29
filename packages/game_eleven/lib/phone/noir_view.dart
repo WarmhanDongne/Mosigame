@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/phone/providers/game_stage.dart';
@@ -246,13 +247,22 @@ class ElevenPhoneNoirView extends StatelessWidget {
         child: child,
       );
 
-  /// v2 보드의 원형 표식은 캐릭터 대신 좌석 글자(A/B)를 표시한다.
+  /// 원형 표식 안에 방에서 고른 캐릭터 얼굴을 그린다(2026-11-29 하준 요청).
+  /// 캐릭터 값이 없을 때만 좌석 글자(A/B)를 표시한다.
   Widget _avatarFace(
     String characterId,
     String seatLetter,
     double size,
     TextStyle letterStyle,
-  ) => Text(seatLetter, style: letterStyle);
+  ) => characterId.isEmpty
+      ? Text(seatLetter, style: letterStyle)
+      : ClipOval(
+          child: MosiFace(
+            key: ValueKey('eleven-avatar-$characterId'),
+            characterId: characterId,
+            size: size,
+          ),
+        );
 
   Widget _playerChip(int seat, int mine, int theirs, String characterId) =>
       Positioned(
@@ -551,7 +561,9 @@ class ElevenPhoneNoirView extends StatelessWidget {
                 ],
               ),
             ),
-          if ((isChoosing || isPreselect) && value == null)
+          // 후공 미리 선택 전(P03)에는 빈 칸만 두고 안내 문구·“—”를 쓰지 않는다
+          // (2026-11-29 하준 요청). 선공 고르는 중(P02)만 “타일을 골라 주세요 —”.
+          if (isChoosing && value == null)
             Positioned(
               left: 94,
               right: 0,
@@ -560,9 +572,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isPreselect
-                        ? ElevenScreenCopy.preselectPrompt
-                        : ElevenScreenCopy.pickTilePrompt,
+                    ElevenScreenCopy.pickTilePrompt,
                     style: ElevenNoirText.panelLabel(),
                   ),
                   Text(

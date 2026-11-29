@@ -65,8 +65,68 @@ void main() {
     });
 
     test('client timing follows motion kit v2 (#248)', () {
-      expect(ElevenTiming.roundResult, const Duration(milliseconds: 2100));
+      // 카드 모으기 결과 연출: 카드가 제자리로 돌아와 사라진 뒤(2026-11-29).
+      expect(ElevenTiming.roundResult, const Duration(milliseconds: 2950));
       expect(ElevenTiming.drawReveal, const Duration(milliseconds: 1830));
+    });
+  });
+
+  group('round result timeline (T07/T08/T10/T11-N-D keyframes)', () {
+    const round = ElevenResultTimeline.round;
+    const end = ElevenResultTimeline.end;
+    const tail = ElevenResultTimeline.endTail;
+
+    test('round: dim 0.6–0.8s in, 2.7–2.9s out, 4.0s total', () {
+      expect(ElevenV2ResultTimeline.total(round).inMilliseconds, 4000);
+      expect(ElevenV2ResultTimeline.dim(600, round), 0);
+      expect(ElevenV2ResultTimeline.dim(700, round), closeTo(0.43, 1e-9));
+      expect(ElevenV2ResultTimeline.dim(800, round), 0.86);
+      expect(ElevenV2ResultTimeline.dim(2700, round), 0.86);
+      expect(ElevenV2ResultTimeline.dim(2900, round), 0);
+    });
+
+    test('cards lift 0.6–0.8s, gather 0.8–1.2s, return 2.5–2.9s', () {
+      expect(ElevenV2ResultTimeline.cardOpacity(600, round), 0);
+      expect(ElevenV2ResultTimeline.cardOpacity(800, round), 1);
+      expect(ElevenV2ResultTimeline.cardGather(800), 0);
+      expect(ElevenV2ResultTimeline.cardGather(1000), 0.5);
+      expect(ElevenV2ResultTimeline.cardGather(1200), 1);
+      expect(ElevenV2ResultTimeline.cardGather(2500), 1);
+      expect(ElevenV2ResultTimeline.cardGather(2900), 0);
+      expect(ElevenV2ResultTimeline.cardOpacity(2950, round), 0);
+    });
+
+    test('word pops 1.2–1.4s and leaves 2.3–2.5s', () {
+      expect(ElevenV2ResultTimeline.wordOpacity(1200, round), 0);
+      expect(ElevenV2ResultTimeline.wordScale(1200), 0.94);
+      expect(ElevenV2ResultTimeline.wordScale(1330), 1.04);
+      expect(ElevenV2ResultTimeline.wordScale(1400), 1);
+      expect(ElevenV2ResultTimeline.wordOpacity(2300, round), 1);
+      expect(ElevenV2ResultTimeline.wordOpacity(2500, round), 0);
+      expect(ElevenV2ResultTimeline.wordScale(2500), 0.97);
+      expect(ElevenV2ResultTimeline.bannerOpacity(3400, round), 0);
+    });
+
+    test('end: dim dips to 0.4, banner 3.3–4.6s, settles at 4.8s', () {
+      expect(ElevenV2ResultTimeline.total(end).inMilliseconds, 5600);
+      expect(ElevenV2ResultTimeline.dim(2900, end), 0.4);
+      expect(ElevenV2ResultTimeline.dim(3100, end), 0.4);
+      expect(ElevenV2ResultTimeline.dim(3300, end), 0.86);
+      expect(ElevenV2ResultTimeline.dim(4800, end), 0);
+      expect(ElevenV2ResultTimeline.bannerOpacity(3300, end), 0);
+      expect(ElevenV2ResultTimeline.bannerScale(3430), 1.04);
+      expect(ElevenV2ResultTimeline.bannerOpacity(4400, end), 1);
+      expect(ElevenV2ResultTimeline.bannerOpacity(4600, end), 0);
+      expect(ElevenV2ResultTimeline.endSettled.inMilliseconds, 4800);
+    });
+
+    test('tail starts at 2.7s with no cards or round word', () {
+      expect(ElevenV2ResultTimeline.startFraction(tail), 2700 / 5600);
+      expect(ElevenV2ResultTimeline.dim(2700, tail), 0);
+      expect(ElevenV2ResultTimeline.dim(2900, tail), 0.4);
+      expect(ElevenV2ResultTimeline.cardOpacity(2800, tail), 0);
+      expect(ElevenV2ResultTimeline.wordOpacity(2400, tail), 0);
+      expect(ElevenV2ResultTimeline.bannerOpacity(4000, tail), 1);
     });
   });
 
@@ -300,7 +360,6 @@ void main() {
 
     test('panel prompts and rulebook exist', () {
       expect(ElevenScreenCopy.pickTilePrompt, '타일을 골라 주세요');
-      expect(ElevenScreenCopy.preselectPrompt, '미리 골라 둘 수 있어요');
       expect(ElevenScreenCopy.emptyValue, '—');
       final titles = RegExp(
         r'^# (.+)$',

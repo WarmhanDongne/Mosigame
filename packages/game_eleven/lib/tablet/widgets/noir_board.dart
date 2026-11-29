@@ -38,10 +38,8 @@ class ElevenTabletBoardView extends StatelessWidget {
     required this.onHome,
     this.animate = true,
     this.drawRevealed = true,
-    this.resultEmphasized = true,
-    this.resultWordVisible = true,
-    this.resultOverlayOpacity = 1,
-    this.resultCycle = 0,
+    this.resultClock,
+    this.resultTimeline = ElevenResultTimeline.round,
     this.displayRound,
     this.showCream = true,
     this.showRing = true,
@@ -53,7 +51,6 @@ class ElevenTabletBoardView extends StatelessWidget {
     this.introFade = false,
     this.boardOpen = true,
     this.drawFirstScale,
-    this.resultWordScale,
   });
 
   final ElevenGameState game;
@@ -65,10 +62,11 @@ class ElevenTabletBoardView extends StatelessWidget {
   final VoidCallback onHome;
   final bool animate;
   final bool drawRevealed;
-  final bool resultEmphasized;
-  final bool resultWordVisible;
-  final double resultOverlayOpacity;
-  final int resultCycle;
+
+  /// 라운드 결과 '카드 모으기' 연출의 시계(0–1, [resultTimeline] 전체 길이 기준).
+  /// null이면 연출 없이 최종 상태를 그린다(재접속·동작 줄이기·정지 화면).
+  final Animation<double>? resultClock;
+  final ElevenResultTimeline resultTimeline;
   final int? displayRound;
   final bool showCream;
   final bool showRing;
@@ -83,7 +81,6 @@ class ElevenTabletBoardView extends StatelessWidget {
   final bool introFade;
   final bool boardOpen;
   final double? drawFirstScale;
-  final double? resultWordScale;
 
   bool get _isDraw => const {
     ElevenTabletScreen.t01DrawStart,
@@ -526,7 +523,7 @@ class ElevenTabletBoardView extends StatelessWidget {
           _ring(pub.turnUid == a ? 0 : 1, pub.turnDeadlineAt!, motion),
           motion,
         ),
-      if (result && resultEmphasized) ..._resultOverlay(motion),
+      if (result && resultClock != null) _resultOverlay(resultClock!),
     ];
   }
 
@@ -763,7 +760,9 @@ class ElevenTabletBoardView extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(child: tile),
-        if (uid != null && uid == firstUid) _firstBadge(big, round, seat),
+        // 현재 라운드 큰 칸에는 선 표시를 하지 않는다(전적 칸만, 2026-11-29 하준 요청).
+        if (!big && uid != null && uid == firstUid)
+          _firstBadge(big, round, seat),
       ],
     );
     return Positioned(
@@ -914,7 +913,10 @@ class ElevenTabletBoardView extends StatelessWidget {
     );
   }
 
-  List<Widget> _resultOverlay(bool motion) {
+  /// 라운드 결과 '카드 모으기'(T07/T08/T10/T11-N-D). 딤 → 두 제출 카드가 들려 A는 x 330,
+  /// B는 x 864로 모임 → 문구 팝 → 문구 퇴장 → 카드 복귀 → 언딤. 게임 끝이면 이어서
+  /// 딤 0.4 → 0.86과 '게임 조기 종료'/'게임 종료'. 값은 모두 [resultClock] 하나에서 계산한다.
+  Widget _resultOverlay(Animation<double> clock) {
     final pub = game.public;
     final result = game.currentRoundResult;
     final winner =
@@ -923,64 +925,117 @@ class ElevenTabletBoardView extends StatelessWidget {
             ? game.lastHistory?.winnerUid
             : null);
     final tie = screen == ElevenTabletScreen.t08RoundTie || winner == null;
-    final end =
-        screen == ElevenTabletScreen.t10EarlyEnd ||
-        screen == ElevenTabletScreen.t11AllRounds;
-    final banner = end && resultCycle == 1;
-    return [
-      Positioned.fill(
-        child: AnimatedOpacity(
-          opacity: resultOverlayOpacity,
-          duration: motion ? ElevenV2ResultMotion.out : Duration.zero,
-          child: TweenAnimationBuilder<double>(
-            key: ValueKey('eleven-result-cycle-$resultCycle'),
-            tween: Tween(begin: 0, end: 1),
-            duration: motion ? ElevenV2ResultMotion.dimIn : Duration.zero,
-            builder: (context, opacity, child) =>
-                Opacity(opacity: opacity, child: child),
-            child: Stack(
+    final timeline = resultTimeline;
+    final totalMs = ElevenV2ResultTimeline.total(timeline).inMilliseconds;
+    final slotLeft = _columnLeft(pub.round.clamp(1, elevenMaxRounds));
+    final endWord = screen == ElevenTabletScreen.t10EarlyEnd
+        ? ElevenScreenCopy.toastEarlyEnd
+        : ElevenScreenCopy.toastGameOver;
+    return Positioned.fill(
+      key: const ValueKey('eleven-result-overlay'),
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: clock,
+          builder: (context, _) {
+            final ms = clock.value * totalMs;
+            final dim = ElevenV2ResultTimeline.dim(ms, timeline);
+            final cardOpacity = ElevenV2ResultTimeline.cardOpacity(
+              ms,
+              timeline,
+            );
+            final gather = ElevenV2ResultTimeline.cardGather(ms);
+            final wordOpacity = ElevenV2ResultTimeline.wordOpacity(
+              ms,
+              timeline,
+            );
+            final wordScale = ElevenV2ResultTimeline.wordScale(ms);
+            final bannerOpacity = ElevenV2ResultTimeline.bannerOpacity(
+              ms,
+              timeline,
+            );
+            final bannerScale = ElevenV2ResultTimeline.bannerScale(ms);
+            return Stack(
               children: [
-                const Positioned.fill(
-                  child: ColoredBox(color: ElevenV2Colors.dim),
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: ElevenV2Colors.dim.withValues(alpha: dim),
+                  ),
                 ),
-                if (resultWordVisible)
+                // 두 제출 카드는 큰 칸 자리에서 딤 위로 들려 모이는 자리로 간다(`.lift` z 6).
+                if (cardOpacity > 0)
                   for (final seat in [1, 0])
                     if (_uid(seat) != null)
-                      banner
-                          ? _resultWord(
-                              seat,
-                              screen == ElevenTabletScreen.t10EarlyEnd
-                                  ? ElevenScreenCopy.toastEarlyEnd
-                                  : ElevenScreenCopy.toastGameOver,
-                              motion,
-                              banner: true,
-                            )
-                          : _resultWord(
-                              seat,
-                              tie
-                                  ? ElevenScreenCopy.resultDraw
-                                  : winner == _uid(seat)
-                                  ? ElevenScreenCopy.resultWin
-                                  : ElevenScreenCopy.resultLose,
-                              motion,
-                            ),
-                // 결과 문구가 뜬 동안 두 제출 칸은 딤 위에 둡니다(종료 문구 때는 숨김).
-                if (!banner)
+                      Positioned(
+                        key: ValueKey('eleven-result-card-$seat'),
+                        left:
+                            slotLeft + (_gatherLeft(seat) - slotLeft) * gather,
+                        top: _slotTop(seat, true),
+                        width: _bigW,
+                        height: _bigH,
+                        child: Opacity(
+                          opacity: cardOpacity,
+                          child: RotatedBox(
+                            quarterTurns: seat == 1 ? 2 : 0,
+                            child: _resultCard(seat),
+                          ),
+                        ),
+                      ),
+                // 문구는 카드 위에 그린다(`.rtx` z 7). B쪽은 180° 돌린다.
+                if (wordOpacity > 0)
                   for (final seat in [1, 0])
-                    Positioned(
-                      left: _columnLeft(pub.round.clamp(1, elevenMaxRounds)),
-                      top: seat == 1 ? 189 : 437,
-                      width: 156,
-                      height: 208,
-                      child: _resultCard(seat),
+                    if (_uid(seat) != null)
+                      _timelineWord(
+                        key: ValueKey('eleven-result-word-$seat'),
+                        center: seat == 1
+                            ? ElevenV2ResultTimeline.wordCenterB
+                            : ElevenV2ResultTimeline.wordCenterA,
+                        width: ElevenV2ResultTimeline.wordWidth,
+                        flip: seat == 1,
+                        opacity: wordOpacity,
+                        scale: wordScale,
+                        word: tie
+                            ? ElevenScreenCopy.resultBannerDraw
+                            : winner == _uid(seat)
+                            ? ElevenScreenCopy.resultBannerWin
+                            : ElevenScreenCopy.resultBannerLose,
+                        color: tie
+                            ? ElevenV2Colors.drawWord
+                            : winner == _uid(seat)
+                            ? ElevenV2Colors.win
+                            : ElevenV2Colors.lose,
+                        size: ElevenV2ResultMotion.wordSize,
+                        letterSpacing: 14,
+                      ),
+                if (bannerOpacity > 0)
+                  for (final seat in [1, 0])
+                    _timelineWord(
+                      key: ValueKey('eleven-result-banner-$seat'),
+                      center: seat == 1
+                          ? ElevenV2ResultTimeline.bannerCenterB
+                          : ElevenV2ResultTimeline.bannerCenterA,
+                      width: ElevenV2ResultTimeline.bannerWidth,
+                      flip: seat == 1,
+                      opacity: bannerOpacity,
+                      scale: bannerScale,
+                      word: endWord,
+                      color: ElevenNoirColors.cream,
+                      size: ElevenV2GameEndBannerMotion.size,
+                      letterSpacing: ElevenV2GameEndBannerMotion.letterSpacing,
                     ),
               ],
-            ),
-          ),
+            );
+          },
         ),
       ),
-    ];
+    );
   }
+
+  /// 모이는 자리의 카드 왼쪽 x: 중심 A 330, B 864에서 큰 칸 폭의 절반을 뺀 값.
+  static double _gatherLeft(int seat) =>
+      (seat == 1
+          ? ElevenV2ResultTimeline.gatherCenterB
+          : ElevenV2ResultTimeline.gatherCenterA) -
+      _bigW / 2;
 
   Widget _resultCard(int seat) {
     final uid = _uid(seat);
@@ -988,6 +1043,8 @@ class ElevenTabletBoardView extends StatelessWidget {
     final color = uid == pub.firstUid
         ? pub.currentRound.firstColor
         : pub.currentRound.secondColor;
+    // 현재 라운드 큰 칸이라 선 표시는 붙이지 않는다. 이긴 칸 빨강 외곽선(보드 `.lift.win`)도
+    // 타이머 링처럼 보여 쓰지 않는다(2026-11-29 하준 요청). 승패는 문구로만 알린다.
     return ElevenNoirTile(
       face: color == null ? ElevenTileFace.empty : ElevenTileFace.of(color),
       spec: ElevenTileSpec.tabletBoardBig,
@@ -995,51 +1052,49 @@ class ElevenTabletBoardView extends StatelessWidget {
     );
   }
 
-  /// 결과·종료 문구. 900 132px, 외곽선 10px 잉크, 아래 그림자 `0 8px 0`(T07-N-D `.bt`).
-  /// 종료 문구는 크림 132px(긴 문구 112px)·자간 14(10)이다(T10-N-D `.gt`).
-  Widget _resultWord(
-    int seat,
-    String word,
-    bool motion, {
-    bool banner = false,
+  /// 결과·종료 문구(`.btx`): 900, 외곽선 10px 잉크, 아래 그림자 `0 8px 0`, 왼쪽 여백 14.
+  /// [center]를 중심으로 [width]×160 상자에 놓고, [flip]이면 180° 돌린다.
+  Widget _timelineWord({
+    required Key key,
+    required Offset center,
+    required double width,
+    required bool flip,
+    required double opacity,
+    required double scale,
+    required String word,
+    required Color color,
+    required double size,
+    required double letterSpacing,
   }) {
-    final long = banner && word.characters.length > 5;
-    final size = banner && long
-        ? ElevenV2GameEndBannerMotion.longSize
-        : ElevenV2ResultMotion.wordSize;
-    final spacing = banner ? (long ? 10.0 : 14.0) : null;
-    final color = banner
-        ? ElevenNoirColors.cream
-        : word == ElevenScreenCopy.resultWin
-        ? ElevenV2Colors.win
-        : word == ElevenScreenCopy.resultLose
-        ? ElevenV2Colors.lose
-        : ElevenV2Colors.drawWord;
+    const height = ElevenV2ResultTimeline.wordHeight;
     final fill = ElevenNoirText.body(
       size,
       weight: FontWeight.w900,
       color: color,
-      letterSpacing: spacing,
+      letterSpacing: letterSpacing,
       height: 1,
     );
     return Positioned(
-      key: ValueKey('eleven-result-word-$seat-$banner'),
-      top: seat == 1 ? 109 : 525,
-      left: 0,
-      width: 1194,
-      height: 200,
+      key: key,
+      left: center.dx - width / 2,
+      top: center.dy - height / 2,
+      width: width,
+      height: height,
       child: RotatedBox(
-        quarterTurns: seat == 1 ? 2 : 0,
+        quarterTurns: flip ? 2 : 0,
         child: Center(
-          child: _V2Pop(
-            duration: ElevenV2ResultMotion.wordIn,
-            from: ElevenV2ResultMotion.popFrom,
-            peak: ElevenV2ResultMotion.popPeak,
-            animate: motion,
-            fixedScale: resultWordScale,
-            child: Padding(
-              padding: EdgeInsets.only(left: spacing ?? 0),
-              child: _strokedText(word, fill),
+          child: Opacity(
+            opacity: opacity,
+            child: Transform.scale(
+              scale: scale,
+              // 보드 `.btx{white-space:nowrap}`: 긴 번역도 한 줄로, 상자보다 길면 줄인다.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 14),
+                  child: _strokedText(word, fill),
+                ),
+              ),
             ),
           ),
         ),

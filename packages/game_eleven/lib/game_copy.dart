@@ -474,14 +474,6 @@ abstract final class ElevenScreenCopy {
       GameLocale.select(ko: '—', en: '—', zhHans: '—', zhHant: '—');
 
   // --- P03 후공 미리 선택 ------------------------------------------------------
-  /// 패널 빈 자리(미리 선택 전) 라벨: “미리 골라 둘 수 있어요”. 프로토타입 ② 휴대폰 B 원문.
-  static String get preselectPrompt => GameLocale.select(
-    ko: '미리 골라 둘 수 있어요',
-    en: 'You can pick ahead',
-    zhHans: '可以先选好',
-    zhHant: '可以先選好',
-  );
-
   /// 안내: “선공 색을 본 뒤 바꿔도 돼요”.
   static String get preselectChangeLater => GameLocale.select(
     ko: '선공 색을 본 뒤 바꿔도 돼요',
@@ -712,6 +704,15 @@ abstract final class ElevenScreenCopy {
   static String get resultWin => 'WIN';
   static String get resultLose => 'LOSE';
   static String get resultDraw => 'DRAW';
+
+  /// 라운드 결과 딤 위 큰 문구(T07-N-D·T08-N-D `.bt`: 승리·패배·동점).
+  /// 전적 칸 아래 작은 표기는 [resultWin]·[resultLose]·[resultDraw](영문 고정)를 쓴다.
+  static String get resultBannerWin =>
+      GameLocale.select(ko: '승리', en: 'WIN', zhHans: '胜利', zhHant: '勝利');
+  static String get resultBannerLose =>
+      GameLocale.select(ko: '패배', en: 'LOSE', zhHans: '失败', zhHant: '失敗');
+  static String get resultBannerDraw =>
+      GameLocale.select(ko: '동점', en: 'DRAW', zhHans: '平局', zhHant: '平局');
 
   /// 링 타이머 접근성: “남은 시간 n초”.
   static String remainingSeconds(int seconds) => GameLocale.select(
