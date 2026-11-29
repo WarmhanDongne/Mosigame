@@ -72,10 +72,14 @@ class _PushNotificationHostState extends State<PushNotificationHost> {
         return;
       }
       if (defaultTargetPlatform == TargetPlatform.iOS) {
+        // 앱 화면을 보고 있는 동안에는 게임 상태가 이미 실시간으로 보입니다.
+        // 포그라운드 배너·소리는 화면을 가리고 같은 사건을 중복 안내하므로
+        // 숨깁니다. 백그라운드·종료 상태의 APNs 표시는 이 옵션과 무관하게
+        // 기존 notification payload를 그대로 사용합니다.
         await messaging.setForegroundNotificationPresentationOptions(
-          alert: true,
+          alert: false,
           badge: false,
-          sound: true,
+          sound: false,
         );
       }
       _tokenSubscription = messaging.onTokenRefresh.listen((token) {

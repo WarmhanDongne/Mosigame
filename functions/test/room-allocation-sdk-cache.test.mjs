@@ -361,6 +361,67 @@ test('cold RTDB cache keeps same creation operation live and finalizes its reser
   assert.equal(database.values.get(`rooms/${first.roomCode}`).status, 'waiting');
 });
 
+test('reinstall recovers the same room only after its canonical controller disconnected', async t => {
+  const database = setup(t);
+  const auth = {uid: 'test-controller'};
+  const first = await createRealtimeRoom.run({auth, data: {presenceProtocol:2, operationId: 'create-first'}});
+  const roomPath = `rooms/${first.roomCode}`;
+  const room = database.values.get(roomPath);
+  room.connections['test-controller'][first.connectionId].connected = false;
+  room.connections['test-controller'][first.connectionId].lastSeen = 2000;
+  room.controllerConnected = false;
+  room.controllerPresence = {connected:false,lastSeen:2000};
+  const request = {auth, data: {presenceProtocol:2, operationId: 'create-after-reinstall'}};
+
+  const recovered = await createRealtimeRoom.run(request);
+
+  assert.equal(recovered.recoveredExisting, true);
+  assert.equal(recovered.roomCode, first.roomCode);
+  assert.equal(recovered.roomInstanceId, first.roomInstanceId);
+  assert.notEqual(recovered.controllerSessionId, first.controllerSessionId);
+  assert.equal(recovered.connectionSeq, 2);
+  assert.equal(database.values.get(roomPath).controllerCurrentConnectionId, recovered.connectionId);
+  assert.equal(database.values.get(roomPath).connections['test-controller'][recovered.connectionId].connected, true);
+  assert.equal([...database.values.keys()].filter(path => path.startsWith('rooms/')).length, 1);
+
+  const replay = await createRealtimeRoom.run(request);
+  assert.equal(replay.controllerSessionId, recovered.controllerSessionId);
+  assert.equal(replay.connectionId, recovered.connectionId);
+  assert.equal(replay.connectionSeq, recovered.connectionSeq);
+});
+
+test('reinstall cannot take over a room whose canonical controller is still connected', async t => {
+  const database = setup(t);
+  const auth = {uid: 'test-controller'};
+  const first = await createRealtimeRoom.run({auth, data: {presenceProtocol:2, operationId: 'create-first'}});
+
+  await assert.rejects(
+    createRealtimeRoom.run({auth, data: {presenceProtocol:2, operationId: 'create-after-reinstall'}}),
+    error => error.code === 'failed-precondition' && error.message === '이미 사용 중인 방이 있습니다.',
+  );
+  assert.equal(database.values.get(`rooms/${first.roomCode}`).controllerSessionId, first.controllerSessionId);
+  assert.equal(database.values.get(`rooms/${first.roomCode}`).controllerCurrentConnectionId, first.connectionId);
+});
+
+test('missing room reconciles its matching mapping and slot before creating a replacement', async t => {
+  const database = setup(t);
+  const auth = {uid: 'test-controller'};
+  const first = await createRealtimeRoom.run({auth, data: {presenceProtocol:2, operationId: 'create-first'}});
+  database.values.delete(`rooms/${first.roomCode}`);
+
+  const replacement = await createRealtimeRoom.run({auth, data: {presenceProtocol:2, operationId: 'create-second'}});
+
+  assert.equal(replacement.success, true);
+  assert.notEqual(replacement.roomInstanceId, first.roomInstanceId);
+  assert.equal(database.values.get('roomCreateRequests/test-controller/create-first').status, 'terminal');
+  assert.equal(database.values.get('roomCreateSlots/test-controller').operationId, 'create-second');
+  assert.equal(database.values.get('roomCreateSlots/test-controller').status, 'created');
+  assert.equal(database.values.get('controllerRooms/test-controller').roomInstanceId, replacement.roomInstanceId);
+  const liveRooms = [...database.values.entries()].filter(([path, room]) =>
+    path.startsWith('rooms/') && room.status === 'waiting');
+  assert.equal(liveRooms.length, 1);
+});
+
 test('create-close-create succeeds immediately, and old requests/cleanup preserve the new room', async t => {
   const database = setup(t);
   const auth = {uid: 'test-controller'};

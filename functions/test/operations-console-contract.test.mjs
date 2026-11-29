@@ -18,6 +18,11 @@ test("operations console can switch between the two explicit Firebase projects",
   assert.match(page, /로그인은 완료됐지만/);
   assert.match(page, /login-account-email/);
   assert.match(page, /updatePlatformAnnouncement/);
+  assert.match(page, /id="notice-store-button"/);
+  assert.match(page, /switch-row store-button-setting/);
+  assert.match(page, /showStoreButton:kind==='notice'/);
+  assert.match(page, /data-preview-actions="notice"/);
+  assert.match(page, /is-close-only/);
   assert.match(page, /sendOperationsPushNotification/);
   assert.match(page, /operationsPushDispatches/);
   assert.match(page, /TEST 알림 발송/);

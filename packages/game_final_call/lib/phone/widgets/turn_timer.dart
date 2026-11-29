@@ -73,6 +73,8 @@ class FinalCallTimer extends StatelessWidget {
       return GameTurnCountdownFace(
         expiresAt: deadline,
         onTimeout: onTimeout,
+        // 초읽기 소리가 붙는 쪽이 내 차례입니다. 마지막 5초 경고도 같이 켭니다.
+        warnsTimeUp: true,
         builder: _build,
       );
     }

@@ -22,6 +22,7 @@ import 'package:game_kit/core/error/user_error_message.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:project00/game_assets/game_asset_prepare.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
+import 'package:project00/platform/home/gamelist/widgets/game_metadata_badge.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/phone/widgets/phone_room_leave_button.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
@@ -353,6 +354,34 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
     unawaited(AppSystemUi.enterGameFullscreen());
     unawaited(AppOrientation.applyPhoneGame(game.phoneOrientation));
 
+    final gameScreen = game.buildPhoneScreen(
+      roomCode: roomCode,
+      provider: widget.provider,
+      onExitRoom: () => widget.provider.leaveGame(game.id),
+    );
+    final tutorial = game.tutorial;
+    final uid = FirebaseBackend.auth.currentUser?.uid;
+    final gameWithTutorial = tutorial == null || uid == null
+        ? gameScreen
+        : GameTutorialPhoneGate(
+            key: ValueKey('game-tutorial-gate-$roomCode-${game.id}'),
+            roomCode: roomCode,
+            uid: uid,
+            tutorial: tutorial,
+            startsGameAfterTutorial: false,
+            inactiveOrientation: game.phoneOrientation,
+            players: [
+              for (final player in widget.provider.players)
+                if (player.isActive && player.isPlayer)
+                  TutorialPlayer(
+                    uid: player.uid,
+                    nickname: player.nickname,
+                    characterId: player.characterId,
+                    seatIndex: player.seatIndex,
+                  ),
+            ],
+            child: gameScreen,
+          );
     final gameRoute = GameExitMaterialPageRoute<bool>(
       builder: (gameContext) => CriticalNetworkGuard(
         provider: widget.provider,
@@ -363,15 +392,12 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
         ),
         child: ControllerReconnectGuard(
           provider: widget.provider,
-          child: game.buildPhoneScreen(
-            roomCode: roomCode,
-            provider: widget.provider,
-            onExitRoom: () => widget.provider.leaveGame(game.id),
-          ),
+          child: gameWithTutorial,
         ),
       ),
     );
-    final leftRoom = await Navigator.of(context).push<bool>(gameRoute);
+    final routeResult = Navigator.of(context).push<bool>(gameRoute);
+    final leftRoom = await routeResult;
     await gameRoute.completed;
 
     _isOpeningGame = false;
@@ -477,6 +503,7 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
     required String? gameId,
     required Widget header,
     required Widget child,
+    bool startsGameAfterTutorial = true,
   }) {
     final tutorial = gameId == null
         ? null
@@ -491,6 +518,7 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       roomCode: roomCode,
       uid: uid,
       tutorial: tutorial,
+      startsGameAfterTutorial: startsGameAfterTutorial,
       header: header,
       players: [
         for (final player in widget.provider.players)
@@ -597,88 +625,83 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
                 : hasSelectedGame
                 ? _WaitingGameColors.of(selectedGameId).ground
                 : MosiColors.violet;
+            final roomHeader =
+                widget.headerForTesting ??
+                _PhoneRoomHeader(
+                  provider: widget.provider,
+                  dark: true,
+                  onPressed: () => unawaited(_leaveRoomWithTransition()),
+                );
             final content = isArrangingSeats
                 ? _withTutorial(
                     // 자리 배치가 끝나 튜토리얼이 열리면 대기 화면 대신 튜토리얼을 봅니다.
                     enabled: isSeating && !isStarting,
                     gameId: selectedGameId,
-                    header:
-                        widget.headerForTesting ??
-                        _PhoneRoomHeader(
-                          provider: widget.provider,
-                          dark: true,
-                          onPressed: () =>
-                              unawaited(_leaveRoomWithTransition()),
-                        ),
+                    header: roomHeader,
                     child: _PhoneSeatingView(
                       key: ValueKey(
                         isStarting ? 'phone-starting' : 'phone-seating',
                       ),
                       starting: isStarting,
                       provider: widget.provider,
-                      header:
-                          widget.headerForTesting ??
-                          _PhoneRoomHeader(
-                            provider: widget.provider,
-                            dark: true,
-                            onPressed: () =>
-                                unawaited(_leaveRoomWithTransition()),
-                          ),
+                      header: roomHeader,
                     ),
                   )
-                : Scaffold(
-                    backgroundColor: Colors.transparent,
-                    body: SafeArea(
-                      // 흰 시트와 참여자 바는 화면 아래 끝까지 이어집니다.
-                      bottom: false,
-                      child: Column(
-                        children: [
-                          widget.headerForTesting ??
-                              _PhoneRoomHeader(
-                                provider: widget.provider,
-                                dark: true,
-                                onPressed: () =>
-                                    unawaited(_leaveRoomWithTransition()),
-                              ),
-                          Expanded(
-                            child: _PhoneWaitingTransition(
-                              child: hasSelectedGame
-                                  ? Column(
-                                      key: const ValueKey(
-                                        'phone-selected-game',
-                                      ),
-                                      children: [
-                                        Expanded(
-                                          child: _SelectedGameContent(
-                                            provider: widget.provider,
+                : _withTutorial(
+                    // 로비 게임 상세에서 태블릿이 전체 보기를 누른 경우에도
+                    // 방의 모든 휴대폰이 같은 튜토리얼로 전환됩니다.
+                    enabled: hasSelectedGame,
+                    gameId: selectedGameId,
+                    startsGameAfterTutorial: false,
+                    header: roomHeader,
+                    child: Scaffold(
+                      backgroundColor: Colors.transparent,
+                      body: SafeArea(
+                        // 흰 시트와 참여자 바는 화면 아래 끝까지 이어집니다.
+                        bottom: false,
+                        child: Column(
+                          children: [
+                            roomHeader,
+                            Expanded(
+                              child: _PhoneWaitingTransition(
+                                child: hasSelectedGame
+                                    ? Column(
+                                        key: const ValueKey(
+                                          'phone-selected-game',
+                                        ),
+                                        children: [
+                                          Expanded(
+                                            child: _SelectedGameContent(
+                                              provider: widget.provider,
+                                            ),
                                           ),
+                                          _WaitingPlayersBar(
+                                            gameId: selectedGameId,
+                                            myUid: FirebaseBackend
+                                                .auth
+                                                .currentUser
+                                                ?.uid,
+                                            players: players
+                                                .where(
+                                                  (player) => player.isPlayer,
+                                                )
+                                                .toList(growable: false),
+                                          ),
+                                        ],
+                                      )
+                                    : KeyedSubtree(
+                                        key: const ValueKey(
+                                          'phone-group-waiting',
                                         ),
-                                        _WaitingPlayersBar(
-                                          gameId: selectedGameId,
-                                          myUid: FirebaseBackend
-                                              .auth
-                                              .currentUser
-                                              ?.uid,
-                                          players: players
-                                              .where(
-                                                (player) => player.isPlayer,
-                                              )
-                                              .toList(growable: false),
+                                        child: _GroupWaitingContent(
+                                          provider: widget.provider,
+                                          players: players,
                                         ),
-                                      ],
-                                    )
-                                  : KeyedSubtree(
-                                      key: const ValueKey(
-                                        'phone-group-waiting',
                                       ),
-                                      child: _GroupWaitingContent(
-                                        provider: widget.provider,
-                                        players: players,
-                                      ),
-                                    ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -1398,22 +1421,6 @@ class _GroupGameTile extends StatelessWidget {
     final locale = Localizations.localeOf(context);
     final name = game.localizedName(locale);
     final short = game.minPlayers > 0 && playerCount < game.minPlayers;
-    final meta = [
-      if (game.minPlayers > 0)
-        GameLocale.select(
-          ko: '${game.minPlayers}–${game.maxPlayers}명',
-          en: '${game.minPlayers}–${game.maxPlayers}P',
-          zhHans: '${game.minPlayers}–${game.maxPlayers} 人',
-          zhHant: '${game.minPlayers}–${game.maxPlayers} 人',
-        ),
-      if (game.playTime > 0)
-        GameLocale.select(
-          ko: '${game.playTime}분',
-          en: '${game.playTime} min',
-          zhHans: '${game.playTime} 分钟',
-          zhHant: '${game.playTime} 分鐘',
-        ),
-    ].join(' · ');
     return Opacity(
       opacity: short ? .5 : 1,
       child: LayoutBuilder(
@@ -1440,15 +1447,32 @@ class _GroupGameTile extends StatelessWidget {
                 color: MosiColors.navy,
               ),
             ),
-            if (meta.isNotEmpty)
-              Text(
-                meta,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: MosiFonts.sans(
-                  size: 11,
-                  weight: FontWeight.w600,
-                  color: MosiColors.muted,
+            if (game.playTime > 0 || game.minPlayers > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  children: [
+                    if (game.playTime > 0)
+                      Expanded(
+                        child: GameMetadataBadge(
+                          type: GameMetadataBadgeType.playTime,
+                          value: '${game.playTime}',
+                          color: MosiColors.navy,
+                          height: 28,
+                        ),
+                      ),
+                    if (game.playTime > 0 && game.minPlayers > 0)
+                      const SizedBox(width: 4),
+                    if (game.minPlayers > 0)
+                      Expanded(
+                        child: GameMetadataBadge(
+                          type: GameMetadataBadgeType.players,
+                          value: formatGamePlayerRangeValue(game),
+                          color: MosiColors.navy,
+                          height: 28,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             if (short)
@@ -1548,10 +1572,10 @@ class _SelectedGameContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _PhoneWaitingTransition(child: _content());
+    return _PhoneWaitingTransition(child: _content(context));
   }
 
-  Widget _content() {
+  Widget _content(BuildContext context) {
     final id = provider.selectedGameId;
     final game =
         provider.selectedGame ??
@@ -1785,14 +1809,10 @@ class _SelectedGameSummary extends StatelessWidget {
           children: [
             if (gameInfo.playTime > 0)
               Expanded(
-                child: _SelectedGameMetric(
+                child: GameMetadataBadge(
                   key: const ValueKey('selected-game-time'),
-                  label: GameLocale.select(
-                    ko: '${gameInfo.playTime}분',
-                    en: '${gameInfo.playTime} min',
-                    zhHans: '${gameInfo.playTime} 分钟',
-                    zhHant: '${gameInfo.playTime} 分鐘',
-                  ),
+                  type: GameMetadataBadgeType.playTime,
+                  value: '${gameInfo.playTime}',
                   color: colors.fg,
                 ),
               ),
@@ -1800,60 +1820,16 @@ class _SelectedGameSummary extends StatelessWidget {
               const SizedBox(width: 10),
             if (gameInfo.minPlayers > 0)
               Expanded(
-                child: _SelectedGameMetric(
+                child: GameMetadataBadge(
                   key: const ValueKey('selected-game-player-count'),
-                  label: GameLocale.select(
-                    ko: '${gameInfo.minPlayers}–${gameInfo.maxPlayers}명',
-                    en: '${gameInfo.minPlayers}–${gameInfo.maxPlayers} players',
-                    zhHans: '${gameInfo.minPlayers}–${gameInfo.maxPlayers} 人',
-                    zhHant: '${gameInfo.minPlayers}–${gameInfo.maxPlayers} 人',
-                  ),
+                  type: GameMetadataBadgeType.players,
+                  value: formatGamePlayerRangeValue(gameInfo),
                   color: colors.fg,
                 ),
               ),
           ],
         ),
       ],
-    );
-  }
-}
-
-/// 시간과 인원은 같은 크기의 가로 배지로 고정합니다. 긴 번역은 배지 안에서
-/// 한 줄을 유지한 채 필요한 만큼만 축소됩니다.
-class _SelectedGameMetric extends StatelessWidget {
-  const _SelectedGameMetric({
-    super.key,
-    required this.label,
-    required this.color,
-  });
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        border: Border.all(color: color, width: 2.5),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          label,
-          maxLines: 1,
-          softWrap: false,
-          style: MosiFonts.sans(
-            locale: Localizations.maybeLocaleOf(context),
-            size: 18,
-            weight: FontWeight.w800,
-            color: color,
-            height: 1.1,
-          ),
-        ),
-      ),
     );
   }
 }
@@ -2189,46 +2165,40 @@ class _PhoneSeatingViewState extends State<_PhoneSeatingView>
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 18),
-                  child: AnimatedBuilder(
-                    animation: _dots,
-                    builder: (context, _) {
-                      final active = (_dots.value * 3).floor();
-                      return Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: widget.starting
-                                  ? GameLocale.select(
-                                      ko: '게임 화면을 여는 중이에요 ',
-                                      en: 'Opening the game ',
-                                      zhHans: '正在打开游戏 ',
-                                      zhHant: '正在開啟遊戲 ',
-                                    )
-                                  : GameLocale.select(
-                                      ko: '방장이 완료를 누르면 시작해요 ',
-                                      en: 'The game starts when the host finishes setup ',
-                                      zhHans: '房主完成设置后开始 ',
-                                      zhHant: '房主完成設定後開始 ',
-                                    ),
-                            ),
-                            for (var i = 0; i < 3; i++)
+                if (widget.starting)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: AnimatedBuilder(
+                      animation: _dots,
+                      builder: (context, _) {
+                        final active = (_dots.value * 3).floor();
+                        return Text.rich(
+                          TextSpan(
+                            children: [
                               TextSpan(
-                                text: '·',
-                                style: TextStyle(
-                                  color: soft.withValues(
-                                    alpha: i == active ? 1 : 0.25,
-                                  ),
+                                text: GameLocale.select(
+                                  ko: '게임 화면을 여는 중이에요 ',
+                                  en: 'Opening the game ',
+                                  zhHans: '正在打开游戏 ',
+                                  zhHant: '正在開啟遊戲 ',
                                 ),
                               ),
-                          ],
-                        ),
-                        style: MosiFonts.sans(size: 13, color: soft),
-                      );
-                    },
+                              for (var i = 0; i < 3; i++)
+                                TextSpan(
+                                  text: '·',
+                                  style: TextStyle(
+                                    color: soft.withValues(
+                                      alpha: i == active ? 1 : 0.25,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          style: MosiFonts.sans(size: 13, color: soft),
+                        );
+                      },
+                    ),
                   ),
-                ),
               ],
             ),
           ),

@@ -203,6 +203,13 @@ FCM 토큰을 해시한 ID로 `pushDevices`에 UID·토큰·언어·갱신 시�
 이 집계를 보여준다. 실제 기기 수신 확인이 아니며 토큰·UID·방 코드를 저장하지 않는다.
 운영자가 일반 알림을 발송하는 `sendOperationsPushNotification`과 그 이력은 별도 기능이다.
 
+`updatePlatformAnnouncement`는 운영자 권한을 확인한 뒤 공지·점검의 활성 상태와
+4개 언어 문구를 Firestore `platformAnnouncements/{kind}`에 저장한다. 공지의
+`showStoreButton`은 새 앱의 태블릿·휴대폰 모달에서 상점 이동 버튼 표시 여부를 정한다.
+필드가 없는 기존 문서와 구버전 운영 요청은 `true`로 처리해 기존 동작을 유지하며,
+점검 문서는 항상 `false`로 저장한다. 이 callable을 새 운영사이트보다 먼저 TEST에
+배포해야 토글 값이 저장된다. 구버전 앱은 이 필드를 무시한다.
+
 | RTDB 함수 (싱가포르) | 경로·역할 |
 | --- | --- |
 | syncRealtimeRoomConnection | rooms/{room}/connections/{uid}/{connectionId}/connected, false 상태 전환만 현재 root CAS로 요약·중단 반영(retry). 시각-only heartbeat는 호출하지 않음 |
@@ -216,7 +223,7 @@ FCM 토큰을 해시한 ID로 `pushDevices`에 UID·토큰·언어·갱신 시�
 | --- | --- |
 | cleanupExpiredGameInterruptions | 1분, 만료를 결정 대기로 표시 |
 | cleanupGhostRoomPlayers | 5분, 별도 cursor로 회당 500방 순회·최대 10개 transaction, finished/closed/terminal 또는 game finished가 확인된 방의 유령 참가자만 정리 |
-| cleanupStaleRealtimeRooms | 5분, due index + 지속 cursor, generation 조건부 종료 방/예약/매핑 정리. waiting/seating/playing은 시간 경과로 종료하지 않음 |
+| cleanupStaleRealtimeRooms | 5분, due index + 지속 cursor, generation 조건부 종료 방/예약/매핑 정리. protocol 2의 현재 연결을 root CAS에서 재확인해 waiting은 전원 30분, seating은 controller 30분, playing은 전원 2시간 미접속일 때만 정리. finished는 전원 미접속 뒤 15분 보존. 연결 불명·재접속·새 세대는 보존 |
 | cleanupIncompleteAccounts | 매일 03:30, 현재 삭제 비활성·보고만 수행 |
 
 2026-10-12 정리 후보는 확정 종료된 생성 요청의 transport 정보를 축약하고 terminal

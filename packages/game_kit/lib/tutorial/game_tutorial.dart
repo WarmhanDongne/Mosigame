@@ -175,6 +175,9 @@ abstract class GameTutorial {
   /// 게임 id(서버·카탈로그와 같음)입니다.
   String get gameId;
 
+  /// 내용이 바뀌어 다시 보여 줘야 할 때 올리는 완료 기록 버전입니다.
+  int get version => 1;
+
   /// 끝 화면(게임 시작/다시 보기)까지 포함한 단계 수입니다.
   int get stepCount;
 
@@ -246,6 +249,401 @@ abstract class GameTutorial {
   /// [autoPlay] 끝 화면 동안 휴대폰에 보일 화면입니다.
   Widget buildPhoneEnd(BuildContext context, TutorialPhoneView view) =>
       const TutorialLookAtTablet();
+}
+
+//==========[ 게임 상세에서 혼자 보는 튜토리얼 ]==========
+enum GameTutorialStandaloneDevice { phone, tablet }
+
+/// 방에 들어가기 전 게임 상세에서 튜토리얼을 혼자 실행합니다.
+///
+/// 현재 상세 진입을 제공하는 세 게임은 모두 자동 진행 튜토리얼입니다. 끝까지
+/// 도달했을 때만 [TutorialSeenStore]에 같은 완료 버전을 기록합니다.
+Future<bool?> showStandaloneGameTutorial({
+  required BuildContext context,
+  required String uid,
+  required GameTutorial tutorial,
+  required GameTutorialStandaloneDevice device,
+}) => Navigator.of(context).push<bool>(
+  PageRouteBuilder<bool>(
+    transitionDuration: const Duration(milliseconds: 320),
+    reverseTransitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (_, _, _) => GameTutorialStandalonePage(
+      tutorial: tutorial,
+      device: device,
+      onCompleted: () => TutorialSeenStore.markSeen(
+        uid,
+        tutorial.gameId,
+        version: tutorial.version,
+        source: 'detail',
+      ),
+    ),
+    transitionsBuilder: (_, animation, _, child) =>
+        FadeTransition(opacity: animation, child: child),
+  ),
+);
+
+/// 같은 방의 태블릿과 모든 활성 휴대폰에서 튜토리얼을 함께 엽니다.
+///
+/// 로비 상세와 게임 중 태블릿 룰북에서 사용합니다. 자동 게임 시작 전 튜토리얼과
+/// 달리 끝난 뒤 현재 화면으로 돌아오며, 실제 게임 상태는 바꾸지 않습니다.
+final Set<String> _openingSharedTutorials = <String>{};
+
+Future<bool> showSharedRoomGameTutorial({
+  required BuildContext context,
+  required String roomCode,
+  required GameTutorial tutorial,
+  required List<TutorialPlayer> players,
+}) async {
+  if (roomCode.isEmpty || players.isEmpty) return false;
+  final key = '$roomCode:${tutorial.gameId}';
+  if (!_openingSharedTutorials.add(key)) return false;
+  final service = GameTutorialService(roomCode);
+  var opened = false;
+  try {
+    await service.open(
+      gameId: tutorial.gameId,
+      players: [for (final player in players) player.uid],
+    );
+    opened = true;
+    if (!context.mounted) return false;
+    await Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 420),
+        reverseTransitionDuration: const Duration(milliseconds: 280),
+        pageBuilder: (routeContext, _, _) => PopScope(
+          canPop: false,
+          child: GameTutorialTabletHost(
+            tutorial: tutorial,
+            service: service,
+            players: players,
+            startsGameOnFinish: false,
+            onFinished: (_) {
+              if (routeContext.mounted) Navigator.of(routeContext).pop();
+            },
+          ),
+        ),
+        transitionsBuilder: (_, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
+      ),
+    );
+    return true;
+  } on Object catch (error) {
+    debugPrint('공용 튜토리얼을 열지 못했습니다: $error');
+    return false;
+  } finally {
+    if (opened) {
+      await service.close().catchError((Object _) {});
+    }
+    _openingSharedTutorials.remove(key);
+  }
+}
+
+class GameTutorialStandalonePage extends StatefulWidget {
+  const GameTutorialStandalonePage({
+    super.key,
+    required this.tutorial,
+    required this.device,
+    required this.onCompleted,
+  });
+
+  final GameTutorial tutorial;
+  final GameTutorialStandaloneDevice device;
+  final Future<void> Function() onCompleted;
+
+  @override
+  State<GameTutorialStandalonePage> createState() =>
+      _GameTutorialStandalonePageState();
+}
+
+class _GameTutorialStandalonePageState
+    extends State<GameTutorialStandalonePage> {
+  static const _characters = ['kindbear', 'bee', 'hedgehog', 'whale'];
+
+  Timer? _advance;
+  int _step = 0;
+  bool _completed = false;
+  bool _completionRecorded = false;
+  Future<void>? _completion;
+
+  GameTutorial get _tutorial => widget.tutorial;
+  bool get _phone => widget.device == GameTutorialStandaloneDevice.phone;
+
+  List<TutorialPlayer> get _players => [
+    for (var index = 0; index < _characters.length; index++)
+      TutorialPlayer(
+        uid: 'preview-$index',
+        nickname: _t(
+          '플레이어 ${index + 1}',
+          'Player ${index + 1}',
+          '玩家 ${index + 1}',
+          '玩家 ${index + 1}',
+        ),
+        characterId: _characters[index],
+        seatIndex: index,
+      ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    assert(_tutorial.autoPlay, 'Standalone tutorials must use autoPlay.');
+    if (_phone && _tutorial.phoneLandscape) {
+      unawaited(
+        AppOrientation.applyPhoneGame(PhoneGameOrientation.landscapeOnly),
+      );
+    }
+    _scheduleAdvance();
+  }
+
+  @override
+  void dispose() {
+    _advance?.cancel();
+    if (_phone && _tutorial.phoneLandscape) {
+      unawaited(AppOrientation.lockPlatformPortrait());
+    }
+    super.dispose();
+  }
+
+  void _scheduleAdvance() {
+    _advance?.cancel();
+    if (_step >= _tutorial.endStep) return;
+    _advance = Timer(_tutorial.autoDuration(_step), _next);
+  }
+
+  void _next() {
+    if (!mounted) return;
+    final next = _step + 1;
+    setState(() => _step = next);
+    if (next >= _tutorial.endStep) {
+      _markCompleted();
+    } else {
+      _scheduleAdvance();
+    }
+  }
+
+  void _markCompleted() {
+    if (_completed) return;
+    setState(() => _completed = true);
+    if (!_completionRecorded) {
+      _completionRecorded = true;
+      _completion = widget.onCompleted();
+    }
+  }
+
+  void _replay() {
+    _advance?.cancel();
+    setState(() {
+      _step = 0;
+      _completed = false;
+    });
+    _scheduleAdvance();
+  }
+
+  Future<void> _close() async {
+    if (_completion != null) await _completion;
+    if (mounted) Navigator.of(context).pop(_completionRecorded);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop || !_completionRecorded) return;
+        unawaited(_completion);
+      },
+      child: Scaffold(
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            _phone ? _buildPhone(context) : _buildTablet(context),
+            if (_completed)
+              _StandaloneComplete(onReplay: _replay, onClose: _close),
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Semantics(
+                    button: true,
+                    label: _t('닫기', 'Close', '关闭', '關閉'),
+                    child: IconButton.filled(
+                      key: const ValueKey('standalone-tutorial-close'),
+                      onPressed: _close,
+                      style: IconButton.styleFrom(
+                        backgroundColor: _cream,
+                        foregroundColor: _ink,
+                        side: const BorderSide(color: _ink, width: 2),
+                      ),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPhone(BuildContext context) {
+    final players = _players;
+    final view = TutorialPhoneView(
+      me: players.first,
+      players: players,
+      step: _step,
+      phase: 0,
+      round: 0,
+      done: false,
+      value: '',
+      memo: '',
+      doneCount: 0,
+      ended: _completed,
+      complete: (_, {memo}) {},
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _tutorial.buildPhoneBackground(context),
+        SafeArea(
+          child: Center(
+            child: FittedBox(
+              child: SizedBox.fromSize(
+                size: _tutorial.phoneDesignSize,
+                child: KeyedSubtree(
+                  key: ValueKey('standalone-phone-$_step'),
+                  child: _tutorial.buildPhone(context, view),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTablet(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final size = _fullScreenSize(constraints.biggest);
+      final view = TutorialTabletView(
+        size: size,
+        players: _players,
+        step: _step,
+        phase: 0,
+        round: 0,
+        entries: const {},
+        ended: _completed,
+      );
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          _tutorial.buildTabletBackground(context),
+          FittedBox(
+            fit: BoxFit.fill,
+            child: SizedBox.fromSize(
+              size: size,
+              child: KeyedSubtree(
+                key: ValueKey('standalone-tablet-$_step'),
+                child: _tutorial.buildTablet(context, view),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+
+  Size _fullScreenSize(Size screen) {
+    final base = _tutorial.tabletDesignSize;
+    if (!screen.width.isFinite ||
+        !screen.height.isFinite ||
+        screen.width <= 0 ||
+        screen.height <= 0) {
+      return base;
+    }
+    final aspect = screen.width / screen.height;
+    return aspect >= base.aspectRatio
+        ? Size(base.height * aspect, base.height)
+        : Size(base.width, base.width / aspect);
+  }
+}
+
+class _StandaloneComplete extends StatelessWidget {
+  const _StandaloneComplete({required this.onReplay, required this.onClose});
+
+  final VoidCallback onReplay;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xDD080418),
+      child: SafeArea(
+        child: Center(
+          child: TutorialAppear(
+            fromScale: .8,
+            offset: Offset.zero,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      size: 72,
+                      color: _lime,
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      _t('튜토리얼 완료!', 'Tutorial complete!', '教程完成！', '教學完成！'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: _cream,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            key: const ValueKey('standalone-tutorial-replay'),
+                            onPressed: onReplay,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: _cream,
+                              side: const BorderSide(color: _cream, width: 2),
+                              minimumSize: const Size.fromHeight(54),
+                            ),
+                            child: Text(_t('다시 보기', 'Replay', '重新观看', '重新觀看')),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
+                            key: const ValueKey('standalone-tutorial-done'),
+                            onPressed: onClose,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _lime,
+                              foregroundColor: _ink,
+                              minimumSize: const Size.fromHeight(54),
+                            ),
+                            child: Text(_t('닫기', 'Done', '完成', '完成')),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 //==========[ 공용 연출: 지연 등장 ]==========
@@ -625,8 +1023,8 @@ class _TutorialHandState extends State<TutorialHand>
 //==========[ 태블릿 진행자 ]==========
 /// 자리 배치 위에 올라오는 태블릿 튜토리얼 화면입니다.
 ///
-/// 결과가 `start`가 되면 [onFinished]에 true를 넘깁니다. 화면이 닫히면(참가자
-/// 변경 등) 호출한 쪽이 false로 처리합니다.
+/// 결과가 `start`가 되면 [onFinished]에 true, 수동 설명의 `done`이면 false를
+/// 넘깁니다. 화면이 닫히면(참가자 변경 등) 호출한 쪽이 false로 처리합니다.
 class GameTutorialTabletHost extends StatefulWidget {
   const GameTutorialTabletHost({
     super.key,
@@ -634,12 +1032,17 @@ class GameTutorialTabletHost extends StatefulWidget {
     required this.service,
     required this.players,
     required this.onFinished,
+    this.startsGameOnFinish = true,
   });
 
   final GameTutorial tutorial;
   final GameTutorialService service;
   final List<TutorialPlayer> players;
   final ValueChanged<bool> onFinished;
+
+  /// true면 자동 시작 흐름의 `start`, false면 수동 설명 보기의 `done`으로
+  /// 세션을 끝냅니다.
+  final bool startsGameOnFinish;
 
   @override
   State<GameTutorialTabletHost> createState() => _GameTutorialTabletHostState();
@@ -802,13 +1205,15 @@ class _GameTutorialTabletHostState extends State<GameTutorialTabletHost> {
   Future<void> _finish() async {
     if (_starting) return;
     setState(() => _starting = true);
-    await widget.service.update({'result': 'start'});
+    await widget.service.update({
+      'result': widget.startsGameOnFinish ? 'start' : 'done',
+    });
     await Future<void>.delayed(
       _tutorial.autoPlay
           ? const Duration(milliseconds: 500)
           : const Duration(milliseconds: 1400),
     );
-    if (mounted) widget.onFinished(true);
+    if (mounted) widget.onFinished(widget.startsGameOnFinish);
   }
 
   @override
@@ -937,9 +1342,17 @@ class _GameTutorialTabletHostState extends State<GameTutorialTabletHost> {
                         child: TutorialAutoEnd(
                           key: ValueKey('auto-end-${session.round}'),
                           slogan: _tutorial.buildAutoEndSlogan(context),
-                        style: _tutorial.autoEndStyle,
+                          style: _tutorial.autoEndStyle,
                           countdown: _autoEndCountdown,
                           onReplay: _starting ? null : _replay,
+                          completionLabel: widget.startsGameOnFinish
+                              ? null
+                              : _t(
+                                  '설명 보기 완료!',
+                                  'Tutorial complete!',
+                                  '教程已完成！',
+                                  '教學已完成！',
+                                ),
                         ),
                       ),
                     if (!auto && endMode && session != null && !_starting)
@@ -953,7 +1366,7 @@ class _GameTutorialTabletHostState extends State<GameTutorialTabletHost> {
                               : const Duration(milliseconds: 1400),
                         ),
                       ),
-                    if (_starting && !auto)
+                    if (_starting && !auto && widget.startsGameOnFinish)
                       Positioned.fill(
                         child: _GameStartShade(title: _tutorial.title),
                       ),
@@ -971,7 +1384,7 @@ class _GameTutorialTabletHostState extends State<GameTutorialTabletHost> {
 //==========[ 휴대폰 ]==========
 /// 자리 배치 대기 화면을 감싸, 튜토리얼이 열리면 튜토리얼로 바꿉니다.
 ///
-/// 튜토리얼이 열리기 전에도 '이 게임 튜토리얼을 봤는지'를 자기 칸에 미리 적어
+/// 튜토리얼이 열리기 전에도 '현재 버전을 완료했는지'를 자기 칸에 미리 적어
 /// 태블릿이 보여 줄지 정할 수 있게 합니다.
 class GameTutorialPhoneGate extends StatefulWidget {
   const GameTutorialPhoneGate({
@@ -982,6 +1395,8 @@ class GameTutorialPhoneGate extends StatefulWidget {
     required this.players,
     required this.child,
     this.header,
+    this.startsGameAfterTutorial = true,
+    this.inactiveOrientation,
   });
 
   final String roomCode;
@@ -995,6 +1410,14 @@ class GameTutorialPhoneGate extends StatefulWidget {
   /// 튜토리얼 위에 그대로 둘 머리줄(방 나가기 등)입니다.
   final Widget? header;
 
+  /// 자리 배치 뒤 자동 튜토리얼만 true입니다. 로비 상세·게임 중 수동 설명은
+  /// false로 두어 완료 후 현재 화면으로 돌아갑니다.
+  final bool startsGameAfterTutorial;
+
+  /// 수동 튜토리얼이 끝난 뒤 복원할 게임 방향입니다. null이면 로비 세로 화면으로
+  /// 돌아갑니다.
+  final PhoneGameOrientation? inactiveOrientation;
+
   @override
   State<GameTutorialPhoneGate> createState() => _GameTutorialPhoneGateState();
 }
@@ -1004,7 +1427,7 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
   StreamSubscription<TutorialSnapshot>? _subscription;
   TutorialSnapshot _snapshot = const TutorialSnapshot();
   TutorialEntry? _mine;
-  bool _seen = false;
+  bool _hasCompleted = false;
   String? _markedSeenFor;
 
   /// 이 화면이 휴대폰을 가로로 돌려 둔 상태인지입니다.
@@ -1031,7 +1454,11 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
   }
 
   Future<void> _start() async {
-    _seen = await TutorialSeenStore.isSeen(widget.uid, widget.tutorial.gameId);
+    _hasCompleted = await TutorialSeenStore.isSeen(
+      widget.uid,
+      widget.tutorial.gameId,
+      version: widget.tutorial.version,
+    );
     if (!mounted) return;
     _subscription = _service.watch().listen(_onSnapshot);
   }
@@ -1057,7 +1484,13 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
     } else if (!active && _landscape) {
       _landscape = false;
       // 게임 시작이면 게임 화면이 같은 가로를 이어받습니다.
-      if (_lastResult != 'start') {
+      if (widget.startsGameAfterTutorial && _lastResult == 'start') {
+        return;
+      }
+      final inactiveOrientation = widget.inactiveOrientation;
+      if (inactiveOrientation != null) {
+        unawaited(AppOrientation.applyPhoneGame(inactiveOrientation));
+      } else {
         unawaited(AppOrientation.lockPlatformPortrait());
       }
     }
@@ -1067,13 +1500,14 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
     if (!mounted) return;
     final current = snapshot.entries[widget.uid];
     _mine ??= current ?? TutorialEntry(uid: widget.uid);
-    // 아직 열리지 않았거나 다른 게임 기록이면 '봤는지'를 먼저 알립니다.
+    // 아직 열리지 않았거나 다른 게임 기록이면 현재 튜토리얼 완료 여부를 먼저
+    // 알립니다. RTDB 필드명은 이전 앱과 Rules 호환을 위해 seen을 유지합니다.
     if (current == null ||
         current.gameId != widget.tutorial.gameId ||
-        current.seen != _seen) {
+        current.seen != _hasCompleted) {
       final next = (_mine ?? TutorialEntry(uid: widget.uid)).copyWith(
         gameId: widget.tutorial.gameId,
-        seen: _seen,
+        seen: _hasCompleted,
       );
       _mine = next;
       unawaited(_service.writeEntry(next));
@@ -1081,11 +1515,24 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
     final session = snapshot.session;
     if (session != null &&
         session.gameId == widget.tutorial.gameId &&
-        session.result == 'start' &&
+        (session.result == 'start' || session.result == 'done') &&
         _markedSeenFor != session.id) {
       _markedSeenFor = session.id;
-      _seen = true;
-      unawaited(TutorialSeenStore.markSeen(widget.uid, widget.tutorial.gameId));
+      _hasCompleted = true;
+      final completedEntry = (_mine ?? TutorialEntry(uid: widget.uid)).copyWith(
+        gameId: widget.tutorial.gameId,
+        seen: true,
+      );
+      _mine = completedEntry;
+      unawaited(_service.writeEntry(completedEntry));
+      unawaited(
+        TutorialSeenStore.markSeen(
+          widget.uid,
+          widget.tutorial.gameId,
+          version: widget.tutorial.version,
+          source: 'room',
+        ),
+      );
     }
     final mineSession = snapshot.session;
     if (mineSession != null && mineSession.gameId == widget.tutorial.gameId) {
@@ -1113,7 +1560,7 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
     return TutorialEntry(
       uid: widget.uid,
       gameId: widget.tutorial.gameId,
-      seen: _seen,
+      seen: _hasCompleted,
       sid: session.id,
       round: session.round,
     );
@@ -1235,7 +1682,19 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
                                   'phone-${session.round}-${endMode ? 'end' : session.step}',
                                 ),
                                 child: auto && endMode
-                                    ? tutorial.buildPhoneEnd(context, view)
+                                    ? widget.startsGameAfterTutorial
+                                          ? tutorial.buildPhoneEnd(
+                                              context,
+                                              view,
+                                            )
+                                          : TutorialLookAtTablet(
+                                              title: _t(
+                                                '설명 보기가 끝났어요',
+                                                'Tutorial complete',
+                                                '教程已完成',
+                                                '教學已完成',
+                                              ),
+                                            )
                                     : tutorial.buildPhone(context, view),
                               ),
                             ),
@@ -2036,12 +2495,14 @@ class TutorialAutoEnd extends StatelessWidget {
     required this.countdown,
     required this.onReplay,
     this.style = const TutorialEndStyle(),
+    this.completionLabel,
   });
 
   final Widget slogan;
   final Duration countdown;
   final VoidCallback? onReplay;
   final TutorialEndStyle style;
+  final String? completionLabel;
 
   /// 첫 숫자가 보이는 시각입니다.
   static const _first = Duration(milliseconds: 600);
@@ -2166,7 +2627,7 @@ class TutorialAutoEnd extends StatelessWidget {
       boxShadow: [BoxShadow(color: style.ink, offset: const Offset(0, 6))],
     ),
     child: Text(
-      _t('게임 시작!', 'Game start!', '游戏开始！', '遊戲開始！'),
+      completionLabel ?? _t('게임 시작!', 'Game start!', '游戏开始！', '遊戲開始！'),
       style:
           style.goStyle ??
           TextStyle(

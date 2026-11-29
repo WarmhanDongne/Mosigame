@@ -8,10 +8,11 @@ import 'package:project00/platform/home/phone/screens/phone_home.dart';
 import 'package:project00/platform/home/phone/widgets/phone_header.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_common.dart';
+import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 
 void main() {
-  testWidgets('휴대폰 시작은 진행 중 게임을 묻지 않고 자동 복원한다', (tester) async {
+  testWidgets('휴대폰은 진행 중 게임 복귀가 확정되기 전 공지 로비를 열지 않는다', (tester) async {
     final provider = _Provider();
     await tester.pumpWidget(
       MaterialApp(
@@ -30,14 +31,21 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(provider.restoreCalls, 1);
+    expect(find.byType(AppStartupSurface), findsOneWidget);
+    expect(find.byType(PlatformAnnouncementHost), findsNothing);
     expect(find.text('진행 중인 게임이 있어요'), findsNothing);
     expect(find.text('게임 다시 참여'), findsNothing);
     expect(find.byType(PhoneHeader), findsNothing);
+
+    provider.restoration.complete(false);
+    await tester.pump();
+    expect(find.text('이전 게임을 확인하지 못했어요.'), findsOneWidget);
   });
 }
 
 class _Provider extends ChangeNotifier implements RoomProvider {
   final detection = Completer<RestorableSession>();
+  final restoration = Completer<bool>();
   int restoreCalls = 0;
 
   @override
@@ -51,7 +59,7 @@ class _Provider extends ChangeNotifier implements RoomProvider {
   @override
   Future<bool> restorePlayerRoom() async {
     restoreCalls++;
-    return false;
+    return restoration.future;
   }
 
   @override

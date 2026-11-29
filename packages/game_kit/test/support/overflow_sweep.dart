@@ -60,6 +60,7 @@ const sweepPhones = [
 
 /// 태블릿 게임은 가로로만 씁니다.
 const sweepTablets = [
+  SweepDevice('작은 분할 화면', Size(900, 600), padding: EdgeInsets.only(top: 24)),
   SweepDevice('작은 안드로이드 탭', Size(960, 600), padding: EdgeInsets.only(top: 24)),
   SweepDevice('iPad 9', Size(1080, 810), padding: EdgeInsets.only(top: 20)),
   SweepDevice(
@@ -78,6 +79,11 @@ const sweepTablets = [
     padding: EdgeInsets.only(top: 24, bottom: 20),
   ),
   SweepDevice('Galaxy Tab', Size(1280, 800), padding: EdgeInsets.only(top: 24)),
+  SweepDevice(
+    '16:9 안드로이드 탭',
+    Size(1280, 720),
+    padding: EdgeInsets.only(top: 24),
+  ),
   SweepDevice(
     'iPad Pro 13',
     Size(1366, 1024),

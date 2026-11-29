@@ -29,7 +29,8 @@ import 'package:game_liars_poker/phone/widgets/timeout_notice.dart';
 import 'package:game_liars_poker/phone/widgets/truth_count_hint.dart';
 import 'package:game_liars_poker/phone/widgets/turn_action_switcher.dart';
 import 'package:game_liars_poker/shared/widgets/pressable_button.dart';
-import 'package:game_kit/phone/widgets/rulebook_dialog.dart';
+import 'package:game_kit/phone/widgets/game_action_tour.dart';
+import 'package:game_liars_poker/shared/widgets/rule_summary.dart';
 import 'package:game_kit/phone/widgets/ripple_dialog.dart';
 import 'package:game_kit/shared/widgets/game_announcement_layer.dart';
 import 'package:game_liars_poker/gen/assets.gen.dart';
@@ -108,6 +109,15 @@ class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
   DateTime? _localTimeoutAt;
   static const _truthHintExitHold = Duration(milliseconds: 300);
 
+  /// 게임 시작 전에 한 번만 도는 조작 안내 투어가 지금 돌고 있는지입니다.
+  ///
+  /// 손패 공개가 끝난 뒤, 이 기기에서 아직 본 적이 없는 사람에게만 돕니다.
+  /// 투어는 규칙을 가르치지 않고 '어디를 누르는지'만 짚습니다(튜토리얼과 별개).
+  bool _tourRunning = false;
+
+  /// 이 화면에서 투어 여부를 이미 판단했는지입니다. 한 판에 한 번만 봅니다.
+  bool _tourAsked = false;
+
   @override
   void initState() {
     super.initState();
@@ -156,6 +166,26 @@ class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
       setState(() => _isRevealInProgress = false);
     }
     _showGameControls();
+    unawaited(_maybeStartActionTour());
+  }
+
+  /// 손패가 공개된 뒤, 아직 안 본 사람에게만 조작 안내 투어를 엽니다.
+  Future<void> _maybeStartActionTour() async {
+    if (_tourAsked || _tourRunning) return;
+    _tourAsked = true;
+    if (widget.showSpectatorTopBar) return;
+    final uid = widget.controller?.uid ?? '';
+    if (uid.isEmpty) return;
+    if (await GameTourSeenStore.isSeen(uid, 'liars_poker')) return;
+    if (!mounted) return;
+    setState(() => _tourRunning = true);
+  }
+
+  /// 투어가 끝나거나 화면에 손이 닿으면 본 것으로 남깁니다.
+  void _finishActionTour() {
+    final uid = widget.controller?.uid ?? '';
+    unawaited(GameTourSeenStore.markSeen(uid, 'liars_poker'));
+    if (mounted) setState(() => _tourRunning = false);
   }
 
   void _showGameControls() {
@@ -347,10 +377,8 @@ class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
     showPhoneRippleDialog<void>(
       context: context,
       origin: origin ?? Offset(screenSize.width - 82, 28),
-      builder: (_) => PhoneGameRulebookDialog(
-        title: "LIAR'S POKER",
-        markdown: LiarsPokerCopy.tabletRules,
-      ),
+      builder: (_) =>
+          LiarsPokerPhoneRuleSummary(uid: widget.controller?.uid ?? ''),
     );
   }
 

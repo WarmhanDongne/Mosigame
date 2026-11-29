@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <title>Mosigame · 알림 운영</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <style>
       :root { --ink:#142947; --paper:#fbf6e7; --line:#213754; --lime:#b9c49c; --gold:#e9b95d; --red:#b94b43; --muted:#66738a; }
       * { box-sizing:border-box; }
@@ -71,16 +74,187 @@
       @media (max-width:640px) { .device-preview-grid { grid-template-columns:1fr; }.preview-phone { width:min(220px,100%); margin:auto; }.tablet-screen { min-height:230px; } }
       @media (max-width:640px) { .push-preview-grid { grid-template-columns:1fr; }.alert-target { display:grid; }.alert-target span { max-width:none; text-align:left; } }
       @media (max-width:560px) { .campaign-list { grid-template-columns:1fr; }.campaign-item { min-height:0; grid-template-columns:minmax(0,1fr) auto; }.campaign-control { grid-template-columns:1fr; justify-items:end; }.editor-card { min-height:570px; padding:20px 17px; }.login-card { padding:25px 20px; }.console-wrap { min-height:760px; } .device-previews { padding:12px; }.app-announcement { width:calc(100% - 30px); } }
+
+      /* ==================================================================
+         Lobby Book 운영 콘솔 — 승인된 최종 디자인
+         기존 Firebase ID와 이벤트 연결은 유지하고 시각 구조만 덮어씁니다.
+         ================================================================== */
+      :root { --ink:#111111; --paper:#fffaf0; --paper2:#f2ead8; --line:#21194f; --lime:#a4d65e; --gold:#f2e14c; --coral:#e8835a; --muted:#55527a; }
+      html { background:#1b1158; }
+      body { min-height:100vh; color:var(--ink); background:radial-gradient(circle at 14% 0,#8c75ff 0,transparent 30rem),linear-gradient(145deg,#4d34bf,#1b1158 72%,#0c082b); font-family:"IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif; }
+      main { width:min(1440px,calc(100% - 36px)); margin:24px auto 70px; }
+      main::before,main::after { display:none; }
+      button { font-family:inherit; }
+      .console-wrap { margin:0; min-height:720px; }
+      .operations-topbar { display:flex; align-items:center; justify-content:flex-end; gap:10px; min-height:48px; margin-bottom:14px; }
+      .operations-topbar .environment-picker { width:max-content; margin:0; padding:0; border:0; background:transparent; }
+      .operations-topbar .environment-options { display:flex; gap:6px; margin:0; }
+      .operations-topbar .environment-option { min-width:92px; min-height:34px; padding:6px 10px; border:1px solid #c0ae8d; border-radius:7px; box-shadow:none; background:#fffaf0; color:#702f2a; font-size:.78rem; }
+      .operations-topbar .environment-option[aria-pressed="true"] { border:2px solid var(--line); background:var(--lime); color:var(--line); box-shadow:3px 3px 0 var(--line); }
+      .operations-topbar .environment-option[data-environment="production"][aria-pressed="true"] { background:#e99b8d; }
+      .operations-topbar .environment-picker small { display:none; }
+      .operations-topbar .campaign-sign-out { align-self:center; min-height:34px; padding:6px 10px; border-color:#ffffff8c; color:white; background:#24166b; box-shadow:none; }
+      .console-layout { display:grid; grid-template-columns:190px minmax(0,1fr); gap:0; align-items:stretch; overflow:visible; border:0; background:transparent; box-shadow:none; }
+      .campaign-panel { position:relative; top:auto; overflow:hidden; border:0; border-right:3px solid var(--line); border-radius:15px 0 0 15px; background:var(--paper2); box-shadow:none; }
+      .campaign-heading { padding:24px 18px 14px; border-bottom:1px solid #d5c9ae; }
+      .campaign-heading h2 { margin:0; color:var(--line); font-size:1.25rem; font-weight:700; letter-spacing:-.04em; }
+      .campaign-list { gap:5px; padding:8px 11px 18px; }
+      .campaign-item { position:relative; padding:5px; border:0; border-radius:8px; }
+      .campaign-item.is-selected { background:transparent; }
+      .campaign-select { padding:10px 6px; border:2px solid transparent; border-radius:8px; }
+      .campaign-select:hover { background:#fff8e8; }
+      .campaign-item.is-selected .campaign-select { border-color:var(--line); background:var(--lime); box-shadow:3px 3px 0 var(--line); }
+      .campaign-item.is-selected .campaign-select:hover { background:var(--lime); }
+      .campaign-item strong { font-size:.88rem; }
+      .campaign-item small { font-size:.68rem; }
+      .campaign-control { min-width:48px; }
+      .campaign-switch { width:42px; height:25px; }
+      .campaign-switch::before { width:15px; height:15px; }
+      .campaign-switch:checked::before { transform:translateX(17px); }
+      .editor-panel { min-width:0; padding:18px 22px 30px; border-radius:0; background:transparent; }
+      .console-status { margin:0 0 12px; padding:9px 11px; border:1px dashed #9d895c; border-radius:7px; background:#f7efd8; color:#655a40; font-size:.75rem; }
+      .editor-card { position:relative; min-height:0; padding:25px; border:2px solid var(--line); border-radius:10px 16px 16px 10px; background:#fffdf8; box-shadow:none; }
+      .editor-card::before { display:none; }
+      .editor-card>.eyebrow,.editor-card>.desc,.alert-target { display:none; }
+      .editor-card>h2 { margin:0 0 20px; padding:0 72px 14px 0; border-bottom:3px solid var(--line); color:var(--ink); font-size:1.75rem; font-weight:700; letter-spacing:-.04em; }
+      .switch-row { position:absolute; top:22px; right:25px; display:block; padding:0; border:0; background:transparent; }
+      .switch-row>div { display:none; }
+      #notice-editor .store-button-setting { position:static; display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 18px; padding:13px 15px; border:1px solid #c5b98e; border-radius:8px; background:#f1ead8; }
+      #notice-editor .store-button-setting>div { display:block; }
+      #notice-editor .store-button-setting strong { display:block; color:var(--line); font-size:.82rem; }
+      #notice-editor .store-button-setting .help { margin-top:4px; }
+      .switch { width:48px; height:28px; border:2px solid var(--line); background:#b7b2aa; }
+      .switch::before { width:18px; height:18px; }
+      .switch:checked { background:#76a947; }
+      .switch:checked::before { transform:translateX(18px); }
+      .languages { gap:6px; margin:0 0 14px; padding:0; border:0; }
+      .language { padding:6px 10px; border:1px solid #9c8e72; border-radius:999px; color:#5d5660; background:#fffdf8; font-size:.78rem; }
+      .language.active { border:2px solid var(--line); background:var(--lime); color:var(--line); box-shadow:2px 2px 0 var(--line); }
+      label { margin:13px 0 6px; color:#56722f; font-size:.78rem; letter-spacing:.04em; }
+      input,textarea { border:1.5px solid var(--line); border-radius:7px; background:#fffefa; color:var(--ink); }
+      input:focus,textarea:focus { outline:3px solid #a4d65e63; border-color:#4e7b2c; }
+      textarea { min-height:105px; }
+      .actions { padding-top:17px; border-top:1px solid #ddd2bb; }
+      .actions button { min-width:140px; }
+      .primary { background:var(--lime); }
+      .danger { background:#e99b8d; }
+      .device-previews { margin-top:25px; padding:0; border:0; background:transparent; }
+      .device-preview-heading,.preview-device>strong,.push-device>strong { display:none; }
+      .device-preview-grid { display:grid; grid-template-columns:minmax(390px,1fr) 190px; gap:18px; width:min(740px,100%); margin:0 auto; align-items:start; }
+      .tablet-screen,.phone-screen { position:relative; overflow:hidden; min-height:0; border:3px solid #05031f; background:#5a3ff0; color:white; box-shadow:0 12px 24px #05031f42; }
+      .tablet-screen { width:100%; aspect-ratio:4/3; border-radius:18px; }
+      .phone-screen { width:190px; aspect-ratio:9/19.5; margin:auto; border-radius:29px; }
+      .tablet-lobby,.phone-game { background:#5a3ff0; }
+      .tablet-lobby { padding:15px; }
+      .tablet-lobby>span,.phone-game>span { color:white; font-size:.65rem; }
+      .tablet-lobby i { bottom:20px; border:2px solid #111; box-shadow:3px 3px 0 #0e0a3d; }
+      .phone-game { padding:14px; }
+      .phone-game i { display:none; }
+      .phone-game::before { content:""; position:absolute; top:28%; left:13%; width:74%; aspect-ratio:1; border:3px solid var(--lime); border-radius:12px; background:#0e0a3d; }
+      .phone-game::after { content:""; position:absolute; top:55%; left:22%; width:56%; height:2px; background:var(--lime); box-shadow:0 0 8px var(--lime); }
+      .preview-scrim { z-index:1; background:#0e0a3d9e; }
+      .app-announcement { z-index:2; top:50%; width:min(460px,calc(100% - 42px)); padding:58px 28px 24px; border:3px solid #111; border-radius:25px; background:#fff; color:#111; box-shadow:8px 8px 0 #0e0a3d; transform:translate(-50%,-45%); }
+      .announcement-badge { top:-44px; width:88px; height:88px; border:3px solid #111; background:var(--gold); box-shadow:4px 4px 0 #0e0a3d; font-size:0; }
+      .announcement-badge::before { content:"📣"; font-size:2rem; }
+      .is-maintenance .announcement-badge { background:var(--coral); }
+      .is-maintenance .announcement-badge::before { content:"🛠"; }
+      .announcement-tag { padding:3px 9px; border:1.5px solid #111; border-radius:6px; background:var(--coral); color:#111; font-size:.64rem; }
+      .is-maintenance .announcement-tag { background:var(--gold); }
+      .app-announcement h3 { margin:11px 0 0; color:#111; font-size:1.15rem; line-height:1.25; }
+      .app-announcement p { margin:9px 0 0; color:#55527a; font-size:.82rem; line-height:1.55; }
+      .announcement-period { margin-top:18px; padding:14px; border:2px solid #111; border-radius:14px; background:#0e0a3d; }
+      .announcement-period small { font-size:.7rem; }
+      .announcement-period strong { margin-top:4px; color:var(--gold); font-size:.95rem; }
+      .announcement-actions { gap:10px; margin-top:20px; }
+      .announcement-actions.is-close-only { grid-template-columns:1fr; }
+      .announcement-actions button { min-height:46px; border:2px solid #111; border-radius:8px; font-size:.8rem; }
+      .announcement-actions button:last-child { background:var(--lime); box-shadow:3px 3px 0 #0e0a3d; }
+      .is-maintenance .announcement-actions { display:none; }
+      .preview-phone .app-announcement { width:calc(100% - 22px); padding:38px 12px 13px; border-width:2px; border-radius:17px; box-shadow:4px 4px 0 #0e0a3d; }
+      .preview-phone .announcement-badge { top:-27px; width:54px; height:54px; border-width:2px; box-shadow:3px 3px 0 #0e0a3d; }
+      .preview-phone .announcement-badge::before { font-size:1.25rem; }
+      .preview-phone .announcement-tag { font-size:.48rem; }
+      .preview-phone .app-announcement h3 { font-size:.78rem; }
+      .preview-phone .app-announcement p { font-size:.58rem; }
+      .preview-phone .announcement-period { margin-top:10px; padding:8px; border-radius:8px; }
+      .preview-phone .announcement-period small { font-size:.5rem; }
+      .preview-phone .announcement-period strong { font-size:.65rem; }
+      .preview-phone .announcement-actions { gap:5px; margin-top:9px; }
+      .preview-phone .announcement-actions button { min-height:25px; font-size:.55rem; }
+      .push-preview-grid { display:grid; grid-template-columns:minmax(390px,1fr) 190px; gap:18px; width:min(740px,100%); margin:0 auto; align-items:start; }
+      .push-device { position:relative; min-height:0; padding:0; overflow:hidden; border:3px solid #05031f; color:white; background:#5a3ff0; box-shadow:0 12px 24px #05031f42; }
+      .push-device:first-child { aspect-ratio:4/3; border-radius:18px; }
+      .push-device:last-child { width:190px; aspect-ratio:9/19.5; border-radius:29px; }
+      .os-notification { position:absolute; top:9%; left:50%; width:min(330px,calc(100% - 22px)); padding:10px; border:1px solid #ffffffb5; border-radius:11px; background:#f7f4ecf2; color:#111; transform:translateX(-50%); }
+      .push-device:last-child .os-notification { top:9%; grid-template-columns:28px minmax(0,1fr) auto; gap:7px; }
+      .notification-icon { width:30px; height:30px; border-radius:8px; }
+      .notification-copy b { font-size:.7rem; }
+      .notification-copy p { font-size:.6rem; }
+      .notification-time { font-size:.5rem; }
+      .alert-confirm { margin-top:18px; border-color:#9b885d; background:#f7efd8; }
+      .dispatch-history { margin-top:24px; padding:18px; border:2px solid var(--line); border-radius:10px; background:#f7efd8; }
+      .dispatch-history + .dispatch-history { margin-top:17px; }
+      .dispatch-history h3 { color:var(--line); }
+      .dispatch-empty,.dispatch-item { border-color:#c8b99a; background:#fffdf8; }
+      .dispatch-result { display:inline-flex; justify-content:center; min-width:92px; padding:7px 9px; border-radius:999px; color:#315e24; background:#dcefc8; }
+      .dispatch-result.partial { color:#79520e; background:#f6e1aa; }
+      .dispatch-result.pending { color:#5e4b99; background:#e5ddff; }
+      .dispatch-result.failed { color:#8d302a; background:#f7cfca; }
+      .alert-state,.push-metric { background:#fffdf8; }
+      .login-gate { position:fixed; z-index:20; inset:0; display:grid; place-items:center; padding:24px; background:radial-gradient(circle at 18% 3%,#8c75ff,transparent 29rem),linear-gradient(145deg,#4b32bd,#1b1158 72%,#0c082b); }
+      .login-card { width:min(430px,calc(100vw - 32px)); padding:38px 34px 34px; border:3px solid var(--line); border-radius:18px; background:var(--paper); box-shadow:10px 11px 0 #0e0a3d; }
+      .login-mark { width:58px; height:58px; margin-bottom:20px; border-radius:50%; background:var(--lime); box-shadow:4px 4px 0 #0e0a3d; font-size:1.45rem; }
+      .login-card h1 { font-size:1.65rem; }
+      .login-card>span:not(.login-mark) { margin:9px 0 16px; }
+      .login-state-signedOut #login-message { display:none; }
+      .login-environment { margin:15px 0; }
+      .login-environment .environment-picker { width:max-content; margin:0 auto; padding:0; border:0; background:transparent; }
+      .login-environment .environment-options { display:flex; gap:6px; margin:0; }
+      .login-environment .environment-option { min-width:90px; min-height:34px; padding:6px 9px; border:1px solid #bba98a; box-shadow:none; }
+      .login-environment .environment-option[aria-pressed="true"] { border:2px solid var(--line); background:var(--lime); box-shadow:3px 3px 0 var(--line); }
+      .login-environment .environment-picker small { display:none; }
+      .login-actions button { min-height:46px; }
+      .is-locked #console,.is-locked .operations-topbar { visibility:hidden; filter:none; opacity:0; pointer-events:none; user-select:none; }
+      .is-locked #login-gate { display:grid; }
+      .is-unlocked #login-gate { display:none; }
+      .is-unlocked #console,.is-unlocked .operations-topbar { visibility:visible; filter:none; opacity:1; pointer-events:auto; user-select:auto; }
+      .is-production .campaign-panel,.is-production .editor-card { box-shadow:none; }
+      .is-production .campaign-item.is-selected .campaign-select { background:#e99b8d; }
+
+      @media (max-width:900px) {
+        main { width:min(100% - 24px,1440px); }
+        .console-layout { grid-template-columns:1fr; }
+        .campaign-panel { border-right:0; border-bottom:3px solid var(--line); border-radius:15px 15px 0 0; }
+        .campaign-list { grid-template-columns:repeat(3,minmax(0,1fr)); }
+        .editor-panel { border-radius:0 0 15px 15px; }
+        .device-preview-grid,.push-preview-grid { grid-template-columns:minmax(300px,1fr) 180px; }
+        .phone-screen,.push-device:last-child { width:180px; }
+      }
+      @media (max-width:620px) {
+        .operations-topbar { align-items:flex-end; flex-direction:column; }
+        .campaign-list { grid-template-columns:1fr; }
+        .editor-panel { padding:13px; }
+        .editor-card { padding:20px 16px; }
+        .switch-row { top:18px; right:17px; }
+        .device-preview-grid,.push-preview-grid { grid-template-columns:1fr; }
+        .preview-phone,.push-device:last-child { width:190px; margin:auto; }
+        .tablet-screen,.push-device:first-child { min-width:0; }
+        .dispatch-item { grid-template-columns:1fr; }
+        .dispatch-result { justify-self:start; }
+      }
     </style>
   </head>
   <body class="is-locked">
     <main>
       <div hidden aria-hidden="true"><i id="auth-dot" class="dot"></i><span id="auth-status">로그인 필요</span><button id="sign-in" type="button">Google로 로그인</button></div>
       <div id="console-wrap" class="console-wrap">
+        <div class="operations-topbar">
+          <div class="environment-picker"><div class="environment-options" role="group" aria-label="Firebase 서버 선택"><button class="environment-option" data-environment="test" type="button">TEST 서버</button><button class="environment-option" data-environment="production" type="button">모시겜 본 서버</button></div><small id="environment-detail">TEST · ban-pick-simulator</small></div>
+          <button id="sign-out" class="campaign-sign-out hidden" type="button">로그아웃</button>
+        </div>
         <section id="console" class="console-layout" aria-label="공지 운영 콘솔" aria-hidden="true" inert>
           <aside class="campaign-panel">
-            <div class="campaign-heading"><div><p class="eyebrow">LIVE STATUS</p><h2>운영 목록</h2><p>공지, 점검, 알림 상태를 우선순위 순서로 확인합니다.</p></div><button id="sign-out" class="campaign-sign-out hidden" type="button">로그아웃</button></div>
-            <div class="environment-picker"><span>FIREBASE 연결</span><div class="environment-options" role="group" aria-label="Firebase 서버 선택"><button class="environment-option" data-environment="test" type="button">TEST 서버</button><button class="environment-option" data-environment="production" type="button">모시겜 본 서버</button></div><small id="environment-detail">TEST · ban-pick-simulator</small></div>
+            <div class="campaign-heading"><h2>운영 목차</h2></div>
             <div id="campaign-list" class="campaign-list" aria-label="운영 항목 목록"></div>
           </aside>
           <div class="editor-panel">
@@ -90,14 +264,15 @@
           <h2>최근 공지</h2>
           <p class="desc">앱 로비에 표시됩니다. “상점으로”를 누르면 태블릿 상점으로 이동합니다.</p>
           <div class="switch-row"><div><strong>공지 표시</strong><div class="help">켜면 로그인한 앱에 실시간 반영됩니다.</div></div><input id="notice-active" class="switch" type="checkbox" aria-label="최근 공지 표시" /></div>
+          <div class="switch-row store-button-setting"><div><strong>상점으로 버튼</strong><div class="help">태블릿·휴대폰 공지에 표시합니다.</div></div><input id="notice-store-button" class="switch" type="checkbox" aria-label="공지 상점으로 버튼 표시" /></div>
           <div class="languages" data-kind="notice"></div>
           <label for="notice-title">제목</label><input id="notice-title" maxlength="80" />
           <label for="notice-body">본문</label><textarea id="notice-body" maxlength="500"></textarea>
           <div class="device-previews" data-preview-kind="notice" aria-label="공지 화면 미리보기">
             <div class="device-preview-heading"><div><b>SCREEN PREVIEW</b><span>입력 중인 내용이 두 화면에 바로 반영됩니다.</span></div></div>
             <div class="device-preview-grid">
-              <section class="preview-device preview-tablet"><strong>태블릿 · 공용 화면</strong><div class="tablet-screen"><div class="tablet-lobby"><span>MOSIGAME</span><i></i><i></i><i></i></div><div class="preview-scrim"></div><div class="app-announcement"><div class="announcement-badge">⌁</div><span class="announcement-tag">NOTICE</span><h3 data-preview-title="notice"></h3><p data-preview-body="notice"></p><div class="announcement-actions"><button data-preview-secondary="notice" type="button" tabindex="-1">닫기</button><button data-preview-primary="notice" type="button" tabindex="-1">상점으로</button></div></div></div></section>
-              <section class="preview-device preview-phone"><strong>휴대폰 · 개인 화면</strong><div class="phone-screen"><div class="phone-status"><span>9:41</span><span>●●●</span></div><div class="phone-game"><span>모시겜</span><i></i><i></i></div><div class="preview-scrim"></div><div class="app-announcement"><div class="announcement-badge">⌁</div><span class="announcement-tag">NOTICE</span><h3 data-preview-title="notice"></h3><p data-preview-body="notice"></p><div class="announcement-actions"><button data-preview-secondary="notice" type="button" tabindex="-1">닫기</button><button data-preview-primary="notice" type="button" tabindex="-1">상점으로</button></div></div></div></section>
+              <section class="preview-device preview-tablet"><strong>태블릿 · 공용 화면</strong><div class="tablet-screen"><div class="tablet-lobby"><span>MOSIGAME</span><i></i><i></i><i></i></div><div class="preview-scrim"></div><div class="app-announcement"><div class="announcement-badge">⌁</div><span class="announcement-tag">NOTICE</span><h3 data-preview-title="notice"></h3><p data-preview-body="notice"></p><div class="announcement-actions" data-preview-actions="notice"><button data-preview-secondary="notice" type="button" tabindex="-1">닫기</button><button data-preview-primary="notice" type="button" tabindex="-1">상점으로</button></div></div></div></section>
+              <section class="preview-device preview-phone"><strong>휴대폰 · 개인 화면</strong><div class="phone-screen"><div class="phone-status"><span>9:41</span><span>●●●</span></div><div class="phone-game"><span>모시겜</span><i></i><i></i></div><div class="preview-scrim"></div><div class="app-announcement"><div class="announcement-badge">⌁</div><span class="announcement-tag">NOTICE</span><h3 data-preview-title="notice"></h3><p data-preview-body="notice"></p><div class="announcement-actions" data-preview-actions="notice"><button data-preview-secondary="notice" type="button" tabindex="-1">닫기</button><button data-preview-primary="notice" type="button" tabindex="-1">상점으로</button></div></div></div></section>
             </div>
           </div>
           <div class="actions"><button class="primary save" data-kind="notice" type="button">최근 공지 저장</button></div>
@@ -122,7 +297,7 @@
         </article>
         <article id="alert-editor" class="card editor-card alert-editor" hidden>
           <p class="eyebrow">C · PUSH ALERT</p>
-          <h2>일반 알림</h2>
+          <h2>푸시 알림</h2>
           <p id="alert-description" class="desc">선택한 Firebase에 최근 60일 안에 등록된 휴대폰으로 한 번 발송합니다.</p>
           <div class="alert-target"><div><b>발송 대상</b><strong id="alert-target-label">TEST 등록 휴대폰 전체</strong></div><span>태블릿과 로그아웃한 기기는 제외하며, 잘못된 토큰은 발송 후 자동 정리합니다.</span></div>
           <div class="languages" data-kind="alert"></div>
@@ -137,7 +312,7 @@
           </div>
           <label class="alert-confirm"><input id="alert-confirm" type="checkbox" /><span id="alert-confirm-label">TEST 등록 기기 전체에 즉시 발송되는 내용을 확인했습니다.</span></label>
           <div class="actions"><button id="send-alert" class="danger" type="button">TEST 알림 발송</button></div>
-          <section class="dispatch-history" aria-labelledby="dispatch-history-title"><h3 id="dispatch-history-title">최근 발송 이력</h3><p>성공·실패 기기 수만 표시하며 기기 토큰은 저장하거나 노출하지 않습니다.</p><div id="dispatch-list" class="dispatch-list"></div></section>
+          <section class="dispatch-history" aria-labelledby="dispatch-history-title"><h3 id="dispatch-history-title">이전 푸시 발송 기록</h3><div id="dispatch-list" class="dispatch-list"></div></section>
           <section class="dispatch-history" aria-labelledby="automatic-push-title">
             <h3 id="automatic-push-title">자동 게임 푸시 현황</h3>
             <p>게임 시작·내 차례·종료 자동 알림의 FCM 요청 결과입니다.</p>
@@ -153,7 +328,7 @@
           </div>
         </section>
         <section id="login-gate" class="login-gate" aria-live="polite">
-          <div id="login-card" class="login-card login-state-checking"><span class="login-mark">M</span><p>ALERT OPERATIONS</p><h1 id="login-title">로그인 확인 중</h1><span id="login-message">저장된 로그인과 운영자 권한을 확인하고 있습니다.</span><div id="login-account" class="login-account" hidden><b>현재 Google 계정</b><span id="login-account-email"></span></div><div class="login-environment"><div class="environment-picker"><span>FIREBASE 연결</span><div class="environment-options" role="group" aria-label="로그인할 Firebase 서버 선택"><button class="environment-option" data-environment="test" type="button">TEST 서버</button><button class="environment-option" data-environment="production" type="button">모시겜 본 서버</button></div><small id="login-environment-detail">TEST · ban-pick-simulator</small></div></div><div class="login-actions"><button id="sign-in-gate" class="primary is-loading" type="button" disabled aria-busy="true">로그인 확인 중…</button><button id="login-sign-out" class="login-secondary hidden" type="button">로그아웃 후 다른 계정 사용</button></div></div>
+          <div id="login-card" class="login-card login-state-checking"><span class="login-mark">M</span><h1 id="login-title">로그인 확인 중</h1><span id="login-message">저장된 로그인과 운영자 권한을 확인하고 있습니다.</span><div id="login-account" class="login-account" hidden><b>현재 Google 계정</b><span id="login-account-email"></span></div><div class="login-environment"><div class="environment-picker"><div class="environment-options" role="group" aria-label="로그인할 Firebase 서버 선택"><button class="environment-option" data-environment="test" type="button">TEST</button><button class="environment-option" data-environment="production" type="button">본 서버</button></div><small id="login-environment-detail">TEST · ban-pick-simulator</small></div></div><div class="login-actions"><button id="sign-in-gate" class="primary is-loading" type="button" disabled aria-busy="true">로그인 확인 중…</button><button id="login-sign-out" class="login-secondary hidden" type="button">로그아웃 후 다른 계정 사용</button></div></div>
         </section>
       </div>
     </main>
@@ -172,7 +347,7 @@
       let runtime=runtimes[activeEnvironmentKey];
       const locales = [['ko','한국어'],['en','English'],['zh-Hans','简体中文'],['zh-Hant','繁體中文']];
       const defaults = {
-        notice:{active:false, localized:{ko:{title:'',body:''},en:{title:'',body:''},'zh-Hans':{title:'',body:''},'zh-Hant':{title:'',body:''}}},
+        notice:{active:false,showStoreButton:true,localized:{ko:{title:'',body:''},en:{title:'',body:''},'zh-Hans':{title:'',body:''},'zh-Hant':{title:'',body:''}}},
         maintenance:{active:false,maintenancePeriod:'',localized:{ko:{title:'서버 점검 안내',body:'더 나은 서비스를 위해 잠시 점검 중입니다.'},en:{title:'Maintenance notice',body:'We are temporarily performing maintenance.'},'zh-Hans':{title:'服务器维护通知',body:'我们正在进行临时维护。'},'zh-Hant':{title:'伺服器維護通知',body:'我們正在進行暫時維護。'}}},
         alert:{localized:{ko:{title:'',body:''},en:{title:'',body:''},'zh-Hans':{title:'',body:''},'zh-Hant':{title:'',body:''}}}
       };
@@ -184,7 +359,7 @@
       const $ = id => document.getElementById(id); const status = text => $('status').textContent = text;
       const environment = () => environments[activeEnvironmentKey];
       const isProduction = () => activeEnvironmentKey === 'production';
-      const edit = kind => ({title:$(`${kind}-title`),body:$(`${kind}-body`),active:$(`${kind}-active`),period:$(`${kind}-period`)});
+      const edit = kind => ({title:$(`${kind}-title`),body:$(`${kind}-body`),active:$(`${kind}-active`),period:$(`${kind}-period`),store:kind==='notice'?$('notice-store-button'):null});
       const copy = kind => state[kind].localized[selectedLocale[kind]];
       const ensureCopy = (kind, locale) => state[kind].localized[locale] ??= {title:'',body:''};
       const previewLabels = {
@@ -211,7 +386,11 @@
         document.querySelectorAll(`[data-preview-body="${kind}"]`).forEach(node => node.textContent=current.body || labels.emptyBody);
         document.querySelectorAll(`[data-preview-kind="${kind}"]`).forEach(node => node.classList.toggle('is-maintenance',kind==='maintenance'));
         document.querySelectorAll(`[data-preview-secondary="${kind}"]`).forEach(node => node.textContent=kind==='maintenance'?labels.later:labels.close);
-        document.querySelectorAll(`[data-preview-primary="${kind}"]`).forEach(node => node.textContent=kind==='maintenance'?labels.close:labels.store);
+        document.querySelectorAll(`[data-preview-primary="${kind}"]`).forEach(node => {
+          node.textContent=kind==='maintenance'?labels.close:labels.store;
+          if(kind==='notice')node.hidden=!state.notice.showStoreButton;
+        });
+        if(kind==='notice')document.querySelectorAll('[data-preview-actions="notice"]').forEach(node=>node.classList.toggle('is-close-only',!state.notice.showStoreButton));
         if(kind==='maintenance') {
           document.querySelectorAll('[data-preview-period-label="maintenance"]').forEach(node => node.textContent=labels.period);
           document.querySelectorAll('[data-preview-period="maintenance"]').forEach(node => node.textContent=state.maintenance.maintenancePeriod || labels.emptyPeriod);
@@ -269,6 +448,7 @@
       function render(kind) {
         const fields=edit(kind), current=copy(kind);
         fields.title.value=current.title; fields.body.value=current.body; fields.active.checked=state[kind].active;
+        if(fields.store)fields.store.checked=state.notice.showStoreButton;
         if(fields.period) fields.period.value=state[kind].maintenancePeriod ?? '';
         const languageBox=document.querySelector(`.languages[data-kind="${kind}"]`);
         languageBox.replaceChildren(...locales.map(([locale,label])=>{const button=document.createElement('button');button.className=`language ${locale===selectedLocale[kind]?'active':''}`;button.type='button';button.textContent=label;button.onclick=()=>{selectedLocale[kind]=locale;ensureCopy(kind,locale);render(kind)};return button;}));
@@ -284,16 +464,61 @@
         renderDispatchHistory();
       }
       function formatDispatchTime(value){try{return value?.toDate?.().toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})??'처리 중';}catch{return '시간 확인 불가';}}
-      function renderDispatchHistory(){const list=$('dispatch-list');if(!dispatches.length){const empty=document.createElement('p');empty.className='dispatch-empty';empty.textContent=`아직 발송한 ${environment().shortLabel} 알림이 없습니다.`;list.replaceChildren(empty);return;}list.replaceChildren(...dispatches.map(item=>{const row=document.createElement('article');row.className='dispatch-item';const copy=document.createElement('div');const title=document.createElement('strong');title.textContent=item.localized?.ko?.title||'제목 없음';const time=document.createElement('small');time.textContent=formatDispatchTime(item.completedAt??item.createdAt);copy.append(title,time);const result=document.createElement('span');result.className=`dispatch-result ${item.status==='failed'?'failed':''}`;result.textContent=item.status==='sending'?'발송 중':item.status==='failed'?'실패':`${item.success??0}/${item.total??0} 성공`;row.append(copy,result);return row;}));}
+      function renderDispatchHistory(){
+        const list=$('dispatch-list');
+        if(!dispatches.length){
+          const empty=document.createElement('p');
+          empty.className='dispatch-empty';
+          empty.textContent=`아직 발송한 ${environment().shortLabel} 알림이 없습니다.`;
+          list.replaceChildren(empty);
+          return;
+        }
+        list.replaceChildren(...dispatches.map(item=>{
+          const row=document.createElement('article');
+          row.className='dispatch-item';
+          const copy=document.createElement('div');
+          const title=document.createElement('strong');
+          title.textContent=item.localized?.ko?.title||'제목 없음';
+          const time=document.createElement('small');
+          time.textContent=formatDispatchTime(item.completedAt??item.createdAt);
+          copy.append(title,time);
+          const success=Number(item.success??0);
+          const total=Number(item.total??0);
+          const failure=Number(item.failure??Math.max(0,total-success));
+          const result=document.createElement('span');
+          result.className='dispatch-result';
+          if(item.status==='sending'){
+            result.classList.add('pending');
+            result.textContent='발송 중';
+          }else if(item.status==='failed'){
+            result.classList.add('failed');
+            result.textContent='발송 실패';
+          }else if(total>0&&failure===0&&success===total){
+            result.textContent=`전체 성공 · ${success}/${total}`;
+          }else if(total>0&&success>0){
+            result.classList.add('partial');
+            result.textContent=`부분 성공 · ${success}/${total}`;
+          }else if(total===0){
+            result.classList.add('partial');
+            result.textContent='대상 기기 없음';
+          }else{
+            result.classList.add('failed');
+            result.textContent=`전체 실패 · 0/${total}`;
+          }
+          row.append(copy,result);
+          return row;
+        }));
+      }
       function renderAll(){ renderEnvironmentUi();render('notice');render('maintenance');renderAlert();renderPushStatus();renderEditor(); }
-      function syncFromInputs(kind){const fields=edit(kind), current=copy(kind);current.title=fields.title.value;current.body=fields.body.value;state[kind].active=fields.active.checked;if(fields.period)state[kind].maintenancePeriod=fields.period.value;render(kind);renderCampaignList();}
+      function syncFromInputs(kind){const fields=edit(kind), current=copy(kind);current.title=fields.title.value;current.body=fields.body.value;state[kind].active=fields.active.checked;if(fields.period)state[kind].maintenancePeriod=fields.period.value;if(fields.store)state.notice.showStoreButton=fields.store.checked;render(kind);renderCampaignList();}
       document.querySelectorAll('#notice-title,#notice-body,#maintenance-period,#maintenance-title,#maintenance-body').forEach(field=>field.addEventListener('input',()=>{const kind=field.id.startsWith('maintenance')?'maintenance':'notice';syncFromInputs(kind)}));
       function syncAlert(){const current=state.alert.localized[selectedLocale.alert];current.title=$('alert-title').value;current.body=$('alert-body').value;renderAlert();}
       $('alert-title').addEventListener('input',syncAlert);$('alert-body').addEventListener('input',syncAlert);
       const updateError = kind => {const value=state[kind];for(const [locale] of locales){const c=value.localized[locale];if(!c?.title.trim()||!c?.body.trim())return `${locale} 제목과 본문을 모두 입력해 주세요.`;}if(kind==='maintenance'&&value.active&&!value.maintenancePeriod.trim())return '점검 모드를 켜려면 점검 시간을 입력해 주세요.';return null;};
-      async function persist(kind,button=null,{fromToggle=false}={}){const error=updateError(kind);if(error){status(error);return false;}if(isProduction()&&!window.confirm(`모시겜 본 서버의 ${kind==='notice'?'공지':'점검'} 설정을 지금 변경할까요? 실제 사용자 앱에 반영됩니다.`))return false;if(button)button.disabled=true;try{await runtime.callUpdate({kind,active:state[kind].active,localized:state[kind].localized,maintenancePeriod:kind==='maintenance'?state[kind].maintenancePeriod:null});status(fromToggle?`${environment().label}에서 ${kind==='notice'?'공지':'점검'}를 ${state[kind].active?'켰습니다':'껐습니다'}. 앱에 즉시 반영됩니다.`:`${environment().label}의 ${kind==='notice'?'최근 공지':'서버 점검'} 설정을 저장했습니다. 앱에 실시간 반영됩니다.`);return true;}catch(error){status(`저장하지 못했습니다: ${error.message ?? error}`);return false;}finally{if(button)button.disabled=false;}}
+      async function persist(kind,button=null,{fromToggle=false}={}){const error=updateError(kind);if(error){status(error);return false;}if(isProduction()&&!window.confirm(`모시겜 본 서버의 ${kind==='notice'?'공지':'점검'} 설정을 지금 변경할까요? 실제 사용자 앱에 반영됩니다.`))return false;if(button)button.disabled=true;try{await runtime.callUpdate({kind,active:state[kind].active,localized:state[kind].localized,maintenancePeriod:kind==='maintenance'?state[kind].maintenancePeriod:null,showStoreButton:kind==='notice'?state.notice.showStoreButton:false});status(fromToggle?`${environment().label}에서 ${kind==='notice'?'공지':'점검'}를 ${state[kind].active?'켰습니다':'껐습니다'}. 앱에 즉시 반영됩니다.`:`${environment().label}의 ${kind==='notice'?'최근 공지':'서버 점검'} 설정을 저장했습니다. 앱에 실시간 반영됩니다.`);return true;}catch(error){status(`저장하지 못했습니다: ${error.message ?? error}`);return false;}finally{if(button)button.disabled=false;}}
       async function updateActive(kind,nextActive){const previousActive=state[kind].active;state[kind].active=nextActive;renderAll();const saved=await persist(kind,null,{fromToggle:true});if(!saved){state[kind].active=previousActive;renderAll();}}
-      document.querySelectorAll('.switch').forEach(field=>field.addEventListener('change',()=>{const kind=field.id.startsWith('maintenance')?'maintenance':'notice';updateActive(kind,field.checked);}));
+      document.querySelectorAll('#notice-active,#maintenance-active').forEach(field=>field.addEventListener('change',()=>{const kind=field.id.startsWith('maintenance')?'maintenance':'notice';updateActive(kind,field.checked);}));
+      $('notice-store-button').addEventListener('change',()=>{state.notice.showStoreButton=$('notice-store-button').checked;render('notice');});
       document.querySelectorAll('.save').forEach(button=>button.addEventListener('click',async()=>{const kind=button.dataset.kind;syncFromInputs(kind);await persist(kind,button);}));
       function alertError(){for(const [locale] of locales){const copy=state.alert.localized[locale];if(!copy?.title.trim()||!copy?.body.trim())return `${locale} 알림 제목과 본문을 모두 입력해 주세요.`;}if(!$('alert-confirm').checked)return `전체 ${environment().shortLabel} 기기 발송 확인란을 선택해 주세요.`;return null;}
       $('send-alert').addEventListener('click',async()=>{

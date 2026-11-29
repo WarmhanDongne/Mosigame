@@ -37,11 +37,13 @@ class _FourCardRevealTable extends StatefulWidget {
     super.key,
     required this.controller,
     required this.result,
+    required this.seatLayoutMode,
     required this.onCompleted,
   });
 
   final FinalCallController controller;
   final FinalCallRoundResult result;
+  final SeatLayoutMode seatLayoutMode;
   final VoidCallback onCompleted;
 
   @override
@@ -76,6 +78,7 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
         final centers = finalCallSeatCenters(
           playerCount: players.length,
           boardSize: boardSize,
+          mode: widget.seatLayoutMode,
         );
         final cardWidth = (104 * scale).clamp(72.0, 132.0).toDouble();
         final cardHeight = cardWidth * finalCallCardHeightRatio;
@@ -152,31 +155,6 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
                       scale: scale,
                       opacity: fadeOut,
                     ),
-                  // FOUR CARD CALL!
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: center.dy - cardHeight / 2 - 120 * scale,
-                    child: Opacity(
-                      opacity: (titleT * 3).clamp(0.0, 1.0) * fadeOut,
-                      child: Transform.scale(
-                        scale: titleT <= 0
-                            ? .4
-                            : .4 + .6 * Curves.elasticOut.transform(titleT),
-                        child: Text(
-                          FinalCallCopy.fourCardCall,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          style: finalCallPopText(
-                            64 * scale,
-                            color: FinalCallColors.yellow,
-                            height: 1,
-                            shadows: finalCallPopRing(3 * scale),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
                   // 7 × 4 · 포카드
                   if (cards.isNotEmpty)
                     Positioned(
@@ -234,6 +212,9 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
                   for (final player in players)
                     if (player.seatIndex < centers.length)
                       Positioned(
+                        key: ValueKey(
+                          'final-call-four-card-seat-layer-${player.uid}',
+                        ),
                         left:
                             centers[player.seatIndex].dx -
                             _FourCardSeat.size.width / 2,
@@ -243,6 +224,9 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
                         width: _FourCardSeat.size.width,
                         height: _FourCardSeat.size.height,
                         child: Transform.rotate(
+                          key: ValueKey(
+                            'final-call-four-card-seat-${player.uid}',
+                          ),
                           angle: finalCallSeatRotationForCenter(
                             center: centers[player.seatIndex],
                             boardSize: boardSize,
@@ -267,6 +251,33 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
                           ),
                         ),
                       ),
+                  // FOUR CARD CALL!은 좌석 프로필보다 나중에 그려 선언 문구가
+                  // 프로필 원형 UI에 가려지지 않게 합니다.
+                  Positioned(
+                    key: const ValueKey('final-call-four-card-title-layer'),
+                    left: 0,
+                    right: 0,
+                    top: center.dy - cardHeight / 2 - 120 * scale,
+                    child: Opacity(
+                      opacity: (titleT * 3).clamp(0.0, 1.0) * fadeOut,
+                      child: Transform.scale(
+                        scale: titleT <= 0
+                            ? .4
+                            : .4 + .6 * Curves.elasticOut.transform(titleT),
+                        child: Text(
+                          FinalCallCopy.fourCardCall,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          style: finalCallPopText(
+                            64 * scale,
+                            color: FinalCallColors.yellow,
+                            height: 1,
+                            shadows: finalCallPopRing(3 * scale),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                   // 흰 번쩍
                   IgnorePointer(
                     child: ColoredBox(

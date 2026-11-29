@@ -104,6 +104,9 @@ lib/shared/services/                명령·조회·snapshot mapper
 - 이미지 접근은 `GameImage`를 거친다. 다른 게임 패키지를 import하지 않고, 여러 게임이
   공유할 구현만 `game_kit`에 둔다.
 
+게임 안 규칙 화면(룰북)과 조작 안내 모션은 [`GAME_RULEBOOK_GUIDE.md`](../design/GAME_RULEBOOK_GUIDE.md)의
+구조(①시작 → ②내 차례에 고르는 것 → ③결과, 한 화면, 로비 색, 실제 위젯 그림)로 만든다.
+
 새 표지·책등·자리 배치 테마가 필요하면 `MosiGameArt`와 `MosiSeatTheme`의 ID 매핑도
 검토한다. 매핑을 추가하지 않으면 공용 fallback 디자인이 사용되는지 화면으로 확인한다.
 

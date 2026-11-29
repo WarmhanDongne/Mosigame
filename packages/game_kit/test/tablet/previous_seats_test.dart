@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/phone/widgets/game_action_tour.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/player_layouts/services/player_layout_factory.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/player_layouts/widgets/player_layout_editor.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Player implements GameRoomPlayer {
   const _Player(this.uid, this.seatIndex);
@@ -33,6 +35,8 @@ class _Player implements GameRoomPlayer {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   test('면 배치는 모든 좌석을 같은 각도로 회전하고 원형 순서를 유지한다', () {
     for (final playerCount in [2, 3, 4, 6, 8]) {
       final corners = normalizedPlayerCenters(playerCount);
@@ -310,6 +314,35 @@ void main() {
       expect(find.text('가나다'), findsOneWidget);
       expect(find.text('라마바사'), findsNothing);
       expect(find.text('라마바…'), findsOneWidget);
+    });
+
+    testWidgets('자리 바꾸기 안내는 진행자 UID별로 본 기록을 분리한다', (tester) async {
+      tester.view.physicalSize = const Size(1180, 820);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PlayerLayoutEditor(
+            initialLayout: initial,
+            tourViewerUid: 'controller-a',
+            tableColor: Colors.green,
+            onPrepare: (_) async => false,
+            onComplete: (_) {},
+            onCancel: () async => true,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 2600));
+      await tester.pump(const Duration(milliseconds: 6500));
+      await tester.pump();
+
+      expect(await GameTourSeenStore.isSeen('controller-a', 'seating'), isTrue);
+      expect(
+        await GameTourSeenStore.isSeen('controller-b', 'seating'),
+        isFalse,
+      );
     });
   });
 }

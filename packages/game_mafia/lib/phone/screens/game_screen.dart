@@ -132,6 +132,8 @@ class _MafiaPhoneGameScreenState extends State<MafiaPhoneGameScreen> {
                 expiresAt: widget.regions.showTimer
                     ? game.turnDeadlineAt
                     : null,
+                // 타이머가 보이는 단계(밤·낮·투표)는 내가 행동하는 창입니다.
+                warnsTimeUp: widget.regions.showTimer,
                 builder: (context, remaining) => _buildPage(
                   game,
                   game.actionDeadlinePassed ? null : remaining,

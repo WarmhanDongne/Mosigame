@@ -21,6 +21,7 @@ import 'package:project00/platform/home/room/services/room_service.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_room_panel.dart';
 import 'package:project00/platform/home/tablet/screens/tablet_home.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_layout.dart';
+import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -95,6 +96,38 @@ void main() {
     expect(find.text('기존 방 종료'), findsNothing);
     expect(find.byType(AppStartupSurface), findsNothing);
     expect(find.byType(TabletLobbyLayout), findsOneWidget);
+  });
+
+  testWidgets('태블릿은 진행 중 게임 복귀가 확정되기 전 공지 로비를 열지 않는다', (tester) async {
+    service
+      ..failRestore = false
+      ..activeGame = true;
+    provider.selectedGameId = 'known-game';
+    final catalog = _MutableCatalog();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TabletHome(
+          gameCatalog: catalog,
+          roomProvider: provider,
+          gameProvider: _GameProvider(),
+          storeProvider: _GameProvider(scope: GameListScope.store),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    });
+    await tester.pump(const Duration(milliseconds: 20));
+
+    expect(find.byType(AppStartupSurface), findsOneWidget);
+    expect(find.byType(PlatformAnnouncementHost), findsNothing);
+
+    // 복귀 대상 게임을 이 앱에서 열 수 없게 되면 로비 잔류가 확정되고 그때
+    // 공지 호스트를 처음 만듭니다.
+    catalog.available = false;
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(AppStartupSurface), findsNothing);
+    expect(find.byType(PlatformAnnouncementHost), findsOneWidget);
   });
 
   testWidgets('foreground recovery reopens the tablet game status stream', (
@@ -358,6 +391,24 @@ class _Service implements RoomService {
 }
 
 class _Games implements GameService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _MutableCatalog implements GameCatalog {
+  bool available = true;
+
+  @override
+  Iterable<TemplateGame> get games =>
+      available ? const <TemplateGame>[_KnownGame()] : const <TemplateGame>[];
+
+  @override
+  TemplateGame? find(String id) => available ? const _KnownGame() : null;
+}
+
+class _KnownGame implements TemplateGame {
+  const _KnownGame();
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

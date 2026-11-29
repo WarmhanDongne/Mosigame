@@ -9,6 +9,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/time/server_clock.dart';
+import 'package:game_kit/shared/widgets/time_up_warning.dart';
 
 // ============================================================
 
@@ -35,6 +36,7 @@ class GameTurnCountdown extends StatefulWidget {
     required this.builder,
     this.onTimeout,
     this.nowMillis,
+    this.warnsTimeUp = false,
   });
 
   /// 마감 시각(서버 기준 밀리초)입니다. null이면 남은 시간도 null입니다.
@@ -56,6 +58,12 @@ class GameTurnCountdown extends StatefulWidget {
   /// 모습을 확인할 수 없습니다.
   final int Function()? nowMillis;
 
+  /// 남은 시간이 5초 이하일 때 화면 전체에 빨간 경고를 깔지입니다.
+  ///
+  /// **내 차례 타이머에만 켭니다.** 남의 차례를 구경하는 동안 깜빡이면
+  /// 자기 차례인 줄 알게 됩니다. 태블릿(공용 화면)에서도 켜지 않습니다.
+  final bool warnsTimeUp;
+
   @override
   State<GameTurnCountdown> createState() => _GameTurnCountdownState();
 }
@@ -64,6 +72,7 @@ class _GameTurnCountdownState extends State<GameTurnCountdown> {
   static const Duration _refreshInterval = Duration(seconds: 1);
 
   Timer? _timer;
+  final TimeUpWarningOverlay _warning = TimeUpWarningOverlay();
   bool _hasFiredTimeout = false;
   Duration? _remaining;
   int _configurationGeneration = 0;
@@ -133,9 +142,16 @@ class _GameTurnCountdownState extends State<GameTurnCountdown> {
   void dispose() {
     _configurationGeneration += 1;
     _timer?.cancel();
+    // 이 위젯이 사라지면 경고도 함께 걷습니다. 남겨 두면 다음 사람 차례까지
+    // 화면이 붉게 깜빡입니다.
+    _warning.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _remaining);
+  Widget build(BuildContext context) {
+    // 남은 시간이 바뀔 때마다 경고를 켜고 끕니다(오버레이 조작은 다음 프레임).
+    _warning.update(context, _remaining, enabled: widget.warnsTimeUp);
+    return widget.builder(context, _remaining);
+  }
 }
