@@ -295,13 +295,14 @@ class _AllAgreeCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    MosiBalancedText(
                       GameLocale.select(
                         ko: '선택 항목까지 한 번에 동의해요',
                         en: 'Includes optional items',
                         zhHans: '同时同意可选项目',
                         zhHant: '同時同意選填項目',
                       ),
+                      maxLines: 2,
                       style: MosiFonts.sans(
                         locale: locale,
                         size: 12,
@@ -412,8 +413,9 @@ class _TermsRow extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            MosiBalancedText(
                               sub,
+                              maxLines: 3,
                               style: MosiFonts.sans(
                                 locale: locale,
                                 size: 12,

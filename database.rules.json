@@ -10,6 +10,27 @@
       ".read": false,
       ".write": false
     },
+    "tutorialProgress": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$gameId": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.hasChildren(['version', 'completedAt', 'source'])",
+          "version": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000 && (!data.exists() || newData.val() >= data.val())"
+          },
+          "completedAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 10000"
+          },
+          "source": {
+            ".validate": "newData.isString() && (newData.val() == 'detail' || newData.val() == 'room' || newData.val() == 'migration')"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "rooms": {
       ".indexOn": [
         "controllerPresence/lastSeen",
@@ -98,7 +119,7 @@
         "tutorial": {
           ".read": "auth != null && (root.child('rooms').child($roomCode).child('controllerUid').val() == auth.uid || root.child('rooms').child($roomCode).child('players').child(auth.uid).exists())",
           "session": {
-            ".write": "auth != null && root.child('rooms').child($roomCode).child('controllerUid').val() == auth.uid && root.child('rooms').child($roomCode).child('status').val() == 'seating'",
+            ".write": "auth != null && root.child('rooms').child($roomCode).child('controllerUid').val() == auth.uid && (root.child('rooms').child($roomCode).child('status').val() == 'waiting' || root.child('rooms').child($roomCode).child('status').val() == 'seating' || root.child('rooms').child($roomCode).child('status').val() == 'playing')",
             ".validate": "newData.hasChildren(['id', 'gameId', 'round', 'step', 'phase'])",
             "id": { ".validate": "newData.isString() && newData.val().length <= 40" },
             "gameId": { ".validate": "newData.isString() && newData.val().length <= 40" },
@@ -106,7 +127,7 @@
             "step": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100" },
             "phase": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10" },
             "ended": { ".validate": "newData.isBoolean()" },
-            "result": { ".validate": "newData.isString() && newData.val() == 'start'" },
+            "result": { ".validate": "newData.isString() && (newData.val() == 'start' || newData.val() == 'done')" },
             "players": {
               "$index": { ".validate": "newData.isString() && root.child('rooms').child($roomCode).child('players').child(newData.val()).exists()" }
             },
@@ -115,7 +136,7 @@
           },
           "players": {
             "$playerUid": {
-              ".write": "auth != null && auth.uid == $playerUid && root.child('rooms').child($roomCode).child('players').child(auth.uid).child('status').val() == 'active' && root.child('rooms').child($roomCode).child('status').val() == 'seating'",
+              ".write": "auth != null && auth.uid == $playerUid && root.child('rooms').child($roomCode).child('players').child(auth.uid).child('status').val() == 'active' && (root.child('rooms').child($roomCode).child('status').val() == 'waiting' || root.child('rooms').child($roomCode).child('status').val() == 'seating' || root.child('rooms').child($roomCode).child('status').val() == 'playing')",
               "gameId": { ".validate": "newData.isString() && newData.val().length <= 40" },
               "seen": { ".validate": "newData.isBoolean()" },
               "sid": { ".validate": "newData.isString() && newData.val().length <= 40" },
@@ -168,6 +189,9 @@
             "$playerUid": {
               ".read": "auth != null && auth.uid == $playerUid"
             }
+          },
+          "controller": {
+            ".read": "auth != null && root.child('rooms').child($roomCode).child('controllerUid').val() == auth.uid"
           },
           "server": {
             ".read": false,

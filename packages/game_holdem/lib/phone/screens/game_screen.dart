@@ -406,6 +406,8 @@ class _TurnHeadline extends StatelessWidget {
         GameTurnCountdownFace(
           expiresAt: game.turnDeadlineAt,
           onTimeout: onTimeout,
+          // 내 차례 패널입니다. 마지막 5초는 화면 전체 경고를 띄웁니다.
+          warnsTimeUp: true,
           builder: (_, remaining) => HoldemTimerRing(
             seconds: remaining?.inSeconds ?? 0,
             fraction: remaining == null

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 네이티브 시작 화면 바탕입니다. 앱 아이콘과 같은 보라로 둬서
+         흰 화면이 한 프레임도 보이지 않게 합니다. -->
+    <color name="launchBackground">#5B47E0</color>
+</resources>

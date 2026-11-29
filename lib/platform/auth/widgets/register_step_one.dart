@@ -462,13 +462,14 @@ class _MailSentBox extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  MosiBalancedText(
                     GameLocale.select(
                       ko: '$email 메일함에서 링크를 눌러 주세요.',
                       en: 'Open the link in the email sent to $email.',
                       zhHans: '请打开发送到 $email 的邮件链接。',
                       zhHant: '請開啟傳送到 $email 的郵件連結。',
                     ),
+                    maxLines: 3,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
                       size: 13,
@@ -476,8 +477,9 @@ class _MailSentBox extends StatelessWidget {
                       height: 1.5,
                     ),
                   ),
-                  Text(
+                  MosiBalancedText(
                     cooldownText,
+                    maxLines: 3,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
                       size: 13,

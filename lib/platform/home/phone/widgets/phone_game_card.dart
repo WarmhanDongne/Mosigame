@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
-import 'package:project00/platform/widgets/platform_components.dart';
+import 'package:project00/platform/home/gamelist/widgets/game_metadata_badge.dart';
 
 /// 휴대폰 홈의 게임 카드입니다: 상자 표지 + 이름 + 인원·시간 + 소개.
 class PhoneGameCard extends StatelessWidget {
@@ -60,34 +59,30 @@ class PhoneGameCard extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 5,
-                    runSpacing: 5,
+                  Row(
                     children: [
                       if (gameInfo.playTime > 0)
-                        PlatformTag(
-                          label: GameLocale.select(
-                            ko: '${gameInfo.playTime}분',
-                            en: '${gameInfo.playTime} min',
-                            zhHans: '${gameInfo.playTime} 分钟',
-                            zhHant: '${gameInfo.playTime} 分鐘',
+                        Expanded(
+                          child: GameMetadataBadge(
+                            type: GameMetadataBadgeType.playTime,
+                            value: '${gameInfo.playTime}',
+                            color: MosiColors.navy,
                           ),
                         ),
+                      if (gameInfo.playTime > 0 && gameInfo.minPlayers > 0)
+                        const SizedBox(width: 6),
                       if (gameInfo.minPlayers > 0)
-                        PlatformTag(
-                          label: GameLocale.select(
-                            ko: '${gameInfo.minPlayers}–${gameInfo.maxPlayers}명',
-                            en: '${gameInfo.minPlayers}–${gameInfo.maxPlayers} players',
-                            zhHans:
-                                '${gameInfo.minPlayers}–${gameInfo.maxPlayers} 人',
-                            zhHant:
-                                '${gameInfo.minPlayers}–${gameInfo.maxPlayers} 人',
+                        Expanded(
+                          child: GameMetadataBadge(
+                            type: GameMetadataBadgeType.players,
+                            value: formatGamePlayerRangeValue(gameInfo),
+                            color: MosiColors.navy,
                           ),
                         ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  MosiBalancedText(
                     description,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,

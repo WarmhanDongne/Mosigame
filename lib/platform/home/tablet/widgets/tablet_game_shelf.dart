@@ -8,6 +8,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
+import 'package:project00/platform/home/gamelist/widgets/game_metadata_badge.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'tablet_book_carousel.dart';
 
@@ -495,6 +496,15 @@ String gamePlayerRangeLabel(GameInfo game, RoomProvider roomProvider) {
   return '';
 }
 
+/// 인원 메타 배지에 표시할 단위 없는 숫자 값입니다.
+String gamePlayerRangeValue(GameInfo game, RoomProvider roomProvider) =>
+    formatGamePlayerRangeValue(
+      game,
+      supportedPlayerCounts: roomProvider.gameCatalog
+          .find(game.id)
+          ?.supportedPlayerCounts,
+    );
+
 String _playerRangeLabel(int minPlayers, int maxPlayers) => GameLocale.select(
   ko: '$minPlayers–$maxPlayers명',
   en: '$minPlayers–$maxPlayers players',
@@ -682,7 +692,7 @@ class _ShelfBody extends StatelessWidget {
     final cannotStart = hasRoom
         ? gameCannotStartMessage(selected, playerCount, roomProvider)
         : null;
-    final range = gamePlayerRangeLabel(selected, roomProvider);
+    final range = gamePlayerRangeValue(selected, roomProvider);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -691,7 +701,6 @@ class _ShelfBody extends StatelessWidget {
         final titleSize = compact ? 32.0 : 40.0;
         final englishSize = compact ? 14.0 : 16.0;
         final descriptionSize = compact ? 16.0 : 18.0;
-        final pillSize = compact ? 14.0 : 15.0;
         final buttonHeight = compact ? 52.0 : 56.0;
         final buttonSize = compact ? 17.0 : 18.0;
         // 아래 소개를 먼저 크게 확보하고 선반 그림이 남은 높이에 맞춰 줄어들게
@@ -823,31 +832,18 @@ class _ShelfBody extends StatelessWidget {
                       spacing: 10,
                       runSpacing: 12,
                       children: [
-                        if (range.isNotEmpty) ...[
-                          MosiPill(
-                            label: range,
+                        if (selected.playTime > 0) ...[
+                          GameMetadataBadge(
+                            type: GameMetadataBadgeType.playTime,
+                            value: '${selected.playTime}',
                             color: theme.fg,
-                            fontSize: pillSize,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 13,
-                              vertical: 7,
-                            ),
                           ),
                         ],
-                        if (selected.playTime > 0) ...[
-                          MosiPill(
-                            label: GameLocale.select(
-                              ko: '${selected.playTime}분',
-                              en: '${selected.playTime} min',
-                              zhHans: '${selected.playTime} 分钟',
-                              zhHant: '${selected.playTime} 分鐘',
-                            ),
+                        if (range.isNotEmpty) ...[
+                          GameMetadataBadge(
+                            type: GameMetadataBadgeType.players,
+                            value: range,
                             color: theme.fg,
-                            fontSize: pillSize,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 13,
-                              vertical: 7,
-                            ),
                           ),
                         ],
                         MosiButton(

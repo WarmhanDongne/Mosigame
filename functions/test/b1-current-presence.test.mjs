@@ -3,7 +3,12 @@ import test from 'node:test';
 import {currentPresence} from '../lib/room/current-presence.js';
 import {findGhostPlayers} from '../lib/room/ghost-player-policy.js';
 import {roomCleanupDeadline} from '../lib/room/room-cleanup.js';
-import {refreshCleanupSignal} from '../lib/room/cleanup-signal.js';
+import {
+  ABANDONED_PLAYING_RETENTION_MS,
+  ABANDONED_ROOM_RETENTION_MS,
+  FINISHED_ROOM_RETENTION_MS,
+  refreshCleanupSignal,
+} from '../lib/room/cleanup-signal.js';
 import {assertRoomTarget, allocateRoomConnection} from '../lib/room/session-contract.js';
 import {reportStaleController} from '../lib/game-interruption/recovery-state.js';
 import {createRequire} from 'node:module';
@@ -29,9 +34,9 @@ function setup(t) {
   return database;
 }
 
-const now = 1_000_000;
+const now = 10_000_000;
 function room() {
-  return {roomInstanceId:'instance-1', allocationGeneration:1, status:'waiting',
+  return {roomInstanceId:'instance-1', allocationGeneration:1, presenceProtocol:2, status:'waiting',
     controllerUid:'tablet', controllerCurrentConnectionId:'c1', controllerConnectionSeq:1,
     controllerPresence:{connected:false,lastSeen:1},
     players:{phone:{status:'active',role:'player',membershipId:'member-1',currentConnectionId:'p1',connectionSeq:1,isConnected:false,lastSeen:1}},
@@ -45,13 +50,38 @@ test('P1: fresh current leaf protects ghost and room despite frozen false summar
   r.status = 'playing';
   assert.equal(roomCleanupDeadline(r), null);
 });
-test('P1: live rooms have no expiry and explicit terminal deadlines win', () => {
+test('P1: live rooms have no expiry and explicit closed deadlines win', () => {
   const r = room(); r.connections.tablet.c1.lastSeen = 1;
   assert.equal(roomCleanupDeadline(r), null);
   r.status='closed'; r.cleanupAt=42;
   assert.equal(roomCleanupDeadline(r), 42);
-  r.status='finished'; r.retainUntil=43;
-  assert.equal(roomCleanupDeadline(r), 43);
+});
+test('abandoned waiting and seating rooms require current generation disconnect evidence', () => {
+  const r=room();
+  r.connections.tablet.c1={...r.connections.tablet.c1,connected:false,lastSeen:100};
+  assert.equal(roomCleanupDeadline(r),null,'connected participant protects waiting room');
+  r.status='seating';
+  assert.equal(roomCleanupDeadline(r),100+ABANDONED_ROOM_RETENTION_MS,
+    'seating follows the controller recovery window');
+  r.status='waiting';
+  r.connections.phone.p1={...r.connections.phone.p1,connected:false,lastSeen:200};
+  assert.equal(roomCleanupDeadline(r),200+ABANDONED_ROOM_RETENTION_MS);
+  r.connections.phone.p1.connectionSeq=0;
+  assert.equal(roomCleanupDeadline(r),null,'unknown current membership fails closed');
+});
+test('finished room retention starts after every current occupant disconnects', () => {
+  const r=room();r.status='finished';r.retainUntil=43;
+  assert.equal(roomCleanupDeadline(r),null,'connected result screen remains available');
+  r.connections.tablet.c1={...r.connections.tablet.c1,connected:false,lastSeen:100};
+  r.connections.phone.p1={...r.connections.phone.p1,connected:false,lastSeen:200};
+  assert.equal(roomCleanupDeadline(r),200+FINISHED_ROOM_RETENTION_MS);
+});
+test('playing room requires every current occupant to stay disconnected for two hours', () => {
+  const r=room();r.status='playing';
+  r.connections.tablet.c1={...r.connections.tablet.c1,connected:false,lastSeen:100};
+  assert.equal(roomCleanupDeadline(r),null);
+  r.connections.phone.p1={...r.connections.phone.p1,connected:false,lastSeen:200};
+  assert.equal(roomCleanupDeadline(r),200+ABANDONED_PLAYING_RETENTION_MS);
 });
 test('canonical selection rejects old generation, membership and other role', () => {
   const r = room();
@@ -81,9 +111,14 @@ test('signal does not change on heartbeat/card/profile; lifecycle revisions rema
   assert.deepEqual(r.cleanupSignal,first);
   r.connections.tablet.c1.connected=false; refreshCleanupSignal(r);
   assert.equal(r.cleanupSignal.revision,first.revision+1);
+  const controllerDisconnected=structuredClone(r.cleanupSignal);
+  r.connections.phone.p1.connected=false;r.connections.phone.p1.lastSeen=now+100;
+  refreshCleanupSignal(r);
+  assert.equal(r.cleanupSignal.revision,controllerDisconnected.revision+1,
+    'participant disconnect revises an abandoned waiting plan');
   const terminal={roomInstanceId:r.roomInstanceId,allocationGeneration:1,status:'terminal',cleanupPending:true,terminalAt:now};
   refreshCleanupSignal(terminal,r.cleanupSignal);
-  assert.equal(terminal.cleanupSignal.revision,first.revision+2);
+  assert.equal(terminal.cleanupSignal.revision,r.cleanupSignal.revision+1);
   terminal.cleanupPending=false;refreshCleanupSignal(terminal);
   assert.equal(terminal.cleanupSignal,undefined,'completed terminal marker remains minimal');
 });
@@ -110,8 +145,24 @@ test('P1 due root CAS preserves a live room and removes its obsolete job', async
   assert.equal(db.value('rooms/ABCDE/status'),'waiting');
   assert.equal(db.value('roomCleanupQueue/ABCDE'),null);
 });
+test('scheduler terminalizes only a fully abandoned waiting room after its grace period', async t => {
+  const db=setup(t),r=room();
+  const disconnectedAt=now-ABANDONED_ROOM_RETENTION_MS-1;
+  r.connections.tablet.c1={...r.connections.tablet.c1,connected:false,lastSeen:disconnectedAt};
+  r.connections.phone.p1={...r.connections.phone.p1,connected:false,lastSeen:disconnectedAt};
+  refreshCleanupSignal(r);
+  db.put('rooms/ABCDE',r);
+  await syncRoomCleanupQueue.run({params:{roomCode:'ABCDE'}});
+  await cleanupStaleRealtimeRooms.run({});
+  assert.deepEqual(db.value('rooms/ABCDE'),{
+    roomInstanceId:'instance-1',allocationGeneration:1,status:'terminal',
+    terminalAt:now,cleanupPending:false,
+  });
+});
 test('signal handler reads only signal, preserves backoff and rejects older revision', async t => {
   const db=setup(t),r=room();r.status='finished';r.retainUntil=now+60000;
+  r.connections.tablet.c1={...r.connections.tablet.c1,connected:false,lastSeen:now};
+  r.connections.phone.p1={...r.connections.phone.p1,connected:false,lastSeen:now};
   refreshCleanupSignal(r);db.put('rooms/ABCDE',r);
   await syncRoomCleanupQueue.run({params:{roomCode:'ABCDE'}});
   assert.deepEqual(db.reads,['rooms/ABCDE/cleanupSignal']);

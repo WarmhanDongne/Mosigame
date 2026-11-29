@@ -3,7 +3,9 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
+import 'package:project00/platform/home/gamelist/widgets/game_metadata_badge.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
+import 'package:project00/platform/home/tablet/widgets/detail/game_cinematic.dart';
 import 'package:project00/platform/home/tablet/widgets/detail/game_detail_previews.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_game_shelf.dart';
 
@@ -13,18 +15,17 @@ class TabletGameDetailContent extends StatefulWidget {
     super.key,
     required this.game,
     required this.roomProvider,
+    this.onOpenTutorial,
   });
   final GameInfo game;
   final RoomProvider roomProvider;
+  final VoidCallback? onOpenTutorial;
   @override
   State<TabletGameDetailContent> createState() =>
       _TabletGameDetailContentState();
 }
 
-enum _DetailTab { play, parts }
-
 class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
-  _DetailTab _tab = _DetailTab.play;
   @override
   Widget build(BuildContext context) {
     final art = MosiGameArt.of(widget.game.id, fallbackName: widget.game.name);
@@ -32,7 +33,7 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
     final title = widget.game.localizedName(Localizations.localeOf(context));
     final locale = Localizations.localeOf(context);
     final englishName = widget.game.englishName;
-    final range = gamePlayerRangeLabel(widget.game, widget.roomProvider);
+    final range = gamePlayerRangeValue(widget.game, widget.roomProvider);
     final description = widget.game.effectiveTabletDescriptionFor(locale);
 
     return DefaultTextStyle(
@@ -59,18 +60,17 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
                   englishName,
                   style: MosiFonts.grotesk(size: 13, color: art.accent),
                 ),
-              if (range.isNotEmpty)
-                MosiPill(label: range, color: theme.fg, fontSize: 13),
               if (widget.game.playTime > 0)
-                MosiPill(
-                  label: GameLocale.select(
-                    ko: '${widget.game.playTime}분',
-                    en: '${widget.game.playTime} min',
-                    zhHans: '${widget.game.playTime} 分钟',
-                    zhHant: '${widget.game.playTime} 分鐘',
-                  ),
+                GameMetadataBadge(
+                  type: GameMetadataBadgeType.playTime,
+                  value: '${widget.game.playTime}',
                   color: theme.fg,
-                  fontSize: 13,
+                ),
+              if (range.isNotEmpty)
+                GameMetadataBadge(
+                  type: GameMetadataBadgeType.players,
+                  value: range,
+                  color: theme.fg,
                 ),
             ],
           ),
@@ -85,37 +85,29 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
             ),
           ],
           const SizedBox(height: 14),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _DetailTabs(
-              tab: _tab,
-              theme: theme,
-              onChanged: (tab) => setState(() => _tab = tab),
-            ),
-          ),
-          const SizedBox(height: 14),
           Expanded(
             child: Container(
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                // 구성품 탭은 게임 색 바탕을 상자 끝까지 칠합니다.
-                color: _tab == _DetailTab.parts
-                    ? gamePartsBackground(widget.game.id) ?? theme.deep
-                    : theme.deep,
+                color: theme.deep,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: MosiColors.ink, width: 3),
               ),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                child: KeyedSubtree(
-                  key: ValueKey(_tab),
-                  // 구성품은 지금 방 인원에 맞춘 칸을 표시하므로 참가자가 바뀌면
-                  // 다시 그립니다.
-                  child: ListenableBuilder(
-                    listenable: widget.roomProvider,
-                    builder: (context, _) => _buildPreview(),
-                  ),
-                ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // 미리보기·구성품 대신 규칙을 1인칭 연출로 보여 줍니다.
+                  _buildPreview(),
+                  if (widget.onOpenTutorial != null)
+                    Positioned(
+                      right: 14,
+                      bottom: 14,
+                      child: _TutorialButton(
+                        color: art.accent,
+                        onPressed: widget.onOpenTutorial!,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -124,26 +116,14 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
     );
   }
 
-  /// 방에서 게임에 참여하는 사람 수입니다. 방이 없으면 null입니다.
-  int? _playerCount() {
-    final provider = widget.roomProvider;
-    if (provider.roomCode == null) return null;
-    final count = provider.players
-        .where((player) => player.isActive && player.isPlayer)
-        .length;
-    return count == 0 ? null : count;
-  }
-
   Widget _buildPreview() {
-    final scene = _tab == _DetailTab.play
-        ? buildGamePlayPreview(widget.game.id)
-        : buildGameParts(widget.game.id, playerCount: _playerCount());
+    final scene =
+        buildGameCinematic(widget.game.id) ??
+        buildGamePlayPreview(widget.game.id);
     if (scene != null) {
-      // 미리보기·구성품은 상자에 맞춰 통째로 줄이는 그림이라 기기 글자 크기를
+      // 연출·미리보기는 상자에 맞춰 통째로 줄이는 그림이라 기기 글자 크기를
       // 따르지 않습니다. 따르면 정해진 칸을 넘어 글자가 잘립니다.
-      return MediaQuery.withNoTextScaling(
-        child: _tab == _DetailTab.play ? scene : GameDetailStage(child: scene),
-      );
+      return MediaQuery.withNoTextScaling(child: scene);
     }
     // 미리보기가 등록되지 않은 게임은 서버의 구성품 사진을 보여 줍니다.
     final url = widget.game.componentImageUrl;
@@ -159,82 +139,55 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
   }
 }
 
-class _DetailTabs extends StatelessWidget {
-  const _DetailTabs({
-    required this.tab,
-    required this.theme,
-    required this.onChanged,
-  });
+/// 연출 상자 오른쪽 아래의 '게임 설명 전체 보기' 버튼입니다. 튜토리얼을 엽니다.
+class _TutorialButton extends StatelessWidget {
+  const _TutorialButton({required this.color, required this.onPressed});
 
-  final _DetailTab tab;
-  final MosiShelfTheme theme;
-  final ValueChanged<_DetailTab> onChanged;
+  final Color color;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    Widget item(_DetailTab value, String label, {bool divider = false}) {
-      final selected = tab == value;
-      return Semantics(
-        button: true,
-        selected: selected,
-        label: label,
-        excludeSemantics: true,
-        onTap: () => onChanged(value),
-        child: GestureDetector(
-          onTap: () => onChanged(value),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? theme.fg : Colors.transparent,
-              border: divider
-                  ? Border(left: BorderSide(color: theme.fg, width: 2))
-                  : null,
+    final label = GameLocale.select(
+      ko: '게임 설명 전체 보기',
+      en: 'Full game guide',
+      zhHans: '查看完整玩法',
+      zhHant: '查看完整玩法',
+    );
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: const [
+            BoxShadow(color: MosiColors.ink, offset: Offset(4, 4)),
+          ],
+        ),
+        child: FilledButton.icon(
+          key: const ValueKey('tablet-game-detail-tutorial'),
+          onPressed: onPressed,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            backgroundColor: color,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Text(
-              label,
-              style: MosiFonts.sans(
-                size: 15,
-                weight: FontWeight.w700,
-                color: selected ? theme.ground : theme.fg,
-              ),
+            side: const BorderSide(color: MosiColors.ink, width: 3),
+          ),
+          icon: const Icon(Icons.menu_book_rounded, size: 20),
+          label: Text(
+            label,
+            style: MosiFonts.sans(
+              size: 15,
+              weight: FontWeight.w800,
+              color: Colors.white,
             ),
           ),
         ),
-      );
-    }
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: theme.fg, width: 2),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          item(
-            _DetailTab.play,
-            GameLocale.select(
-              ko: '플레이 미리보기',
-              en: 'Preview',
-              zhHans: '玩法预览',
-              zhHant: '玩法預覽',
-            ),
-          ),
-          item(
-            _DetailTab.parts,
-            GameLocale.select(
-              ko: '구성품',
-              en: 'Components',
-              zhHans: '组件',
-              zhHant: '配件',
-            ),
-            divider: true,
-          ),
-        ],
       ),
     );
   }

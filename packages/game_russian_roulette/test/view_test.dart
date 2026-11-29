@@ -568,6 +568,86 @@ void main() {
     }
   });
 
+  testWidgets('태블릿 화면은 작은 분할 화면과 16:9 화면에서도 넘치지 않는다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    for (final size in const [
+      Size(900, 600),
+      Size(960, 600),
+      Size(1280, 720),
+      Size(1366, 1024),
+    ]) {
+      tester.view.physicalSize = size;
+      const args = RussianRouletteSessionArgs(
+        roomCode: 'SIZES',
+        uid: 'controller',
+        watchPrivate: false,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            russianRouletteUidProvider.overrideWithValue('controller'),
+            russianRouletteSessionProvider(
+              args,
+            ).overrideWith(() => _RotatingSession(args)),
+          ],
+          child: MaterialApp(
+            home: RussianRouletteTabletScreen(
+              roomCode: 'SIZES',
+              provider: _Room(),
+              playerLayout: _tabletLayout,
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull, reason: '$size');
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  testWidgets('회전 마지막 칸을 그린 뒤 빌드 밖에서 사격 단계 전환을 요청한다', (tester) async {
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const args = RussianRouletteSessionArgs(
+      roomCode: 'SPIN1',
+      uid: 'controller',
+      watchPrivate: false,
+    );
+    final session = _RotatingSession(args);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          russianRouletteUidProvider.overrideWithValue('controller'),
+          russianRouletteSessionProvider(args).overrideWith(() => session),
+        ],
+        child: MaterialApp(
+          home: RussianRouletteTabletScreen(
+            roomCode: 'SPIN1',
+            provider: _Room(),
+            playerLayout: _tabletLayout,
+          ),
+        ),
+      ),
+    );
+
+    // 한 칸 회전(2.15초)에서 조기 요청 0.3초를 뺀 1.85초까지 실제 프레임을
+    // 진행합니다. 마지막 build 중 provider를 변경하면 이 테스트가 예외로
+    // 실패하고, 프레임 뒤 정상 요청되면 한 번만 기록됩니다.
+    for (var frame = 0; frame < 40; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(session.completePhaseCalls, 1);
+    expect(session.state.publicState['phase'], 'firing');
+  });
+
   group('시작 연출 총', () {
     final game = RussianRouletteView.fromPublic({
       'status': 'playing',
@@ -663,6 +743,73 @@ class _ResultSession extends RussianRouletteSessionController {
       },
     },
   );
+
+  @override
+  void reportScreenReady({required bool assetsReady}) {}
+}
+
+const _tabletLayout = PlayerLayoutModel(
+  players: [
+    PlayerLayoutPlayer(
+      uid: 'a',
+      nickname: 'A',
+      characterId: 'frog',
+      seatIndex: 0,
+    ),
+    PlayerLayoutPlayer(
+      uid: 'b',
+      nickname: 'B',
+      characterId: 'milk',
+      seatIndex: 1,
+    ),
+  ],
+);
+
+class _RotatingSession extends RussianRouletteSessionController {
+  _RotatingSession(super.args);
+
+  int completePhaseCalls = 0;
+
+  @override
+  final recoverySession = GameRecoverySession()
+    ..localUsable = true
+    ..serverConfirmed = true;
+
+  static const _rotating = {
+    'status': 'playing',
+    'phase': 'rotating',
+    'round': 2,
+    'targetUid': 'b',
+    'spinCount': 1,
+    'players': {
+      'a': {
+        'nickname': 'A',
+        'characterId': 'frog',
+        'seatIndex': 0,
+        'status': 'alive',
+      },
+      'b': {
+        'nickname': 'B',
+        'characterId': 'milk',
+        'seatIndex': 1,
+        'status': 'alive',
+      },
+    },
+    'revealedActions': {'a': 'none', 'b': 'spin'},
+  };
+
+  @override
+  RussianRouletteSessionState build() =>
+      const RussianRouletteSessionState(loading: false, publicState: _rotating);
+
+  @override
+  Future<bool> execute(Future<Object?> Function() command) async {
+    completePhaseCalls += 1;
+    state = state.copyWith(
+      publicState: {...state.publicState, 'phase': 'firing'},
+    );
+    return true;
+  }
 
   @override
   void reportScreenReady({required bool assetsReady}) {}

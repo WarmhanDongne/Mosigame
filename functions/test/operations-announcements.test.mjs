@@ -42,3 +42,45 @@ test("active maintenance requires an explicit window", () => {
     "11/12 02:00–03:00 KST",
   );
 });
+
+test("notice store button is explicit while legacy requests stay enabled", () => {
+  assert.equal(
+    parsePlatformAnnouncementUpdate({
+      kind: "notice",
+      active: true,
+      localized,
+    }).showStoreButton,
+    true,
+  );
+  assert.equal(
+    parsePlatformAnnouncementUpdate({
+      kind: "notice",
+      active: true,
+      localized,
+      showStoreButton: false,
+    }).showStoreButton,
+    false,
+  );
+  assert.throws(
+    () => parsePlatformAnnouncementUpdate({
+      kind: "notice",
+      active: true,
+      localized,
+      showStoreButton: "false",
+    }),
+    {code: "invalid-argument"},
+  );
+});
+
+test("maintenance never exposes the notice store button", () => {
+  assert.equal(
+    parsePlatformAnnouncementUpdate({
+      kind: "maintenance",
+      active: true,
+      localized,
+      maintenancePeriod: "11/12 02:00–03:00 KST",
+      showStoreButton: true,
+    }).showStoreButton,
+    false,
+  );
+});

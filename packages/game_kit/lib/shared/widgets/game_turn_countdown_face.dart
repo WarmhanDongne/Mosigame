@@ -35,6 +35,7 @@ class GameTurnCountdownFace extends StatefulWidget {
     required this.expiresAt,
     required this.builder,
     this.onTimeout,
+    this.warnsTimeUp = false,
   });
 
   /// 마감 시각(서버 기준 밀리초)입니다.
@@ -45,6 +46,10 @@ class GameTurnCountdownFace extends StatefulWidget {
 
   /// 마감 순간 한 번 불립니다.
   final VoidCallback? onTimeout;
+
+  /// 남은 5초를 화면 전체 빨간 경고로 알릴지입니다. 휴대폰의 내 차례
+  /// 타이머에만 켭니다.
+  final bool warnsTimeUp;
 
   @override
   State<GameTurnCountdownFace> createState() => _GameTurnCountdownFaceState();
@@ -84,6 +89,7 @@ class _GameTurnCountdownFaceState extends State<GameTurnCountdownFace> {
     return GameTurnCountdown(
       expiresAt: widget.expiresAt,
       onTimeout: widget.onTimeout,
+      warnsTimeUp: widget.warnsTimeUp,
       builder: widget.builder,
     );
   }

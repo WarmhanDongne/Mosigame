@@ -18,6 +18,7 @@ type UpsertPlatformAnnouncementData = {
   active?: unknown;
   localized?: unknown;
   maintenancePeriod?: unknown;
+  showStoreButton?: unknown;
 };
 
 /** Rejects callers without the explicitly granted operations claim. */
@@ -79,6 +80,7 @@ export function parsePlatformAnnouncementUpdate(
   active: boolean;
   localized: LocalizedCopy;
   maintenancePeriod: string | null;
+  showStoreButton: boolean;
 } {
   const kind = parseKind(data?.kind);
   if (typeof data?.active !== "boolean") {
@@ -91,7 +93,27 @@ export function parsePlatformAnnouncementUpdate(
   if (kind === "maintenance" && data.active && !maintenancePeriod) {
     throw new HttpsError("invalid-argument", "점검 시간을 입력해주세요.");
   }
-  return {kind, active: data.active, localized, maintenancePeriod};
+  let showStoreButton = false;
+  if (kind === "notice") {
+    if (data.showStoreButton === undefined) {
+      // 구버전 운영 콘솔은 이 필드를 보내지 않습니다. 기존 앱 동작을 보존합니다.
+      showStoreButton = true;
+    } else if (typeof data.showStoreButton === "boolean") {
+      showStoreButton = data.showStoreButton;
+    } else {
+      throw new HttpsError(
+        "invalid-argument",
+        "상점으로 버튼 표시 여부를 선택해주세요.",
+      );
+    }
+  }
+  return {
+    kind,
+    active: data.active,
+    localized,
+    maintenancePeriod,
+    showStoreButton,
+  };
 }
 
 /** Updates one of the two user-visible platform announcements. */
@@ -104,17 +126,18 @@ export const updatePlatformAnnouncement = onCall<
       throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
     }
     requireOperationsAdmin(request);
-    const {kind, active, localized, maintenancePeriod} =
+    const {kind, active, localized, maintenancePeriod, showStoreButton} =
       parsePlatformAnnouncementUpdate(request.data);
     await getFirestore().collection(COLLECTION).doc(kind).set({
       kind,
       active,
       localized,
       maintenancePeriod,
+      showStoreButton,
       updatedAt: FieldValue.serverTimestamp(),
       updatedBy: request.auth.uid,
     }, {merge: true});
-    return {kind, active};
+    return {kind, active, showStoreButton};
   },
 );
 

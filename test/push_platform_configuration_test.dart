@@ -67,6 +67,29 @@ void main() {
     expect(serverPlist, contains('1:93097008048:ios:'));
   });
 
+  test('iOS 구글 로그인 URL 스킴은 운영·TEST 클라이언트를 모두 받는다', () {
+    // 선택 스크립트는 GoogleService-Info.plist만 바꾸고 Info.plist는 하나라,
+    // 어느 backend로 빌드해도 구글 로그인 결과가 앱으로 돌아오려면
+    // 두 REVERSED_CLIENT_ID가 모두 등록돼 있어야 합니다.
+    final schemes = _plistArray(
+      File('ios/Runner/Info.plist').readAsStringSync(),
+      'CFBundleURLSchemes',
+    );
+    for (final backend in ['server', 'test']) {
+      final reversedClientId = _plistString(
+        File(
+          'ios/Firebase/GoogleService-Info-$backend.plist',
+        ).readAsStringSync(),
+        'REVERSED_CLIENT_ID',
+      );
+      expect(
+        schemes,
+        contains('<string>$reversedClientId</string>'),
+        reason: '$backend 구글 로그인 URL 스킴이 Info.plist에 없습니다.',
+      );
+    }
+  });
+
   test('Android background FCM resources follow the Dart backend', () {
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
     final testConfig =
@@ -113,16 +136,36 @@ void main() {
     );
   });
 
-  test('iOS 푸시는 앱이 열린 중에도 배너와 소리를 표시한다', () {
+  test('iOS 푸시는 앱이 열린 중에는 배너와 소리를 숨긴다', () {
     final host = File(
       'lib/platform/notifications/push_notification_host.dart',
     ).readAsStringSync();
 
     expect(host, contains('setForegroundNotificationPresentationOptions('));
-    expect(host, contains('alert: true'));
-    expect(host, contains('sound: true'));
+    expect(host, contains('alert: false'));
+    expect(host, contains('sound: false'));
     expect(host, contains('badge: false'));
+    expect(host, isNot(contains('alert: true')));
+    expect(host, isNot(contains('sound: true')));
   });
+
+  test('백그라운드·종료 상태의 게임 푸시 payload는 그대로 유지한다', () {
+    final gamePush = File(
+      'functions/src/notifications/game-push.ts',
+    ).readAsStringSync();
+
+    expect(gamePush, contains('notification: notificationText(kind'));
+    expect(gamePush, contains('apns: {payload: {aps: {sound: "default"}}}'));
+    expect(gamePush, contains('android: {priority: "high"}'));
+  });
+}
+
+String _plistString(String plist, String key) {
+  final match = RegExp(
+    '<key>$key</key>\\s*<string>([^<]+)</string>',
+  ).firstMatch(plist);
+  expect(match, isNotNull, reason: '$key 값이 없습니다.');
+  return match!.group(1)!;
 }
 
 String _plistArray(String plist, String key) {

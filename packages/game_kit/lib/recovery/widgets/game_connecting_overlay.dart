@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
 
 // ============================================================
 
@@ -116,7 +117,7 @@ class _GameConnectingOverlayState extends State<GameConnectingOverlay> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (_showExit) ...[
-                          Text(
+                          MosiBalancedText(
                             widget.message ??
                                 GameLocale.select(
                                   ko: '게임 데이터를 다시 준비하고 있습니다.',
@@ -125,6 +126,7 @@ class _GameConnectingOverlayState extends State<GameConnectingOverlay> {
                                   zhHant: '正在重新準備遊戲資料。',
                                 ),
                             textAlign: TextAlign.center,
+                            maxLines: 3,
                             style: const TextStyle(color: Colors.white),
                           ),
                           const SizedBox(height: 12),

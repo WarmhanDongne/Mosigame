@@ -19,6 +19,10 @@ test("game rules catalog contains the four Firestore game ids", () => {
 test("game rules preserve headings and multiline copy", () => {
   assert.match(gameRules.mafia, /\[게임 목표\]/);
   assert.match(gameRules.liars_poker, /진실 카드와 거짓 카드/);
+  assert.match(gameRules.liars_poker, /2·3인 15장/);
+  assert.match(gameRules.liars_poker, /5인 25장/);
+  assert.match(gameRules.liars_poker, /홀수 덱은 진실 카드가 한 장 더/);
+  assert.doesNotMatch(gameRules.liars_poker, /정확히 반반/);
   assert.match(gameRules.final_call, /\[CALL 선언\]/);
   for (const rules of Object.values(gameRules)) {
     assert.ok(rules.includes("\n"));
@@ -35,4 +39,8 @@ test("every game rule has every supported catalog locale", () => {
       assert.equal(text.trim(), text, `${gameId}/${locale}`);
     }
   }
+  assert.match(localizedGameRules.liars_poker.en, /15 cards/);
+  assert.match(localizedGameRules.liars_poker.en, /one extra Truth card/);
+  assert.match(localizedGameRules.liars_poker["zh-Hans"], /奇数张时真话牌多1张/);
+  assert.match(localizedGameRules.liars_poker["zh-Hant"], /奇數張時真話牌多1張/);
 });

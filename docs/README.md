@@ -13,6 +13,7 @@ AI는 루트 [`AGENTS.md`](../AGENTS.md) 하나에서 시작합니다. 모든 �
 | [`PROJECT_CLI.md`](engineering/PROJECT_CLI.md) | 검증 명령, 플랫폼 실행 경로, exit code |
 | [`CLOUD_FUNCTIONS.md`](engineering/CLOUD_FUNCTIONS.md) | 현재 Functions source inventory와 배포 경계 |
 | [`NEW_GAME_GUIDE.md`](engineering/NEW_GAME_GUIDE.md) | 새 게임의 패키지·서버·카탈로그·검증 순서 |
+| [`GAME_RULEBOOK_GUIDE.md`](design/GAME_RULEBOOK_GUIDE.md) | 게임 안 룰북·조작 안내 디자인 규칙과 Claude용 프롬프트 |
 | [`DEVELOPMENT_GUIDE.md`](development/DEVELOPMENT_GUIDE.md) | 개발환경, TEST·local 실행, dependency 준비 |
 | [`TEST_AND_RELEASE_GUIDE.md`](operations/TEST_AND_RELEASE_GUIDE.md) | TEST 실기기 검증과 스토어·운영 배포 절차 |
 | [`PUSH_NOTIFICATION_RELEASE_GUIDE.md`](operations/PUSH_NOTIFICATION_RELEASE_GUIDE.md) | TEST·운영 푸시 설정, 콘솔 등록과 제한 배포 절차 |
