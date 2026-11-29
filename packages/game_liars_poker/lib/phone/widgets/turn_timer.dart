@@ -23,6 +23,8 @@ class PhoneTimer extends StatelessWidget {
     return GameTurnCountdownFace(
       expiresAt: expiresAt,
       onTimeout: onTimeout,
+      // 내 차례 타이머입니다. 마지막 5초는 화면 전체가 빨갛게 두근댑니다.
+      warnsTimeUp: true,
       builder: (context, remaining) => _face(remaining ?? Duration.zero),
     );
   }

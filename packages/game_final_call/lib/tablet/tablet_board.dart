@@ -421,6 +421,7 @@ class FinalCallTabletGameLayer extends StatelessWidget {
         key: ValueKey('four-card-result-${controller.round}'),
         controller: controller,
         result: result,
+        seatLayoutMode: seatLayoutMode,
         onCompleted: onRoundRevealCompleted,
       );
     }

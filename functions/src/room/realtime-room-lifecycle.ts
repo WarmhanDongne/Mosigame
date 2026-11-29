@@ -30,6 +30,11 @@ import {
   resolveRoomPlayerRange,
 } from "./room-seating-policy.js";
 import {runPrimedTransaction} from "./room-transaction.js";
+import {
+  cleanupDeadline,
+  FINISHED_ROOM_RETENTION_MS,
+  type CleanupDeadlineRoom,
+} from "./cleanup-signal.js";
 import {RecoveryRoom, registerRecoveryFailure} from "../game-interruption/recovery-state.js";
 import {randomUUID} from "node:crypto";
 import {
@@ -41,24 +46,7 @@ const REGION = "asia-northeast3";
 const DATABASE_REGION = "asia-southeast1";
 const ROOM_CODE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/;
 /**
- * 게임이 끝난 방을 보존하는 시간입니다.
- *
- * ⚠️ 이 값은 생각보다 자주 구속하지 않습니다. 정리 스케줄이
- * `controllerPresence/lastSeen <= now - 3분`으로 **먼저** 거르는데
- * (`cleanupStaleRealtimeRooms`), `syncRealtimeRoomGameStatus`는 `retainUntil`만
- * 쓰고 presence는 건드리지 않습니다. 그래서 태블릿이 살아서 heartbeat를 보내는
- * 동안에는 `finished` 방이 조회 대상에 들어가지도 않습니다. 이 값이 의미를
- * 갖는 것은 "게임이 끝나고 태블릿도 3분 이상 사라진" 경우뿐입니다.
- */
-const FINISHED_ROOM_RETENTION_MS = 15 * 60 * 1000;
-
-/**
  * 명시적으로 닫은 방을 보존하는 시간입니다.
- *
- * ⚠️ 위와 같은 이유로 이 값은 **결코 구속하지 않습니다.** `closeRoom`이
- * `lastSeen = now`를 쓰므로 조회 대상이 되는 것은 close + 3분부터인데, 그때는
- * `cleanupAt`(close + 60초)이 이미 지나 있습니다. 실제 삭제 시점은 항상
- * 마지막 heartbeat + 3분입니다.
  */
 const CLOSED_ROOM_RETENTION_MS = 60 * 1000;
 
@@ -636,17 +624,8 @@ export const syncRealtimeRoomGameStatus = onValueWritten(
 export {syncRoomCleanupQueue, cleanupStaleRealtimeRooms} from "./room-cleanup.js";
 
 export function shouldDeleteRoom(room: RealtimeRoom, now: number): boolean {
-  if ((room.status === "closed" || room.status === "terminal")) return (room.cleanupAt ?? 0) <= now;
-  const lastSeen = room.controllerPresence?.lastSeen ?? 0;
-  if (room.status === "finished") {
-    if (typeof room.retainUntil === "number") return room.retainUntil <= now;
-    // retainUntil 도입 전에 종료된 방도 무기한 남기지 않습니다. 단, 실제
-    // heartbeat 시각이 없는 방은 나이를 증명할 수 없으므로 보수적으로 보존합니다.
-    return lastSeen > 0 && lastSeen + FINISHED_ROOM_RETENTION_MS <= now;
-  }
-  // 종료가 확인되지 않은 방은 heartbeat 단절만으로 삭제하지
-  // 않습니다. 동일 roomInstanceId/membershipId를 보존해 나중에라도 복귀합니다.
-  return false;
+  const deadline = cleanupDeadline(room as CleanupDeadlineRoom);
+  return deadline !== null && deadline <= now;
 }
 
 /** 서로 다른 정리 인덱스에서 찾은 후보를 순서를 유지하며 중복 제거합니다. */

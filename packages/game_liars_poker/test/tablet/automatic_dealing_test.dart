@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/tablet/animations/card_deal_animation.dart';
+import 'package:game_liars_poker/game_copy.dart';
+import 'package:game_liars_poker/game_theme.dart';
 import 'package:game_liars_poker/game_sounds.dart';
 import 'package:game_liars_poker/shared/widgets/card_face_view.dart';
 import 'package:game_liars_poker/tablet/animations/truth_lie_shuffle_animation.dart';
@@ -9,6 +12,41 @@ import 'package:game_liars_poker/tablet/providers/game_stage.dart';
 import 'package:game_liars_poker/tablet/tablet_board.dart';
 
 void main() {
+  test('인원별 덱은 15장부터 늘고 홀수 덱은 진실이 한 장 더 많다', () {
+    expect(liarsPokerDeckCounts(2), (truth: 8, lie: 7));
+    expect(liarsPokerDeckCounts(3), (truth: 8, lie: 7));
+    expect(liarsPokerDeckCounts(4), (truth: 10, lie: 10));
+    expect(liarsPokerDeckCounts(5), (truth: 13, lie: 12));
+    expect(liarsPokerDeckCounts(6), (truth: 15, lie: 15));
+  });
+
+  test('휴대폰·태블릿 규칙 문구는 새 덱 장수와 홀수 구성을 안내한다', () {
+    final originalLocale = GameLocale.current;
+    addTearDown(() => GameLocale.current = originalLocale);
+    final cases = <(Locale, String, String)>[
+      (const Locale('ko'), '15·20·25·30장', '홀수 덱은 진실 카드가'),
+      (const Locale('en'), '15, 20, 25, or 30 cards', 'one extra Truth card'),
+      (
+        const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+        '15、20、25 或 30 张',
+        '奇数张时真话牌',
+      ),
+      (
+        const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+        '15、20、25 或 30 張',
+        '奇數張時真話牌',
+      ),
+    ];
+
+    for (final (locale, deckText, oddText) in cases) {
+      GameLocale.current = locale;
+      expect(LiarsPokerCopy.phoneRules, contains(deckText));
+      expect(LiarsPokerCopy.phoneRules, contains(oddText));
+      expect(LiarsPokerCopy.tabletRules, contains(deckText));
+      expect(LiarsPokerCopy.tabletRules, contains(oddText));
+    }
+  });
+
   test('카드 섞기는 전용 음원 대신 미리 준비된 공용 분배음을 사용한다', () {
     expect(LiarsPokerSounds.shufflePass, AppSounds.dealing);
     expect(AppSounds.preloadTargets, contains(AppSounds.dealing));
@@ -118,8 +156,8 @@ void main() {
     final shuffle = tester.widget<TruthLieShuffleAnimation>(
       find.byType(TruthLieShuffleAnimation),
     );
-    expect(shuffle.truthCardCount, 8);
-    expect(shuffle.lieCardCount, 12);
+    expect(shuffle.truthCardCount, 10);
+    expect(shuffle.lieCardCount, 10);
     expect(find.byType(LiarsPokerCardView), findsNWidgets(20));
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
   });
@@ -175,8 +213,7 @@ void main() {
     await tester.pump();
     // 덱 등장 + 전시·섞기가 끝나기 직전까지는 분배가 시작되지 않습니다.
     await tester.pump(
-      TruthLieShuffleAnimation.entryDuration +
-          const Duration(milliseconds: 10),
+      TruthLieShuffleAnimation.entryDuration + const Duration(milliseconds: 10),
     );
     await tester.pump();
     await tester.pump(

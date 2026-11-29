@@ -9,14 +9,15 @@ import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
 import 'package:game_kit/phone/animations/game_entry_unroll.dart';
 import 'package:game_kit/phone/widgets/exit_modal.dart';
+import 'package:game_kit/phone/widgets/game_action_tour.dart';
 import 'package:game_kit/phone/widgets/ripple_dialog.dart';
-import 'package:game_kit/phone/widgets/rulebook_dialog.dart';
 import 'package:game_kit/recovery/widgets/game_recovery_layer.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown_face.dart';
 import 'package:game_russian_roulette/src/service.dart';
 import 'package:game_russian_roulette/src/session.dart';
 import 'package:game_russian_roulette/src/stage.dart';
+import 'package:game_russian_roulette/src/rule_summary.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';
 import 'package:game_russian_roulette/src/view.dart';
@@ -130,10 +131,7 @@ class _RussianRoulettePhoneScreenState
     showPhoneRippleDialog<void>(
       context: context,
       origin: origin,
-      builder: (_) => PhoneGameRulebookDialog(
-        title: RouletteCopy.title,
-        markdown: RouletteCopy.rulesMarkdown,
-      ),
+      builder: (_) => RussianRoulettePhoneRuleSummary(uid: _uid),
     );
   }
 
@@ -190,6 +188,7 @@ class _RussianRoulettePhoneScreenState
       session.commandInFlight,
       elapsed,
     );
+    _syncActionTour(game, me);
     final header = screen.header;
 
     return GameEntryUnroll(
@@ -312,6 +311,41 @@ class _RussianRoulettePhoneScreenState
                       ),
                     ),
                   ),
+                // 1라운드 시작 연출 중에 도는 조작 안내 투어입니다.
+                if (_tourRunning && game.phase == 'selecting')
+                  GameActionTour(
+                    onFinished: _finishActionTour,
+                    shade: const Color(0xCC060403),
+                    glow: RouletteColors.gold,
+                    captionColor: RouletteColors.cream,
+                    captionSize: 17,
+                    steps: [
+                      GameTourStep(
+                        rect: _actionTourRect(context),
+                        radius: 4,
+                        hold: const Duration(milliseconds: 1900),
+                        captionTop: MediaQuery.sizeOf(context).height * .36,
+                        caption: rouletteText(
+                          '세 버튼 중 하나를 골라요',
+                          'Pick one of the three buttons',
+                          '从三个按钮中选一个',
+                          '從三個按鈕中選一個',
+                        ),
+                      ),
+                      GameTourStep(
+                        rect: _actionTourRect(context),
+                        radius: 4,
+                        hold: const Duration(milliseconds: 1900),
+                        captionTop: MediaQuery.sizeOf(context).height * .36,
+                        caption: rouletteText(
+                          "시간이 끝나면 자동으로 '아무것도 안 하기'가 선택됩니다",
+                          "When time runs out, 'Do nothing' is picked for you",
+                          '超时后将自动选择“什么都不做”',
+                          '逾時後將自動選擇「什麼都不做」',
+                        ),
+                      ),
+                    ],
+                  ),
                 // 총에 맞은 사람의 휴대폰은 발포 순간 화면 전체가 하얗게 번쩍입니다(시안과 같음).
                 if (_shotFlash(game, elapsed) > 0)
                   Positioned.fill(
@@ -348,6 +382,55 @@ class _RussianRoulettePhoneScreenState
 
   /// 이번 턴 내 선택이 시간 초과로 자동으로 정해졌는지입니다.
   bool _autoSelected = false;
+
+  /// 게임 시작 전에 한 번만 도는 조작 안내 투어가 지금 돌고 있는지입니다.
+  ///
+  /// 1라운드 선택 화면이 처음 열릴 때, 이 기기에서 아직 본 적이 없는
+  /// 사람에게만 돕니다. 규칙이 아니라 '어디를 누르는지'만 짚습니다.
+  bool _tourRunning = false;
+  bool _tourAsked = false;
+
+  /// 1라운드 선택 화면이 처음 열릴 때 조작 안내 투어를 열지 정합니다.
+  ///
+  /// 태블릿 시작 연출 중이라 버튼이 잠겨 있는 동안 돌아, 실제 선택 시간을
+  /// 깎지 않습니다. 기록은 기기에 남아 두 번째 판부터는 돌지 않습니다.
+  void _syncActionTour(RussianRouletteView game, RoulettePlayerView? me) {
+    if (_tourAsked) return;
+    if (game.phase != 'selecting' || game.round != 1) return;
+    if (me == null || !me.alive) return;
+    _tourAsked = true;
+    unawaited(_openActionTour());
+  }
+
+  Future<void> _openActionTour() async {
+    if (await GameTourSeenStore.isSeen(_uid, 'russian_roulette')) return;
+    if (!mounted) return;
+    setState(() => _tourRunning = true);
+  }
+
+  /// 투어가 끝나거나 화면에 손이 닿으면 본 것으로 남깁니다.
+  void _finishActionTour() {
+    unawaited(GameTourSeenStore.markSeen(_uid, 'russian_roulette'));
+    if (mounted) setState(() => _tourRunning = false);
+  }
+
+  /// 조작부(돌리기 · 방패 · 아무것도 안 하기)가 놓인 자리입니다.
+  ///
+  /// 버튼은 화면 아래에 붙어 있어 안내 문구가 생겨도 위로만 자랍니다.
+  /// 그래서 아래에서부터 재면 측정 없이도 자리가 맞습니다.
+  Rect _actionTourRect(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    // 반쪽 버튼 180 + 간격 12 + 아무것도 안 하기 72입니다.
+    const panelHeight = 264.0;
+    final bottom = size.height - bottomInset - 28;
+    return Rect.fromLTRB(
+      18,
+      bottom - panelHeight - 10,
+      size.width - 18,
+      bottom + 6,
+    );
+  }
 
   _PhoneScreen _screen(
     RussianRouletteView game,
@@ -456,7 +539,7 @@ class _RussianRoulettePhoneScreenState
           subline: turn,
           right: lockedLead
               ? const _LockedTimer()
-              : _TimerBox(deadlineAt: game.deadlineAt),
+              : _TimerBox(deadlineAt: game.deadlineAt, warns: true),
           rightKey: lockedLead ? 'timer-locked' : 'timer',
         ),
         body: _ChooseBody(
@@ -782,13 +865,21 @@ class _MeTag extends StatelessWidget {
 }
 
 class _TimerBox extends StatelessWidget {
-  const _TimerBox({required this.deadlineAt, this.boxed = true});
+  const _TimerBox({
+    required this.deadlineAt,
+    this.boxed = true,
+    this.warns = false,
+  });
   final int deadlineAt;
   final bool boxed;
+
+  /// 마지막 5초에 화면 전체 경고를 띄울지입니다. 관전 머리글에서는 끕니다.
+  final bool warns;
 
   @override
   Widget build(BuildContext context) => GameTurnCountdownFace(
     expiresAt: deadlineAt == 0 ? null : deadlineAt,
+    warnsTimeUp: warns,
     builder: (_, remaining) {
       final seconds = (remaining?.inSeconds ?? 30).clamp(0, 30);
       final text = '00:${seconds.toString().padLeft(2, '0')}';
@@ -1682,10 +1773,10 @@ class _ChooseBodyState extends State<_ChooseBody> {
                       // 시작 연출 중에는 버튼만 잠그고 따로 안내 문구는 띄우지 않습니다.
                       hint: hurry
                           ? rouletteText(
-                              "시간이 끝나면 '아무것도 안 하기'로 정해져요",
-                              "Time out picks 'Do nothing'",
-                              "超时将自动选择“什么都不做”",
-                              "逾時將自動選擇「什麼都不做」",
+                              "시간이 끝나면 자동으로 '아무것도 안 하기'가 선택됩니다",
+                              "When time runs out, 'Do nothing' is picked for you",
+                              '超时后将自动选择“什么都不做”',
+                              '逾時後將自動選擇「什麼都不做」',
                             )
                           : null,
                     );

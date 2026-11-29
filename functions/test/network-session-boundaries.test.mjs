@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {allocateRoom, terminalRoom, assertRoomGroupMember} from '../lib/room/room-allocation.js';
 import {roomCleanupDeadline, sameCleanupTarget, cleanupScanPage} from '../lib/room/room-cleanup.js';
+import {ABANDONED_ROOM_RETENTION_MS, FINISHED_ROOM_RETENTION_MS} from '../lib/room/cleanup-signal.js';
 import {withTransactionRandom, gameRandomInt, gameRandomUUID} from '../lib/common/transaction-random.js';
 import {finalizeGameMutation} from '../lib/game-interruption/game-mutation.js';
 import {createHoldemGame, completeHoldemDealing, excludeHoldemPlayer} from '../lib/holdem/game.js';
@@ -29,7 +30,13 @@ test('retention preserves live rooms and keeps finished/terminal boundaries', ()
   const room={...initial,controllerPresence:{lastSeen:1000}};
   assert.equal(roomCleanupDeadline(room),null);
   assert.equal(roomCleanupDeadline({...room,status:'playing'}),null);
-  assert.equal(roomCleanupDeadline({...room,status:'finished',retainUntil:50000}),50000);
+  const disconnected={...room,presenceProtocol:2,
+    controllerCurrentConnectionId:'controller-connection',controllerConnectionSeq:1,
+    connections:{t:{'controller-connection':{roomInstanceId:'room-current',connectionSeq:1,
+      connected:false,lastSeen:1000}}}};
+  assert.equal(roomCleanupDeadline({...disconnected,status:'waiting'}),1000+ABANDONED_ROOM_RETENTION_MS);
+  assert.equal(roomCleanupDeadline({...disconnected,status:'finished',retainUntil:50000}),
+    Math.max(50000,1000+FINISHED_ROOM_RETENTION_MS));
   assert.equal(roomCleanupDeadline({...terminalRoom(room,10000),cleanupPending:false}),null);
   const compact=terminalRoom({roomInstanceId:'only-identity',allocationGeneration:2,status:'closed'},10000);
   assert.equal(Object.values(compact).includes(undefined),false);

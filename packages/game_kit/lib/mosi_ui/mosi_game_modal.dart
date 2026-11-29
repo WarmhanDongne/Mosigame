@@ -158,6 +158,10 @@ class MosiGameModalFrame extends StatelessWidget {
     required this.theme,
     this.padding = const EdgeInsets.fromLTRB(34, 30, 34, 30),
     this.semanticLabel,
+    this.background,
+    this.borderColor,
+    this.shadowColor,
+    this.textColor,
   });
 
   static const Size designSize = Size(1040, 680);
@@ -166,6 +170,12 @@ class MosiGameModalFrame extends StatelessWidget {
   final MosiGameModalTheme theme;
   final EdgeInsetsGeometry padding;
   final String? semanticLabel;
+
+  /// 판 색을 게임 색으로 바꿀 때 씁니다(게임 규칙 요약판). 비우면 흰 판입니다.
+  final Color? background;
+  final Color? borderColor;
+  final Color? shadowColor;
+  final Color? textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -210,17 +220,17 @@ class MosiGameModalFrame extends StatelessWidget {
                         ? Clip.antiAlias
                         : Clip.none,
                     decoration: BoxDecoration(
-                      color: theme.surface,
+                      color: background ?? theme.surface,
                       borderRadius: BorderRadius.circular(
                         theme.surfaceStripes ? 28 : 20,
                       ),
                       border: Border.all(
-                        color: MosiColors.ink,
+                        color: borderColor ?? MosiColors.ink,
                         width: theme.surfaceStripes ? 4 : 3,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: theme.shadowColor,
+                          color: shadowColor ?? theme.shadowColor,
                           offset: theme.frameShadowOffset,
                         ),
                       ],
@@ -233,7 +243,9 @@ class MosiGameModalFrame extends StatelessWidget {
                       child: Material(
                         type: MaterialType.transparency,
                         child: DefaultTextStyle(
-                          style: MosiFonts.sans(color: MosiColors.navy),
+                          style: MosiFonts.sans(
+                            color: textColor ?? theme.onSurface,
+                          ),
                           child: child,
                         ),
                       ),

@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 ///
 /// Flutter의 기본 한글 줄바꿈은 글자 사이에서도 줄을 나눌 수 있어 마지막 한두
 /// 글자만 다음 줄에 남을 수 있습니다. 이 위젯은 한 줄에 들어가지 않는 짧은 안내
-/// 문구에만 명시적인 줄바꿈을 넣어, 가능한 한 단어를 함께 유지합니다.
+/// 문구에만 명시적인 줄바꿈을 넣어, 가능한 한 단어를 함께 유지합니다. 주어진
+/// 줄 수 안에서 균형 잡힌 배치가 불가능하면 글자 크기도 조금 줄입니다.
 class MosiBalancedText extends StatelessWidget {
   const MosiBalancedText(
     this.data, {
@@ -44,8 +45,8 @@ class MosiBalancedText extends StatelessWidget {
 
   Widget _buildForWidth(BuildContext context, double width) {
     final effectiveStyle = DefaultTextStyle.of(context).style.merge(style);
-    final balanced = width.isFinite && width > 0
-        ? _balanceForWidth(
+    final fitted = width.isFinite && width > 0
+        ? _fitForWidth(
             data,
             maxWidth: width,
             maxLines: maxLines,
@@ -54,10 +55,16 @@ class MosiBalancedText extends StatelessWidget {
             textScaler: MediaQuery.textScalerOf(context),
             locale: Localizations.maybeLocaleOf(context),
           )
-        : data;
+        : _BalancedFit(data, 1);
+    final effectiveFontSize = effectiveStyle.fontSize;
+    final fittedStyle = fitted.scale < 1 && effectiveFontSize != null
+        ? (style ?? const TextStyle()).copyWith(
+            fontSize: effectiveFontSize * fitted.scale,
+          )
+        : style;
     return Text(
-      balanced,
-      style: style,
+      fitted.text,
+      style: fittedStyle,
       textAlign: textAlign,
       maxLines: maxLines,
       overflow: overflow,
@@ -66,7 +73,60 @@ class MosiBalancedText extends StatelessWidget {
   }
 }
 
-String _balanceForWidth(
+const _minimumFontScalePercent = 82;
+const _fontScaleStepPercent = 2;
+
+_BalancedFit _fitForWidth(
+  String text, {
+  required double maxWidth,
+  required int maxLines,
+  required TextStyle style,
+  required TextDirection textDirection,
+  required TextScaler textScaler,
+  required Locale? locale,
+}) {
+  if (maxLines == 1 || text.contains('\n')) return _BalancedFit(text, 1);
+  final words = text.trim().split(RegExp(r'\s+'));
+  if (words.length < 2) return _BalancedFit(text, 1);
+  final fontSize = style.fontSize;
+  if (fontSize == null || fontSize <= 0) {
+    return _BalancedFit(
+      _balanceForWidth(
+            text,
+            maxWidth: maxWidth,
+            maxLines: maxLines,
+            style: style,
+            textDirection: textDirection,
+            textScaler: textScaler,
+            locale: locale,
+          ) ??
+          text,
+      1,
+    );
+  }
+
+  for (
+    var percent = 100;
+    percent >= _minimumFontScalePercent;
+    percent -= _fontScaleStepPercent
+  ) {
+    final scale = percent / 100;
+    final balanced = _balanceForWidth(
+      text,
+      maxWidth: maxWidth,
+      maxLines: maxLines,
+      style: style.copyWith(fontSize: fontSize * scale),
+      textDirection: textDirection,
+      textScaler: textScaler,
+      locale: locale,
+    );
+    if (balanced != null) return _BalancedFit(balanced, scale);
+  }
+
+  return _BalancedFit(text, _minimumFontScalePercent / 100);
+}
+
+String? _balanceForWidth(
   String text, {
   required double maxWidth,
   required int maxLines,
@@ -125,7 +185,7 @@ String _balanceForWidth(
     visit(0, lineCount, const []);
     if (best != null) return best!.lines.join('\n');
   }
-  return text;
+  return null;
 }
 
 int _visibleCharacterCount(String text) =>
@@ -136,4 +196,11 @@ class _BalancedCandidate {
 
   final List<String> lines;
   final double score;
+}
+
+class _BalancedFit {
+  const _BalancedFit(this.text, this.scale);
+
+  final String text;
+  final double scale;
 }

@@ -62,7 +62,7 @@ void main() {
       await _finishAuthTransition(tester);
 
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(find.text(title), findsOneWidget);
+      expect(find.bySemanticsLabel(title), findsOneWidget);
       expect(
         find.byKey(const Key('send-password-reset-button')),
         findsOneWidget,
@@ -168,7 +168,7 @@ void main() {
     );
     await tester.tap(send);
     await tester.pump();
-    expect(find.text('요청이 많습니다. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.bySemanticsLabel('요청이 많습니다. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
     expect(find.text('raw firebase message'), findsNothing);
     expect(tester.takeException(), isNull);
   });

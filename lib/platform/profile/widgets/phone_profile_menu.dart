@@ -500,10 +500,11 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
               right: -4,
               bottom: -3,
               child: Container(
+                key: const Key('profile-camera-badge'),
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: _sun,
+                  color: MosiColors.lime,
                   shape: BoxShape.circle,
                   border: Border.all(color: _ink, width: 2.5),
                 ),
@@ -802,7 +803,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
           _Panel.menu,
         ),
         const SizedBox(height: 10),
-        Text(
+        MosiBalancedText(
           GameLocale.select(
             ko: '지금 닉네임·구매 내역 등 내 정보를 그대로 옮겨요. 다른 기기에서도 이 계정으로 이어서 할 수 있어요.',
             en: 'Your nickname, purchases, and other info move over as they are. Continue on any device with this account.',
@@ -814,6 +815,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             color: MosiColors.muted,
             height: 1.5,
           ),
+          maxLines: 5,
         ),
         const SizedBox(height: 6),
         _BigButton(
@@ -860,7 +862,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
           onTap: blocked ? null : () => _go(_Panel.email),
         ),
         const SizedBox(height: 10),
-        Text(
+        MosiBalancedText(
           GameLocale.select(
             ko: '이미 다른 모시겜 계정에 쓰는 로그인 정보는 연결할 수 없어요.',
             en: 'A sign-in already used by another MosiGame account cannot be linked.',
@@ -868,6 +870,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             zhHant: '已用於其他摩西遊戲帳號的登入資訊無法連結。',
           ),
           style: MosiFonts.sans(size: 11, color: _muted, height: 1.5),
+          maxLines: 3,
         ),
         _errorText(),
       ],
@@ -929,7 +932,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
         const SizedBox(height: 6),
         const _SuccessBadge(),
         const SizedBox(height: 14),
-        Text(
+        MosiBalancedText(
           GameLocale.select(
             ko: '계정이 연결됐어요!',
             en: 'Account linked!',
@@ -939,7 +942,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
           style: _titleStyle.copyWith(fontSize: 24),
         ),
         const SizedBox(height: 4),
-        Text(
+        MosiBalancedText(
           GameLocale.select(
             ko: '게스트 정보가 $via 계정에 안전하게 저장됐어요',
             en: 'Your guest info is now saved to your $via account',
@@ -947,6 +950,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             zhHant: '訪客資訊已安全儲存到 $via 帳號',
           ),
           textAlign: TextAlign.center,
+          maxLines: 3,
           style: MosiFonts.sans(
             size: 12.5,
             color: MosiColors.muted,
@@ -994,7 +998,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
         else
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
+            child: MosiBalancedText(
               GameLocale.select(
                 ko: '다음에 다시 로그인하면 그대로 이어져요.',
                 en: 'Sign in again later to pick up where you left off.',
@@ -1002,6 +1006,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
                 zhHant: '下次重新登入即可繼續。',
               ),
               textAlign: TextAlign.center,
+              maxLines: 3,
               style: MosiFonts.sans(size: 12.5, color: MosiColors.muted),
             ),
           ),
@@ -1307,10 +1312,11 @@ class _PencilButton extends StatelessWidget {
     child: GestureDetector(
       onTap: onTap,
       child: Container(
+        key: const Key('profile-pencil-badge'),
         width: 26,
         height: 26,
         decoration: BoxDecoration(
-          color: _sun,
+          color: MosiColors.lime,
           borderRadius: BorderRadius.circular(7),
           border: Border.all(color: _ink, width: 2),
         ),
@@ -1343,6 +1349,7 @@ class _MenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Text(
+      key: highlight ? const Key('guest-account-link-label') : null,
       label,
       style: MosiFonts.sans(
         size: 13.5,
@@ -1364,26 +1371,7 @@ class _MenuRow extends StatelessWidget {
           children: [
             SizedBox(width: 30, height: 30, child: icon),
             const SizedBox(width: 10),
-            // 계정 연결하기는 형광펜처럼 노란 밑줄로 강조합니다.
-            if (highlight)
-              DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.transparent,
-                      _sun,
-                      _sun,
-                    ],
-                    stops: [0, .55, .55, 1],
-                  ),
-                ),
-                child: text,
-              )
-            else
-              text,
+            text,
             const Spacer(),
             if (showChevron)
               const Icon(Icons.chevron_right_rounded, size: 20, color: _muted),
@@ -1516,7 +1504,7 @@ class _GuestWarning extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    MosiBalancedText(
                       GameLocale.select(
                         ko: '게스트 정보는 이 폰에만 있어요',
                         en: 'Guest info lives only on this phone',
@@ -1528,8 +1516,9 @@ class _GuestWarning extends StatelessWidget {
                         weight: FontWeight.w900,
                         color: _navy,
                       ),
+                      maxLines: 2,
                     ),
-                    Text(
+                    MosiBalancedText(
                       GameLocale.select(
                         ko: '로그아웃하면 다시 찾을 수 없어요',
                         en: "You can't get it back after logging out",
@@ -1540,6 +1529,7 @@ class _GuestWarning extends StatelessWidget {
                         size: 11.5,
                         color: MosiColors.muted,
                       ),
+                      maxLines: 2,
                     ),
                     const SizedBox(height: 8),
                     GestureDetector(

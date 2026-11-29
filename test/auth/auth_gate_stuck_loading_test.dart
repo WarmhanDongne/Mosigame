@@ -9,6 +9,7 @@ import 'package:project00/platform/auth/widgets/auth_gate.dart';
 import 'package:project00/platform/auth/screens/login_screen.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 //=======================끝나지 않는 로딩 막기==============================
 // 2026-08-22 실기기에서 앱이 스피너에서 멈춰 아무것도 못 하는 일이 있었습니다.
@@ -19,6 +20,12 @@ import 'package:project00/platform/widgets/app_startup_surface.dart';
 // 이유로든 스피너가 영원히 돌지 않아야** 합니다. 8초가 지나면 다시 시도할
 // 화면으로 넘어갑니다.
 void main() {
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'auth.firstLaunchGuideSeen': true,
+    }),
+  );
+
   testWidgets('저장된 로그인 확인 중에는 로그인 화면을 먼저 그리지 않는다', (tester) async {
     final stalled = StreamController<User?>();
     addTearDown(stalled.close);

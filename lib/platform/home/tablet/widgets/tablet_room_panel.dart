@@ -612,105 +612,116 @@ class _RoomBody extends StatelessWidget {
     final emptySlots = maxSlots == null
         ? 0
         : math.max(0, maxSlots! - players.length);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // QR은 정해진 크기(큰 패널 206, 작은 패널 162)로 가운데에 둡니다.
+        // 위 간격은 좌우 간격과 같게 두되 28을 넘지 않습니다.
+        // 낮은 태블릿에서는 참가자 3줄(약 150)이 보이도록 QR을 줄이고,
+        // 위 간격을 없애고 코드 글자도 조금 줄입니다.
+        final short =
+            constraints.maxHeight.isFinite && constraints.maxHeight < 560;
+        final codeSize = short ? 32.0 : 40.0;
+        final wanted = constraints.maxWidth >= 240 ? 206.0 : 162.0;
+        var topGap = short
+            ? 0.0
+            : math.max(
+                0.0,
+                math.min(28.0, (constraints.maxWidth - wanted) / 2),
+              );
+        // QR 아래 코드·구분선·플레이어 머리줄·시작 버튼과 목록 3줄 자리입니다.
+        final below =
+            12 + codeSize + 31 + 34 + 10 + 150 + (start == null ? 0 : 68);
+        final byHeight = constraints.maxHeight.isFinite
+            ? constraints.maxHeight - below - topGap
+            : double.infinity;
+        final side = math.max(
+          96.0,
+          math.min(math.min(wanted, constraints.maxWidth), byHeight),
+        );
+        if (!short) {
+          topGap = math.max(
+            0.0,
+            math.min(28.0, (constraints.maxWidth - side) / 2),
+          );
+        }
+        return _buildBody(
+          context,
+          capacity,
+          emptySlots,
+          side,
+          topGap,
+          codeSize,
+        );
+      },
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    int capacity,
+    int emptySlots,
+    double side,
+    double topGap,
+    double codeSize,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Tooltip(
-              message: GameLocale.select(
+        SizedBox(height: topGap),
+        // QR과 방 코드만 가운데에 세로로 둡니다. 안내 문구는 두지 않습니다.
+        Center(
+          child: Tooltip(
+            message: GameLocale.select(
+              ko: 'QR 코드 확대',
+              en: 'Enlarge QR code',
+              zhHans: '放大二维码',
+              zhHant: '放大 QR Code',
+            ),
+            child: Semantics(
+              button: true,
+              label: GameLocale.select(
                 ko: 'QR 코드 확대',
                 en: 'Enlarge QR code',
                 zhHans: '放大二维码',
                 zhHant: '放大 QR Code',
               ),
-              child: Semantics(
-                button: true,
-                label: GameLocale.select(
-                  ko: 'QR 코드 확대',
-                  en: 'Enlarge QR code',
-                  zhHans: '放大二维码',
-                  zhHant: '放大 QR Code',
-                ),
-                child: GestureDetector(
-                  key: showActiveRoom
-                      ? const Key('active-room-qr-expand')
-                      : const Key('invite-room-qr-expand'),
-                  onTap: () => _showExpandedQr(context, roomCode),
-                  // 방이 생기면 코드 글자 뒤에 QR이 나타나고, 누르면 바로 이
-                  // QR이 커져 확대 창이 됩니다(로비 연출 6번).
-                  child: Builder(
-                    // 확대 창이 이 QR 자리에서 커져 나옵니다.
-                    builder: (qrContext) => GestureDetector(
-                      onTap: () => _showExpandedQr(
-                        qrContext,
-                        roomCode,
-                        origin: mosiOriginOf(qrContext),
-                      ),
-                      child: _QrEntrance(
+              child: GestureDetector(
+                key: showActiveRoom
+                    ? const Key('active-room-qr-expand')
+                    : const Key('invite-room-qr-expand'),
+                onTap: () => _showExpandedQr(context, roomCode),
+                // 방이 생기면 코드 글자 뒤에 QR이 나타나고, 누르면 바로 이
+                // QR이 커져 확대 창이 됩니다(로비 연출 6번).
+                child: Builder(
+                  // 확대 창이 이 QR 자리에서 커져 나옵니다.
+                  builder: (qrContext) => GestureDetector(
+                    onTap: () => _showExpandedQr(
+                      qrContext,
+                      roomCode,
+                      origin: mosiOriginOf(qrContext),
+                    ),
+                    child: _QrEntrance(
+                      roomCode: roomCode,
+                      child: RoomQrCard(
                         roomCode: roomCode,
-                        child: RoomQrCard(roomCode: roomCode, size: qrSize),
+                        size: side,
+                        framed: false,
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'JOIN ROOM',
-                    style: MosiFonts.grotesk(
-                      locale: Localizations.maybeLocaleOf(context),
-                      size: 12,
-                      color: MosiColors.navy,
-                      letterSpacing: 2.5,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    GameLocale.select(
-                      ko: '휴대폰 카메라로 찍으면 바로 들어와요',
-                      en: 'Scan with a phone camera to join instantly',
-                      zhHans: '用手机相机扫描即可加入',
-                      zhHant: '用手機相機掃描即可加入',
-                    ),
-                    style: MosiFonts.sans(
-                      locale: Localizations.maybeLocaleOf(context),
-                      size: 14,
-                      weight: FontWeight.w600,
-                      color: MosiColors.navy,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    GameLocale.select(
-                      ko: '방 코드',
-                      en: 'Room code',
-                      zhHans: '房间码',
-                      zhHant: '房間碼',
-                    ),
-                    style: MosiFonts.sans(
-                      locale: Localizations.maybeLocaleOf(context),
-                      size: 12,
-                      weight: FontWeight.w600,
-                      color: MosiColors.navy,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  _CopyableRoomCode(
-                    roomCode: roomCode,
-                    fontSize: 28,
-                    staggered: true,
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: _CopyableRoomCode(
+            roomCode: roomCode,
+            fontSize: codeSize,
+            alignment: Alignment.center,
+            staggered: true,
+          ),
         ),
         const SizedBox(height: 14),
         const MosiDashedDivider(),
@@ -1254,96 +1265,109 @@ class _PlayerTileState extends State<_PlayerTile> {
     final player = widget.player;
     return SizedBox(
       height: 46,
-      child: Row(
-        children: [
-          MosiFace(characterId: player.characterId, size: 38, ring: true),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    player.nickname,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: MosiFonts.sans(
-                      locale: Localizations.maybeLocaleOf(context),
-                      size: 16,
-                      weight: FontWeight.w700,
-                      color: MosiColors.navy,
-                    ),
-                  ),
-                ),
-                if (_isNew) ...[
-                  const SizedBox(width: 8),
-                  Text(
-                    'NEW',
-                    style: MosiFonts.grotesk(
-                      locale: Localizations.maybeLocaleOf(context),
-                      size: 11,
-                      color: MosiColors.red,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          // 상태 알약이 생겼다 사라져도 닉네임과 X 단추가 움직이지 않도록
-          // 오른쪽 상태 영역을 항상 같은 폭으로 예약합니다.
-          const SizedBox(width: 6),
-          SizedBox(
-            width: 82,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 140),
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
-              child: player.isConnected
-                  ? const SizedBox(
-                      key: ValueKey('connected-player-status-placeholder'),
-                    )
-                  : FittedBox(
-                      key: ValueKey('disconnected-player-${player.uid}-fit'),
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: MosiPill(
-                        key: ValueKey('disconnected-player-${player.uid}'),
-                        label: context.l10n.connectionLost,
-                        color: MosiColors.red,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 240;
+          final itemGap = compact ? 4.0 : 6.0;
+          return Row(
+            children: [
+              MosiFace(
+                characterId: player.characterId,
+                size: compact ? 32 : 38,
+                ring: true,
+              ),
+              SizedBox(width: compact ? 8 : 12),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        player.nickname,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: MosiFonts.sans(
+                          locale: Localizations.maybeLocaleOf(context),
+                          size: compact ? 14 : 16,
+                          weight: FontWeight.w700,
+                          color: MosiColors.navy,
                         ),
                       ),
                     ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          SizedBox(
-            width: 36,
-            height: 36,
-            child: widget.isRemoving
-                ? const Padding(
-                    padding: EdgeInsets.all(9),
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : IconButton(
-                    tooltip: GameLocale.select(
-                      ko: '내보내기',
-                      en: 'Remove player',
-                      zhHans: '移出玩家',
-                      zhHant: '移出玩家',
-                    ),
-                    padding: EdgeInsets.zero,
-                    onPressed: widget.onRemove,
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: MosiColors.muted,
-                    ),
-                  ),
-          ),
-        ],
+                    if (_isNew && !compact) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        'NEW',
+                        style: MosiFonts.grotesk(
+                          locale: Localizations.maybeLocaleOf(context),
+                          size: 11,
+                          color: MosiColors.red,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              // 상태 알약이 생겼다 사라져도 닉네임과 X 단추가 움직이지 않도록
+              // 오른쪽 상태 영역을 항상 같은 폭으로 예약합니다. 좁은 분할
+              // 화면에서는 행 전체가 넘치지 않는 작은 예약 폭을 사용합니다.
+              SizedBox(width: itemGap),
+              SizedBox(
+                width: compact ? 46 : 82,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 140),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  child: player.isConnected
+                      ? const SizedBox(
+                          key: ValueKey('connected-player-status-placeholder'),
+                        )
+                      : FittedBox(
+                          key: ValueKey(
+                            'disconnected-player-${player.uid}-fit',
+                          ),
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: MosiPill(
+                            key: ValueKey('disconnected-player-${player.uid}'),
+                            label: context.l10n.connectionLost,
+                            color: MosiColors.red,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+              SizedBox(width: itemGap),
+              SizedBox(
+                width: compact ? 30 : 36,
+                height: compact ? 30 : 36,
+                child: widget.isRemoving
+                    ? const Padding(
+                        padding: EdgeInsets.all(7),
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : IconButton(
+                        tooltip: GameLocale.select(
+                          ko: '내보내기',
+                          en: 'Remove player',
+                          zhHans: '移出玩家',
+                          zhHant: '移出玩家',
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed: widget.onRemove,
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: compact ? 18 : 20,
+                          color: MosiColors.muted,
+                        ),
+                      ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1358,10 +1382,18 @@ class _PlayerTileState extends State<_PlayerTile> {
 /// Row 직속 자식이라 가로·세로가 모두 무한이었고 그때마다
 /// `RenderAspectRatio has unbounded constraints`로 화면이 통째로 죽었습니다.
 class RoomQrCard extends StatelessWidget {
-  const RoomQrCard({super.key, required this.roomCode, required this.size});
+  const RoomQrCard({
+    super.key,
+    required this.roomCode,
+    required this.size,
+    this.framed = true,
+  });
 
   final String roomCode;
   final double size;
+
+  /// false면 검정 테두리 대신 연보라 얇은 테두리로 그립니다(로비 방 패널).
+  final bool framed;
 
   @override
   Widget build(BuildContext context) {
@@ -1379,10 +1411,12 @@ class RoomQrCard extends StatelessWidget {
           width: side,
           height: side,
           child: Container(
-            padding: EdgeInsets.all(side * 0.07),
+            padding: EdgeInsets.all(side * (framed ? 0.07 : 0.04)),
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border.all(color: MosiColors.ink, width: 3),
+              border: framed
+                  ? Border.all(color: MosiColors.ink, width: 3)
+                  : Border.all(color: const Color(0xFFE2DBFD), width: 2),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Stack(

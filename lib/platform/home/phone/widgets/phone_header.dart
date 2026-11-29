@@ -1,9 +1,9 @@
 import 'package:project00/platform/localization/locale_settings_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:project00/platform/home/howtoplay/screens/how_to_play_route.dart';
-import 'package:project00/platform/localization/platform_localizations.dart';
+import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
 import 'package:project00/platform/home/phone/widgets/phone_profile.dart';
 
 /// 휴대폰 홈 머리: 보라 띠 위 로고 + 플레이 방법 + 내 프로필.
@@ -36,8 +36,14 @@ class PhoneHeader extends StatelessWidget {
             const SizedBox(width: 4),
             // 그룹 참여 버튼은 화면 하단 고정 바(PhoneHome)로 옮겼습니다.
             IconButton(
-              tooltip: context.l10n.howToPlay,
-              onPressed: () => openHowToPlay(context),
+              key: const ValueKey('phone-first-launch-guide-button'),
+              tooltip: GameLocale.select(
+                ko: '처음 사용 안내 다시 보기',
+                en: 'Replay getting started guide',
+                zhHans: '重新查看首次使用指南',
+                zhHant: '重新查看首次使用指南',
+              ),
+              onPressed: () => _openFirstLaunchGuide(context),
               icon: Container(
                 width: 36,
                 height: 36,
@@ -59,6 +65,21 @@ class PhoneHeader extends StatelessWidget {
             const SizedBox(width: 6),
             const PhoneProfile(),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _openFirstLaunchGuide(BuildContext context) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => FirstLaunchGuide(
+          key: const ValueKey('first-launch-guide'),
+          forTablet: false,
+          onFinished: () {
+            final route = ModalRoute.of(routeContext);
+            if (route != null) Navigator.of(routeContext).removeRoute(route);
+          },
         ),
       ),
     );

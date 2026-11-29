@@ -1,21 +1,20 @@
 // [final_call_tutorial.dart] 파이널콜 '1분 요약' 튜토리얼(태블릿 + 휴대폰)이다.
 //
-// 장면이 정해진 시간마다 저절로 넘어갑니다(GameTutorial.autoPlay). 태블릿은
-// 그림, 휴대폰은 설명 문구와 실제 게임 조작 화면(손패·조작 패널)을 보여 줍니다.
-// 휴대폰에서 볼 게 없는 장면은 '태블릿을 봐 주세요!'에 설명 문구를 붙입니다.
+// 캔버스 시안(FinalCallQuick.dc.html)의 좌표·크기·색·시각을 그대로 옮긴 화면입니다.
+// 태블릿은 시안 기기 안쪽 796×536, 휴대폰은 가로 640×290을 설계 크기로 씁니다.
+// 등장인물은 시안과 같은 4명(택배·냄비·후드·수박)으로 고정합니다.
 //
-// 단계
-//  0 시작 · 1 팀 · 2 카드 4장 · 3 점수 계산 · 4 내 차례 · 5 바꾸기 · 6 CALL
-//  7 나머지 한 번씩 교체 · 8 카드 공개 · 9 포카드 완성 · 10 포카드 CALL
-//  11 다른 사람이 먼저 CALL · 12 팀 탈락 · 13 승리 · 14 팀원 생존 · 15 끝
+// 단계와 길이(시안 DUR, 밀리초)
+//  0 시작 2600 · 1 팀 4600 · 2 카드 4600 · 3 조합 7200 · 4 내 차례 6400
+//  5 바꾸기 7600 · 6 CALL 4600 · 7 한 번씩 더 5600 · 8 공개 7800
+//  9 포카드 6200 · 10 포카드 CALL 5800 · 11 먼저 CALL 6600 · 12 팀 탈락 5000
+//  13 승리 2800 · 14 당부 5400 · 15 끝
 
 // ========================[ import ]==========================
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
@@ -30,43 +29,136 @@ String _t(String ko, String en, String zhHans, String zhHant) =>
 Duration _ms(num ms) => Duration(milliseconds: ms.round());
 
 const _ink = FinalCallColors.ink;
-const _lilac = FinalCallColors.lilac;
 const _violet = FinalCallColors.violet;
-const _muted = FinalCallColors.muted;
+const _lilac = FinalCallColors.lilac;
 const _red = FinalCallColors.red;
 const _blue = FinalCallColors.blue;
 const _green = FinalCallColors.green;
-const _yellow = FinalCallColors.yellow;
+const _gold = FinalCallColors.yellow;
+const _muted = Color(0xFF6B6390);
+const _sub = Color(0xFF55527A);
+const _dead = Color(0xFF4A4170);
+const _white = Color(0xFFFFFFFF);
 
-FinalCallCard _c(String color, int value) =>
-    FinalCallCard(id: '$color$value', color: color, value: value);
+/// 시안과 같은 등장인물입니다(이름, 캐릭터 아이디, 팀).
+const _cast = [
+  ('택배', 'kindbear', 0),
+  ('냄비', 'bee', 1),
+  ('후드', 'hedgehog', 0),
+  ('수박', 'whale', 1),
+];
 
-Widget _card(String color, int value, double width) =>
-    FinalCallCardFace(card: _c(color, value), width: width);
+/// 시안 좌석입니다(796×536 비율 위치와 회전 각도).
+const _seatAt = [(.50, .89, 0.0), (.13, .50, 90.0), (.50, .11, 180.0), (.87, .50, -90.0)];
+
+Color _teamColor(int team) => team == 0 ? _red : _blue;
+
+double _rad(double deg) => deg * math.pi / 180;
+
+/// [start]부터 [dur]초 동안 0 → 1로 흐르는 값입니다.
+double _at(double t, double start, double dur) =>
+    ((t - start) / dur).clamp(0.0, 1.0);
+
+/// 시안 qPop입니다(0.6배에서 튀어나옵니다).
+(double, double) _pop(double t, double start, [double dur = .45]) {
+  final k = const Cubic(.3, 1.4, .5, 1).transform(_at(t, start, dur));
+  return (k.clamp(0.0, 1.0), .6 + .4 * k);
+}
+
+/// 시안 qRise입니다(아래에서 14px 올라옵니다).
+(double, double) _rise(double t, double start, [double dur = .4, double from = 14]) {
+  final k = Curves.easeOut.transform(_at(t, start, dur));
+  return (k, from * (1 - k));
+}
+
+/// 시안 capOut입니다([start]부터 흐려집니다).
+double _out(double t, double? start, [double dur = .3]) =>
+    start == null ? 1 : 1 - _at(t, start, dur);
+
+/// 시안 카드입니다(시안은 1 : 1.381, 실제 게임 카드는 1 : 1.466이라 실제 쪽을 씁니다).
+Widget _card(String color, int value, double width) => FinalCallCardFace(
+  card: FinalCallCard(id: '$color$value', color: color, value: value),
+  width: width,
+);
 
 Widget _back(double width) => FinalCallCardBack(width: width);
 
-/// 튜토리얼 예시 손패(빨강7 빨강3 파랑7 노랑2)입니다.
-const _hand = [('red', 7), ('red', 3), ('blue', 7), ('yellow', 2)];
+double _cardH(double width) => width * finalCallCardHeightRatio;
 
-/// 자리 번호로 정한 팀입니다(서버와 같은 규칙: seat % (인원/2)).
-int _teamOf(int seat, int count) => seat % math.max(1, count ~/ 2);
+/// 시안 알약입니다.
+Widget _chip(
+  String text, {
+  required Color background,
+  Color color = _white,
+  double size = 18,
+}) => Container(
+  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+  decoration: BoxDecoration(
+    color: background,
+    borderRadius: BorderRadius.circular(99),
+    border: Border.all(color: _ink, width: 3),
+    boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 3))],
+  ),
+  child: Text(text, style: finalCallPopText(size, color: color)),
+);
 
-Color _teamColor(int team) => switch (team) {
-  0 => _red,
-  1 => _blue,
-  _ => _green,
-};
+/// 시안 Jua 제목입니다(글자에 먹색 테두리).
+TextStyle _jua(double size, Color color, {double stroke = 2}) =>
+    finalCallPopText(size, color: color, height: 1.1, shadows: finalCallPopRing(stroke));
 
-String _teamName(int team) => switch (team) {
-  0 => _t('빨강 팀', 'Red team', '红队', '紅隊'),
-  1 => _t('파랑 팀', 'Blue team', '蓝队', '藍隊'),
-  _ => _t('초록 팀', 'Green team', '绿队', '綠隊'),
-};
+/// 시간이 흐르는 장면입니다. [builder]에 흐른 초를 건네줍니다.
+class _Scene extends StatefulWidget {
+  const _Scene({required this.builder});
 
+  final Widget Function(double t) builder;
+
+  @override
+  State<_Scene> createState() => _SceneState();
+}
+
+class _SceneState extends State<_Scene> with SingleTickerProviderStateMixin {
+  /// 장면이 시작한 뒤 흐른 시간을 재는 시계입니다.
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 60),
+  )..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (context, _) => widget.builder(_c.value * 60),
+  );
+}
+
+/// [opacity]와 [offset]·[scale]을 한 번에 입히는 짧은 도우미입니다.
+Widget _fx({
+  required Widget child,
+  double opacity = 1,
+  double scale = 1,
+  Offset offset = Offset.zero,
+  double angle = 0,
+}) {
+  var out = child;
+  if (angle != 0) out = Transform.rotate(angle: angle, child: out);
+  if (scale != 1) out = Transform.scale(scale: scale, child: out);
+  if (offset != Offset.zero) out = Transform.translate(offset: offset, child: out);
+  if (opacity != 1) out = Opacity(opacity: opacity.clamp(0.0, 1.0), child: out);
+  return out;
+}
+
+//======================================================================
+// 튜토리얼
+//======================================================================
 class FinalCallTutorial extends GameTutorial {
   const FinalCallTutorial();
 
+  /// 시안 DUR입니다(밀리초).
   static const _durations = [
     2600, 4600, 4600, 7200, 6400, 7600, 4600, 5600, //
     7800, 6200, 5800, 6600, 5000, 2800, 5400,
@@ -76,12 +168,8 @@ class FinalCallTutorial extends GameTutorial {
   String get gameId => 'final_call';
 
   @override
-  String get title => GameLocale.select(
-    ko: '파이널콜',
-    en: 'Final Call',
-    zhHans: '最终宣告',
-    zhHant: '最終宣告',
-  );
+  String get title =>
+      _t('파이널콜', 'Final Call', '最终宣告', '最終宣告');
 
   @override
   int get stepCount => _durations.length + 1;
@@ -92,52 +180,46 @@ class FinalCallTutorial extends GameTutorial {
   @override
   bool get autoPlay => true;
 
-  /// 파이널콜 휴대폰 게임 화면은 가로라서 튜토리얼도 가로로 보여 줍니다.
-  @override
-  bool get phoneLandscape => true;
-
-  @override
-  Size get phoneDesignSize => const Size(844, 390);
-
   @override
   Duration autoDuration(int step) =>
       _ms(_durations[step.clamp(0, _durations.length - 1)]);
 
+  /// 시안 기기 안쪽 크기입니다.
   @override
-  Widget buildTabletBackground(BuildContext context) =>
-      const FinalCallPopBackground();
+  Size get tabletDesignSize => const Size(796, 536);
+
+  /// 휴대폰은 가로입니다. 실제 게임 휴대폰 화면도 가로예요.
+  @override
+  Size get phoneDesignSize => const Size(640, 290);
 
   @override
-  Widget buildPhoneBackground(BuildContext context) =>
-      const FinalCallPopBackground();
+  bool get phoneLandscape => true;
+
+  @override
+  Widget buildTabletBackground(BuildContext context) => const _Dots();
+
+  @override
+  Widget buildPhoneBackground(BuildContext context) => const _Dots();
 
   @override
   Widget buildTablet(BuildContext context, TutorialTabletView view) =>
-      _FcTablet(view: view);
+      _FcTablet(step: view.step);
 
   @override
   Widget buildPhone(BuildContext context, TutorialPhoneView view) =>
       _FcPhone(view: view);
 
   @override
-  Widget buildPhoneEnd(BuildContext context, TutorialPhoneView view) =>
-      TutorialLookAtTablet(
-        titleStyle: finalCallPopText(
-          34,
-          color: _lilac,
-          shadows: finalCallPopOutline(3),
-        ),
-        body: Text(
-          _t(
-            '곧 카드를 4장씩 나눠 줘요\n내 카드는 이 휴대폰에만 보여요',
-            'Cards are dealt soon\nYour cards show only on this phone',
-            '马上发4张牌\n你的牌只显示在这部手机上',
-            '馬上發4張牌\n你的牌只顯示在這支手機上',
-          ),
-          textAlign: TextAlign.center,
-          style: finalCallPopText(18, color: _lilac, height: 1.5),
-        ),
-      );
+  TutorialEndStyle get autoEndStyle => TutorialEndStyle(
+    ink: _ink,
+    cream: _lilac,
+    accent: _gold,
+    goBg: const Color(0xFFA4D65E),
+    shade: const Color(0xD1080418),
+    numStyle: finalCallPopText(26, color: _ink),
+    labelStyle: finalCallPopText(20, color: _ink),
+    goStyle: finalCallPopText(38, color: _ink, height: 1.2),
+  );
 
   @override
   Widget buildAutoEndSlogan(BuildContext context) => Text.rich(
@@ -159,283 +241,116 @@ class FinalCallTutorial extends GameTutorial {
     ),
     textAlign: TextAlign.center,
     style: finalCallPopText(
-      60,
+      50,
       color: _lilac,
       height: 1.25,
-      shadows: finalCallPopOutline(4),
+      shadows: const [Shadow(color: _ink, offset: Offset(0, 4))],
     ),
   );
-}
-
-//======================================================================
-// 공용 조각
-//======================================================================
-class _Chip extends StatelessWidget {
-  const _Chip(
-    this.text, {
-    this.color = Colors.white,
-    this.textColor = _ink,
-    this.size = 20,
-  });
-
-  final String text;
-  final Color color;
-  final Color textColor;
-  final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(99),
-      border: Border.all(color: _ink, width: 3),
-      boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 3))],
-    ),
-    child: Text(text, style: finalCallPopText(size, color: textColor)),
-  );
-}
-
-/// 한 점에서 다른 점으로 날아갑니다(중심 좌표).
-class _Fly extends StatefulWidget {
-  const _Fly({
-    required this.from,
-    required this.to,
-    required this.child,
-    this.fromAngle = 0,
-    this.toAngle = 0,
-    this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 600),
-    this.hideAt,
-  });
-
-  final Offset from;
-  final Offset to;
-  final double fromAngle;
-  final double toAngle;
-  final Duration delay;
-  final Duration duration;
-  final Duration? hideAt;
-  final Widget child;
-
-  @override
-  State<_Fly> createState() => _FlyState();
-}
-
-class _FlyState extends State<_Fly> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: widget.duration,
-  );
-  final List<Timer> _timers = [];
-  bool _hidden = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _timers.add(
-      Timer(widget.delay, () {
-        if (mounted) _c.forward();
-      }),
-    );
-    final hideAt = widget.hideAt;
-    if (hideAt != null) {
-      _timers.add(
-        Timer(hideAt, () {
-          if (mounted) setState(() => _hidden = true);
-        }),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final t in _timers) {
-      t.cancel();
-    }
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    child: widget.child,
-    builder: (context, child) {
-      final t = Curves.easeOutCubic.transform(_c.value);
-      final p = Offset.lerp(widget.from, widget.to, t)!;
-      return Positioned(
-        left: p.dx,
-        top: p.dy,
-        child: FractionalTranslation(
-          translation: const Offset(-.5, -.5),
-          child: Opacity(
-            opacity: _c.value == 0 || _hidden ? 0 : 1,
-            child: Transform.rotate(
-              angle: widget.fromAngle + (widget.toAngle - widget.fromAngle) * t,
-              child: child,
+  Widget buildPhoneEnd(BuildContext context, TutorialPhoneView view) =>
+      _Dots(
+        child: Center(
+          child: _LookAtTablet(
+            title: _t('태블릿을 봐 주세요!', 'Look at the tablet!', '请看平板！', '請看平板！'),
+            body: _t(
+              '곧 게임이 시작돼요',
+              'The game starts soon',
+              '游戏即将开始',
+              '遊戲即將開始',
             ),
           ),
         ),
       );
-    },
+}
+
+/// 시안 배경입니다(남보라 바탕에 흰 점).
+class _Dots extends StatelessWidget {
+  const _Dots({this.child});
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: const _DotsPainter(),
+    child: child ?? const SizedBox.expand(),
   );
 }
 
-/// 뒷면에서 앞면으로 뒤집힙니다.
-class _Flip extends StatefulWidget {
-  const _Flip({
-    required this.front,
-    required this.width,
-    this.delay = Duration.zero,
-  });
-
-  final Widget front;
-  final double width;
-  final Duration delay;
+class _DotsPainter extends CustomPainter {
+  const _DotsPainter();
 
   @override
-  State<_Flip> createState() => _FlipState();
-}
-
-class _FlipState extends State<_Flip> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: _ms(420),
-  );
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(widget.delay, () {
-      if (mounted) _c.forward();
-    });
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = FinalCallColors.night);
+    final dot = Paint()..color = _white.withValues(alpha: .08);
+    for (var y = 0.0; y < size.height; y += 28) {
+      for (var x = 0.0; x < size.width; x += 28) {
+        canvas.drawCircle(Offset(x, y), 2.25, dot);
+      }
+    }
   }
 
   @override
-  void dispose() {
-    _timer?.cancel();
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (context, _) {
-      final v = Curves.easeInOut.transform(_c.value);
-      final front = v >= .5;
-      final angle = front ? math.pi * (1 - v) : math.pi * v;
-      return Transform(
-        alignment: Alignment.center,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, .0015)
-          ..rotateY(angle),
-        child: front ? widget.front : _back(widget.width),
-      );
-    },
-  );
+  bool shouldRepaint(covariant _DotsPainter oldDelegate) => false;
 }
 
-/// 자리 프로필입니다: 팀 색 테두리 아바타와 하트 3개.
-class _Seat extends StatelessWidget {
-  const _Seat({
-    required this.player,
-    required this.color,
-    required this.lives,
-    this.breakAt,
-    this.out = false,
+/// 시안 '태블릿을 봐 주세요'입니다(태블릿 그림 + 제목 + 설명).
+class _LookAtTablet extends StatelessWidget {
+  const _LookAtTablet({
+    required this.title,
+    this.body,
   });
 
-  final TutorialPlayer player;
-  final Color color;
-  final int lives;
-
-  /// 이 시각에 하트 하나가 깨집니다.
-  final Duration? breakAt;
-  final bool out;
+  final String title;
+  final String? body;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          Opacity(
-            opacity: out ? .35 : 1,
-            child: FinalCallPopAvatar(
-              characterId: player.characterId,
-              color: color,
-              size: 84,
-              borderWidth: 5,
-            ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 30),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        TutorialPulse(
+          radius: 15,
+          child: CustomPaint(
+            size: const Size(164, 116),
+            painter: const TutorialTabletPainter(),
           ),
-          if (out)
-            const TutorialAppear(
-              fromScale: .5,
-              offset: Offset.zero,
-              child: Icon(Icons.close_rounded, color: _red, size: 96),
-            ),
-        ],
-      ),
-      const SizedBox(height: 6),
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var k = 0; k < 3; k++)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: k == lives - 1 && breakAt != null
-                  ? _BreakingHeart(color: color, at: breakAt!)
-                  : FinalCallPopHeart(
-                      color: color,
-                      filled: k < lives,
-                      size: 22,
-                    ),
-            ),
-        ],
-      ),
-    ],
-  );
-}
-
-class _BreakingHeart extends StatefulWidget {
-  const _BreakingHeart({required this.color, required this.at});
-
-  final Color color;
-  final Duration at;
-
-  @override
-  State<_BreakingHeart> createState() => _BreakingHeartState();
-}
-
-class _BreakingHeartState extends State<_BreakingHeart> {
-  bool _broken = false;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(widget.at, () {
-      if (mounted) setState(() => _broken = true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedScale(
-    duration: _ms(400),
-    curve: Curves.easeOutBack,
-    scale: _broken ? .8 : 1,
-    child: FinalCallPopHeart(color: widget.color, filled: !_broken, size: 22),
+        ),
+        const SizedBox(width: 30),
+        SizedBox(
+          width: 330,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: finalCallPopText(
+                  36,
+                  color: _lilac,
+                  height: 1.2,
+                  shadows: const [Shadow(color: _ink, offset: Offset(0, 3))],
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (body != null)
+                Text(
+                  body!,
+                  style: finalCallPopText(
+                    21,
+                    color: _lilac.withValues(alpha: .9),
+                    height: 1.45,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -443,57 +358,44 @@ class _BreakingHeartState extends State<_BreakingHeart> {
 // 태블릿
 //======================================================================
 class _FcTablet extends StatelessWidget {
-  const _FcTablet({required this.view});
+  const _FcTablet({required this.step});
 
-  final TutorialTabletView view;
+  final int step;
 
-  Size get _size => view.size;
-  Offset get _center => _size.center(Offset.zero);
-  int get _n => math.max(1, view.playerCount);
+  static const _w = 796.0;
+  static const _h = 536.0;
+  static const _center = Offset(_w / 2, _h / 2);
 
-  List<Offset> get _seats {
-    final normalized = normalizedPlayerCenters(_n);
-    return [
-      for (final player in view.players)
-        Offset(
-          normalized[player.seatIndex.clamp(0, _n - 1)].dx * _size.width,
-          normalized[player.seatIndex.clamp(0, _n - 1)].dy * _size.height,
-        ),
-    ];
+  Offset _seatCenter(int i) =>
+      Offset(_seatAt[i].$1 * _w, _seatAt[i].$2 * _h);
+
+  /// 자리에 남은 하트 수입니다(시안 heartsOf).
+  int _lives(int i) {
+    if (step == 10) return i.isOdd ? 2 : 3;
+    if (step >= 12) return i == 3 ? 0 : (i == 1 ? 1 : 3);
+    return 3;
   }
 
-  double _facing(Offset seat) {
-    final d = seat - _center;
-    return math.atan2(d.dy, d.dx) - math.pi / 2;
+  /// 이번 장면에서 깨지는 하트입니다(시안 breaking).
+  double? _breakAt(int i, int k) {
+    if (step == 10 && i.isOdd && k == 2) return 2.3;
+    if (step == 12 && ((i == 3 && k <= 1) || (i == 1 && k == 1))) {
+      return .4 + k * .3;
+    }
+    return null;
   }
-
-  Offset _toward(Offset seat, double k) => _center + (seat - _center) * k;
-
-  int _team(int i) => _teamOf(view.players[i].seatIndex, _n);
-
-  /// 예시의 나(자리 배치 첫 번째)입니다.
-  static const _me = 0;
 
   @override
-  Widget build(BuildContext context) {
-    final seats = _seats;
-    final step = view.step;
-    final myTeam = view.players.isEmpty ? 0 : _team(_me);
-    final rivals = [
-      for (var i = 0; i < view.players.length; i++)
-        if (_team(i) != myTeam) i,
-    ];
-    // 팀 탈락(12)·승리(13·14)에서는 우리 팀이 아닌 쪽이 탈락한 모습입니다.
-    final endGame = step >= 12;
-    return Stack(
+  Widget build(BuildContext context) => _Scene(
+    builder: (t) => Stack(
       clipBehavior: Clip.none,
       children: [
         // 둥근 테이블
         Positioned(
-          left: _center.dx - 230,
-          top: _center.dy - 230,
-          width: 460,
-          height: 460,
+          left: _center.dx - 180,
+          top: _center.dy - 180,
+          width: 360,
+          height: 360,
           child: const DecoratedBox(
             decoration: BoxDecoration(
               color: _lilac,
@@ -503,533 +405,802 @@ class _FcTablet extends StatelessWidget {
             ),
           ),
         ),
-        for (var i = 0; i < view.players.length; i++)
-          Positioned(
-            left: seats[i].dx - 70,
-            top: seats[i].dy - 70,
-            width: 140,
-            height: 140,
-            child: Transform.rotate(
-              angle: _facing(seats[i]),
-              child: Center(
-                child: _Seat(
-                  player: view.players[i],
-                  color: step >= 1 ? _teamColor(_team(i)) : _ink,
-                  lives: endGame && rivals.contains(i) ? 0 : 3,
-                  out: endGame && rivals.contains(i),
-                  breakAt: step == 10 && rivals.contains(i) ? _ms(2300) : null,
-                ),
-              ),
-            ),
-          ),
-        ..._middle(seats, myTeam, rivals),
+        for (var i = 0; i < 4; i++) _seat(i, t),
+        ..._scene(t),
       ],
+    ),
+  );
+
+  //=======================자리==============================
+  Widget _seat(int i, double t) {
+    final (_, characterId, team) = _cast[i];
+    final ring = step >= 1 ? _teamColor(team) : _ink;
+    final out = step >= 12 && team == 1;
+    final crown = step == 13 && team == 0;
+    final cross = step == 12 && out;
+    final center = _seatCenter(i);
+    return Positioned(
+      left: center.dx - 70,
+      top: center.dy - 70,
+      width: 140,
+      height: 140,
+      child: Opacity(
+        opacity: step >= 13 && out ? .3 : 1,
+        child: Transform.rotate(
+          angle: _rad(_seatAt[i].$3),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  DecoratedBox(
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [BoxShadow(color: _ink, spreadRadius: 3)],
+                    ),
+                    child: FinalCallPopAvatar(
+                      characterId: characterId,
+                      color: ring,
+                      size: 76,
+                      borderWidth: 5,
+                    ),
+                  ),
+                  if (crown)
+                    Positioned(
+                      top: -44,
+                      child: () {
+                        final (o, dy) = _rise(t, .3, .6, 30);
+                        return _fx(
+                          opacity: o,
+                          offset: Offset(0, dy),
+                          angle: _rad(-12 * (1 - o)),
+                          child: const _Crown(width: 46),
+                        );
+                      }(),
+                    ),
+                  if (cross)
+                    () {
+                      final (o, s) = _pop(t, 1.6, .4);
+                      return _fx(
+                        opacity: o,
+                        scale: s,
+                        child: const _Cross(size: 76),
+                      );
+                    }(),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var k = 0; k < 3; k++)
+                    Padding(
+                      padding: EdgeInsets.only(left: k == 0 ? 0 : 3),
+                      child: _heart(i, k, ring, t),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _seatDim(Offset seat, Duration from, Duration? to) => Positioned(
-    left: seat.dx - 80,
-    top: seat.dy - 80,
-    width: 160,
-    height: 160,
-    child: TutorialTimed(
-      from: from,
-      to: to,
-      child: const DecoratedBox(
+  Widget _heart(int i, int k, Color ring, double t) {
+    final breakAt = _breakAt(i, k);
+    final alive = k < _lives(i);
+    if (breakAt == null) {
+      return FinalCallPopHeart(
+        color: alive ? ring : _dead,
+        size: 20,
+      );
+    }
+    // 시안 heartBreak: 커졌다가 작아지며 흐려집니다.
+    final kk = _at(t, breakAt, .8);
+    final scale = kk < .4 ? 1 + .4 * (kk / .4) : 1.4 - .4 * ((kk - .4) / .6);
+    return _fx(
+      opacity: 1 - .75 * kk,
+      scale: scale,
+      child: FinalCallPopHeart(
+        color: Color.lerp(ring, _dead, kk)!,
+        size: 20,
+      ),
+    );
+  }
+
+  //=======================자리 강조==============================
+  /// 시안 seatdim입니다(자리를 어둡게 덮습니다).
+  Widget _dim(int i, double t, double on, [double? off]) {
+    final center = _seatCenter(i);
+    final opacity = _at(t, on, .3) * _out(t, off, .3);
+    return Positioned(
+      left: center.dx - 60,
+      top: center.dy - 60,
+      width: 120,
+      height: 120,
+      child: Opacity(
+        opacity: opacity.clamp(0.0, 1.0),
+        child: const DecoratedBox(
+          decoration: BoxDecoration(color: Color(0xC7140E30), shape: BoxShape.circle),
+        ),
+      ),
+    );
+  }
+
+  /// 시안 seatglow입니다(같은 팀 자리에 불빛).
+  Widget _glow(int i, Color color, double t, double on, [double? off]) {
+    final center = _seatCenter(i);
+    final opacity = _at(t, on, .3) * _out(t, off, .3);
+    return Positioned(
+      left: center.dx - 42,
+      top: center.dy - 42,
+      width: 84,
+      height: 84,
+      child: Opacity(
+        opacity: opacity.clamp(0.0, 1.0),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(color: color, spreadRadius: 6),
+              BoxShadow(color: color, blurRadius: 26, spreadRadius: 10),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 가운데 알약 문구입니다(시안 mid).
+  Widget _mid(String text, Color background, double t, double on, [double? off]) {
+    final (o, s) = _pop(t, on, .4);
+    return _centered(
+      child: _fx(
+        opacity: o * _out(t, off, .3),
+        scale: s,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 6),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: _ink, width: 4),
+            boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 5))],
+          ),
+          child: Text(text, style: finalCallPopText(24, color: _white)),
+        ),
+      ),
+    );
+  }
+
+  /// 화면 가운데에 둡니다.
+  Widget _centered({
+    required Widget child,
+    Offset offset = Offset.zero,
+    double top = .5,
+  }) => Positioned(
+        left: 0,
+        right: 0,
+        top: _h * top + offset.dy - 200,
+        height: 400,
+        child: Center(
+          child: Transform.translate(offset: Offset(offset.dx, 0), child: child),
+        ),
+      );
+
+  /// 가운데를 (0, 0)으로 두고 좌표로 놓습니다.
+  Widget _atCenter(double dx, double dy, Widget child) => Positioned(
+    left: _center.dx + dx,
+    top: _center.dy + dy,
+    child: child,
+  );
+
+//======================================================================
+// 태블릿 장면
+//======================================================================
+  List<Widget> _scene(double t) => switch (step) {
+    0 => _intro(t),
+    1 => _teams(t),
+    2 => _deal(t),
+    3 => _combo(t),
+    4 => _turn(t),
+    5 => _swapOne(t),
+    6 => _call(t),
+    7 => _othersSwap(t),
+    8 => _reveal(t),
+    9 => _fourCard(t),
+    10 => _fourCall(t),
+    11 => _ignored(t),
+    12 => _teamOut(t),
+    13 => _win(t),
+    _ => _remember(t),
+  };
+
+  //=======================0 · 시작==============================
+  List<Widget> _intro(double t) {
+    final (o, s) = _pop(t, 0, .45);
+    const colors = ['red', 'blue', 'green', 'yellow'];
+    const tilt = [-10.0, -3.0, 4.0, 11.0];
+    return [
+      _centered(
+        child: _fx(
+          opacity: o,
+          scale: s,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var k = 0; k < 4; k++)
+                    Padding(
+                      padding: EdgeInsets.only(left: k == 0 ? 0 : 8),
+                      child: Transform.translate(
+                        // 시안 bob: 1.6초마다 위아래로 8px 움직입니다.
+                        offset: Offset(
+                          0,
+                          -8 *
+                              (.5 -
+                                  .5 *
+                                      math.cos(
+                                        (t - k * .2) / 1.6 * 2 * math.pi,
+                                      )),
+                        ),
+                        child: Transform.rotate(
+                          angle: _rad(tilt[k]),
+                          child: _card(colors[k], 7, 58),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'FINAL CALL',
+                style: _jua(50, _red).copyWith(letterSpacing: 2),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
+  }
+
+  //=======================1 · 팀==============================
+  List<Widget> _teams(double t) => [
+    _dim(1, t, .3, 2.3),
+    _dim(3, t, .3, 2.3),
+    _glow(0, _red, t, .3, 2.3),
+    _glow(2, _red, t, .3, 2.3),
+    _mid(
+      _t('빨강 팀 · 택배 + 후드', 'Red team · 택배 + 후드', '红队 · 택배 + 후드', '紅隊 · 택배 + 후드'),
+      _red,
+      t,
+      .4,
+      2.2,
+    ),
+    _dim(0, t, 2.4),
+    _dim(2, t, 2.4),
+    _glow(1, _blue, t, 2.4),
+    _glow(3, _blue, t, 2.4),
+    _mid(
+      _t('파랑 팀 · 냄비 + 수박', 'Blue team · 냄비 + 수박', '蓝队 · 냄비 + 수박', '藍隊 · 냄비 + 수박'),
+      _blue,
+      t,
+      2.5,
+    ),
+  ];
+
+  //=======================2 · 카드 분배==============================
+  List<Widget> _deal(double t) {
+    const dirs = [
+      Offset(0, 150),
+      Offset(-250, 0),
+      Offset(0, -150),
+      Offset(250, 0),
+    ];
+    const turns = [0.0, 90.0, 180.0, -90.0];
+    return [
+      _atCenter(-36, -50, _back(72)),
+      for (var i = 0; i < 16; i++)
+        () {
+          final k = Curves.easeOutCubic.transform(
+            _at(t, .3 + i * .09, .45),
+          );
+          final dir = dirs[i % 4];
+          return _atCenter(
+            -20,
+            -28,
+            _fx(
+              offset: dir * k,
+              angle: _rad(turns[i % 4] * k),
+              child: _back(40),
+            ),
+          );
+        }(),
+    ];
+  }
+
+  //=======================3 · 점수 계산==============================
+  List<Widget> _combo(double t) {
+    const hand = [('red', 7), ('red', 3), ('blue', 7), ('yellow', 2)];
+    return [
+      _centered(
+        offset: const Offset(0, -21),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var k = 0; k < hand.length; k++)
+                  Padding(
+                    padding: EdgeInsets.only(left: k == 0 ? 0 : 16),
+                    child: () {
+                      final (o, dy) = _rise(t, .2 + k * .12);
+                      final red = hand[k].$1 == 'red'
+                          ? _at(t, 1.0 + k * .15, .4) * _out(t, 2.9)
+                          : 0.0;
+                      final gold = hand[k].$2 == 7
+                          ? _at(t, 3.1 + k * .1, .4)
+                          : 0.0;
+                      return _fx(
+                        opacity: o,
+                        offset: Offset(0, dy),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.center,
+                          children: [
+                            _card(hand[k].$1, hand[k].$2, 90),
+                            if (red > 0) _ring(_red, red, 90),
+                            if (gold > 0) _ring(_gold, gold, 90),
+                          ],
+                        ),
+                      );
+                    }(),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: 460,
+              height: 46,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  _popChip(
+                    t,
+                    1.5,
+                    2.9,
+                    _chip(
+                      _t('같은 색 7 + 3 = 10', 'Same color 7 + 3 = 10', '同色 7 + 3 = 10', '同色 7 + 3 = 10'),
+                      background: _red,
+                      size: 22,
+                    ),
+                  ),
+                  _popChip(
+                    t,
+                    3.4,
+                    4.9,
+                    _chip(
+                      _t('같은 숫자 7 + 7 = 14', 'Same number 7 + 7 = 14', '同数字 7 + 7 = 14', '同數字 7 + 7 = 14'),
+                      background: _gold,
+                      color: _ink,
+                      size: 22,
+                    ),
+                  ),
+                  _popChip(
+                    t,
+                    5.1,
+                    null,
+                    _whiteBox(
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            const TextSpan(text: '10 vs 14 → '),
+                            TextSpan(
+                              text: _t('14점', '14 pts', '14分', '14分'),
+                              style: const TextStyle(color: _red),
+                            ),
+                          ],
+                        ),
+                        style: finalCallPopText(34, color: _ink),
+                      ),
+                      padding: 22,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  Widget _ring(Color color, double opacity, double width) => Positioned.fill(
+    left: -9,
+    right: -9,
+    top: -9,
+    bottom: -9,
+    child: Opacity(
+      opacity: opacity.clamp(0.0, 1.0),
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Color(0xC7140E30),
-          shape: BoxShape.circle,
+          border: Border.all(color: color, width: 5),
+          borderRadius: BorderRadius.circular(16),
         ),
       ),
     ),
   );
 
-  Widget _seatGlow(Offset seat, Color color, Duration from, Duration? to) =>
-      Positioned(
-        left: seat.dx - 50,
-        top: seat.dy - 62,
-        width: 100,
-        height: 100,
-        child: IgnorePointer(
-          child: TutorialTimed(
-            from: from,
-            to: to,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(color: color, spreadRadius: 6),
-                  BoxShadow(
-                    color: color.withValues(alpha: .7),
-                    blurRadius: 30,
-                    spreadRadius: 10,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-
-  Widget _centered(Widget child, {Offset offset = Offset.zero}) => Positioned(
-    left: _center.dx + offset.dx - 400,
-    top: _center.dy + offset.dy - 300,
-    width: 800,
-    height: 600,
-    child: Center(child: child),
-  );
-
-  List<Widget> _middle(List<Offset> seats, int myTeam, List<int> rivals) {
-    final n = view.players.length;
-    final teamCount = math.max(1, _n ~/ 2);
-    switch (view.step) {
-      case 0:
-        return [
-          _centered(
-            TutorialAppear(
-              fromScale: .6,
-              offset: Offset.zero,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final (k, color) in [
-                        (0, 'red'),
-                        (1, 'blue'),
-                        (2, 'green'),
-                        (3, 'yellow'),
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Transform.rotate(
-                            angle: (k - 1.5) * .12,
-                            child: _card(color, 7, 76),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'FINAL CALL',
-                    style: finalCallPopText(
-                      64,
-                      color: _red,
-                      shadows: finalCallPopRing(3),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ];
-      case 1:
-        // 팀마다 차례로 다른 팀을 어둡게 하고 같은 팀만 빛나게 합니다.
-        final slot = 4600 / teamCount;
-        return [
-          for (var team = 0; team < teamCount; team++) ...[
-            for (var i = 0; i < n; i++)
-              if (_team(i) != team)
-                _seatDim(
-                  seats[i],
-                  _ms(300 + team * slot),
-                  team == teamCount - 1 ? null : _ms((team + 1) * slot),
-                )
-              else
-                _seatGlow(
-                  seats[i],
-                  _teamColor(team),
-                  _ms(300 + team * slot),
-                  team == teamCount - 1 ? null : _ms((team + 1) * slot),
-                ),
-            _centered(
-              TutorialTimed(
-                from: _ms(300 + team * slot),
-                to: team == teamCount - 1 ? null : _ms((team + 1) * slot),
-                child: _Chip(
-                  '${_teamName(team)} · ${[for (var i = 0; i < n; i++)
-                    if (_team(i) == team) view.players[i].nickname].join(' + ')}',
-                  color: _teamColor(team),
-                  textColor: Colors.white,
-                  size: 26,
-                ),
-              ),
-            ),
-          ],
-        ];
-      case 2:
-        return [
-          _centered(_back(80)),
-          for (var k = 0; k < n * 4; k++)
-            _Fly(
-              from: _center,
-              to: _toward(seats[k % n], .7),
-              toAngle: _facing(seats[k % n]),
-              delay: _ms(300 + k * 90),
-              duration: _ms(450),
-              child: _back(48),
-            ),
-        ];
-      case 3:
-        return [_centered(const _ScoreDemo())];
-      case 4:
-        return [_centered(const _TurnDemo())];
-      case 5:
-        return [_centered(const _SwapDemo())];
-      case 6:
-        final mySeat = seats.isEmpty ? _center : seats[_me];
-        return [
-          Positioned.fill(
-            child: Stack(
-              children: [
-                Positioned(
-                  left: _toward(mySeat, .4).dx - 150,
-                  top: _toward(mySeat, .4).dy - 50,
-                  width: 300,
-                  child: TutorialAppear(
-                    delay: _ms(2000),
-                    fromScale: .5,
-                    offset: Offset.zero,
-                    child: Center(
-                      child: Text(
-                        'CALL!',
-                        style: finalCallPopText(
-                          72,
-                          color: _red,
-                          shadows: finalCallPopRing(3),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ];
-      case 7:
-        // 나를 뺀 사람이 자리 순서대로 한 장 가져가고 한 장 버립니다.
-        final others = [
-          for (var i = 0; i < n; i++)
-            if (i != _me) i,
-        ];
-        const discards = [
-          ('red', 1),
-          ('yellow', 4),
-          ('blue', 2),
-          ('green', 3),
-          ('yellow', 9),
-        ];
-        final deck = _center + const Offset(-44, 0);
-        final open = _center + const Offset(44, 0);
-        return [
-          Positioned(left: deck.dx - 32, top: deck.dy - 47, child: _back(64)),
-          Positioned(
-            left: open.dx - 32,
-            top: open.dy - 47,
-            child: _card('yellow', 2, 64),
-          ),
-          for (var j = 0; j < others.length; j++) ...[
-            _Fly(
-              from: deck,
-              to: _toward(seats[others[j]], .62),
-              toAngle: _facing(seats[others[j]]),
-              delay: _ms(500 + j * 1200),
-              hideAt: _ms(1400 + j * 1200),
-              child: _back(64),
-            ),
-            _Fly(
-              from: _toward(seats[others[j]], .62),
-              to: open,
-              fromAngle: _facing(seats[others[j]]),
-              delay: _ms(1200 + j * 1200),
-              child: _card(
-                discards[j % discards.length].$1,
-                discards[j % discards.length].$2,
-                64,
-              ),
-            ),
-          ],
-          if (seats.isNotEmpty)
-            Positioned(
-              left: _toward(seats[_me], .55).dx - 120,
-              top: _toward(seats[_me], .55).dy - 20,
-              width: 240,
-              child: Center(
-                child: _Chip(
-                  _t(
-                    'CALL · 교체 없음',
-                    'CALL · no swap',
-                    'CALL · 不换牌',
-                    'CALL · 不換牌',
-                  ),
-                  color: _red,
-                  textColor: Colors.white,
-                  size: 18,
-                ),
-              ),
-            ),
-          _centered(
-            TutorialAppear(
-              delay: _ms(600 + others.length * 1200),
-              child: _Chip(
-                _t('모두 공개!', 'Reveal!', '全部公开！', '全部公開！'),
-                color: _violet,
-                textColor: Colors.white,
-                size: 24,
-              ),
-            ),
-            offset: const Offset(0, -130),
-          ),
-        ];
-      case 8:
-        return _reveal(seats);
-      case 9:
-        return [
-          _centered(
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TutorialAppear(
-                  child: _Chip(
-                    _t('★ 특별 규칙 ★', '★ Special rule ★', '★ 特别规则 ★', '★ 特別規則 ★'),
-                    color: _yellow,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const _Sevens(width: 70),
-                const SizedBox(height: 14),
-                TutorialAppear(
-                  delay: _ms(1000),
-                  fromScale: .5,
-                  offset: Offset.zero,
-                  child: Text(
-                    'FOUR CARD!',
-                    style: finalCallPopText(
-                      44,
-                      color: _yellow,
-                      shadows: finalCallPopRing(2.5),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ];
-      case 10:
-        return [
-          _centered(
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const _Sevens(width: 64),
-                const SizedBox(height: 12),
-                TutorialAppear(
-                  delay: _ms(1100),
-                  fromScale: .5,
-                  offset: Offset.zero,
-                  child: Text(
-                    _t('포카드 CALL!', 'Four-card CALL!', '四条 CALL！', '四條 CALL！'),
-                    style: finalCallPopText(
-                      44,
-                      color: _red,
-                      shadows: finalCallPopRing(2.5),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // 상대 팀 자리만 남기고 어둡게 덮습니다.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: TutorialTimed(
-                from: _ms(1800),
-                child: CustomPaint(
-                  painter: _SpotlightPainter(
-                    holes: [for (final i in rivals) seats[i]],
-                    radius: 96,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          for (final i in rivals)
-            _seatGlow(seats[i], _teamColor(_team(i)), _ms(1900), null),
-        ];
-      case 11:
-        final rival = rivals.isEmpty ? _me : rivals.first;
-        return [
-          if (seats.isNotEmpty)
-            Positioned(
-              left: _toward(seats[rival], .55).dx - 100,
-              top: _toward(seats[rival], .55).dy - 40,
-              width: 200,
-              child: TutorialAppear(
-                delay: _ms(1400),
-                fromScale: .5,
-                offset: Offset.zero,
-                child: Center(
-                  child: Transform.rotate(
-                    angle: _facing(seats[rival]),
-                    child: Text(
-                      'CALL!',
-                      style: finalCallPopText(
-                        40,
-                        color: _red,
-                        shadows: finalCallPopRing(2),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          _centered(const _FourIgnored()),
-        ];
-      case 12:
-        final rivalTeam = rivals.isEmpty ? 1 : _team(rivals.first);
-        return [
-          _centered(
-            TutorialAppear(
-              delay: _ms(600),
-              child: _Chip(
-                _t(
-                  '팀원 하트 0개 → ${_teamName(rivalTeam)} 둘 다 탈락',
-                  'A teammate hit 0 hearts → ${_teamName(rivalTeam)} is out',
-                  '队友爱心归零 → ${_teamName(rivalTeam)} 两人都淘汰',
-                  '隊友愛心歸零 → ${_teamName(rivalTeam)} 兩人都淘汰',
-                ),
-                size: 22,
-              ),
-            ),
-          ),
-        ];
-      default:
-        return [
-          _centered(
-            TutorialAppear(
-              fromScale: .6,
-              offset: Offset.zero,
-              child: Text(
-                _t(
-                  '${_teamName(myTeam)} 승리!',
-                  '${_teamName(myTeam)} wins!',
-                  '${_teamName(myTeam)} 获胜！',
-                  '${_teamName(myTeam)} 獲勝！',
-                ),
-                style: finalCallPopText(
-                  60,
-                  color: _teamColor(myTeam),
-                  shadows: finalCallPopRing(3),
-                ),
-              ),
-            ),
-          ),
-        ];
-    }
+  Widget _popChip(double t, double on, double? off, Widget child) {
+    final (o, s) = _pop(t, on, .45);
+    return _fx(opacity: o * _out(t, off, .3), scale: s, child: child);
   }
 
-  /// 자리 순서대로 최종 조합을 한 장씩 뒤집고 점수를 띄웁니다. 가장 낮은 사람은 하트 −1.
-  List<Widget> _reveal(List<Offset> seats) {
-    const hands = [
-      [('red', 7), ('blue', 7), ('green', 7)],
-      [('blue', 9), ('blue', 6)],
-      [('green', 4), ('green', 5), ('green', 8)],
-      [('yellow', 10), ('yellow', 3)],
-      [('red', 8), ('blue', 8)],
-      [('yellow', 6), ('yellow', 9)],
-    ];
-    const scores = [21, 15, 17, 13, 16, 15];
-    final n = view.players.length;
-    var lowest = 0;
-    for (var i = 1; i < n; i++) {
-      if (scores[i % scores.length] < scores[lowest % scores.length]) {
-        lowest = i;
-      }
+  Widget _whiteBox(Widget child, {double padding = 16}) => Container(
+    padding: EdgeInsets.symmetric(horizontal: padding, vertical: 2),
+    decoration: BoxDecoration(
+      color: _white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: _ink, width: 4),
+      boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 5))],
+    ),
+    child: child,
+  );
+
+  //=======================4 · 내 차례==============================
+  List<Widget> _turn(double t) {
+    Widget pile(Widget card, String label, double appear, double ringAt) {
+      final (o, s) = _pop(t, appear, .45);
+      final ring = _at(t, ringAt, .4) * _out(t, 3.0);
+      return _fx(
+        opacity: o,
+        scale: s,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                card,
+                const SizedBox(height: 4),
+                Text(label, style: finalCallPopText(15, color: _sub)),
+              ],
+            ),
+            Positioned(
+              left: -10,
+              right: -10,
+              top: -10,
+              height: _cardH(88) + 20,
+              child: Opacity(
+                opacity: ring.clamp(0.0, 1.0),
+                child: const _Dashed(radius: 18, width: 4),
+              ),
+            ),
+          ],
+        ),
+      );
     }
-    var cursor = 800.0;
+
+    final (callO, callS) = _pop(t, 3.3, .5);
+    return [
+      _atCenter(-104, -96, pile(_back(88), _t('덱', 'Deck', '牌堆', '牌堆'), .3, 1.0)),
+      _atCenter(
+        16,
+        -96,
+        pile(
+          _card('green', 7, 88),
+          _t('공개 카드', 'Open card', '明牌', '明牌'),
+          .45,
+          1.2,
+        ),
+      ),
+      _atCenter(
+        -60,
+        86,
+        _fx(
+          opacity: callO,
+          scale: callS,
+          child: Text('CALL!', style: _jua(44, _red)),
+        ),
+      ),
+    ];
+  }
+
+  //=======================5 · 카드 바꾸기==============================
+  List<Widget> _swapOne(double t) {
+    // 시안 fcTake: 공개 카드가 손패 자리로 갑니다.
+    final take = Curves.easeOutCubic.transform(_at(t, 1.0, 1.0));
+    final takeOffset = take < .35
+        ? Offset(0, -18 * (take / .35))
+        : Offset.lerp(
+            const Offset(0, -18),
+            const Offset(72, 160),
+            (take - .35) / .65,
+          )!;
+    // 시안 fcGive: 버린 카드가 공개 자리로 갑니다.
+    final give = Curves.easeOutCubic.transform(_at(t, 2.6, 1.0));
+    final giveOffset = give < .4
+        ? Offset(0, -20 * (give / .4))
+        : Offset.lerp(
+            const Offset(0, -20),
+            const Offset(-72, -160),
+            (give - .4) / .6,
+          )!;
+    const hand = [('red', 7), ('red', 3), ('blue', 7), ('yellow', 2)];
+    final (boxO, boxS) = _pop(t, 4.2, .45);
+    return [
+      _atCenter(
+        -100,
+        -150,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _back(80),
+            const SizedBox(height: 4),
+            Text(_t('덱', 'Deck', '牌堆', '牌堆'), style: finalCallPopText(14, color: _sub)),
+          ],
+        ),
+      ),
+      _atCenter(
+        20,
+        -150,
+        SizedBox(
+          width: 80,
+          height: _cardH(80),
+          child: const _Dashed(radius: 12, width: 3, dashed: true),
+        ),
+      ),
+      _atCenter(
+        22,
+        -34,
+        SizedBox(
+          width: 80,
+          child: Text(
+            _t('공개 카드', 'Open card', '明牌', '明牌'),
+            textAlign: TextAlign.center,
+            style: finalCallPopText(14, color: _sub),
+          ),
+        ),
+      ),
+      _atCenter(
+        20,
+        -150,
+        _fx(
+          offset: takeOffset,
+          angle: _rad(take < .35 ? -6 * (take / .35) : -6 * (1 - (take - .35) / .65)),
+          child: _card('green', 7, 80),
+        ),
+      ),
+      for (var k = 0; k < hand.length; k++)
+        () {
+          final (o, dy) = _rise(t, .2 + k * .1);
+          final give4 = k == 3;
+          return _atCenter(
+            -190 + k * 94,
+            10,
+            _fx(
+              opacity: o,
+              offset: give4 ? giveOffset + Offset(0, dy) : Offset(0, dy),
+              angle: give4 && give > .4 ? _rad(6 * (1 - (give - .4) / .6)) : 0,
+              child: _card(hand[k].$1, hand[k].$2, 80),
+            ),
+          );
+        }(),
+      _atCenter(
+        118,
+        -104,
+        _fx(
+          opacity: boxO,
+          scale: boxS,
+          child: _whiteBox(
+            Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(text: '14 → '),
+                  TextSpan(
+                    text: _t('21점', '21 pts', '21分', '21分'),
+                    style: const TextStyle(color: _green),
+                  ),
+                ],
+              ),
+              style: finalCallPopText(28, color: _ink),
+            ),
+            padding: 14,
+          ),
+        ),
+      ),
+    ];
+  }
+
+  //=======================6 · CALL==============================
+  List<Widget> _call(double t) {
+    final (o, s) = _pop(t, 2.0, .5);
+    return [
+      _centered(
+        top: .66,
+        child: _fx(opacity: o, scale: s, child: Text('CALL!', style: _jua(64, _red, stroke: 2.5))),
+      ),
+    ];
+  }
+
+  //=======================7 · 나머지가 한 번씩 더==============================
+  List<Widget> _othersSwap(double t) {
+    // (시작 시각, 덱 → 자리 이동, 자리 쪽 회전, 버리는 카드, 자리 → 공개 자리 이동)
+    const swaps = [
+      (.5, Offset(-176, 0), 90.0, ('red', 1), Offset(-264, 0)),
+      (1.7, Offset(44, -157), 180.0, ('yellow', 4), Offset(-44, -157)),
+      (2.9, Offset(264, 0), -90.0, ('blue', 2), Offset(176, 0)),
+    ];
+    final (revealO, revealS) = _pop(t, 4.2, .45);
+    return [
+      _centered(
+        top: .70,
+        child: _chip(
+          _t('CALL · 교체 없음', 'CALL · no swap', 'CALL · 不换牌', 'CALL · 不換牌'),
+          background: _red,
+        ),
+      ),
+      _atCenter(-76, -44, _back(64)),
+      _atCenter(12, -44, _card('yellow', 2, 64)),
+      for (final (start, to, turn, (color, value), back) in swaps) ...[
+        () {
+          final k = Curves.easeOutCubic.transform(_at(t, start, .6));
+          return _atCenter(
+            -76,
+            -44,
+            _fx(
+              opacity: _out(t, start + .9, .2),
+              offset: to * k,
+              angle: _rad(turn * k),
+              child: _back(64),
+            ),
+          );
+        }(),
+        () {
+          final k = Curves.easeOutCubic.transform(_at(t, start + .7, .6));
+          return _atCenter(
+            12,
+            -44,
+            _fx(
+              opacity: t < start + .7 ? 0 : 1,
+              offset: Offset.lerp(back, Offset.zero, k)!,
+              angle: _rad(turn * (1 - k)),
+              child: _card(color, value, 64),
+            ),
+          );
+        }(),
+      ],
+      _centered(
+        top: .30,
+        child: _fx(
+          opacity: revealO,
+          scale: revealS,
+          child: _chip(
+            _t('모두 공개!', 'Reveal!', '全部公开！', '全部公開！'),
+            background: _violet,
+            size: 24,
+          ),
+        ),
+      ),
+    ];
+  }
+
+  //=======================8 · 카드 공개==============================
+  List<Widget> _reveal(double t) {
+    const rows = [
+      (.50, .65, 0.0, [('red', 7), ('blue', 7), ('green', 7)], 21, .8),
+      (.31, .50, 90.0, [('blue', 9), ('blue', 6)], 15, 2.0),
+      (.50, .35, 180.0, [('green', 4), ('green', 5), ('green', 8)], 17, 3.0),
+      (.69, .50, -90.0, [('yellow', 10), ('yellow', 3)], 13, 4.2),
+    ];
     final out = <Widget>[];
-    for (var i = 0; i < n; i++) {
-      final hand = hands[i % hands.length];
-      final score = scores[i % scores.length];
-      final start = cursor;
-      cursor += 300.0 * hand.length + 400;
-      final pos = _toward(seats[i], .55);
+    for (var si = 0; si < rows.length; si++) {
+      final (x, y, turn, cards, score, start) = rows[si];
+      final scoreAt = start + cards.length * .3 + .1;
+      final low = score == 13;
+      final (scoreO, scoreS) = _pop(t, scoreAt, .35);
+      // 가장 낮은 점수는 5.4초에 한 번 크게 튑니다(시안 fcLow).
+      final beat = low && t >= 5.4 && t < 6.6
+          ? 1 + .25 * math.sin(((t - 5.4) % .6) / .6 * math.pi)
+          : 1.0;
+      final (lossO, lossS) = _pop(t, 5.6, .4);
       out.add(
         Positioned(
-          left: pos.dx - 130,
-          top: pos.dy - 90,
-          width: 260,
+          left: _FcTablet._w * x - 150,
+          top: _FcTablet._h * y - 90,
+          width: 300,
           height: 180,
           child: Transform.rotate(
-            angle: _facing(seats[i]),
+            angle: _rad(turn),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                TutorialAppear(
-                  delay: _ms(start + hand.length * 300 + 100),
-                  fromScale: .6,
-                  offset: Offset.zero,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (i == _me)
-                        const Padding(
-                          padding: EdgeInsets.only(right: 6),
-                          child: FinalCallPopTag(
-                            label: 'CALL',
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (si == 0)
+                      _fx(
+                        opacity: scoreO,
+                        scale: scoreS,
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          decoration: BoxDecoration(
                             color: _red,
-                            textColor: Colors.white,
-                            fontSize: 12,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: _ink, width: 2),
                           ),
+                          child: Text('CALL', style: finalCallPopText(12, color: _white)),
                         ),
-                      FinalCallPopBox(
-                        radius: 16,
-                        borderWidth: 4,
-                        shadowDepth: 4,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: Text(
+                      ),
+                    _fx(
+                      opacity: scoreO,
+                      scale: scoreS * beat,
+                      child: _whiteBox(
+                        Text(
                           '$score',
                           style: finalCallPopText(
                             30,
                             color: score <= 13 ? _red : _violet,
+                            height: 1.25,
                           ),
+                        ),
+                        padding: 14,
+                      ),
+                    ),
+                    if (low)
+                      _fx(
+                        opacity: lossO,
+                        scale: lossS,
+                        child: Container(
+                          margin: const EdgeInsets.only(left: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: _red,
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(color: _ink, width: 3),
+                          ),
+                          child: Text('♥ −1', style: finalCallPopText(16, color: _white)),
                         ),
                       ),
-                      if (i == lowest) ...[
-                        const SizedBox(width: 6),
-                        TutorialAppear(
-                          delay: _ms(cursor + 600),
-                          child: const FinalCallPopTag(
-                            label: '♥ −1',
-                            color: _red,
-                            textColor: Colors.white,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (var k = 0; k < hand.length; k++)
+                    for (var k = 0; k < cards.length; k++)
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: TutorialAppear(
-                          offset: const Offset(0, 60),
-                          duration: _ms(420),
-                          curve: Curves.easeOutCubic,
-                          delay: _ms(100 + i * 80 + k * 90),
-                          child: _Flip(
-                            delay: _ms(start + k * 300),
-                            width: 44,
-                            front: _card(hand[k].$1, hand[k].$2, 44),
-                          ),
-                        ),
+                        padding: EdgeInsets.only(left: k == 0 ? 0 : 6),
+                        child: () {
+                          final slide = Curves.easeOutCubic.transform(
+                            _at(t, .1 + si * .08 + k * .09, .4),
+                          );
+                          final flipAt = start + k * .3;
+                          final front = t >= flipAt + .18;
+                          final flip = front
+                              ? 1 - _at(t, flipAt + .18, .22)
+                              : _at(t, flipAt, .18);
+                          return _fx(
+                            opacity: slide,
+                            offset: Offset(0, 70 * (1 - slide)),
+                            child: Transform(
+                              alignment: Alignment.center,
+                              transform: Matrix4.identity()
+                                ..setEntry(3, 2, .0012)
+                                ..rotateY(_rad(90 * flip)),
+                              child: front
+                                  ? _card(cards[k].$1, cards[k].$2, 44)
+                                  : _back(44),
+                            ),
+                          );
+                        }(),
                       ),
                   ],
                 ),
@@ -1041,500 +1212,466 @@ class _FcTablet extends StatelessWidget {
     }
     return out;
   }
-}
 
-/// 다른 곳은 어둡게, [holes]만 동그랗게 비춥니다.
-class _SpotlightPainter extends CustomPainter {
-  const _SpotlightPainter({required this.holes, required this.radius});
-
-  final List<Offset> holes;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    var path = Path()..addRect(Offset.zero & size);
-    for (final hole in holes) {
-      path = Path.combine(
-        PathOperation.difference,
-        path,
-        Path()..addOval(Rect.fromCircle(center: hole, radius: radius)),
-      );
-    }
-    canvas.drawPath(path, Paint()..color = const Color(0xCC0E0928));
+  //=======================9 · 포카드 완성==============================
+  List<Widget> _fourCard(double t) {
+    final (badgeO, badgeS) = _pop(t, .1, .45);
+    final (titleO, titleS) = _pop(t, 1.0, .5);
+    return [
+      _centered(
+        top: .31,
+        child: _fx(
+          opacity: badgeO,
+          scale: badgeS,
+          child: _chip(
+            _t('★ 특별 규칙 ★', '★ Special rule ★', '★ 特别规则 ★', '★ 特別規則 ★'),
+            background: _gold,
+            color: _ink,
+            size: 24,
+          ),
+        ),
+      ),
+      _centered(
+        top: .54,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _sevens(t, .4),
+            const SizedBox(height: 12),
+            _fx(
+              opacity: titleO,
+              scale: titleS,
+              child: Text('FOUR CARD!', style: _jua(38, _gold)),
+            ),
+          ],
+        ),
+      ),
+    ];
   }
 
-  @override
-  bool shouldRepaint(covariant _SpotlightPainter oldDelegate) => false;
-}
-
-/// 금빛으로 빛나는 7 네 장입니다.
-class _Sevens extends StatelessWidget {
-  const _Sevens({required this.width});
-
-  final double width;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (final (k, color) in [
-        (0, 'red'),
-        (1, 'blue'),
-        (2, 'green'),
-        (3, 'yellow'),
-      ])
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 5),
-          child: TutorialAppear(
-            delay: _ms(300 + k * 120),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(width * .14),
-                boxShadow: [
-                  const BoxShadow(color: _yellow, spreadRadius: 4),
-                  BoxShadow(
-                    color: _yellow.withValues(alpha: .7),
-                    blurRadius: 18,
-                    spreadRadius: 6,
+  /// 금빛으로 빛나는 7 네 장입니다.
+  Widget _sevens(double t, double start, {double width = 60, double plain = 0}) {
+    const colors = ['red', 'blue', 'green', 'yellow'];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var k = 0; k < 4; k++)
+          Padding(
+            padding: EdgeInsets.only(left: k == 0 ? 0 : 8),
+            child: () {
+              final (o, dy) = _rise(t, start + k * .12, .35);
+              return _fx(
+                opacity: o,
+                offset: Offset(0, dy),
+                child: Opacity(
+                  // 시안 fcPlain: 빛이 꺼지고 색이 가라앉습니다.
+                  opacity: 1 - .35 * plain,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _gold.withValues(alpha: 1 - plain),
+                          spreadRadius: 4,
+                        ),
+                        BoxShadow(
+                          color: _gold.withValues(alpha: .7 * (1 - plain)),
+                          blurRadius: 18,
+                          spreadRadius: 6,
+                        ),
+                      ],
+                    ),
+                    child: _card(colors[k], 7, width),
                   ),
-                ],
+                ),
+              );
+            }(),
+          ),
+      ],
+    );
+  }
+
+  //=======================10 · 포카드 CALL==============================
+  List<Widget> _fourCall(double t) {
+    final (titleO, titleS) = _pop(t, 1.1, .5);
+    return [
+      _centered(
+        top: .52,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _sevens(t, .4),
+            const SizedBox(height: 10),
+            _fx(
+              opacity: titleO,
+              scale: titleS,
+              child: Text(
+                _t('포카드 CALL!', 'Four-card CALL!', '四条 CALL！', '四條 CALL！'),
+                style: _jua(40, _red),
               ),
-              child: _card(color, 7, width),
+            ),
+          ],
+        ),
+      ),
+      // 상대 팀 두 자리만 남기고 어둡게 덮습니다.
+      Positioned.fill(
+        child: IgnorePointer(
+          child: Opacity(
+            opacity: _at(t, 1.8, .4),
+            child: CustomPaint(
+              painter: _SpotlightPainter(
+                holes: [_seatCenter(1), _seatCenter(3)],
+                radius: 74,
+                feather: 96,
+              ),
             ),
           ),
         ),
-    ],
-  );
-}
-
-/// 점수 계산 예시: 같은 색 7+3=10, 같은 숫자 7+7=14 → 14점.
-class _ScoreDemo extends StatelessWidget {
-  const _ScoreDemo();
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var k = 0; k < _hand.length; k++)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: TutorialAppear(
-                delay: _ms(200 + k * 120),
-                child: _Ringed(
-                  color: _red,
-                  on: _hand[k].$1 == 'red' ? _ms(1000) : null,
-                  off: _ms(2900),
-                  second: _hand[k].$2 == 7 ? _ms(3100) : null,
-                  child: _card(_hand[k].$1, _hand[k].$2, 96),
-                ),
-              ),
-            ),
-        ],
       ),
-      const SizedBox(height: 26),
-      SizedBox(
-        height: 60,
-        child: Stack(
-          alignment: Alignment.center,
+      _glow(1, _blue, t, 1.9),
+      _glow(3, _blue, t, 1.9),
+    ];
+  }
+
+  //=======================11 · 다른 사람이 먼저 CALL==============================
+  List<Widget> _ignored(double t) {
+    final (callO, callS) = _pop(t, 1.4, .45);
+    final (boxO, boxS) = _pop(t, 3.2, .45);
+    final seat = _seatCenter(3);
+    return [
+      Positioned(
+        left: seat.dx - 150,
+        top: seat.dy - 60,
+        width: 300,
+        height: 120,
+        child: Center(
+          child: Transform.rotate(
+            angle: _rad(-90),
+            child: _fx(
+              opacity: callO,
+              scale: callS,
+              child: Text('CALL!', style: _jua(34, _red)),
+            ),
+          ),
+        ),
+      ),
+      _centered(
+        top: .56,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            TutorialTimed(
-              from: _ms(1500),
-              to: _ms(2900),
-              child: _Chip(
-                _t(
-                  '같은 색 7 + 3 = 10',
-                  'Same color 7 + 3 = 10',
-                  '同色 7 + 3 = 10',
-                  '同色 7 + 3 = 10',
-                ),
-                color: _red,
-                textColor: Colors.white,
-                size: 24,
-              ),
-            ),
-            TutorialTimed(
-              from: _ms(3400),
-              to: _ms(4900),
-              child: _Chip(
-                _t(
-                  '같은 숫자 7 + 7 = 14',
-                  'Same number 7 + 7 = 14',
-                  '同数字 7 + 7 = 14',
-                  '同數字 7 + 7 = 14',
-                ),
-                color: _yellow,
-                size: 24,
-              ),
-            ),
-            TutorialTimed(
-              from: _ms(5100),
-              child: FinalCallPopBox(
-                radius: 16,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 2,
-                ),
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      const TextSpan(text: '10 vs 14 → '),
-                      TextSpan(
-                        text: _t('14점', '14 pts', '14分', '14分'),
-                        style: const TextStyle(color: _red),
-                      ),
-                    ],
+            SizedBox(
+              width: 300,
+              // 실제 IBM Plex Sans KR 18px 글자 높이와 상하 여백을 모두
+              // 담아 iPad·16:9 태블릿에서도 글자 위아래가 잘리지 않게 합니다.
+              height: 40,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  _popChip(
+                    t,
+                    .4,
+                    2.4,
+                    _chip('FOUR CARD!', background: _gold, color: _ink, size: 18),
                   ),
-                  style: finalCallPopText(34),
+                  _popChip(
+                    t,
+                    2.6,
+                    null,
+                    _chip(
+                      _t('포카드 효과 없음', 'No four-card effect', '四条无效', '四條無效'),
+                      background: _red,
+                      size: 17,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            _sevens(t, .2, plain: _at(t, 2.4, .4)),
+            const SizedBox(height: 10),
+            _fx(
+              opacity: boxO,
+              scale: boxS,
+              child: _whiteBox(
+                Text(
+                  _t('7 × 4 = 28점', '7 × 4 = 28 pts', '7 × 4 = 28分', '7 × 4 = 28分'),
+                  style: finalCallPopText(28, color: _ink),
                 ),
               ),
             ),
           ],
         ),
       ),
-    ],
-  );
-}
+    ];
+  }
 
-/// 카드 둘레의 강조 테두리입니다. [on]~[off]는 빨강, [second]부터는 노랑입니다.
-class _Ringed extends StatefulWidget {
-  const _Ringed({
-    required this.child,
-    required this.color,
-    this.on,
-    this.off,
-    this.second,
-  });
-
-  final Widget child;
-  final Color color;
-  final Duration? on;
-  final Duration? off;
-  final Duration? second;
-
-  @override
-  State<_Ringed> createState() => _RingedState();
-}
-
-class _RingedState extends State<_Ringed> {
-  Color? _ring;
-  final List<Timer> _timers = [];
-
-  @override
-  void initState() {
-    super.initState();
-    final on = widget.on;
-    if (on != null) {
-      _timers.add(Timer(on, () => _set(widget.color)));
-      final off = widget.off;
-      if (off != null) _timers.add(Timer(off, () => _set(null)));
+  //=======================12 · 팀 탈락==============================
+  List<Widget> _teamOut(double t) {
+    Widget face(String characterId, double breakAt) {
+      final k = _at(t, breakAt, 1.0);
+      final scale = k < .4 ? 1 + .4 * (k / .4) : 1.4 - .4 * ((k - .4) / .6);
+      return _fx(
+        opacity: k > 0 ? 1 - .75 * k : 1,
+        scale: k > 0 ? scale : 1,
+        child: FinalCallPopAvatar(
+          characterId: characterId,
+          color: _blue,
+          size: 74,
+          borderWidth: 5,
+        ),
+      );
     }
-    final second = widget.second;
-    if (second != null) _timers.add(Timer(second, () => _set(_yellow)));
+
+    final (textO, textDy) = _rise(t, 1.6, .4, 18);
+    return [
+      _centered(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                face('whale', .4),
+                const SizedBox(width: 10),
+                Text('+', style: finalCallPopText(30, color: _ink)),
+                const SizedBox(width: 10),
+                face('bee', 1.2),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _fx(
+              opacity: textO,
+              offset: Offset(0, textDy),
+              child: Text(
+                _t(
+                  '수박 하트 0개\n→ 파랑 팀 둘 다 탈락',
+                  '수박 has 0 hearts\n→ the blue team is out',
+                  '수박 爱心归零\n→ 蓝队两人都淘汰',
+                  '수박 愛心歸零\n→ 藍隊兩人都淘汰',
+                ),
+                textAlign: TextAlign.center,
+                style: finalCallPopText(18, color: _ink, height: 1.4),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
   }
 
-  void _set(Color? color) {
-    if (mounted) setState(() => _ring = color);
+  //=======================13 · 승리==============================
+  List<Widget> _win(double t) {
+    final (o, s) = _pop(t, 0, .45);
+    return [
+      _centered(
+        child: _fx(
+          opacity: o,
+          scale: s,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _t('빨강 팀 승리!', 'Red team wins!', '红队获胜！', '紅隊獲勝！'),
+                style: _jua(50, _red),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _t(
+                  '마지막까지 남은 팀이 이겨요',
+                  'The last team standing wins',
+                  '坚持到最后的队伍获胜',
+                  '堅持到最後的隊伍獲勝',
+                ),
+                style: finalCallPopText(16, color: _sub),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
   }
 
-  @override
-  void dispose() {
-    for (final t in _timers) {
-      t.cancel();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: _ms(200),
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: _ring ?? Colors.transparent, width: 5),
+  //=======================14 · 당부==============================
+  List<Widget> _remember(double t) => [
+    _dim(1, t, .2),
+    _dim(3, t, .2),
+    _glow(0, _red, t, .3),
+    _glow(2, _red, t, .3),
+    _mid(
+      _t('내 점수 + 팀원 하트', 'Your score + teammate hearts', '我的分数 + 队友爱心', '我的分數 + 隊友愛心'),
+      _red,
+      t,
+      .5,
+      2.3,
     ),
-    child: widget.child,
-  );
+    _mid(
+      _t('팀원이 살아야 우리 팀 승리!', 'Your teammate must survive!', '队友活下来才能赢！', '隊友活下來才能贏！'),
+      _red,
+      t,
+      2.5,
+    ),
+  ];
 }
 
-/// 내 차례: 덱·공개 카드가 점선으로 빛나고, 그다음 CALL!이 뜹니다.
-class _TurnDemo extends StatelessWidget {
-  const _TurnDemo();
+//======================================================================
+// 작은 그림들
+//======================================================================
+/// 시안 왕관입니다(46×34).
+class _Crown extends StatelessWidget {
+  const _Crown({required this.width});
 
-  Widget _pile(Widget card, String label, Duration ring) => Stack(
-    clipBehavior: Clip.none,
-    children: [
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          card,
-          const SizedBox(height: 6),
-          Text(label, style: finalCallPopText(17, color: _muted)),
-        ],
-      ),
-      Positioned(
-        left: -12,
-        right: -12,
-        top: -12,
-        bottom: -12,
-        child: TutorialTimed(
-          from: ring,
-          to: _ms(3000),
-          child: const _DashedBox(),
-        ),
-      ),
-    ],
-  );
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _pile(_back(96), _t('덱', 'Deck', '牌堆', '牌堆'), _ms(1000)),
-          const SizedBox(width: 44),
-          _pile(
-            _card('green', 7, 96),
-            _t('공개 카드', 'Open card', '明牌', '明牌'),
-            _ms(1200),
-          ),
-        ],
-      ),
-      const SizedBox(height: 24),
-      TutorialAppear(
-        delay: _ms(3300),
-        fromScale: .5,
-        offset: Offset.zero,
-        child: Text(
-          'CALL!',
-          style: finalCallPopText(
-            54,
-            color: _red,
-            shadows: finalCallPopRing(2.5),
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-class _DashedBox extends StatelessWidget {
-  const _DashedBox();
+  final double width;
 
   @override
   Widget build(BuildContext context) =>
-      CustomPaint(painter: const _DashedPainter());
+      CustomPaint(size: Size(width, width * 34 / 46), painter: const _CrownPainter());
 }
 
-class _DashedPainter extends CustomPainter {
-  const _DashedPainter();
+class _CrownPainter extends CustomPainter {
+  const _CrownPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
+    final s = size.width / 46;
     final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
-      );
+      ..moveTo(3 * s, 30 * s)
+      ..lineTo(3 * s, 8 * s)
+      ..lineTo(13 * s, 17 * s)
+      ..lineTo(23 * s, 4 * s)
+      ..lineTo(33 * s, 17 * s)
+      ..lineTo(43 * s, 8 * s)
+      ..lineTo(43 * s, 30 * s)
+      ..close();
+    canvas.drawPath(path, Paint()..color = _gold);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = _ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3 * s
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CrownPainter oldDelegate) => false;
+}
+
+/// 시안 탈락 표시입니다(붉은 ×).
+class _Cross extends StatelessWidget {
+  const _Cross({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: const _CrossPainter());
+}
+
+class _CrossPainter extends CustomPainter {
+  const _CrossPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 24;
+    final paint = Paint()
+      ..color = const Color(0xFFE0465A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.4 * s
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(5 * s, 5 * s), Offset(19 * s, 19 * s), paint);
+    canvas.drawLine(Offset(19 * s, 5 * s), Offset(5 * s, 19 * s), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CrossPainter oldDelegate) => false;
+}
+
+/// 시안 점선·실선 테두리입니다.
+class _Dashed extends StatelessWidget {
+  const _Dashed({required this.radius, required this.width, this.dashed = true});
+
+  final double radius;
+  final double width;
+  final bool dashed;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _DashedPainter(radius: radius, width: width, dashed: dashed),
+    child: const SizedBox.expand(),
+  );
+}
+
+class _DashedPainter extends CustomPainter {
+  const _DashedPainter({required this.radius, required this.width, required this.dashed});
+
+  final double radius;
+  final double width;
+  final bool dashed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
     final paint = Paint()
       ..color = _violet
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4;
+      ..strokeWidth = width;
+    if (!dashed) {
+      canvas.drawRRect(rect, paint);
+      return;
+    }
+    final path = Path()..addRRect(rect);
     for (final metric in path.computeMetrics()) {
-      var d = 0.0;
-      while (d < metric.length) {
-        canvas.drawPath(metric.extractPath(d, d + 10), paint);
-        d += 17;
+      var at = 0.0;
+      while (at < metric.length) {
+        final end = math.min(at + 9, metric.length);
+        canvas.drawPath(metric.extractPath(at, end), paint);
+        at += 16;
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _DashedPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _DashedPainter oldDelegate) =>
+      oldDelegate.radius != radius ||
+      oldDelegate.width != width ||
+      oldDelegate.dashed != dashed;
 }
 
-/// 공개 카드 초록 7을 가져와 노랑 2와 바꿉니다: 14 → 21점.
-class _SwapDemo extends StatelessWidget {
-  const _SwapDemo();
+/// 시안 무대 조명입니다(두 자리만 남기고 덮습니다).
+class _SpotlightPainter extends CustomPainter {
+  const _SpotlightPainter({
+    required this.holes,
+    required this.radius,
+    required this.feather,
+  });
+
+  final List<Offset> holes;
+  final double radius;
+  final double feather;
 
   @override
-  Widget build(BuildContext context) {
-    const w = 88.0;
-    final h = w * finalCallCardHeightRatio;
-    const gap = 14.0;
-    const handLeft = 0.0;
-    final handTop = h + 50;
-    const openLeft = 3 * (w + gap);
-    return SizedBox(
-      width: 4 * w + 3 * gap,
-      height: handTop + h + 10,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 2 * (w + gap),
-            top: 0,
-            child: Column(
-              children: [
-                _back(w),
-                Text(
-                  _t('덱', 'Deck', '牌堆', '牌堆'),
-                  style: finalCallPopText(16, color: _muted),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: openLeft,
-            top: 0,
-            child: SizedBox(width: w, height: h, child: const _DashedBox()),
-          ),
-          for (var k = 0; k < 3; k++)
-            Positioned(
-              left: handLeft + k * (w + gap),
-              top: handTop,
-              child: _card(_hand[k].$1, _hand[k].$2, w),
-            ),
-          // 노랑 2: 손패 → 공개 자리
-          _Fly(
-            from: Offset(openLeft + w / 2, handTop + h / 2),
-            to: Offset(openLeft + w / 2, h / 2),
-            delay: _ms(2600),
-            duration: _ms(800),
-            child: _card('yellow', 2, w),
-          ),
-          TutorialTimed(
-            to: _ms(2600),
-            child: Stack(
-              children: [
-                Positioned(
-                  left: openLeft,
-                  top: handTop,
-                  child: _card('yellow', 2, w),
-                ),
-              ],
-            ),
-          ),
-          // 초록 7: 공개 자리 → 손패
-          _Fly(
-            from: Offset(openLeft + w / 2, h / 2),
-            to: Offset(openLeft + w / 2, handTop + h / 2),
-            delay: _ms(1000),
-            duration: _ms(900),
-            child: _card('green', 7, w),
-          ),
-          TutorialTimed(
-            to: _ms(1000),
-            child: Stack(
-              children: [
-                Positioned(left: openLeft, top: 0, child: _card('green', 7, w)),
-              ],
-            ),
-          ),
-          Positioned(
-            left: openLeft + w + 20,
-            top: 10,
-            child: TutorialAppear(
-              delay: _ms(4200),
-              child: FinalCallPopBox(
-                radius: 14,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      const TextSpan(text: '14 → '),
-                      TextSpan(
-                        text: _t('21점', '21 pts', '21分', '21分'),
-                        style: const TextStyle(color: _green),
-                      ),
-                    ],
-                  ),
-                  style: finalCallPopText(28),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 포카드를 들고 있어도 다른 사람이 먼저 CALL하면 점수(7 × 4 = 28점)로만 겨룹니다.
-class _FourIgnored extends StatefulWidget {
-  const _FourIgnored();
-
-  @override
-  State<_FourIgnored> createState() => _FourIgnoredState();
-}
-
-class _FourIgnoredState extends State<_FourIgnored> {
-  bool _plain = false;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(_ms(2400), () {
-      if (mounted) setState(() => _plain = true);
-    });
+  void paint(Canvas canvas, Size size) {
+    canvas.saveLayer(Offset.zero & size, Paint());
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xCC0E0928));
+    final clear = Paint()..blendMode = BlendMode.dstOut;
+    for (final hole in holes) {
+      clear.shader = RadialGradient(
+        colors: const [_white, Color(0x00FFFFFF)],
+        stops: [radius / feather, 1],
+      ).createShader(Rect.fromCircle(center: hole, radius: feather));
+      canvas.drawCircle(hole, feather, clear);
+    }
+    canvas.restore();
   }
 
   @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      SizedBox(
-        height: 44,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            TutorialTimed(
-              from: _ms(400),
-              to: _ms(2400),
-              child: const _Chip('FOUR CARD!', color: _yellow, size: 20),
-            ),
-            TutorialTimed(
-              from: _ms(2600),
-              child: _Chip(
-                _t('포카드 효과 없음', 'No four-card effect', '四条无效', '四條無效'),
-                color: _red,
-                textColor: Colors.white,
-                size: 20,
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 12),
-      AnimatedOpacity(
-        duration: _ms(400),
-        opacity: _plain ? .6 : 1,
-        child: const _Sevens(width: 66),
-      ),
-      const SizedBox(height: 14),
-      TutorialAppear(
-        delay: _ms(3200),
-        child: FinalCallPopBox(
-          radius: 14,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            _t('7 × 4 = 28점', '7 × 4 = 28 pts', '7 × 4 = 28分', '7 × 4 = 28分'),
-            style: finalCallPopText(30),
-          ),
-        ),
-      ),
-    ],
-  );
+  bool shouldRepaint(covariant _SpotlightPainter oldDelegate) =>
+      oldDelegate.radius != radius || oldDelegate.feather != feather;
 }
 
 //======================================================================
@@ -1545,991 +1682,394 @@ class _FcPhone extends StatelessWidget {
 
   final TutorialPhoneView view;
 
-  /// 휴대폰에서 실제 조작 화면을 보여 주는 단계입니다.
+  /// 휴대폰에 손패와 조작판을 보여 주는 단계입니다.
   static const _uiSteps = {2, 3, 4, 5, 6, 9, 14};
 
-  (List<(String, Duration)>, String?) _caption(int step) {
-    (String, Duration) p(
-      String ko,
-      String en,
-      String zh,
-      String zt, [
-      num at = 0,
-    ]) => (_t(ko, en, zh, zt), _ms(at));
-    return switch (step) {
-      0 => (
-        [p('파이널콜 1분 요약', 'Final Call in 1 minute', '1分钟看懂最终宣告', '1分鐘看懂最終宣告')],
-        _t('태블릿과 함께 봐요', 'Watch with the tablet', '和平板一起看', '和平板一起看'),
-      ),
-      1 => (
-        [
-          p(
-            '마주 앉은 사람이 내 팀이에요',
-            'The player across is your teammate',
-            '坐在对面的人是你的队友',
-            '坐在對面的人是你的隊友',
-          ),
-          p(
-            '팀원과 함께 하트 3개를 지켜요',
-            'Protect 3 hearts together',
-            '和队友一起守护3颗爱心',
-            '和隊友一起守護3顆愛心',
-            2400,
-          ),
-        ],
-        null,
-      ),
-      2 => (
-        [
-          p('카드는 4장씩 받아요', 'Everyone gets 4 cards', '每人拿4张牌', '每人拿4張牌'),
-          p(
-            '내 카드는 내 휴대폰에만 보여요',
-            'Your cards show only on your phone',
-            '你的牌只显示在你的手机上',
-            '你的牌只顯示在你的手機上',
-            2400,
-          ),
-        ],
-        null,
-      ),
-      3 => (
-        [
-          p('같은 색끼리 더하거나', 'Add cards of the same color', '把同色的牌相加', '把同色的牌相加'),
-          p(
-            '같은 숫자끼리 더해요 · 큰 쪽이 내 점수',
-            'or the same number · the bigger is your score',
-            '或把同数字相加 · 大的是你的分数',
-            '或把同數字相加 · 大的是你的分數',
-            3600,
-          ),
-        ],
-        null,
-      ),
-      4 => (
-        [
-          p(
-            '내 차례: 덱이나 공개 카드에서 1장',
-            'Your turn: take 1 from the deck or open card',
-            '轮到你：从牌堆或明牌拿1张',
-            '輪到你：從牌堆或明牌拿1張',
-          ),
-          p(
-            '또는 점수가 높으면 바로 CALL!',
-            'or CALL right away if your score is high!',
-            '分数高就直接 CALL！',
-            '分數高就直接 CALL！',
-            3200,
-          ),
-        ],
-        null,
-      ),
-      5 => (
-        [
-          p(
-            '가져온 카드는 내 카드 1장과 바꿔요',
-            'Swap the new card with 1 of yours',
-            '拿来的牌和你的1张牌交换',
-            '拿來的牌和你的1張牌交換',
-          ),
-          p(
-            '4장 중 아무거나 · 필요 없으면 버려요',
-            'Any of the 4 · or discard it',
-            '4张中任意一张 · 不需要就丢掉',
-            '4張中任意一張 · 不需要就丟掉',
-            4400,
-          ),
-        ],
-        null,
-      ),
-      6 => (
-        [
-          p(
-            'CALL은 꾹 눌러서 선언해요',
-            'Hold to declare CALL',
-            '长按宣布 CALL',
-            '長按宣布 CALL',
-          ),
-          p(
-            '점수가 제일 높을 것 같을 때!',
-            'When you think your score is the highest!',
-            '觉得自己分数最高的时候！',
-            '覺得自己分數最高的時候！',
-            2400,
-          ),
-        ],
-        null,
-      ),
-      7 => (
-        [
-          p(
-            'CALL하면 나를 뺀 모두가',
-            'After a CALL, everyone else',
-            'CALL 之后除了你以外的人',
-            'CALL 之後除了你以外的人',
-          ),
-          p(
-            '딱 한 번씩 카드를 더 바꿀 수 있어요',
-            'gets exactly one more swap',
-            '都能再换一次牌',
-            '都能再換一次牌',
-            2200,
-          ),
-        ],
-        null,
-      ),
-      8 => (
-        [
-          p(
-            '자리 순서대로 카드를 공개해요',
-            'Cards are revealed seat by seat',
-            '按座位顺序公开牌',
-            '按座位順序公開牌',
-          ),
-          p(
-            '가장 낮은 점수가 하트 1개를 잃어요 · CALL한 사람이 가장 낮으면 2개!',
-            'Lowest loses 1 heart · 2 if the caller is lowest!',
-            '最低分失去1颗爱心 · CALL 的人最低就失去2颗！',
-            '最低分失去1顆愛心 · CALL 的人最低就失去2顆！',
-            5200,
-          ),
-        ],
-        null,
-      ),
-      9 => (
-        [
-          p(
-            '★ 특별 규칙: 같은 숫자 4장 = 포카드!',
-            '★ Special rule: 4 of a number = four card!',
-            '★ 特别规则：同数字4张 = 四条！',
-            '★ 特別規則：同數字4張 = 四條！',
-          ),
-          p(
-            '포카드면 카드를 가져오지 말고 바로 CALL!',
-            'With a four card, don’t draw — CALL now!',
-            '有四条就别拿牌，直接 CALL！',
-            '有四條就別拿牌，直接 CALL！',
-            2800,
-          ),
-        ],
-        null,
-      ),
-      10 => (
-        [
-          p('포카드로 CALL하면', 'A four-card CALL', '用四条 CALL', '用四條 CALL'),
-          p(
-            '점수 비교 없이 상대 팀 모두 하트 −1!',
-            'makes every rival lose a heart!',
-            '不比分数，对手全员爱心 −1！',
-            '不比分數，對手全員愛心 −1！',
-            1800,
-          ),
-        ],
-        null,
-      ),
-      11 => (
-        [
-          p(
-            '포카드를 모아도 다른 사람이 먼저 CALL하면',
-            'If someone else calls first,',
-            '就算凑成四条，别人先 CALL 的话',
-            '就算湊成四條，別人先 CALL 的話',
-          ),
-          p(
-            '포카드 효과 없이 점수로만 겨뤄요 (7 × 4 = 28점)',
-            'it only counts as points (7 × 4 = 28)',
-            '四条无效，只比分数（7 × 4 = 28分）',
-            '四條無效，只比分數（7 × 4 = 28分）',
-            2600,
-          ),
-        ],
-        null,
-      ),
-      12 => (
-        [
-          p(
-            '팀원 하트가 0이 되면',
-            'When a teammate hits 0 hearts',
-            '队友的爱心归零时',
-            '隊友的愛心歸零時',
-          ),
-          p('두 사람 모두 탈락이에요', 'both of you are out', '两人都会被淘汰', '兩人都會被淘汰', 1800),
-        ],
-        null,
-      ),
-      13 => (
-        [
-          p(
-            '마지막까지 남은 팀이 이겨요',
-            'The last team standing wins',
-            '坚持到最后的队伍获胜',
-            '堅持到最後的隊伍獲勝',
-          ),
-        ],
-        null,
-      ),
-      _ => (
-        [
-          p(
-            '잊지 마세요! 점수 모으기도 중요하지만',
-            'Remember! Scoring matters, but',
-            '别忘了！拿分很重要',
-            '別忘了！拿分很重要',
-          ),
-          p(
-            '팀원이 살아남아야 우리 팀이 이겨요',
-            'your teammate must survive for your team to win',
-            '但队友活下来你们才能赢',
-            '但隊友活下來你們才能贏',
-            2400,
-          ),
-        ],
-        null,
-      ),
-    };
-  }
+  /// 시안 CAP입니다.
+  static String _cap(int step) => switch (step) {
+    0 => _t('파이널콜, 1분이면 충분해요', 'Final Call in one minute', '最终宣告，一分钟上手', '最終宣告，一分鐘上手'),
+    1 => _t('두 명씩 한 팀이 돼요', 'Two players per team', '每两人一队', '每兩人一隊'),
+    2 => _t('카드를 4장씩 나눠 줘요', 'Everyone gets 4 cards', '每人发 4 张牌', '每人發 4 張牌'),
+    3 => _t('같은 색 또는 같은 숫자 두 장이 점수예요', 'Two cards of a color or a number score', '同色或同数字两张牌计分', '同色或同數字兩張牌計分'),
+    4 => _t('내 차례엔 한 장 가져올 수 있어요', 'On your turn you may take one card', '轮到你时可以拿一张', '輪到你時可以拿一張'),
+    5 => _t('한 장 가져오고 한 장 버려요', 'Take one, discard one', '拿一张，丢一张', '拿一張，丟一張'),
+    6 => _t('점수가 마음에 들면 CALL!', 'Happy with your score? CALL!', '分数满意就 CALL！', '分數滿意就 CALL！'),
+    7 => _t('CALL 뒤에 나머지가 한 번씩 더 바꿔요', 'After CALL everyone else swaps once', 'CALL 之后其他人各换一次', 'CALL 之後其他人各換一次'),
+    8 => _t('점수가 가장 낮으면 하트를 하나 잃어요', 'The lowest score loses a heart', '分数最低的人失去一颗爱心', '分數最低的人失去一顆愛心'),
+    9 => _t('7 네 장을 모으면 포카드!', 'Four 7s make a four-card!', '凑齐四张 7 就是四条！', '湊齊四張 7 就是四條！'),
+    10 => _t('포카드로 CALL하면 상대 팀 전원이 하트를 잃어요', 'Call with a four-card and the other team loses hearts', '用四条 CALL，对手全队失去爱心', '用四條 CALL，對手全隊失去愛心'),
+    11 => _t('다른 사람이 먼저 CALL하면 포카드 효과는 사라져요', 'If someone calls first, the four-card effect is gone', '别人先 CALL，四条效果就没了', '別人先 CALL，四條效果就沒了'),
+    12 => _t('하트가 0개가 되면 팀이 함께 탈락해요', 'At 0 hearts the whole team is out', '爱心归零，整队淘汰', '愛心歸零，整隊淘汰'),
+    13 => _t('마지막까지 남은 팀이 이겨요', 'The last team standing wins', '坚持到最后的队伍获胜', '堅持到最後的隊伍獲勝'),
+    _ => _t('내 점수만큼 팀원 하트도 지켜 주세요', 'Guard your score and your teammate', '守住分数，也守住队友', '守住分數，也守住隊友'),
+  };
+
+  /// 시안 SEG입니다(언제 어디를 밝힐지).
+  static const _segments = {
+    2: [(0.0, 'hand')],
+    3: [(0.0, 'hand'), (0.8, 'both')],
+    4: [(0.0, 'panel')],
+    5: [(0.0, 'panel'), (1.4, 'hand'), (2.0, 'panel'), (3.9, 'hand')],
+    6: [(0.0, 'panel'), (3.0, 'both')],
+    9: [(0.0, 'hand'), (1.6, 'panel')],
+  };
+
+  static const _cardW = 80.0;
+  static const _cardTop = 89.0;
+  static double _cx(int i) => 21 + i * 94;
+
+  List<(String, int)> _hand(int step) => switch (step) {
+    9 => const [('red', 7), ('blue', 7), ('green', 7), ('yellow', 7)],
+    5 || 6 => const [('red', 7), ('red', 3), ('blue', 7), ('green', 7)],
+    _ => const [('red', 7), ('red', 3), ('blue', 7), ('yellow', 2)],
+  };
+
+  int _score(int step) => switch (step) {
+    9 => 28,
+    5 || 6 => 21,
+    _ => 14,
+  };
 
   @override
   Widget build(BuildContext context) {
     final step = view.step;
-    final (phases, sub) = _caption(step);
     final ui = _uiSteps.contains(step);
-    final caption = TutorialPhaseCaption(
-      phases: phases,
-      sub: sub,
-      style: finalCallPopText(ui ? 23 : 21, color: _lilac, height: 1.3),
-      subStyle: finalCallPopText(17, color: _yellow),
-    );
-    return Stack(
-      children: [
-        if (ui) ...[
-          // 위: 설명 문구(건너뛰기 버튼 자리는 비워 둡니다)
-          Positioned(
-            left: 20,
-            right: 210,
-            top: 8,
-            height: 78,
-            child: Center(child: caption),
-          ),
-          // 아래: 실제 게임처럼 왼쪽 손패, 오른쪽 조작 패널
-          Positioned(
-            left: 14,
-            right: 14,
-            top: 92,
-            bottom: 12,
-            child: _ui(step),
-          ),
-        ] else
-          Positioned(
-            left: 20,
-            right: 20,
-            top: 8,
-            bottom: 8,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: SizedBox(
-                width: 560,
-                child: TutorialLookAtTablet(
-                  tabletWidth: 150,
-                  titleStyle: finalCallPopText(
-                    32,
-                    color: _lilac,
-                    shadows: finalCallPopOutline(3),
-                  ),
-                  body: caption,
-                ),
-              ),
-            ),
-          ),
-        // 건너뛰기는 모든 장면에서 같은 자리(오른쪽 위)입니다.
-        Positioned(
-          right: 16,
-          top: 16,
-          child: TutorialAutoSkipButton(
-            on: view.skipOn,
-            onPressed: view.toggleSkip,
-            color: _lilac,
-            onColor: _yellow,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _ui(int step) => switch (step) {
-    2 => const _PhoneHand(
-      appearAt: Duration(milliseconds: 1000),
-      bracket: (0, 2, '7 + 7 = 14점'),
-    ),
-    3 => const _PhoneScore(),
-    4 => const _PhoneTurn(),
-    5 => const _PhoneSwap(),
-    6 => const _PhoneCall(),
-    9 => const _PhoneFour(),
-    _ => _PhoneTeam(players: view.players, me: view.me),
-  };
-}
-
-/// 실제 게임 손패(카드 4장)와 아래 노란 괄호·계산식입니다.
-class _PhoneHand extends StatelessWidget {
-  const _PhoneHand({
-    this.cards = _hand,
-    this.appearAt,
-    this.bracket,
-    this.dimmed = const {},
-    this.selected,
-  });
-
-  final List<(String, int)> cards;
-  final Duration? appearAt;
-
-  /// (첫 번호, 끝 번호, 계산식)입니다.
-  final (int, int, String)? bracket;
-  final Set<int> dimmed;
-  final int? selected;
-
-  static const w = 86.0;
-  static const gap = 10.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final h = w * finalCallCardHeightRatio;
-    final b = bracket;
-    return SizedBox(
-      width: 4 * w + 3 * gap,
-      height: h + 56,
-      child: Stack(
+    return _Scene(
+      builder: (t) => Stack(
         clipBehavior: Clip.none,
         children: [
-          for (var k = 0; k < cards.length; k++)
-            Positioned(
-              left: k * (w + gap),
-              top: selected == k ? -14 : 0,
-              child: TutorialAppear(
-                delay: (appearAt ?? Duration.zero) + _ms(k * 120),
-                child: AnimatedOpacity(
-                  duration: _ms(300),
-                  opacity: dimmed.contains(k) ? .35 : 1,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: selected == k ? _yellow : Colors.transparent,
-                        width: 3,
-                      ),
-                    ),
-                    child: _card(cards[k].$1, cards[k].$2, w),
-                  ),
-                ),
+          if (!ui)
+            Center(
+              child: _LookAtTablet(
+                title: _t('태블릿을 봐 주세요!', 'Look at the tablet!', '请看平板！', '請看平板！'),
+                body: _cap(step),
               ),
+            )
+          else ...[
+            if (step != 14) _caption(step),
+            if (step == 14) ..._teamBlock(t) else ..._board(step, t),
+          ],
+          Positioned(
+            right: 14,
+            top: 10,
+            child: TutorialAutoSkipButton(
+              on: view.skipOn,
+              onPressed: view.toggleSkip,
+              color: _lilac,
+              onColor: _gold,
+              textOnColor: _ink,
+              radius: 12,
+              width: 124,
+              height: 38,
+              fontSize: 16,
             ),
-          if (b != null)
-            Positioned(
-              left: b.$1 * (w + gap),
-              width: (b.$2 - b.$1) * (w + gap) + w,
-              top: h + 10,
-              height: 40,
-              child: TutorialAppear(
-                delay: (appearAt ?? Duration.zero) + _ms(900),
-                child: Stack(
-                  alignment: Alignment.topCenter,
-                  children: [
-                    Positioned.fill(
-                      bottom: 26,
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            left: BorderSide(color: _yellow, width: 3),
-                            right: BorderSide(color: _yellow, width: 3),
-                            bottom: BorderSide(color: _yellow, width: 3),
-                          ),
-                          borderRadius: BorderRadius.vertical(
-                            bottom: Radius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(top: 8, child: FinalCallPopTag(label: b.$3)),
-                  ],
-                ),
-              ),
-            ),
+          ),
         ],
       ),
     );
   }
-}
 
-/// 실제 조작 패널(흰 상자)입니다.
-class _Panel extends StatelessWidget {
-  const _Panel({required this.child, this.height = 240});
-
-  final Widget child;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => FinalCallPopBox(
-    width: 230,
-    height: height,
-    padding: const EdgeInsets.all(14),
-    child: child,
+  //=======================설명 문구==============================
+  Widget _caption(int step) => Positioned(
+    left: 18,
+    top: 6,
+    width: 470,
+    height: 50,
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        _cap(step),
+        style: finalCallPopText(21, color: _lilac, height: 1.3),
+      ),
+    ),
   );
-}
 
-Widget _scorePanel(int score, String name) => _Panel(
-  // 다국어 글꼴의 실제 행 높이가 기준값보다 커져도 점수 설명이 잘리지 않게
-  // 휴대폰 가로 화면 안에서 여유 높이를 둡니다.
-  height: 180,
-  child: Column(
+  //=======================손패와 조작판==============================
+  List<Widget> _board(int step, double t) {
+    final focus = _focus(step, t);
+    final hand = _hand(step);
+    return [
+      for (var i = 0; i < hand.length; i++)
+        () {
+          final (o, dy) = _rise(t, .1 + i * .08, .35, 24);
+          // 5단계에서는 마지막 카드가 공개 카드로 바뀝니다.
+          final swapping = step == 5 && i == 3;
+          final k = swapping ? _at(t, 2.2, .5) : 0.0;
+          return Positioned(
+            left: _cx(i),
+            top: _cardTop,
+            child: _fx(
+              opacity: o * (swapping && k > 0 && k < 1 ? .35 : 1),
+              offset: Offset(0, dy - (swapping ? 18 * math.sin(k * math.pi) : 0)),
+              child: _card(hand[i].$1, hand[i].$2, _cardW),
+            ),
+          );
+        }(),
+      if (step == 3) _bracket(t),
+      if (step == 9) _special(t),
+      Positioned(
+        left: 404,
+        top: 58,
+        width: 222,
+        height: 218,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: _white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: _ink, width: 4),
+            boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 6))],
+          ),
+          child: step == 4 || step == 5 || step == 6
+              ? _turnPanel(step, t)
+              : _scorePanel(step),
+        ),
+      ),
+      // 밝힐 곳만 남기고 덮습니다.
+      Positioned(
+        left: 8,
+        top: 56,
+        width: 388,
+        height: 230,
+        child: _shade(focus == 'panel', t, 20),
+      ),
+      Positioned(
+        left: 398,
+        top: 52,
+        width: 236,
+        height: 236,
+        child: _shade(focus == 'hand', t, 26),
+      ),
+    ];
+  }
+
+  /// 지금 밝힐 곳입니다.
+  String _focus(int step, double t) {
+    var focus = 'both';
+    for (final (at, name) in _segments[step] ?? const <(double, String)>[]) {
+      if (t >= at) focus = name;
+    }
+    return focus;
+  }
+
+  Widget _shade(bool on, double t, double radius) => IgnorePointer(
+    child: AnimatedOpacity(
+      opacity: on ? 1 : 0,
+      duration: const Duration(milliseconds: 300),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xA30E0928),
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      ),
+    ),
+  );
+
+  /// 시안 점수 꺾쇠입니다.
+  Widget _bracket(double t) {
+    final (o, dy) = _rise(t, .8, .4, 10);
+    return Positioned(
+      left: _cx(0),
+      top: _cardTop + _cardH(_cardW) + 12,
+      width: _cx(2) + _cardW - _cx(0),
+      height: 44,
+      child: _fx(
+        opacity: o,
+        offset: Offset(0, dy),
+        child: Column(
+          children: [
+            Container(
+              height: 10,
+              decoration: const BoxDecoration(
+                border: Border(
+                  left: BorderSide(color: _gold, width: 3),
+                  right: BorderSide(color: _gold, width: 3),
+                  bottom: BorderSide(color: _gold, width: 3),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            _chip(
+              _t('7 + 7 = 14점', '7 + 7 = 14 pts', '7 + 7 = 14分', '7 + 7 = 14分'),
+              background: _gold,
+              color: _ink,
+              size: 16,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 시안 특별 규칙 배지입니다.
+  Widget _special(double t) {
+    final (o, s) = _pop(t, .2, .45);
+    return Positioned(
+      left: 44,
+      top: 68,
+      child: _fx(
+        opacity: o,
+        scale: s,
+        child: _chip(
+          _t('★ 특별 규칙 · 포카드', '★ Special · four-card', '★ 特别规则 · 四条', '★ 特別規則 · 四條'),
+          background: _gold,
+          color: _ink,
+          size: 16,
+        ),
+      ),
+    );
+  }
+
+  //=======================점수판==============================
+  Widget _scorePanel(int step) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
     children: [
       Text(
-        _t('내 점수', 'My score', '我的分数', '我的分數'),
+        _t('내 점수', 'Your score', '我的分数', '我的分數'),
         style: finalCallPopText(16, color: _muted),
       ),
       Text(
-        '$score',
+        '${_score(step)}',
         style: finalCallPopText(
-          66,
+          72,
           color: _violet,
-          height: 1,
-          shadows: finalCallPopOutline(3),
+          height: 1.15,
+          shadows: finalCallPopRing(3),
         ),
       ),
-      const SizedBox(height: 4),
-      Text(name, style: finalCallPopText(16)),
-    ],
-  ),
-);
-
-/// 시간에 맞춰 A → B로 바뀌는 자리입니다.
-Widget _swapAt(Duration at, Widget a, Widget b) => Stack(
-  alignment: Alignment.topCenter,
-  children: [
-    TutorialTimed(to: at, child: a),
-    TutorialTimed(from: at, child: b),
-  ],
-);
-
-class _PhoneScore extends StatelessWidget {
-  const _PhoneScore();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      _swapAt(
-        _ms(3600),
-        const _PhoneHand(bracket: (0, 1, '7 + 3 = 10점'), dimmed: {2, 3}),
-        const _PhoneHand(bracket: (0, 2, '7 + 7 = 14점'), dimmed: {1, 3}),
-      ),
-      const SizedBox(width: 14),
-      _swapAt(
-        _ms(3600),
-        _scorePanel(
-          10,
-          _t(
-            '같은 색 빨강 7 + 3',
-            'Same color red 7 + 3',
-            '同色 红 7 + 3',
-            '同色 紅 7 + 3',
-          ),
-        ),
-        _scorePanel(
-          14,
-          _t('같은 숫자 7 × 2', 'Same number 7 × 2', '同数字 7 × 2', '同數字 7 × 2'),
-        ),
-      ),
+      Text('택배', style: finalCallPopText(16, color: _ink)),
     ],
   );
-}
 
-Widget _sourceButton(Widget card, String label, {double height = 100}) =>
-    Expanded(
-      child: FinalCallPopBox(
-        color: _lilac,
-        radius: 18,
-        shadowDepth: 4,
-        height: height,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            card,
-            const SizedBox(height: 4),
-            Text(label, style: finalCallPopText(16)),
-          ],
-        ),
-      ),
-    );
-
-Widget _callButton({double height = 67}) => FinalCallPopBox(
-  color: _red,
-  radius: 18,
-  height: height,
-  child: Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      Text(
-        'CALL!',
-        style: finalCallPopText(
-          30,
-          color: Colors.white,
-          height: 1.05,
-          shadows: finalCallPopOutline(),
-        ),
-      ),
-      Text(
-        _t('꾹 눌러서 선언', 'Hold to call', '长按宣布 CALL', '長按宣布 CALL'),
-        style: finalCallPopText(12, color: Colors.white),
-      ),
-    ],
-  ),
-);
-
-class _PhoneTurn extends StatelessWidget {
-  const _PhoneTurn();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      const _PhoneHand(bracket: (0, 2, '7 + 7 = 14점'), dimmed: {0, 1, 2, 3}),
-      const SizedBox(width: 14),
-      _Panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _t('어디서 가져올까요?', 'Where will you draw from?', '从哪里抽牌？', '從哪裡抽牌？'),
-              textAlign: TextAlign.center,
-              style: finalCallPopText(15, color: _muted),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _sourceButton(_back(40), _t('덱', 'Deck', '牌堆', '牌堆')),
-                const SizedBox(width: 10),
-                _sourceButton(
-                  _card('green', 7, 40),
-                  _t('공개 카드', 'Open card', '明牌', '明牌'),
-                ),
-              ],
-            ),
-            const Spacer(),
-            _PulseFrom(at: _ms(3200), child: _callButton()),
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
-/// [at]부터 노란 고리가 퍼지는 강조입니다.
-class _PulseFrom extends StatelessWidget {
-  const _PulseFrom({required this.at, required this.child});
-
-  final Duration at;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      child,
-      Positioned.fill(
-        child: TutorialLater(
-          at: at,
-          child: IgnorePointer(
-            child: TutorialPulse(child: const SizedBox.expand()),
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-class _PhoneSwap extends StatelessWidget {
-  const _PhoneSwap();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      _swapAt(
-        _ms(3900),
-        _swapAt(_ms(1600), const _PhoneHand(), const _PhoneHand(selected: 3)),
-        const _PhoneHand(
-          cards: [('red', 7), ('red', 3), ('blue', 7), ('green', 7)],
-          bracket: (0, 3, '7 × 3 = 21점'),
-        ),
-      ),
-      const SizedBox(width: 14),
-      _swapAt(
-        _ms(4000),
-        _Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      _card('green', 7, 62),
-                      const Positioned(
-                        right: -10,
-                        top: -12,
-                        child: FinalCallPopTag(
-                          label: 'NEW',
-                          color: _red,
-                          textColor: Colors.white,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: _swapAt(
-                      _ms(1700),
-                      Text(
-                        _t(
-                          '바꿀 카드를 고르면\n점수를 미리 보여 줘요',
-                          'Pick a card to preview\nyour new score',
-                          '选择要替换的牌\n即可预览分数',
-                          '選擇要替換的牌\n即可預覽分數',
-                        ),
-                        style: finalCallPopText(13, color: _muted),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _t('바꾸면', 'After replacing', '替换后', '替換後'),
-                            style: finalCallPopText(13, color: _muted),
-                          ),
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                const TextSpan(text: '14 → '),
-                                const TextSpan(
-                                  text: '21',
-                                  style: TextStyle(color: _green),
-                                ),
-                              ],
-                            ),
-                            style: finalCallPopText(28),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              _swapAt(
-                _ms(1700),
-                Opacity(
-                  opacity: .45,
-                  child: FinalCallPopBox(
-                    color: _violet,
-                    radius: 18,
-                    height: 50,
-                    child: Center(
-                      child: Text(
-                        _t(
-                          '바꿀 카드를 고르세요',
-                          'Choose a card to replace',
-                          '选择要替换的牌',
-                          '選擇要替換的牌',
-                        ),
-                        style: finalCallPopText(17, color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ),
-                FinalCallPopBox(
-                  color: _violet,
-                  radius: 18,
-                  height: 50,
-                  child: Center(
-                    child: Text(
-                      _t('노랑 2랑 바꾸기', 'Replace yellow 2', '换成 黄 2', '換成 黃 2'),
-                      style: finalCallPopText(17, color: Colors.white),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              FinalCallPopBox(
-                radius: 14,
-                height: 40,
-                shadowDepth: 4,
-                child: Center(
-                  child: Text(
-                    _t('새 카드 버리기', 'Discard new card', '丢弃新牌', '丟棄新牌'),
-                    style: finalCallPopText(15),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        _scorePanel(
-          21,
-          _t('같은 숫자 7 × 3', 'Same number 7 × 3', '同数字 7 × 3', '同數字 7 × 3'),
-        ),
-      ),
-    ],
-  );
-}
-
-/// CALL 버튼을 꾹 눌러 게이지가 차면 CALL!이 터집니다.
-class _PhoneCall extends StatelessWidget {
-  const _PhoneCall();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      const _PhoneHand(
-        cards: [('red', 7), ('red', 3), ('blue', 7), ('green', 7)],
-        bracket: (0, 3, '7 × 3 = 21점'),
-        dimmed: {0, 1, 2, 3},
-      ),
-      const SizedBox(width: 14),
-      _Panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _t('어디서 가져올까요?', 'Where will you draw from?', '从哪里抽牌？', '從哪裡抽牌？'),
-              textAlign: TextAlign.center,
-              style: finalCallPopText(15, color: _muted),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _sourceButton(_back(40), _t('덱', 'Deck', '牌堆', '牌堆')),
-                const SizedBox(width: 10),
-                _sourceButton(
-                  _card('green', 7, 40),
-                  _t('공개 카드', 'Open card', '明牌', '明牌'),
-                ),
-              ],
-            ),
-            const Spacer(),
-            const _HoldCall(),
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
-class _HoldCall extends StatefulWidget {
-  const _HoldCall();
-
-  @override
-  State<_HoldCall> createState() => _HoldCallState();
-}
-
-class _HoldCallState extends State<_HoldCall>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: _ms(1400),
-  );
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(_ms(600), () {
-      if (mounted) _c.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (context, _) => Stack(
-      alignment: Alignment.center,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: Stack(
-            children: [
-              _callButton(),
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: 202 * _c.value,
-                child: const ColoredBox(color: Color(0x591B1530)),
-              ),
-            ],
-          ),
-        ),
-        if (_c.isCompleted)
-          TutorialAppear(
-            fromScale: .5,
-            offset: Offset.zero,
-            child: Text(
-              'CALL!',
-              style: finalCallPopText(
-                52,
-                color: _yellow,
-                shadows: finalCallPopRing(2.5),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-/// 포카드 완성: 금빛 7 네 장, FOUR CARD! 도장, 실제 포카드 차례 패널(큰 CALL).
-class _PhoneFour extends StatelessWidget {
-  const _PhoneFour();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: [
-          const _PhoneHand(
-            cards: [('red', 7), ('blue', 7), ('green', 7), ('yellow', 7)],
-            bracket: (0, 3, '7 × 4 · 포카드'),
-          ),
-          Positioned(
-            top: -40,
-            child: TutorialAppear(
-              delay: _ms(900),
-              fromScale: .5,
-              offset: Offset.zero,
-              child: Transform.rotate(
-                angle: -.1,
-                child: Text(
-                  'FOUR CARD!',
-                  style: finalCallPopText(
-                    30,
-                    color: _yellow,
-                    shadows: finalCallPopRing(2),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(width: 14),
-      _Panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _t(
-                '카드를 가져오면\n포카드가 깨질 수 있어요',
-                'Drawing a card may\nbreak your four of a kind',
-                '抽牌可能会\n拆散四条',
-                '抽牌可能會\n拆散四條',
-              ),
-              textAlign: TextAlign.center,
-              style: finalCallPopText(13, color: _muted, height: 1.35),
-            ),
-            const SizedBox(height: 8),
-            Opacity(
-              opacity: .55,
-              child: Row(
-                children: [
-                  _sourceButton(
-                    const SizedBox.shrink(),
-                    _t('덱', 'Deck', '牌堆', '牌堆'),
-                    height: 40,
-                  ),
-                  const SizedBox(width: 8),
-                  _sourceButton(
-                    const SizedBox.shrink(),
-                    _t('공개 카드', 'Open card', '明牌', '明牌'),
-                    height: 40,
-                  ),
-                ],
-              ),
-            ),
-            const Spacer(),
-            _PulseFrom(at: _ms(1800), child: _callButton(height: 100)),
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
-/// 마지막 당부: 나와 팀원 프로필(하트)을 보여 줍니다.
-class _PhoneTeam extends StatelessWidget {
-  const _PhoneTeam({required this.players, required this.me});
-
-  final List<TutorialPlayer> players;
-  final TutorialPlayer me;
-
-  Widget _chip(
-    TutorialPlayer p,
-    Color color,
-    int lives, {
-    bool warn = false,
-  }) => FinalCallPopBox(
-    radius: 14,
-    borderWidth: 3,
-    shadowDepth: 3,
-    padding: const EdgeInsets.fromLTRB(3, 3, 10, 3),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FinalCallPopAvatar(characterId: p.characterId, color: color, size: 38),
-        const SizedBox(width: 6),
-        Text(p.nickname, style: finalCallPopText(15)),
-        const SizedBox(width: 4),
-        for (var k = 0; k < 3; k++)
-          Padding(
-            padding: const EdgeInsets.only(left: 2),
-            child: k == lives - 1 && warn
-                ? TutorialPulse(
-                    radius: 10,
-                    child: FinalCallPopHeart(color: color, size: 20),
-                  )
-                : FinalCallPopHeart(color: color, filled: k < lives, size: 20),
-          ),
-      ],
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final n = math.max(1, players.length);
-    final myIndex = math.max(0, players.indexWhere((p) => p.uid == me.uid));
-    final mateIndex = (myIndex + n ~/ 2) % n;
-    final mate = players.isEmpty ? me : players[mateIndex];
-    final team = _teamOf(me.seatIndex, n);
-    final color = _teamColor(team);
+  //=======================내 차례 조작판==============================
+  Widget _turnPanel(int step, double t) {
+    final pick = step >= 5 ? _at(t, .6, .3) : 0.0;
+    // 시안 fcHold: CALL 단추를 꾹 누르는 모습입니다.
+    final hold = step == 6
+        ? 1 + .06 * math.sin((t % 1.4) / 1.4 * 2 * math.pi)
+        : 1.0;
     return Column(
       children: [
-        const SizedBox(height: 20),
-        _Chip(_teamName(team), color: color, textColor: Colors.white, size: 16),
-        const SizedBox(height: 14),
-        _chip(me, color, 3),
-        const SizedBox(height: 10),
-        Text('+', style: finalCallPopText(28, color: _lilac)),
-        const SizedBox(height: 10),
-        _chip(mate, color, 1, warn: true),
+        Text(
+          _t('어디서 가져올까요?', 'Where from?', '从哪里拿？', '從哪裡拿？'),
+          style: finalCallPopText(15, color: _muted),
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: Row(
+            children: [
+              Expanded(child: _src(_t('덱', 'Deck', '牌堆', '牌堆'), false)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _src(
+                  _t('공개 카드', 'Open', '明牌', '明牌'),
+                  pick > .5,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Transform.scale(
+          scale: hold,
+          child: Container(
+            width: double.infinity,
+            height: 58,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: step == 6 ? _red : _lilac,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _ink, width: 4),
+              boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 5))],
+            ),
+            child: Text(
+              'CALL',
+              style: finalCallPopText(
+                28,
+                color: step == 6 ? _white : _muted,
+              ),
+            ),
+          ),
+        ),
       ],
     );
+  }
+
+  Widget _src(String label, bool on) => Container(
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: on ? _violet : _lilac,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: on ? _ink : _muted.withValues(alpha: .5), width: 3),
+    ),
+    child: Text(
+      label,
+      textAlign: TextAlign.center,
+      style: finalCallPopText(17, color: on ? _white : _ink),
+    ),
+  );
+
+  //=======================14 · 우리 팀==============================
+  List<Widget> _teamBlock(double t) {
+    Widget mate(String name, String characterId, double delay) {
+      final (o, dy) = _rise(t, delay, .4, 16);
+      return _fx(
+        opacity: o,
+        offset: Offset(0, dy),
+        child: Column(
+          children: [
+            FinalCallPopAvatar(
+              characterId: characterId,
+              color: _red,
+              size: 76,
+              borderWidth: 5,
+            ),
+            const SizedBox(height: 6),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var k = 0; k < 3; k++)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 1.5),
+                    child: FinalCallPopHeart(color: _red, size: 18),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(name, style: finalCallPopText(16, color: _lilac)),
+          ],
+        ),
+      );
+    }
+
+    return [
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 54,
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                mate('택배', 'kindbear', .2),
+                const SizedBox(width: 26),
+                mate('후드', 'hedgehog', .35),
+              ],
+            ),
+          ],
+        ),
+      ),
+      Positioned(
+        left: 40,
+        right: 40,
+        top: 184,
+        child: Text(
+          _cap(14),
+          textAlign: TextAlign.center,
+          style: finalCallPopText(30, color: _lilac, height: 1.25),
+        ),
+      ),
+    ];
   }
 }

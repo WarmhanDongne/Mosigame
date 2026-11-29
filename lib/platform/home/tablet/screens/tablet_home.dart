@@ -13,6 +13,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/widgets/game_exit_route.dart';
 import 'package:game_kit/template_game.dart';
+import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_kit/player_layouts/player_layout_factory.dart';
 import 'package:game_kit/player_layouts/player_layout_model.dart';
 import 'package:project00/game_assets/game_asset_prepare.dart';
@@ -142,7 +143,10 @@ class _TabletHomeState extends State<TabletHome>
       _restorable = activeGame
           ? RestorableSession.none
           : RestorableSession.waitingRoom;
-      _checkingPreviousRoom = false;
+      // 진행 중 게임이면 복귀 화면을 실제로 열 때까지 공지·점검 호스트를
+      // 만들지 않습니다. 게임으로 가지 못해 로비 잔류가 확정되거나, 복귀한
+      // 게임에서 다시 로비로 돌아온 뒤에만 아래 장벽을 해제합니다.
+      if (!activeGame) _checkingPreviousRoom = false;
     });
     if (activeGame) unawaited(_openRestoredGameIfReady(code));
   }
@@ -270,6 +274,7 @@ class _TabletHomeState extends State<TabletHome>
         ..showSnackBar(
           SnackBar(content: Text('진행 중인 게임을 열려면 앱을 업데이트해 주세요.'.localized)),
         );
+      _finishInitialRoomRecovery();
       return;
     }
     if (game == null || roomProvider.players.isEmpty) {
@@ -287,12 +292,14 @@ class _TabletHomeState extends State<TabletHome>
       if (!await prepareGameAssetsForRecovery(game, context)) {
         _isOpeningRestoredGame = false;
         await roomProvider.closeControllerRoom();
+        _finishInitialRoomRecovery();
         return;
       }
     } catch (error, stack) {
       CrashReporting.recordError(error, stack, reason: '태블릿 복구 게임 에셋 확인');
       _isOpeningRestoredGame = false;
       if (!mounted) return;
+      _finishInitialRoomRecovery();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -304,6 +311,7 @@ class _TabletHomeState extends State<TabletHome>
         !roomProvider.isAppForeground ||
         roomProvider.roomCode != roomCode) {
       _isOpeningRestoredGame = false;
+      _finishInitialRoomRecovery();
       return;
     }
 
@@ -316,6 +324,7 @@ class _TabletHomeState extends State<TabletHome>
     final savedSeatLayout = await roomProvider.getSavedSeatLayout();
     if (!mounted || roomProvider.roomCode != roomCode) {
       _isOpeningRestoredGame = false;
+      _finishInitialRoomRecovery();
       return;
     }
     final restoredMode =
@@ -353,6 +362,7 @@ class _TabletHomeState extends State<TabletHome>
     Navigator.of(context).push(gameRoute);
     gameRoute.completed.then((_) {
       _isOpeningRestoredGame = false;
+      _finishInitialRoomRecovery();
       unawaited(AppSystemUi.enterTabletPlatformFullscreen());
       // 복구 경로로 연 게임도 닫힐 때 방을 대기 상태로 되돌립니다(P-02).
       unawaited(
@@ -363,6 +373,13 @@ class _TabletHomeState extends State<TabletHome>
         ),
       );
     });
+  }
+
+  /// 초기 복귀가 게임 화면으로 이어지지 않았거나, 복귀한 게임에서 다시 로비로
+  /// 돌아왔을 때 공지·점검 표시를 허용합니다.
+  void _finishInitialRoomRecovery() {
+    if (!mounted || !_checkingPreviousRoom) return;
+    setState(() => _checkingPreviousRoom = false);
   }
 
   @override
@@ -404,6 +421,31 @@ class _TabletHomeState extends State<TabletHome>
       _isDetailOpen = true;
     });
     _selection.show(game);
+  }
+
+  Future<void> _openTutorial(GameInfo game) async {
+    if (_isStarting || _isOpeningStore) return;
+    final tutorial = widget.gameCatalog.find(game.id)?.tutorial;
+    final roomCode = roomProvider.roomCode;
+    final players = [
+      for (final player in roomProvider.players)
+        if (player.isActive && player.isPlayer)
+          TutorialPlayer(
+            uid: player.uid,
+            nickname: player.nickname,
+            characterId: player.characterId,
+            seatIndex: player.seatIndex,
+          ),
+    ];
+    if (tutorial == null || roomCode == null || players.isEmpty || !mounted) {
+      return;
+    }
+    await showSharedRoomGameTutorial(
+      context: context,
+      roomCode: roomCode,
+      tutorial: tutorial,
+      players: players,
+    );
   }
 
   Future<void> _closeDetail() async {
@@ -648,6 +690,13 @@ class _TabletHomeState extends State<TabletHome>
                                 key: ValueKey('lobby-detail-${detail.id}'),
                                 game: detail,
                                 roomProvider: roomProvider,
+                                onOpenTutorial:
+                                    widget.gameCatalog
+                                            .find(detail.id)
+                                            ?.tutorial ==
+                                        null
+                                    ? null
+                                    : () => unawaited(_openTutorial(detail)),
                               ),
                       ),
                     ),

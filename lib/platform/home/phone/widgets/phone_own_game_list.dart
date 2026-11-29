@@ -5,6 +5,7 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
+import 'package:project00/platform/home/gamelist/widgets/game_metadata_badge.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
 
 class PhoneOwnGameList extends StatefulWidget {
@@ -198,30 +199,28 @@ class _PhoneOwnGameListState extends State<PhoneOwnGameList> {
                       ),
                     ),
                   const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      if (game.minPlayers > 0)
-                        _BookTag(
-                          GameLocale.select(
-                            ko: '${game.minPlayers}–${game.maxPlayers}명',
-                            en: '${game.minPlayers}–${game.maxPlayers} players',
-                            zhHans: '${game.minPlayers}–${game.maxPlayers} 人',
-                            zhHant: '${game.minPlayers}–${game.maxPlayers} 人',
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Row(
+                      children: [
+                        if (game.playTime > 0)
+                          Expanded(
+                            child: GameMetadataBadge(
+                              type: GameMetadataBadgeType.playTime,
+                              value: '${game.playTime}',
+                            ),
                           ),
-                        ),
-                      if (game.playTime > 0)
-                        _BookTag(
-                          GameLocale.select(
-                            ko: '${game.playTime}분',
-                            en: '${game.playTime} min',
-                            zhHans: '${game.playTime} 分钟',
-                            zhHant: '${game.playTime} 分鐘',
+                        if (game.playTime > 0 && game.minPlayers > 0)
+                          const SizedBox(width: 10),
+                        if (game.minPlayers > 0)
+                          Expanded(
+                            child: GameMetadataBadge(
+                              type: GameMetadataBadgeType.players,
+                              value: formatGamePlayerRangeValue(game),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                   Wrap(
                     alignment: WrapAlignment.center,
@@ -266,27 +265,6 @@ class _PhoneOwnGameListState extends State<PhoneOwnGameList> {
           },
         );
       },
-    ),
-  );
-}
-
-class _BookTag extends StatelessWidget {
-  const _BookTag(this.label);
-  final String label;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      border: Border.all(color: MosiColors.white, width: 1.5),
-      borderRadius: BorderRadius.circular(99),
-    ),
-    child: Text(
-      label,
-      style: MosiFonts.sans(
-        size: 12,
-        weight: FontWeight.w700,
-        color: MosiColors.white,
-      ),
     ),
   );
 }

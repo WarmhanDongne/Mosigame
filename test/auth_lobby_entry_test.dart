@@ -30,7 +30,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   TestFirebaseCoreHostApi.setUp(_FirebaseCore());
   setUpAll(initializeFirebaseAppsForTest);
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // 첫 실행 안내는 test/auth/first_launch_guide_test.dart에서 따로 확인합니다.
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'auth.firstLaunchGuideSeen': true,
+    }),
+  );
 
   for (final reducedMotion in [false, true]) {
     testWidgets('로그아웃은 홈 퇴장 후 로그인 화면을 유지한다 (동작 줄이기=$reducedMotion)', (

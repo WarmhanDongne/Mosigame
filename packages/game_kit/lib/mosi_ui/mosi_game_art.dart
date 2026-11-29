@@ -682,6 +682,8 @@ class _CoverPainter extends CustomPainter {
 
 /// 러시안 룰렛 표지(B안): 어두운 바탕 위 크림색 실린더 정면, 한 칸만 붉게 장전,
 /// 가운데 둥근 글씨 "최후의 1인", 아래 붉은 제목 띠.
+const _russianRoulettePlayerRange = '2–8';
+
 void _paintRussianRoulette(
   Canvas canvas,
   String displayName,
@@ -809,7 +811,7 @@ void _paintRussianRoulette(
   canvas.drawRRect(badge, _stroke(ink, 1.5));
   _text(
     canvas,
-    '2–6',
+    _russianRoulettePlayerRange,
     260,
     34,
     _grotesk(14, ink, 0.5),
@@ -1093,11 +1095,12 @@ void _withTransform(
 void _paintLiar(Canvas canvas, String displayName, String englishName) {
   const ink = Color(0xFF17110F);
   const bone = Color(0xFFF2EADB);
-  const red = Color(0xFFB8262B);
+  // 빨강을 빼고 먹갈 톤으로 가라앉힌 표지(C안)입니다.
+  const corner = Color(0xFF4A3328);
   // HTML 시안의 전면은 책등이 아니라 200×320 판화 한 장입니다. 선반에서
   // 전면을 볼 때 왼쪽 책등이 섞여 보이지 않도록 이 캔버스에는 그리지 않습니다.
   canvas.drawRect(const Rect.fromLTWH(0, 0, 300, 400), _fill(ink));
-  final redCorner = Path()
+  final topCorner = Path()
     ..moveTo(0, 0)
     ..lineTo(225, 0)
     ..lineTo(0, 312.5)
@@ -1107,7 +1110,7 @@ void _paintLiar(Canvas canvas, String displayName, String englishName) {
     ..lineTo(300, 400)
     ..lineTo(90, 400)
     ..close();
-  canvas.drawPath(redCorner, _fill(red));
+  canvas.drawPath(topCorner, _fill(corner));
   canvas.drawPath(brownCorner, _fill(const Color(0xFF2B1F1B)));
 
   _text(
@@ -1150,7 +1153,9 @@ void _paintLiar(Canvas canvas, String displayName, String englishName) {
 void _paintLiarMask(Canvas canvas) {
   const ink = Color(0xFF17110F);
   const bone = Color(0xFFF2EADB);
-  const red = Color(0xFFB8262B);
+  // 왕관은 어두운 갈색에 금 테두리, 입은 금색입니다(C안).
+  const crownFill = Color(0xFF3A2A23);
+  const gold = Color(0xFFE2C27E);
   canvas.save();
   canvas.translate(156, 245);
   canvas.scale(2.07, 1.725);
@@ -1165,15 +1170,15 @@ void _paintLiarMask(Canvas canvas) {
     ..lineTo(80, 140)
     ..lineTo(-80, 140)
     ..close();
-  canvas.drawPath(crown, _fill(red));
-  canvas.drawPath(crown, _stroke(const Color(0xFFD9473F), 1.8));
+  canvas.drawPath(crown, _fill(crownFill));
+  canvas.drawPath(crown, _stroke(gold, 1.8));
   canvas.drawPath(
     Path()
       ..moveTo(-46, 64)
       ..lineTo(-24, 52)
       ..lineTo(-14, 100)
       ..close(),
-    _fill(const Color(0xFFD9473F).withValues(alpha: .8)),
+    _fill(gold.withValues(alpha: .3)),
   );
   canvas.drawPath(
     Path()
@@ -1181,7 +1186,7 @@ void _paintLiarMask(Canvas canvas) {
       ..lineTo(46, 104)
       ..lineTo(56, 58)
       ..close(),
-    _fill(const Color(0xFFD9473F).withValues(alpha: .8)),
+    _fill(gold.withValues(alpha: .3)),
   );
   final head = Path()
     ..moveTo(-46, -56)
@@ -1204,7 +1209,7 @@ void _paintLiarMask(Canvas canvas) {
     ..quadraticBezierTo(30, 30, 0, 34)
     ..quadraticBezierTo(-22, 30, -30, 8)
     ..close();
-  canvas.drawPath(smile, _fill(red));
+  canvas.drawPath(smile, _fill(gold));
   canvas.drawPath(smile, _stroke(ink, 2.6));
   for (var x = -24.0; x <= 26; x += 10) {
     canvas.drawLine(
@@ -2452,7 +2457,7 @@ class _RouletteSpine extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              '2–6',
+              _russianRoulettePlayerRange,
               style: MosiFonts.grotesk(size: 11, color: _cream),
             ),
           ),

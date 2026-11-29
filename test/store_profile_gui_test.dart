@@ -1,6 +1,8 @@
 import 'dart:async';
 // ignore: depend_on_referenced_packages
 import 'package:firebase_core_platform_interface/test.dart';
+// ignore: depend_on_referenced_packages
+import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/mosi_ui/mosi_game_modal.dart';
 import 'package:game_kit/models/game_room_context.dart';
+import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
@@ -281,6 +284,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('새 닉네임'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('게스트 프로필의 연필·카메라는 초록색이고 계정 연결 글자는 배경이 없다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    FirebaseAuthPlatform.instanceFor(
+      app: FirebaseBackend.app,
+      pluginConstants: {
+        'APP_CURRENT_USER': [
+          InternalUserInfo(
+            uid: 'guest-profile',
+            isAnonymous: true,
+            isEmailVerified: false,
+          ).encode(),
+          <Map<Object?, Object?>>[],
+        ],
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: PhoneProfileMenu(authService: _Auth())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    BoxDecoration decoration(String key) =>
+        tester.widget<Container>(find.byKey(ValueKey(key))).decoration!
+            as BoxDecoration;
+    expect(decoration('profile-pencil-badge').color, MosiColors.lime);
+    expect(decoration('profile-camera-badge').color, MosiColors.lime);
+
+    final label = find.byKey(const Key('guest-account-link-label'));
+    expect(label, findsOneWidget);
+    final decoratedAncestors = find.ancestor(
+      of: label,
+      matching: find.byType(DecoratedBox),
+    );
+    // 말풍선과 메뉴 행의 일반 배경은 유지하되, 글자만 감싸는 노란 gradient
+    // span은 없습니다.
+    final labelGradients = decoratedAncestors
+        .evaluate()
+        .map((element) => (element.widget as DecoratedBox).decoration)
+        .whereType<BoxDecoration>()
+        .map((decoration) => decoration.gradient)
+        .whereType<Gradient>();
+    expect(labelGradients, isEmpty);
     expect(tester.takeException(), isNull);
   });
 

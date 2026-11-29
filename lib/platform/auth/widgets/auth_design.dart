@@ -19,12 +19,20 @@ class MosiAuthScaffold extends StatelessWidget {
     super.key,
     required this.child,
     this.showTagline = true,
+    this.entrance = false,
   });
 
   final Widget child;
 
   /// '모이면 시작하는 게임' 문구를 보일지 정합니다(로그인·가입 완료에서만).
   final bool showTagline;
+
+  /// 첫 실행 안내에서 넘어올 때 한 번 재생하는 등장 연출입니다.
+  ///
+  /// 태블릿은 왼쪽 그림이 왼쪽에서, 흰 카드가 오른쪽에서 들어옵니다. 휴대폰은
+  /// 보라 머리가 위에서, 흰 시트가 아래에서 올라옵니다. 같은 화면 안에서는
+  /// 다시 재생되지 않습니다.
+  final bool entrance;
 
   @override
   Widget build(BuildContext context) {
@@ -66,42 +74,57 @@ class MosiAuthScaffold extends StatelessWidget {
                 child: Row(
                   children: [
                     if (showHero) ...[
-                      const Expanded(child: _TabletHero()),
+                      Expanded(
+                        child: _AuthEntrancePiece(
+                          enabled: entrance,
+                          start: 0,
+                          end: 0.7,
+                          offset: const Offset(-28, 0),
+                          scaleFrom: 0.96,
+                          child: const _TabletHero(),
+                        ),
+                      ),
                       const SizedBox(width: 56),
                     ] else
                       const Spacer(),
                     SizedBox(
                       width: 440,
-                      child: LayoutBuilder(
-                        builder: (context, formConstraints) {
-                          final overlap = (keyboardInset - safeBottom - 32)
-                              .clamp(0.0, formConstraints.maxHeight);
-                          return Padding(
-                            padding: EdgeInsets.only(bottom: overlap),
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.only(
-                                right: 12,
-                                bottom: 12,
-                              ),
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: math.max(
-                                    0,
-                                    formConstraints.maxHeight - 12,
+                      child: _AuthEntrancePiece(
+                        enabled: entrance,
+                        start: 0.15,
+                        end: 0.75,
+                        offset: const Offset(70, 0),
+                        child: LayoutBuilder(
+                          builder: (context, formConstraints) {
+                            final overlap = (keyboardInset - safeBottom - 32)
+                                .clamp(0.0, formConstraints.maxHeight);
+                            return Padding(
+                              padding: EdgeInsets.only(bottom: overlap),
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.only(
+                                  right: 12,
+                                  bottom: 12,
+                                ),
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minHeight: math.max(
+                                      0,
+                                      formConstraints.maxHeight - 12,
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: MosiBox(
+                                      padding: const EdgeInsets.all(32),
+                                      radius: 12,
+                                      shadowOffset: 12,
+                                      child: card,
+                                    ),
                                   ),
                                 ),
-                                child: Center(
-                                  child: MosiBox(
-                                    padding: const EdgeInsets.all(32),
-                                    radius: 12,
-                                    shadowOffset: 12,
-                                    child: card,
-                                  ),
-                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
                     ),
                     if (!showHero) const Spacer(),
@@ -117,51 +140,63 @@ class MosiAuthScaffold extends StatelessWidget {
       backgroundColor: MosiColors.violet,
       body: Column(
         children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(24, showTagline ? 30 : 20, 24, 24),
-              child: Column(
-                children: [
-                  const MosiLogo(markSize: 40),
-                  if (showTagline) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      GameLocale.select(
-                        ko: '모이면 시작하는 게임',
-                        en: 'Games begin when everyone gathers',
-                        zhHans: '人齐即开玩的游戏',
-                        zhHant: '人齊即開玩的遊戲',
+          _AuthEntrancePiece(
+            enabled: entrance,
+            start: 0,
+            end: 0.45,
+            offset: const Offset(0, -16),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(24, showTagline ? 30 : 20, 24, 24),
+                child: Column(
+                  children: [
+                    const MosiLogo(markSize: 40),
+                    if (showTagline) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        GameLocale.select(
+                          ko: '모이면 시작하는 게임',
+                          en: 'Games begin when everyone gathers',
+                          zhHans: '人齐即开玩的游戏',
+                          zhHant: '人齊即開玩的遊戲',
+                        ),
+                        style: MosiFonts.sans(
+                          size: 14,
+                          weight: FontWeight.w600,
+                          color: MosiColors.white,
+                        ),
                       ),
-                      style: MosiFonts.sans(
-                        size: 14,
-                        weight: FontWeight.w600,
-                        color: MosiColors.white,
-                      ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
           Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                color: MosiColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-                border: Border(
-                  top: BorderSide(color: MosiColors.ink, width: 3),
+            child: _AuthEntrancePiece(
+              enabled: entrance,
+              start: 0.1,
+              end: 0.7,
+              offset: const Offset(0, 40),
+              child: Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: MosiColors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                  border: Border(
+                    top: BorderSide(color: MosiColors.ink, width: 3),
+                  ),
                 ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(22, 34, 22, 28),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
-                      child: card,
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(22, 34, 22, 28),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: card,
+                      ),
                     ),
                   ),
                 ),
@@ -170,6 +205,56 @@ class MosiAuthScaffold extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// [MosiAuthScaffold.entrance]의 한 조각입니다. 한 번만 재생합니다.
+///
+/// [start]~[end]는 전체 1초 중 이 조각이 움직이는 구간입니다.
+class _AuthEntrancePiece extends StatelessWidget {
+  const _AuthEntrancePiece({
+    required this.enabled,
+    required this.start,
+    required this.end,
+    required this.offset,
+    required this.child,
+    this.scaleFrom = 1,
+  });
+
+  final bool enabled;
+  final double start;
+  final double end;
+  final Offset offset;
+  final double scaleFrom;
+  final Widget child;
+
+  static const _duration = Duration(milliseconds: 1000);
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled || MediaQuery.disableAnimationsOf(context)) return child;
+    final curve = Interval(start, end, curve: const Cubic(0.2, 0.8, 0.2, 1));
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: _duration,
+      child: child,
+      builder: (context, t, child) {
+        final p = curve.transform(t);
+        return IgnorePointer(
+          ignoring: t < 1,
+          child: Opacity(
+            opacity: p,
+            child: Transform.translate(
+              offset: offset * (1 - p),
+              child: Transform.scale(
+                scale: scaleFrom + (1 - scaleFrom) * p,
+                child: child,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -681,8 +766,9 @@ class MosiAuthHeader extends StatelessWidget {
               const SizedBox(width: 10),
             ],
             Expanded(
-              child: Text(
+              child: MosiBalancedText(
                 title,
+                maxLines: 2,
                 style: MosiFonts.sans(
                   size: titleSize,
                   weight: FontWeight.w700,
@@ -1022,8 +1108,9 @@ class MosiNotice extends StatelessWidget {
             leading ?? Icon(icon, size: 18, color: fg),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
+              child: MosiBalancedText(
                 message,
+                maxLines: 5,
                 style: MosiFonts.sans(
                   size: 13,
                   weight: FontWeight.w600,
@@ -1078,8 +1165,9 @@ Future<bool?> showMosiLeaveDialog(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          MosiBalancedText(
             title,
+            maxLines: 2,
             style: MosiFonts.sans(
               size: 18,
               weight: FontWeight.w700,
@@ -1087,8 +1175,9 @@ Future<bool?> showMosiLeaveDialog(
             ),
           ),
           const SizedBox(height: 10),
-          Text(
+          MosiBalancedText(
             message,
+            maxLines: 5,
             style: MosiFonts.sans(
               size: 13,
               color: MosiColors.muted,

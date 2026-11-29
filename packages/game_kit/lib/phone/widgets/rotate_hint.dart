@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
 
 // ============================================================
 
@@ -92,9 +93,10 @@ class _PhoneRotateLandscapeHintState extends State<PhoneRotateLandscapeHint>
                     ),
             ),
             const SizedBox(height: 14),
-            Text(
+            MosiBalancedText(
               title,
               textAlign: TextAlign.center,
+              maxLines: 2,
               style: TextStyle(
                 color: widget.color,
                 fontSize: 22,
@@ -103,9 +105,10 @@ class _PhoneRotateLandscapeHintState extends State<PhoneRotateLandscapeHint>
               ),
             ),
             const SizedBox(height: 6),
-            Text(
+            MosiBalancedText(
               subtitle,
               textAlign: TextAlign.center,
+              maxLines: 3,
               style: TextStyle(
                 color: widget.color.withValues(alpha: .8),
                 fontSize: 14,
