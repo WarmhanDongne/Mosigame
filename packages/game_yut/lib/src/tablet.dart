@@ -1724,11 +1724,9 @@ class _ResultButton extends StatelessWidget {
               width: 2,
             ),
             boxShadow: [
-              BoxShadow(
-                color: primary
-                    ? (edition ? Colors.black : YutColors.blueDeep)
-                    : (edition ? Colors.black : YutColors.edgeShadow),
-                offset: const Offset(0, 5),
+              const BoxShadow(
+                color: MosiPressShadow.color,
+                offset: Offset(5, 5),
               ),
             ],
           ),

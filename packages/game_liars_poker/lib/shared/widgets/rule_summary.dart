@@ -70,12 +70,13 @@ GameRuleSummaryContent liarsPokerRuleContent(GameRuleSize size) {
         overlap: tablet ? 26 : 18,
         tilt: 5,
       ),
+      label: GameRuleCopy.start,
       title: _t('5장씩 받기', 'Get 5 cards', '各拿 5 张', '各拿 5 張'),
       body: _t(
-        '진실·거짓이 섞인\n덱에서 나눠 받습니다',
-        'Dealt from a deck\nof Truth and Lie',
-        '从真话与谎言\n混合的牌堆发牌',
-        '從真話與謊言\n混合的牌堆發牌',
+        '진실·거짓이 섞인 덱에서 나눠 받습니다',
+        'Dealt from a deck of Truth and Lie',
+        '从真话与谎言混合的牌堆发牌',
+        '從真話與謊言混合的牌堆發牌',
       ),
     ),
     turn: GameRuleChoice(
@@ -85,6 +86,8 @@ GameRuleSummaryContent liarsPokerRuleContent(GameRuleSize size) {
         '轮到你时二选一',
         '輪到你時二選一',
       ),
+      // 휴대폰 세로는 Liar 버튼을 크게 그려 글자가 붙어 보이지 않게 합니다.
+      artHeight: portrait ? 86 : null,
       options: [
         GameRuleStep(
           art: _BackFan(
@@ -102,20 +105,21 @@ GameRuleSummaryContent liarsPokerRuleContent(GameRuleSize size) {
           ),
         ),
         GameRuleStep(
-          art: _LiarKnob(size: tablet ? 100 : (portrait ? 68 : 60)),
+          art: _LiarKnob(size: tablet ? 100 : (portrait ? 84 : 60)),
           title: 'LIAR!',
           body: _t('앞 사람 카드를 의심', "Doubt the last play", '怀疑上一家的牌', '懷疑上一家的牌'),
         ),
       ],
     ),
     result: GameRuleStep(
+      label: _t('LIAR가 나오면', 'When LIAR is called', '有人喊 LIAR 时', '有人喊 LIAR 時'),
       art: _JudgeRows(cardWidth: tablet ? 22 : (landscape ? 16 : 20)),
       title: _t('판정', 'Reveal', '判定', '判定'),
       body: _t(
-        'LIAR를 외치면\n추측이 틀린 쪽이 벌칙',
-        'After LIAR, whoever\nguessed wrong is penalized',
-        '喊 LIAR 后\n猜错的一方受罚',
-        '喊 LIAR 後\n猜錯的一方受罰',
+        'LIAR를 외치면 추측이 틀린 쪽이 벌칙',
+        'After LIAR, whoever guessed wrong is penalized',
+        '喊 LIAR 后猜错的一方受罚',
+        '喊 LIAR 後猜錯的一方受罰',
       ),
     ),
     notes: [
@@ -207,6 +211,7 @@ class _LiarKnob extends StatelessWidget {
       width: size,
       height: size,
       pressed: false,
+      labelLetterSpacing: .5,
     ),
   );
 }
@@ -292,9 +297,10 @@ class _PenaltyNote extends StatelessWidget {
                 style: scope.title(size: tablet ? 17 : 15),
               ),
               const SizedBox(height: 4),
-              Text(
-                _t('받을수록\n불리해져요', 'Worse every\ntime', '越受罚\n越不利', '越受罰\n越不利'),
-                style: scope.body(size: tablet ? 13 : 12),
+              MosiBalancedText(
+                _t('받을수록 불리해져요', 'Worse every time', '越受罚越不利', '越受罰越不利'),
+                maxLines: 2,
+                style: scope.body(size: tablet ? 15 : 13.5),
               ),
             ],
           ),
@@ -315,7 +321,10 @@ class _PenaltyNote extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(orders[i], style: scope.body(size: tablet ? 12 : 11)),
+                    Text(
+                      orders[i],
+                      style: scope.body(size: tablet ? 14 : 12.5),
+                    ),
                     Text(
                       '${(_spins[i].$2 * 100 / _spins[i].$1).round()}%',
                       style: scope.title(

@@ -460,9 +460,11 @@ class _DecisionButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          boxShadow: const [
-            BoxShadow(color: Colors.black, offset: Offset(0, 5)),
-          ],
+          boxShadow: enabled
+              ? const [
+                  BoxShadow(color: MosiPressShadow.color, offset: Offset(5, 5)),
+                ]
+              : null,
         ),
         child: FilledButton(
           onPressed: onPressed,

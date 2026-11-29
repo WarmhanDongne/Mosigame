@@ -10,23 +10,32 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/tutorial.dart';
 
 // ============================================================
 
-/// 로비 러시안 룰렛 색(빨강·크림·먹색)입니다.
-final GameRulePalette russianRouletteRulePalette = GameRulePalette.fromShelf(
-  MosiGameArt.russianRoulette.detailTheme,
-  accent: RouletteColors.cream,
+/// 러시안 룰렛 요약판 색입니다.
+///
+/// 로비의 빨강 바탕은 작은 글씨가 잘 읽히지 않아 크림 바탕 + 먹색 글씨로 두고,
+/// 빨강은 번호·머리글·'또는'·'알겠어요'·화살표에만 씁니다.
+const _rulePaper = Color(0xFFF4EDE0);
+final GameRulePalette russianRouletteRulePalette = GameRulePalette(
+  ground: _rulePaper,
+  panel: const Color(0xFFEAE1D0),
+  line: RouletteColors.ink,
+  fg: RouletteColors.ink,
+  dim: RouletteColors.ink.withValues(alpha: .9),
+  accent: RouletteColors.red,
+  button: RouletteColors.red,
+  buttonFg: _rulePaper,
   tutorialBg: RouletteColors.ink,
-  tutorialFg: RouletteColors.cream,
-  badgeBg: RouletteColors.ink,
-  badgeFg: RouletteColors.cream,
+  tutorialFg: _rulePaper,
+  badgeBg: RouletteColors.red,
+  badgeFg: _rulePaper,
+  hairline: RouletteColors.ink.withValues(alpha: .18),
   shadow: RouletteColors.ink,
-  hairlineAlpha: .3,
 );
 
 class RussianRouletteTabletRuleSummary extends StatelessWidget {
@@ -68,13 +77,14 @@ GameRuleSummaryContent russianRouletteRuleContent(GameRuleSize size) {
       : (portrait ? const Size(64, 54) : const Size(60, 54));
   return GameRuleSummaryContent(
     start: GameRuleStep(
+      label: GameRuleCopy.start,
       art: _SeatRing(size: ring, face: face, target: 0),
       title: _t('첫 대상은 무작위', 'Random first target', '首个目标随机', '首個目標隨機'),
       body: _t(
-        '시작하면 총구가\n한 명을 겨눠요',
-        'The gun starts aimed\nat one player',
-        '开始时枪口\n对准一人',
-        '開始時槍口\n對準一人',
+        '시작하면 총구가 한 명을 겨눠요',
+        'The gun starts aimed at one player',
+        '开始时枪口对准一人',
+        '開始時槍口對準一人',
       ),
     ),
     turn: GameRuleChoice(
@@ -103,13 +113,14 @@ GameRuleSummaryContent russianRouletteRuleContent(GameRuleSize size) {
       ],
     ),
     result: GameRuleStep(
+      label: _t('모두 고르면', 'Once everyone picks', '所有人选完后', '所有人選完後'),
       art: _SeatRing(size: ring, face: face, target: 0, stop: 2),
       title: _t('멈춘 자리가 맞아요', 'Where it stops is shot', '停下的人中弹', '停下的人中彈'),
       body: _t(
-        '돌리기 고른 수만큼\n시계 방향으로 이동',
-        'Moves clockwise once\nper Spin',
-        '按选择转动的人数\n顺时针移动',
-        '按選擇轉動的人數\n順時針移動',
+        '돌리기 고른 수만큼 시계 방향으로 이동',
+        'Moves clockwise once per Spin',
+        '按选择转动的人数顺时针移动',
+        '按選擇轉動的人數順時針移動',
       ),
     ),
     notes: portrait
@@ -123,25 +134,18 @@ GameRuleSummaryContent russianRouletteRuleContent(GameRuleSize size) {
                 losers: const ['kindbear', 'whale'],
               ),
               title: GameRuleCopy.survive,
-              body: _surviveBody(tablet),
+              body: _surviveBody,
             ),
           ],
   );
 }
 
-String _surviveBody(bool tablet) => tablet
-    ? _t(
-        '총에 맞으면 탈락,\n끝까지 남은 한 명이 이깁니다',
-        'Shot players are out,\nthe last one standing wins',
-        '中弹即淘汰，\n最后留下的一人获胜',
-        '中彈即淘汰，\n最後留下的一人獲勝',
-      )
-    : _t(
-        '끝까지 남은 한 명이 이깁니다',
-        'The last one standing wins',
-        '最后留下的一人获胜',
-        '最後留下的一人獲勝',
-      );
+String get _surviveBody => _t(
+  '총에 맞으면 탈락하고 끝까지 남은 한 명이 이깁니다',
+  'Shot players are out and the last one standing wins',
+  '中弹即淘汰，最后留下的一人获胜',
+  '中彈即淘汰，最後留下的一人獲勝',
+);
 
 String _t(String ko, String en, String zhHans, String zhHant) =>
     GameLocale.select(ko: ko, en: en, zhHans: zhHans, zhHant: zhHant);
@@ -186,25 +190,21 @@ class _ShieldNotes extends StatelessWidget {
         GameRuleNote(
           art: Icon(
             Icons.remove_moderator,
-            color: RouletteColors.cream,
+            color: scope.palette.fg,
             size: icon,
           ),
           title: _shieldTitle,
           body: _shieldBody,
           titleSize: scope.isTablet ? 19 : 13,
-          bodySize: scope.isTablet ? 14.5 : 10.5,
+          bodySize: scope.isTablet ? 16 : 12,
         ),
         SizedBox(height: scope.isTablet ? 12 : 6),
         GameRuleNote(
-          art: Icon(
-            Icons.timer_outlined,
-            color: RouletteColors.cream,
-            size: icon,
-          ),
+          art: Icon(Icons.timer_outlined, color: scope.palette.fg, size: icon),
           title: _timeTitle,
           body: _timeBody,
           titleSize: scope.isTablet ? 19 : 13,
-          bodySize: scope.isTablet ? 14.5 : 10.5,
+          bodySize: scope.isTablet ? 16 : 12,
         ),
       ],
     );
@@ -216,49 +216,44 @@ class _PhoneNotes extends StatelessWidget {
   const _PhoneNotes();
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      GameRuleNote(
-        artWidth: 64,
-        art: const Icon(
-          Icons.remove_moderator,
-          color: RouletteColors.cream,
-          size: 28,
+  Widget build(BuildContext context) {
+    final ink = GameRuleScope.of(context).palette.fg;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GameRuleNote(
+          artWidth: 64,
+          art: Icon(Icons.remove_moderator, color: ink, size: 28),
+          title: _shieldTitle,
+          body: _shieldBody,
+          titleSize: 14.5,
+          bodySize: 13,
         ),
-        title: _shieldTitle,
-        body: _shieldBody,
-        titleSize: 14.5,
-        bodySize: 11.5,
-      ),
-      const SizedBox(height: 10),
-      GameRuleNote(
-        artWidth: 64,
-        art: const Icon(
-          Icons.timer_outlined,
-          color: RouletteColors.cream,
-          size: 28,
+        const SizedBox(height: 10),
+        GameRuleNote(
+          artWidth: 64,
+          art: Icon(Icons.timer_outlined, color: ink, size: 28),
+          title: _timeTitle,
+          body: _timeBody,
+          titleSize: 14.5,
+          bodySize: 13,
         ),
-        title: _timeTitle,
-        body: _timeBody,
-        titleSize: 14.5,
-        bodySize: 11.5,
-      ),
-      const SizedBox(height: 10),
-      GameRuleNote(
-        artWidth: 64,
-        art: const GameRuleSurvivorIcon(
-          size: 24,
-          winner: 'cat',
-          losers: ['kindbear', 'whale'],
+        const SizedBox(height: 10),
+        GameRuleNote(
+          artWidth: 64,
+          art: const GameRuleSurvivorIcon(
+            size: 24,
+            winner: 'cat',
+            losers: ['kindbear', 'whale'],
+          ),
+          title: GameRuleCopy.survive,
+          body: _surviveBody,
+          titleSize: 14.5,
+          bodySize: 13,
         ),
-        title: GameRuleCopy.survive,
-        body: _surviveBody(false),
-        titleSize: 14.5,
-        bodySize: 11.5,
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------

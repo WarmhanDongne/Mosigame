@@ -336,9 +336,7 @@ class _FinalCallPhoneGameScreenState extends State<FinalCallPhoneGameScreen>
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            FinalCallPhonePanel(
-                              child: _buildControl(context),
-                            ),
+                            FinalCallPhonePanel(child: _buildControl(context)),
                             // 패널 테두리(4px) 안쪽을 노란 안내로 덮습니다.
                             Positioned.fill(
                               child: Padding(

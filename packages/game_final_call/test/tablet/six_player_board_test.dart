@@ -281,6 +281,55 @@ void main() {
     }
   });
 
+  testWidgets('포카드 CALL 연출은 완료와 조기 해제에서 BGM 감쇠를 한 번씩 끝낸다', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final game = _BoardGame()..currentPhase = 'roundResult';
+    game.currentRoundResult = FinalCallRoundResult(
+      scores: const {},
+      lifeLosses: const {},
+      revealedHands: const {
+        'p0': [
+          FinalCallCard(id: 'red_7', color: 'red', value: 7),
+          FinalCallCard(id: 'blue_7', color: 'blue', value: 7),
+          FinalCallCard(id: 'green_7', color: 'green', value: 7),
+          FinalCallCard(id: 'yellow_7', color: 'yellow', value: 7),
+        ],
+      },
+      automaticCall: false,
+      callerUid: 'p0',
+      callerFourOfAKind: true,
+    );
+    final events = <String>[];
+    Widget board() => MaterialApp(
+      home: FinalCallTabletGameLayer(
+        controller: game,
+        stage: FinalCallTabletStage.roundResult,
+        flowConfig: buildFinalCallTabletFlowConfig(closingMessage: ''),
+        onRoundRevealCompleted: () => events.add('completed'),
+        onDealingCompleted: () {},
+        onFourCardRevealStarted: () => events.add('duck'),
+        onFourCardRevealEnding: () => events.add('restore'),
+        onFourCardRevealEnded: () => events.add('ended'),
+      ),
+    );
+
+    await tester.pumpWidget(board());
+    expect(events, ['duck']);
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(events, ['duck', 'restore', 'ended', 'completed']);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    events.clear();
+    await tester.pumpWidget(board());
+    expect(events, ['duck']);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(events, ['duck', 'ended']);
+  });
+
   testWidgets('6인 보드는 세 팀의 하트를 표시하고 탈락 팀은 하트 대신 탈락 표시를 유지한다', (tester) async {
     tester.view.physicalSize = const Size(1024, 768);
     tester.view.devicePixelRatio = 1;

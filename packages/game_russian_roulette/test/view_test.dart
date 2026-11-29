@@ -13,6 +13,7 @@ import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/recovery/models/game_recovery_context.dart';
 import 'package:game_kit/firebase/firebase_options_test.dart';
+import 'package:game_kit/widgets/game_exit_route.dart';
 import 'package:game_russian_roulette/game_russian_roulette.dart';
 import 'package:game_russian_roulette/game_sounds.dart';
 import 'package:game_russian_roulette/src/phone.dart';
@@ -648,6 +649,75 @@ void main() {
     expect(session.state.publicState['phase'], 'firing');
   });
 
+  testWidgets('창호문이 완전히 열린 뒤 총 시작 연출을 첫 프레임부터 재생한다', (tester) async {
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const args = RussianRouletteSessionArgs(
+      roomCode: 'DOOR1',
+      uid: 'controller',
+      watchPrivate: false,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          russianRouletteUidProvider.overrideWithValue('controller'),
+          russianRouletteSessionProvider(
+            args,
+          ).overrideWith(() => _SelectingSession(args)),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                GameDoorEntryPageRoute<void>(
+                  pageBuilder: (_, _, _) => RussianRouletteTabletScreen(
+                    roomCode: 'DOOR1',
+                    provider: _Room(),
+                    playerLayout: _tabletLayout,
+                  ),
+                ),
+              ),
+              child: const Text('게임 열기'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('게임 열기'));
+    await tester.pump();
+    // 게임 화면은 닫힌 문 아래에서 먼저 만들어지지만, 실제 기기 프레임처럼
+    // 50ms씩 흘려도 총 등장 시간은 소비되지 않아야 합니다.
+    for (var frame = 0; frame < 40; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final coveredStage = tester.widget<RouletteStage>(
+      find.byType(RouletteStage),
+    );
+    expect(coveredStage.model.cylinderReveal, 0);
+    expect(coveredStage.model.gunPose?.roll, 90);
+
+    for (var frame = 0; frame < 20; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final openedStage = tester.widget<RouletteStage>(
+      find.byType(RouletteStage),
+    );
+    expect(openedStage.model.cylinderReveal, 0);
+    expect(openedStage.model.gunPose?.roll, 90);
+
+    await tester.pump(const Duration(milliseconds: 100));
+    final startedStage = tester.widget<RouletteStage>(
+      find.byType(RouletteStage),
+    );
+    expect(startedStage.model.cylinderReveal, greaterThan(0));
+    expect(startedStage.model.gunPose?.roll, 90);
+    expect(tester.takeException(), isNull);
+  });
+
   group('시작 연출 총', () {
     final game = RussianRouletteView.fromPublic({
       'status': 'playing',
@@ -810,6 +880,45 @@ class _RotatingSession extends RussianRouletteSessionController {
     );
     return true;
   }
+
+  @override
+  void reportScreenReady({required bool assetsReady}) {}
+}
+
+class _SelectingSession extends RussianRouletteSessionController {
+  _SelectingSession(super.args);
+
+  @override
+  final recoverySession = GameRecoverySession()
+    ..localUsable = true
+    ..serverConfirmed = true;
+
+  @override
+  RussianRouletteSessionState build() => const RussianRouletteSessionState(
+    loading: false,
+    publicState: {
+      'status': 'playing',
+      'phase': 'selecting',
+      'round': 1,
+      'startedAt': 1000,
+      'turnDeadlineAt': 9999999999999,
+      'targetUid': 'b',
+      'players': {
+        'a': {
+          'nickname': 'A',
+          'characterId': 'frog',
+          'seatIndex': 0,
+          'status': 'alive',
+        },
+        'b': {
+          'nickname': 'B',
+          'characterId': 'milk',
+          'seatIndex': 1,
+          'status': 'alive',
+        },
+      },
+    },
+  );
 
   @override
   void reportScreenReady({required bool assetsReady}) {}

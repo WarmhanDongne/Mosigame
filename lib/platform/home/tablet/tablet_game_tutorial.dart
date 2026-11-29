@@ -26,7 +26,11 @@ Future<bool> runTabletTutorialIfNeeded({
   required PlayerLayoutModel layout,
 }) async {
   final tutorial = game.tutorial;
-  if (tutorial == null || layout.players.isEmpty) return true;
+  if (tutorial == null ||
+      !game.runsTutorialBeforeGameStart ||
+      layout.players.isEmpty) {
+    return true;
+  }
   final service = GameTutorialService(roomCode);
   final uids = [for (final player in layout.players) player.uid];
 

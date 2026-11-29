@@ -758,7 +758,8 @@ class _GuideButtonState extends State<_GuideButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
-    final shadow = widget.primary ? 5.0 : 0.0;
+    // 누르는 버튼 규칙: 앞·뒤 버튼 모두 오른쪽 아래 먹색 그림자 5.
+    final shadow = enabled ? 5.0 : 0.0;
     final pressed = _down ? shadow : 0.0;
     return Semantics(
       button: true,
@@ -774,10 +775,10 @@ class _GuideButtonState extends State<_GuideButton> {
           onTapUp: enabled ? (_) => setState(() => _down = false) : null,
           onTap: widget.onPressed,
           child: Padding(
-            padding: EdgeInsets.only(bottom: shadow),
+            padding: const EdgeInsets.only(right: 5, bottom: 5),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 90),
-              transform: Matrix4.translationValues(0, pressed, 0),
+              transform: Matrix4.translationValues(pressed, pressed, 0),
               constraints: BoxConstraints(
                 minWidth: widget.minWidth,
                 minHeight: widget.height,
@@ -793,7 +794,7 @@ class _GuideButtonState extends State<_GuideButton> {
                     : [
                         BoxShadow(
                           color: MosiColors.ink,
-                          offset: Offset(0, shadow - pressed),
+                          offset: Offset(shadow - pressed, shadow - pressed),
                         ),
                       ],
               ),

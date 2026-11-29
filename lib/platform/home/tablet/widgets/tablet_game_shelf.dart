@@ -118,7 +118,6 @@ class _TabletGameShelfState extends State<TabletGameShelf> {
                       : widget.gameProvider.fetchGames,
                   background: widget.theme.btnBg,
                   foreground: widget.theme.btnFg,
-                  shadowColor: widget.theme.deep,
                 ),
               ],
             ),
@@ -809,13 +808,14 @@ class _ShelfBody extends StatelessWidget {
                         .localizedDescription(Localizations.localeOf(context))
                         .isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      // 줄 수를 막지 않고 칸에 맞춰 함께 줄여 끝까지 보여 줍니다.
-                      Text(
+                      // 같은 설명을 단어 단위로 균형 있게 세 줄 안에 보여 줍니다.
+                      MosiBalancedText(
                         selected.localizedDescription(
                           Localizations.localeOf(context),
                         ),
                         key: const Key('shelf-info-description'),
                         textAlign: TextAlign.center,
+                        maxLines: 3,
                         style: MosiFonts.sans(
                           locale: Localizations.maybeLocaleOf(context),
                           size: descriptionSize,
@@ -851,7 +851,6 @@ class _ShelfBody extends StatelessWidget {
                           onPressed: () => onOpenDetail(selected),
                           background: theme.btnBg,
                           foreground: theme.btnFg,
-                          shadowColor: theme.deep,
                           height: buttonHeight,
                           fontSize: buttonSize,
                           radius: 6,

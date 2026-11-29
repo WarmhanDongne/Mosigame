@@ -320,13 +320,14 @@ class _CodeKeyState extends State<_CodeKey> {
   @override
   Widget build(BuildContext context) {
     final label = widget.label;
-    final (face, shade, ink) = label == null
+    final (face, _, ink) = label == null
         ? (MosiColors.ink2, MosiColors.navyDeepest, MosiColors.white)
         : widget.digit
         ? (MosiColors.sun, const Color(0xFF9C8C1E), MosiColors.navy)
         : (MosiColors.white, MosiColors.lilac, MosiColors.navy);
     final enabled = widget.onPressed != null;
-    final depth = _down ? 0.0 : 3.0;
+    // 누르는 버튼 규칙: 오른쪽 아래 먹색 그림자 3, 못 누르면 내려앉은 모양.
+    final depth = _down || !enabled ? 0.0 : 3.0;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -346,12 +347,18 @@ class _CodeKeyState extends State<_CodeKey> {
             opacity: enabled || label == null ? 1 : .55,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 60),
-              margin: EdgeInsets.only(top: 3 - depth, bottom: depth),
+              margin: EdgeInsets.fromLTRB(3 - depth, 3 - depth, depth, depth),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: face,
                 borderRadius: BorderRadius.circular(8),
-                boxShadow: [BoxShadow(color: shade, offset: Offset(0, depth))],
+                boxShadow: [
+                  if (depth > 0)
+                    BoxShadow(
+                      color: MosiPressShadow.color,
+                      offset: Offset(depth, depth),
+                    ),
+                ],
               ),
               child: label == null
                   ? Icon(

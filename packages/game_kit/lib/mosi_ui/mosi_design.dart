@@ -313,7 +313,7 @@ class MosiButton extends StatefulWidget {
     this.background = MosiColors.lime,
     this.foreground = MosiColors.navy,
     this.borderColor = MosiColors.ink,
-    this.shadowColor = MosiColors.navy,
+    this.shadowColor = MosiColors.ink,
     this.height = 52,
     this.fontSize = 16,
     this.radius = 8,
@@ -337,6 +337,8 @@ class MosiButton extends StatefulWidget {
   final Color background;
   final Color foreground;
   final Color borderColor;
+
+  /// 예전 그림자 색 인자입니다. 지금은 무시하고 늘 먹색으로 그립니다.
   final Color shadowColor;
   final double height;
   final double fontSize;
@@ -393,7 +395,8 @@ class _MosiButtonState extends State<MosiButton> {
     final filled = widget.variant == MosiButtonVariant.filled;
     final ghost = widget.variant == MosiButtonVariant.ghost;
     final lit = _enabled || _keepsColor;
-    final shadow = filled && lit ? widget.shadowOffset : 0.0;
+    // 2026-11 규칙: 누르는 버튼은 모양과 상관없이 오른쪽 아래 먹색 그림자가 있습니다.
+    final shadow = lit ? widget.shadowOffset : 0.0;
     // 진행 문구가 있는 로딩은 손을 뗀 뒤에도 눌린 자리에 머뭅니다.
     final held = _pressed || _busy;
     final shift = held ? shadow : 0.0;
@@ -520,61 +523,58 @@ class _MosiButtonState extends State<MosiButton> {
           child: Padding(
             // 로딩/비활성 상태에서도 버튼의 전체 크기와 위치는 유지합니다.
             padding: EdgeInsets.only(
-              right: filled ? widget.shadowOffset : 0,
-              bottom: filled ? widget.shadowOffset : 0,
+              right: widget.shadowOffset,
+              bottom: widget.shadowOffset,
             ),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 70),
-              transform: Matrix4.translationValues(shift, shift, 0),
-              height: widget.height,
-              width: widget.expand ? double.infinity : null,
-              padding: widget.padding,
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius: BorderRadius.circular(widget.radius),
-                border: ghost
-                    ? null
-                    : Border.all(
-                        color: filled ? widget.borderColor : foreground,
-                        width: borderWidth,
+            child: MosiPressShadow(
+              offset: shadow,
+              visible: shadow > 0 && !held,
+              borderRadius: BorderRadius.circular(widget.radius),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 70),
+                transform: Matrix4.translationValues(shift, shift, 0),
+                height: widget.height,
+                width: widget.expand ? double.infinity : null,
+                padding: widget.padding,
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(widget.radius),
+                  border: ghost
+                      ? null
+                      : Border.all(
+                          color: filled ? widget.borderColor : foreground,
+                          width: borderWidth,
+                        ),
+                ),
+                // Container에 alignment를 주면 가로로 가득 늘어나므로 Center의
+                // widthFactor로 내용 폭만 차지하게 합니다.
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    // 진행 중에는 흰 빛이 왼쪽에서 오른쪽으로 계속 지나갑니다.
+                    if (_busy)
+                      Positioned.fill(
+                        left: -widget.padding.horizontal / 2,
+                        right: -widget.padding.horizontal / 2,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            math.max(0, widget.radius - borderWidth),
+                          ),
+                          child: const _MosiBusySweep(),
+                        ),
                       ),
-                boxShadow: shadow > 0 && !held
-                    ? [
-                        BoxShadow(
-                          color: widget.shadowColor,
-                          offset: Offset(shadow, shadow),
+                    Center(
+                      widthFactor: widget.expand ? null : 1,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 160),
+                        child: KeyedSubtree(
+                          key: ValueKey((widget.loading, widget.success)),
+                          child: content,
                         ),
-                      ]
-                    : null,
-              ),
-              // Container에 alignment를 주면 가로로 가득 늘어나므로 Center의
-              // widthFactor로 내용 폭만 차지하게 합니다.
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // 진행 중에는 흰 빛이 왼쪽에서 오른쪽으로 계속 지나갑니다.
-                  if (_busy)
-                    Positioned.fill(
-                      left: -widget.padding.horizontal / 2,
-                      right: -widget.padding.horizontal / 2,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(
-                          math.max(0, widget.radius - borderWidth),
-                        ),
-                        child: const _MosiBusySweep(),
                       ),
                     ),
-                  Center(
-                    widthFactor: widget.expand ? null : 1,
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 160),
-                      child: KeyedSubtree(
-                        key: ValueKey((widget.loading, widget.success)),
-                        child: content,
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -631,6 +631,78 @@ class _MosiBusySweepState extends State<_MosiBusySweep>
   );
 }
 
+//=======================누름 그림자==============================
+/// 누르는 버튼 밑에 깔리는 오른쪽 아래 먹색 그림자입니다(2026-11 규칙).
+///
+/// 모든 누르는 버튼은 이 그림자를 씁니다. 바탕이 투명한 버튼(테두리형·알약)도
+/// 버튼 밖으로 삐져나온 부분만 칠하므로, 그림자가 버튼 안으로 비치지 않습니다.
+/// 누르는 동안은 [visible]을 끄고 버튼을 [offset]만큼 그림자 쪽으로 옮깁니다.
+class MosiPressShadow extends StatelessWidget {
+  const MosiPressShadow({
+    super.key,
+    required this.child,
+    this.offset = 4,
+    this.borderRadius = BorderRadius.zero,
+    this.circle = false,
+    this.visible = true,
+  });
+
+  /// 버튼 그림자 색입니다. 바탕과 상관없이 늘 먹색입니다.
+  static const Color color = MosiColors.ink;
+
+  final Widget child;
+  final double offset;
+  final BorderRadius borderRadius;
+  final bool circle;
+  final bool visible;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: visible && offset > 0
+        ? _PressShadowPainter(
+            offset: offset,
+            borderRadius: borderRadius,
+            circle: circle,
+          )
+        : null,
+    child: child,
+  );
+}
+
+class _PressShadowPainter extends CustomPainter {
+  const _PressShadowPainter({
+    required this.offset,
+    required this.borderRadius,
+    required this.circle,
+  });
+
+  final double offset;
+  final BorderRadius borderRadius;
+  final bool circle;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shape = circle
+        ? (Path()..addOval(rect))
+        : (Path()..addRRect(borderRadius.toRRect(rect)));
+    canvas.drawPath(
+      Path.combine(
+        PathOperation.difference,
+        shape.shift(Offset(offset, offset)),
+        shape,
+      ),
+      Paint()..color = MosiPressShadow.color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PressShadowPainter oldDelegate) =>
+      oldDelegate.offset != offset ||
+      oldDelegate.borderRadius != borderRadius ||
+      oldDelegate.circle != circle;
+}
+
 /// 테두리만 있는 둥근 아이콘 버튼입니다(닫기, 뒤로).
 class MosiIconButton extends StatelessWidget {
   const MosiIconButton({
@@ -658,18 +730,22 @@ class MosiIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: background,
-        shape: CircleBorder(
-          side: BorderSide(color: color, width: borderWidth),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Icon(icon, size: iconSize, color: color),
+      child: MosiPressShadow(
+        offset: onPressed == null ? 0 : 3,
+        circle: true,
+        child: Material(
+          color: background,
+          shape: CircleBorder(
+            side: BorderSide(color: color, width: borderWidth),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(icon, size: iconSize, color: color),
+            ),
           ),
         ),
       ),

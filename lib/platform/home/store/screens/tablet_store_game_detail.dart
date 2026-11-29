@@ -97,10 +97,9 @@ class _TabletStoreGameDetailState extends State<TabletStoreGameDetail> {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Text(
+                              MosiBalancedText(
                                 game.effectiveTabletDescriptionFor(locale),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                                maxLines: 3,
                                 style: MosiFonts.sans(
                                   size: 16,
                                   color: theme.fg.withValues(alpha: .78),
@@ -234,20 +233,25 @@ class _StoreDetailTabButton extends StatelessWidget {
     label: label,
     child: InkWell(
       onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 148, minHeight: 52),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: selected ? color : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Text(
-          label,
-          style: MosiFonts.sans(
-            size: 15,
-            weight: FontWeight.w800,
-            color: selected ? MosiColors.white : color,
+      child: MosiPressShadow(
+        offset: 3,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 148, minHeight: 52),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: selected ? color : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: color, width: 2),
+          ),
+          child: Text(
+            label,
+            style: MosiFonts.sans(
+              size: 15,
+              weight: FontWeight.w800,
+              color: selected ? MosiColors.white : color,
+            ),
           ),
         ),
       ),
@@ -329,8 +333,9 @@ class TabletStoreBundleDetail extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
+                    MosiBalancedText(
                       bundle.localizedDescription(locale),
+                      maxLines: 3,
                       style: MosiFonts.sans(
                         size: 17,
                         color: MosiColors.navy,
@@ -338,7 +343,7 @@ class TabletStoreBundleDetail extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
+                    MosiBalancedText(
                       GameLocale.select(
                         ko: '현재 $ownedCount / ${games.length}종 보유 · 묶음 구매 후에도 게임별 소유권으로 각각 관리됩니다.',
                         en: '$ownedCount of ${games.length} owned · Each included game remains a separate entitlement.',
@@ -347,6 +352,7 @@ class TabletStoreBundleDetail extends StatelessWidget {
                         zhHant:
                             '目前已擁有 $ownedCount / ${games.length} 款 · 組合購買後仍按單款遊戲分別管理所有權。',
                       ),
+                      maxLines: 4,
                       style: MosiFonts.sans(
                         size: 15,
                         weight: FontWeight.w700,

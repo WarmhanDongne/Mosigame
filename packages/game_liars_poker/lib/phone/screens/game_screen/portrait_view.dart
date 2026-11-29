@@ -136,43 +136,6 @@ extension _PortraitGameView on _LiarsPokerPhoneGameScreenState {
                     ),
                   ),
                 ),
-              // 게임 시작 전 조작 안내 투어입니다. 조작할 자리만 밝히고
-              // 나머지를 어둡게 덮습니다. 손이 닿으면 즉시 걷힙니다.
-              if (_tourRunning &&
-                  regions.showHand &&
-                  !hideHandDuringPenalty &&
-                  !showFoldPrompt &&
-                  !showPenaltyHandOverlay)
-                GameActionTour(
-                  key: const ValueKey('portrait-action-tour-slot'),
-                  onFinished: _finishActionTour,
-                  steps: [
-                    GameTourStep(
-                      rect: Rect.fromLTWH(
-                        6,
-                        layout.handTop - 8,
-                        constraints.maxWidth - 12,
-                        layout.handHeight + 16,
-                      ),
-                      radius: 24,
-                      caption: LiarsPokerCopy.tourHand,
-                      captionTop: layout.timerTop + 48,
-                    ),
-                    GameTourStep(
-                      rect: Rect.fromLTWH(
-                        layout.horizontalPadding - 6,
-                        layout.actionTop - 8,
-                        constraints.maxWidth -
-                            layout.horizontalPadding * 2 +
-                            12,
-                        layout.actionHeight + 8,
-                      ),
-                      radius: 22,
-                      caption: LiarsPokerCopy.tourAction,
-                      captionTop: layout.timerTop + 48,
-                    ),
-                  ],
-                ),
               // LIAR 판정 문구와 벌칙 결과는 같은 중앙 슬롯에서 전환합니다.
               if (showPenaltyHandOverlay && controller != null)
                 Positioned.fill(
@@ -233,6 +196,47 @@ extension _PortraitGameView on _LiarsPokerPhoneGameScreenState {
                 key: const ValueKey('portrait-timeout-notice-slot'),
                 textTop: layout.timerTop,
               ),
+              // 손패가 완전히 펼쳐진 뒤 실제 화면 위에서 조작할 자리만 밝히고
+              // 나머지는 어둡게 덮습니다. 가장 위에 두어 다른 문구도 함께
+              // 어두워지고, 안내 대상과 설명만 또렷하게 남습니다.
+              if (_tourRunning &&
+                  regions.showHand &&
+                  !hideHandDuringPenalty &&
+                  !showFoldPrompt &&
+                  !showPenaltyHandOverlay)
+                GameActionTour(
+                  key: const ValueKey('portrait-action-tour-slot'),
+                  startDelay: LiarsPokerPhoneTiming.actionTourStartDelay,
+                  onFinished: _finishActionTour,
+                  steps: [
+                    GameTourStep(
+                      rect: Rect.fromLTWH(
+                        6,
+                        layout.handTop - 8,
+                        constraints.maxWidth - 12,
+                        layout.handHeight + 16,
+                      ),
+                      radius: 24,
+                      caption: LiarsPokerCopy.tourHand,
+                      captionTop: layout.timerTop + 48,
+                      hold: LiarsPokerPhoneTiming.actionTourHold,
+                    ),
+                    GameTourStep(
+                      rect: Rect.fromLTWH(
+                        layout.horizontalPadding - 6,
+                        layout.actionTop - 8,
+                        constraints.maxWidth -
+                            layout.horizontalPadding * 2 +
+                            12,
+                        layout.actionHeight + 8,
+                      ),
+                      radius: 22,
+                      caption: LiarsPokerCopy.tourAction,
+                      captionTop: layout.timerTop + 48,
+                      hold: LiarsPokerPhoneTiming.actionTourHold,
+                    ),
+                  ],
+                ),
             ],
           );
         },

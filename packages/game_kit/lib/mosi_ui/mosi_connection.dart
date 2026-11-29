@@ -476,7 +476,6 @@ class MosiConnectionButton extends StatelessWidget {
     loading: loading,
     background: primary ? MosiColors.lime : MosiColors.white,
     foreground: MosiColors.ink,
-    shadowColor: MosiColors.ink,
     borderWidth: 3,
     radius: 12,
     height: large ? 64 : 52,

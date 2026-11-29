@@ -645,7 +645,9 @@ class RouletteSeatPlate extends StatelessWidget {
     }
     if (seat.state == RouletteSeatState.blocked) {
       final t = (ms / 450).clamp(0.0, 1.0);
-      final scale = t < .65 ? .3 + (1.18 - .3) * (t / .65) : 1.18 - .18 * ((t - .65) / .35);
+      final scale = t < .65
+          ? .3 + (1.18 - .3) * (t / .65)
+          : 1.18 - .18 * ((t - .65) / .35);
       return Opacity(
         opacity: (t / .65).clamp(0.0, 1.0),
         child: Transform.scale(scale: scale, child: child),
@@ -1053,7 +1055,9 @@ class _StagePainter extends CustomPainter {
 
   /// 총구 섬광(시안 flash 0.55초): 15%에 1.25배로 터졌다가 1.7배로 퍼지며 사라집니다.
   void _muzzleFlash(Canvas canvas, double t) {
-    final scale = t < .15 ? .2 + (1.25 - .2) * (t / .15) : 1.25 + (1.7 - 1.25) * ((t - .15) / .85);
+    final scale = t < .15
+        ? .2 + (1.25 - .2) * (t / .15)
+        : 1.25 + (1.7 - 1.25) * ((t - .15) / .85);
     final opacity = t < .15 ? t / .15 : 1 - (t - .15) / .85;
     Path star(List<double> p) {
       final path = Path()..moveTo(p[0], p[1]);
@@ -1069,12 +1073,58 @@ class _StagePainter extends CustomPainter {
     canvas.rotate(-math.pi / 2);
     canvas.scale(scale);
     canvas.drawPath(
-      star(const [0, -44, 9, -12, 40, -20, 14, 2, 34, 30, 2, 14, -18, 40, -12, 8, -42, 4, -14, -10]),
-      Paint()..color = RouletteColors.red.withValues(alpha: opacity.clamp(0.0, 1.0)),
+      star(const [
+        0,
+        -44,
+        9,
+        -12,
+        40,
+        -20,
+        14,
+        2,
+        34,
+        30,
+        2,
+        14,
+        -18,
+        40,
+        -12,
+        8,
+        -42,
+        4,
+        -14,
+        -10,
+      ]),
+      Paint()
+        ..color = RouletteColors.red.withValues(alpha: opacity.clamp(0.0, 1.0)),
     );
     canvas.drawPath(
-      star(const [0, -24, 5, -6, 20, -10, 8, 2, 16, 16, 0, 8, -10, 20, -6, 4, -22, 2, -8, -6]),
-      Paint()..color = RouletteColors.cream.withValues(alpha: opacity.clamp(0.0, 1.0)),
+      star(const [
+        0,
+        -24,
+        5,
+        -6,
+        20,
+        -10,
+        8,
+        2,
+        16,
+        16,
+        0,
+        8,
+        -10,
+        20,
+        -6,
+        4,
+        -22,
+        2,
+        -8,
+        -6,
+      ]),
+      Paint()
+        ..color = RouletteColors.cream.withValues(
+          alpha: opacity.clamp(0.0, 1.0),
+        ),
     );
     canvas.restore();
   }

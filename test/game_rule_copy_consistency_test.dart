@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_final_call/shared/widgets/rule_summary.dart';
+import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
+import 'package:game_kit/rulebook/game_rule_summary.dart';
+import 'package:game_kit/tutorial/game_tutorial.dart';
+import 'package:game_liars_poker/shared/widgets/rule_summary.dart';
+import 'package:game_russian_roulette/src/rule_summary.dart';
+
+List<String> _mainCopy(GameRuleSummaryContent content) => [
+  content.start.body,
+  ...content.turn.options.map((option) => option.body),
+  content.result.body,
+];
+
+void main() {
+  setUp(() => GameLocale.current = const Locale('ko'));
+
+  test('파이널콜은 휴대폰과 태블릿에서 같은 전체 문장을 사용한다', () {
+    final tablet = finalCallRuleContent(GameRuleSize.tablet);
+    final portrait = finalCallRuleContent(GameRuleSize.phonePortrait);
+    final landscape = finalCallRuleContent(GameRuleSize.phoneLandscape);
+
+    expect(_mainCopy(portrait), _mainCopy(tablet));
+    expect(_mainCopy(landscape), _mainCopy(tablet));
+    expect(_mainCopy(tablet).every((text) => !text.contains('\n')), isTrue);
+
+    final tabletSurvival = tablet.notes.last as GameRuleNote;
+    final phoneSurvival = portrait.notes.last as GameRuleNote;
+    expect(phoneSurvival.body, tabletSurvival.body);
+    expect(
+      (phoneSurvival.below! as GameRuleTip).text,
+      '팀원이 위험하면 카드 1장만 점수가 되게 맞춰 일부러 낮게 — 내가 대신 하트를 잃어 줄 수 있어요',
+    );
+  });
+
+  test('라이어스 룰북 문장은 강제 줄바꿈 없이 기기별로 동일하다', () {
+    final tablet = liarsPokerRuleContent(GameRuleSize.tablet);
+    final portrait = liarsPokerRuleContent(GameRuleSize.phonePortrait);
+    final landscape = liarsPokerRuleContent(GameRuleSize.phoneLandscape);
+
+    expect(_mainCopy(portrait), _mainCopy(tablet));
+    expect(_mainCopy(landscape), _mainCopy(tablet));
+    expect(_mainCopy(tablet).every((text) => !text.contains('\n')), isTrue);
+  });
+
+  test('러시안 룰렛 핵심 문장은 강제 줄바꿈 없이 기기별로 동일하다', () {
+    final tablet = russianRouletteRuleContent(GameRuleSize.tablet);
+    final portrait = russianRouletteRuleContent(GameRuleSize.phonePortrait);
+    final landscape = russianRouletteRuleContent(GameRuleSize.phoneLandscape);
+
+    expect(_mainCopy(portrait), _mainCopy(tablet));
+    expect(_mainCopy(landscape), _mainCopy(tablet));
+    expect(_mainCopy(tablet).every((text) => !text.contains('\n')), isTrue);
+  });
+
+  testWidgets('러시안 룰렛 승리 설명도 휴대폰과 태블릿에 모두 표시한다', (tester) async {
+    const copy = '총에 맞으면 탈락하고 끝까지 남은 한 명이 이깁니다';
+    final tablet = russianRouletteRuleContent(GameRuleSize.tablet);
+    final phone = russianRouletteRuleContent(GameRuleSize.phonePortrait);
+
+    Future<void> pumpNote(Widget note, GameRuleSize size) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: GameRuleScope(
+              palette: russianRouletteRulePalette,
+              size: size,
+              child: SizedBox(width: 500, child: note),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pumpNote(tablet.notes.last, GameRuleSize.tablet);
+    expect(
+      tester
+          .widgetList<MosiBalancedText>(find.byType(MosiBalancedText))
+          .any((text) => text.data == copy),
+      isTrue,
+    );
+
+    await pumpNote(phone.notes.single, GameRuleSize.phonePortrait);
+    expect(
+      tester
+          .widgetList<MosiBalancedText>(find.byType(MosiBalancedText))
+          .any((text) => text.data == copy),
+      isTrue,
+    );
+  });
+
+  testWidgets('튜토리얼 핵심 문구와 보조 문구는 모두 최대 두 줄이다', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SizedBox(
+          width: 220,
+          child: TutorialPhaseCaption(
+            phases: [('시간 안에 못 고르면 아무것도 안 하기가 자동 선택돼요', Duration.zero)],
+            sub: '태블릿과 함께 봐요',
+            style: TextStyle(fontSize: 20),
+          ),
+        ),
+      ),
+    );
+
+    final captions = tester.widgetList<MosiBalancedText>(
+      find.byType(MosiBalancedText),
+    );
+    expect(captions, hasLength(2));
+    expect(captions.every((caption) => caption.maxLines == 2), isTrue);
+  });
+}

@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/platform/home/phone/widgets/phone_room_participant_list.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/phone/widgets/rotate_hint.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/phone/screens/phone_room_waiting.dart';
@@ -89,6 +90,25 @@ class _PhoneTestGame extends Fake implements TemplateGame {
   }) => const Scaffold(body: Center(child: Text('게임 화면')));
 }
 
+class _FinalCallTestGame extends _PhoneTestGame {
+  @override
+  String get id => 'final_call';
+
+  @override
+  PhoneGameOrientation get phoneOrientation =>
+      PhoneGameOrientation.landscapeOnly;
+}
+
+class _FinalCallCatalog implements GameCatalog {
+  static final game = _FinalCallTestGame();
+
+  @override
+  Iterable<TemplateGame> get games => [game];
+
+  @override
+  TemplateGame? find(String id) => id == game.id ? game : null;
+}
+
 class _ForegroundProvider extends RoomProvider {
   _ForegroundProvider({required super.service, required super.gameService});
 
@@ -118,8 +138,12 @@ RoomPlayer _player(
   status: status,
   penaltyAttemptCount: 0,
 );
-RoomProvider _provider() =>
-    RoomProvider(service: _Rooms(), gameService: _Games())
+RoomProvider _provider({GameCatalog gameCatalog = const EmptyGameCatalog()}) =>
+    RoomProvider(
+        service: _Rooms(),
+        gameService: _Games(),
+        gameCatalog: gameCatalog,
+      )
       ..roomCode = 'ABCDE'
       ..roomStatus = 'waiting'
       ..selectedGameId = 'holdem'
@@ -400,10 +424,15 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final provider = _provider()
-        ..roomStatus = 'seating'
-        ..selectedGameId = gameId
-        ..selectedGame = GameInfo.fromJson({'id': gameId, 'name': gameId});
+      final provider =
+          _provider(
+              gameCatalog: gameId == 'final_call'
+                  ? _FinalCallCatalog()
+                  : const EmptyGameCatalog(),
+            )
+            ..roomStatus = 'seating'
+            ..selectedGameId = gameId
+            ..selectedGame = GameInfo.fromJson({'id': gameId, 'name': gameId});
       await tester.pumpWidget(
         MaterialApp(
           theme: PlatformTheme.light(),
@@ -411,6 +440,14 @@ void main() {
         ),
       );
       await tester.pump();
+      if (gameId == 'final_call') {
+        expect(find.byType(PhoneRotateLandscapeHint), findsOneWidget);
+        expect(
+          find.byKey(const Key('phone-seating-portrait-content')),
+          findsNothing,
+        );
+        await tester.pump(const Duration(milliseconds: 2400));
+      }
       expect(
         tester
             .widget<PhoneBackgroundWipe>(find.byType(PhoneBackgroundWipe))
@@ -432,6 +469,40 @@ void main() {
       provider.dispose();
     });
   }
+
+  testWidgets('파이널콜 자리 배치는 회전 안내 뒤 낮은 가로 화면에 모두 들어온다', (tester) async {
+    tester.view.physicalSize = const Size(568, 320);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final provider = _provider(gameCatalog: _FinalCallCatalog())
+      ..roomStatus = 'seating'
+      ..selectedGameId = 'final_call'
+      ..selectedGame = GameInfo.fromJson({'id': 'final_call', 'name': '파이널 콜'});
+    addTearDown(provider.dispose);
+
+    await tester.pumpWidget(_app(provider));
+    await tester.pump();
+
+    expect(find.byKey(const Key('phone-seating-rotate-hint')), findsOneWidget);
+    expect(find.byType(PhoneRotateLandscapeHint), findsOneWidget);
+    expect(
+      find.byKey(const Key('phone-seating-landscape-content')),
+      findsNothing,
+    );
+
+    await tester.pump(const Duration(milliseconds: 2400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final content = find.byKey(const Key('phone-seating-landscape-content'));
+    expect(content, findsOneWidget);
+    expect(find.byType(PhoneRotateLandscapeHint), findsNothing);
+    expect(find.bySemanticsLabel('태블릿에서 자리를 맞추고 있어요'), findsOneWidget);
+    expect(find.byType(MosiFace), findsOneWidget);
+    expect(tester.getTopLeft(content).dy, greaterThanOrEqualTo(0));
+    expect(tester.getBottomRight(content).dy, lessThanOrEqualTo(320));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('게임 소개에서 자리 배치로 갈 때 같은 배경 레이어가 테이블색을 대각선으로 덮는다', (tester) async {
     tester.view.physicalSize = const Size(320, 700);
@@ -776,7 +847,7 @@ void main() {
       final name = tester.widget<Text>(
         find.byKey(const ValueKey('selected-game-name')),
       );
-      final description = tester.widget<Text>(
+      final description = tester.widget<MosiBalancedText>(
         find.byKey(const ValueKey('selected-game-description')),
       );
       expect(summary, findsOneWidget);
@@ -785,6 +856,7 @@ void main() {
       expect(name.style?.fontSize, 36);
       expect(description.style?.fontSize, 22);
       expect(description.style?.fontWeight, FontWeight.w500);
+      expect(description.maxLines, 3);
       expect(
         find.byKey(const ValueKey('phone-game-detail-tutorial')),
         findsNothing,

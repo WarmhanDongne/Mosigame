@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
+import 'package:game_russian_roulette/game_sounds.dart';
 import 'package:game_russian_roulette/src/stage.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/widgets.dart';
@@ -111,6 +112,9 @@ class RussianRouletteTutorial extends GameTutorial {
 
   @override
   String get gameId => 'russian_roulette';
+
+  @override
+  String get backgroundMusicAsset => RussianRouletteSounds.background;
 
   @override
   String get title => RouletteCopy.title;
@@ -1088,12 +1092,7 @@ class _Buttons extends StatelessWidget {
         const SizedBox(width: 6),
         _button(
           icon: Icons.remove_circle_outline,
-          label: _t(
-            '아무것도\n안 하기',
-            'Do\nnothing',
-            '什么都\n不做',
-            '什麼都\n不做',
-          ),
+          label: _t('아무것도\n안 하기', 'Do\nnothing', '什么都\n不做', '什麼都\n不做'),
           labelSize: 17,
           desc: _t('총구 그대로', 'Gun stays', '枪口不动', '槍口不動'),
           descAt: .4,

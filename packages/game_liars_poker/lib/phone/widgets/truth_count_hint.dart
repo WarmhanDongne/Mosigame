@@ -78,7 +78,8 @@ class _LiarsPokerTruthCountHintState extends State<LiarsPokerTruthCountHint>
 
     return Semantics(
       liveRegion: true,
-      label: '$title ${before.replaceAll('\n', ' ')}$truth'
+      label:
+          '$title ${before.replaceAll('\n', ' ')}$truth'
           '${after.replaceAll('\n', ' ')}$check',
       child: ExcludeSemantics(
         child: Padding(

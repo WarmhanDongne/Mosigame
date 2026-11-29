@@ -342,10 +342,7 @@ void main() {
     );
 
     expect(find.text('마지막 정상 게임 화면'), findsOneWidget);
-    expect(
-      find.textContaining('연결을 복구하지 못했어요. 다시 시도해주세요.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('연결을 복구하지 못했어요. 다시 시도해주세요.'), findsOneWidget);
     expect(find.textContaining('재시도'), findsOneWidget);
     await tester.tap(find.textContaining('재시도'));
     expect(retries, 1);

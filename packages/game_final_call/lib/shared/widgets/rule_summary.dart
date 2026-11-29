@@ -68,20 +68,14 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
         cards: const [('red', 7), ('blue', 3), ('green', 9), ('yellow', 2)],
         width: card,
       ),
+      label: GameRuleCopy.start,
       title: _t('4장씩 받기', 'Get 4 cards', '各拿 4 张', '各拿 4 張'),
-      body: tablet
-          ? _t(
-              '하트 3개로 시작\n마주 앉은 사람이 내 팀',
-              'Start with 3 hearts\nThe player opposite is your partner',
-              '以 3 颗爱心开始\n对面的人是队友',
-              '以 3 顆愛心開始\n對面的人是隊友',
-            )
-          : _t(
-              '하트 3개 · 마주 앉은 사람이 팀',
-              '3 hearts · opposite is your partner',
-              '3 颗爱心 · 对面是队友',
-              '3 顆愛心 · 對面是隊友',
-            ),
+      body: _t(
+        '하트 3개로 시작하고 마주 앉은 사람이 내 팀입니다',
+        'Start with 3 hearts and team up with the player opposite you',
+        '以 3 颗爱心开始，对面的人是你的队友',
+        '以 3 顆愛心開始，對面的人是你的隊友',
+      ),
     ),
     turn: GameRuleChoice(
       label: _t(
@@ -94,14 +88,12 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
         GameRuleStep(
           art: _DrawSource(width: card),
           title: _t('한 장 가져오기', 'Draw a card', '拿一张牌', '拿一張牌'),
-          body: tablet
-              ? _t(
-                  '덱이나 공개 카드에서 1장\n내 카드와 바꾸거나 버리기',
-                  'From the deck or the open card\nswap it in or discard it',
-                  '从牌堆或公开牌拿 1 张\n与手牌交换或弃掉',
-                  '從牌堆或公開牌拿 1 張\n與手牌交換或棄掉',
-                )
-              : _t('바꾸거나 버리기', 'Swap or discard', '交换或弃掉', '交換或棄掉'),
+          body: _t(
+            '덱이나 공개 카드에서 1장을 가져와 내 카드와 바꾸거나 버리기',
+            'Take 1 card from the deck or open card, then swap or discard it',
+            '从牌堆或公开牌拿 1 张，与手牌交换或弃掉',
+            '從牌堆或公開牌拿 1 張，與手牌交換或棄掉',
+          ),
         ),
         GameRuleStep(
           art: _CallBadge(
@@ -110,18 +102,17 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
             label: tablet,
           ),
           title: 'CALL!',
-          body: tablet
-              ? _t(
-                  '내 패에 자신 있으면 선언',
-                  'Declare when you trust your hand',
-                  '对手牌有信心就宣布',
-                  '對手牌有信心就宣布',
-                )
-              : _t('자신 있으면 선언', 'Declare when ready', '有信心就宣布', '有信心就宣布'),
+          body: _t(
+            '내 패에 자신 있으면 선언',
+            'Declare when you trust your hand',
+            '对手牌有信心就宣布',
+            '對手牌有信心就宣布',
+          ),
         ),
       ],
     ),
     result: GameRuleStep(
+      label: _t('라운드 끝', 'Round end', '回合结束', '回合結束'),
       art: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,19 +131,12 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
         ],
       ),
       title: _t('CALL하면 공개', 'CALL reveals all', 'CALL 后公开', 'CALL 後公開'),
-      body: tablet
-          ? _t(
-              '나머지는 한 번 더 바꾼 뒤\n점수가 가장 낮으면 하트를 잃어요',
-              'Others swap once more, then\nthe lowest score loses hearts',
-              '其他人再换一次后\n分数最低者失去爱心',
-              '其他人再換一次後\n分數最低者失去愛心',
-            )
-          : _t(
-              '점수가 가장 낮으면 하트를 잃어요',
-              'Lowest score loses hearts',
-              '分数最低者失去爱心',
-              '分數最低者失去愛心',
-            ),
+      body: _t(
+        '나머지는 한 번 더 바꾼 뒤 점수가 가장 낮으면 하트를 잃어요',
+        'Others swap once more, then the lowest score loses hearts',
+        '其他人再换一次后，分数最低者失去爱心',
+        '其他人再換一次後，分數最低者失去愛心',
+      ),
     ),
     notes: [
       _ScoreNote(size: size),
@@ -164,20 +148,13 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
           '坚持到最后一队',
           '堅持到最後一隊',
         ),
-        body: tablet
-            ? _t(
-                '팀원 한 명이라도 하트를 다 잃으면\n둘 다 탈락합니다',
-                'If either teammate runs out of hearts,\nboth are out',
-                '只要一名队员失去全部爱心\n两人一起淘汰',
-                '只要一名隊員失去全部愛心\n兩人一起淘汰',
-              )
-            : _t(
-                '한 명이라도 하트를 다 잃으면 둘 다 탈락',
-                'One out of hearts, both are out',
-                '一人爱心归零，两人都淘汰',
-                '一人愛心歸零，兩人都淘汰',
-              ),
-        below: tablet ? null : _teamTip(short: true),
+        body: _t(
+          '팀원 한 명이라도 하트를 다 잃으면 둘 다 탈락합니다',
+          'If either teammate runs out of hearts, both are out',
+          '只要一名队员失去全部爱心，两人一起淘汰',
+          '只要一名隊員失去全部愛心，兩人一起淘汰',
+        ),
+        below: tablet ? null : _teamTip(short: false),
       ),
     ],
   );
@@ -263,7 +240,7 @@ class _DrawSource extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Text(
             GameRuleCopy.or,
-            style: scope.body(size: scope.isTablet ? 13 : 11),
+            style: scope.body(size: scope.isTablet ? 15 : 12.5),
           ),
         ),
         FinalCallCardFace(card: _card('green', 7), width: width),
@@ -429,7 +406,7 @@ class _ScoreNote extends StatelessWidget {
     final scope = GameRuleScope.of(context);
     final tablet = size == GameRuleSize.tablet;
     final cardWidth = tablet ? 46.0 : 24.0;
-    final label = tablet ? 15.0 : 11.0;
+    final label = tablet ? 16.5 : 12.5;
     final expr = tablet ? 18.0 : 12.0;
     Widget line(String kind, String formula, bool mine) => FittedBox(
       fit: BoxFit.scaleDown,

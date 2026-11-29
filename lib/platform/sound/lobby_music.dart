@@ -137,8 +137,13 @@ class _LobbyMusicDirector with WidgetsBindingObserver {
     if (want == _playing) return;
     final sound = _sound;
     if (sound == null) return;
+    final previous = _playing;
     _playing = want;
-    _run(want == null ? sound.stopBgm() : sound.playBgm(want));
+    if (want != null) {
+      _run(sound.playBgm(want));
+    } else if (previous != null) {
+      _run(sound.stopBgmIfCurrent(previous));
+    }
   }
 
   @override

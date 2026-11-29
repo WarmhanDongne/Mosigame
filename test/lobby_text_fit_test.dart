@@ -89,6 +89,15 @@ final _games = [
     'playTime': 30,
     'storeVisible': true,
   }),
+  GameInfo.fromJson({
+    'id': 'russian_roulette',
+    'name': '러시안 룰렛',
+    'description': '총구의 방향을 바꾸며 마지막 생존자를 가리는 파티 생존 게임이에요.',
+    'minPlayers': 2,
+    'maxPlayers': 8,
+    'playTime': 15,
+    'storeVisible': true,
+  }),
 ];
 
 const _players = [
@@ -338,7 +347,7 @@ void main() {
           final title = tester.widget<Text>(
             find.byKey(const Key('shelf-info-title')),
           );
-          final description = tester.widget<Text>(
+          final description = tester.widget<MosiBalancedText>(
             find.byKey(const Key('shelf-info-description')),
           );
           if ((title.style?.fontSize ?? 0) < 32) {
@@ -346,6 +355,9 @@ void main() {
           }
           if ((description.style?.fontSize ?? 0) < 16) {
             problems.add('$where: 설명 기준 크기가 16보다 작음');
+          }
+          if (description.maxLines != 3) {
+            problems.add('$where: 설명이 최대 3줄이 아님');
           }
           final metadata = tester.widgetList<GameMetadataBadge>(
             find.descendant(
@@ -400,10 +412,14 @@ void main() {
             final tutorialButton = tester.widget<FilledButton>(
               find.byKey(const ValueKey('tablet-game-detail-tutorial')),
             );
+            final expectedTutorialForeground = switch (game.id) {
+              'final_call' || 'russian_roulette' => MosiColors.ink,
+              _ => Colors.white,
+            };
             expect(
               tutorialButton.style?.foregroundColor?.resolve({}),
-              Colors.white,
-              reason: '$where: 게임 설명 버튼 아이콘과 글자는 흰색이어야 함',
+              expectedTutorialForeground,
+              reason: '$where: 게임 설명 버튼 전경색이 게임별 대비색이어야 함',
             );
             final tutorialLabel = tester.widget<Text>(
               find.descendant(
@@ -411,7 +427,11 @@ void main() {
                 matching: find.byType(Text),
               ),
             );
-            expect(tutorialLabel.style?.color, Colors.white, reason: where);
+            expect(
+              tutorialLabel.style?.color,
+              expectedTutorialForeground,
+              reason: where,
+            );
             for (final text in await _clippedLobbyTexts(tester)) {
               problems.add('$where: $text');
             }

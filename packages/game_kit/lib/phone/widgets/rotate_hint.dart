@@ -1,9 +1,8 @@
-// [rotate_hint.dart] 는 가로로만 하는 게임(예: 파이널콜)에서 첫 카드를
-// 나눠 주기 전 빈 화면에 '휴대폰을 가로로 돌려 주세요' 안내를 보여 주는 파일이다.
+// [rotate_hint.dart] 는 가로로만 하는 게임(예: 파이널콜)의 자리 배치에 앞서
+// '휴대폰을 가로로 돌려 주세요' 안내를 보여 주는 파일이다.
 //
-// 게임 화면은 이미 가로로 고정돼 있어서, 휴대폰을 세로로 들고 있으면 화면이
-// 옆으로 누워 보입니다. 세로로 서 있던 휴대폰이 가로로 눕는 그림을 반복해
-// 보여 주어 손에 든 휴대폰을 돌리게 합니다.
+// 자리 배치 상태부터 가로로 고정한 뒤, 세로로 서 있던 휴대폰이 가로로 눕는
+// 그림을 반복해 보여 주어 손에 든 휴대폰을 먼저 돌리게 합니다.
 
 // ========================[ import ]==========================
 import 'dart:math' as math;
@@ -56,10 +55,10 @@ class _PhoneRotateLandscapeHintState extends State<PhoneRotateLandscapeHint>
       zhHant: '請把手機橫過來',
     );
     final subtitle = GameLocale.select(
-      ko: '이 게임은 가로 화면으로 해요. 곧 카드를 나눠 줘요.',
-      en: 'This game is played in landscape. Cards are coming soon.',
-      zhHans: '这个游戏用横屏进行，马上就要发牌了。',
-      zhHant: '這個遊戲用橫向畫面進行，馬上就要發牌了。',
+      ko: '자리 배치부터 가로 화면으로 진행해요.',
+      en: 'Seat setup starts in landscape.',
+      zhHans: '座位设置开始后将使用横屏。',
+      zhHant: '座位設定開始後將使用橫向畫面。',
     );
     final shadow = [
       Shadow(color: Colors.black.withValues(alpha: .55), blurRadius: 10),
