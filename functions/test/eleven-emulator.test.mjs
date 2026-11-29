@@ -164,12 +164,12 @@ test('ELEVEN callable room, full game, reconnect, restart, manual end and leave'
       assert.equal(Object.keys(state.draw.revealed).length, 2);
       await gameCommand(tablet, 'complete_phase', controller, code, {revision: state.revision});
 
-      // Eight ties and three decisive rounds exercise the complete 11-round path.
+      // Every round ties, so the callable path must finish with a draw after round 11.
       for (let round = 1; round <= 11; round++) {
         state = await roomValue(code, 'game/public');
         assert.equal(state.round, round);
-        const pair = round <= 8 ? [round - 1, round - 1] :
-          round === 9 ? [8, 9] : round === 10 ? [9, 11] : [8, 11];
+        const value = round === 11 ? 11 : round - 1;
+        const pair = [value, value];
         const first = players.find(person => person.uid === state.firstUid);
         const second = players.find(person => person.uid === state.secondUid);
         await gameCommand(first, 'submit_tile', first.session, code, {round, value: pair[0]});
@@ -178,11 +178,20 @@ test('ELEVEN callable room, full game, reconnect, restart, manual end and leave'
         assert.equal(state.phase, 'roundResult');
         assert.equal(state.lastRoundResult.round, round);
         assert.equal('value' in state.currentRound, false);
+        assert.equal('played' in state, false);
+        for (const person of [first, second]) {
+          const played = await roomValue(code, `game/private/${person.uid}/played`);
+          assert.equal(played.length, round);
+          assert.equal(played.at(-1), value);
+        }
         await gameCommand(tablet, 'complete_phase', controller, code, {revision: state.revision});
       }
       state = await roomValue(code, 'game/public');
       assert.equal(state.status, 'finished');
+      assert.equal(state.finishReason, 'draw');
       assert.equal(state.finishDetail, 'allRounds');
+      assert.equal(state.winnerUid ?? null, null);
+      assert.equal(state.draw, undefined);
 
       // A new Auth token reads the same server snapshot after reconnect.
       const reconnected = await login(accounts[1]);
@@ -193,6 +202,9 @@ test('ELEVEN callable room, full game, reconnect, restart, manual end and leave'
       await startWithRetry(tablet, {...controller, restart: true});
       const restarted = await roomValue(code, 'game/public');
       assert.notEqual(restarted.gameInstanceId, firstInstance);
+      for (const person of players) {
+        assert.equal(await roomValue(code, `game/private/${person.uid}/played`), null);
+      }
       const old = await callable(tablet, 'game_eleven_complete_phase', {...controller,
         gameInstanceId: firstInstance, phaseSeq: 1, turnSeq: 1, commandId: id(), revision: state.revision});
       assert.equal(old.ignored, true);

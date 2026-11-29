@@ -1,0 +1,56 @@
+file	title	w	h	canvas_x	canvas_y
+NoirColorPalette-9xdv.dc.html	ELEVEN 컬러 현황 · 시안 A 느와르 copy	1760	1240	1417	-7980
+NoirTabletFaceBoardRem1Label2-li66.dc.html	느와르 · T04-F3-T2-1 · 남은 타일 1단계 · 라벨 글자 2단계 (26px) copy	1194	834	3379	-7980
+NoirPhoneTurnMine-dgxs.dc.html	느와르 · P05-C · 내 차례 · 크림 배경 (B) copy	844	390	4775	-7980
+NoirPhoneTurnSwitch-ys1a.dc.html	느와르 · P-Turn · 상대 차례 ↔ 내 차례 전환 애니메이션 (B) copy	844	390	5679	-7980
+MotionKitNoir-9vjk.dc.html	모션 키트 · 시안 A 느와르 (확정값) copy	2280	1090	7159	-7980
+MotionKitV2.dc.html	모션 키트 v2 · 새 UI (태블릿 확정값)	1760	1240	9539	-7980
+NoirPhoneTurnOther-mwd3.dc.html	느와르 · P03-D · 상대 차례 · 검정 배경 (B) copy	844	390	4775	-7530
+T04N11.dc.html	느와르 · T04-N-11 · 11라운드 · 마지막 타일 · 선공 A 차례 (검증)	1194	834	6687	-6700
+T04N-d74e.dc.html	느와르 · T04-N · 선공이 고르는 중 (1라운드 · 새 UI) copy	1194	834	8893	-4621
+T05N-jj6c.dc.html	느와르 · T05-N · 선공 제출 완료 · 후공이 고르는 중 (5라운드 · 새 UI) copy	1194	834	10167	-4621
+T06N-k9sd.dc.html	느와르 · T06-N · 시간 초과 · 후공 자동 제출 (5라운드 · 새 UI) copy	1194	834	11477	-4621
+T07ND-2wll.dc.html	느와르 · T07-N-D · 라운드 결과 연출 · 승리/패배 (딤 → 문구 → 언딤)	1194	834	12777	-4621
+T08ND-z02t.dc.html	느와르 · T08-N-D · 라운드 결과 연출 · 동점 (딤 → 문구 → 언딤)	1194	834	14051	-4621
+T11ND-98o7.dc.html	느와르 · T11-N-D · 11라운드 결과 → 게임 종료 연출 (딤 → 문구 → 언딤 × 2)	1194	834	15325	-4621
+T10ND-344k.dc.html	느와르 · T10-N-D · 라운드 결과 → 조기 종료 연출 (9라운드 · 딤 → 문구 → 언딤 × 2)	1194	834	16599	-4621
+T13N-nrnu.dc.html	느와르 · T13-N · 최종 결과 (가로 · 마주 앉기)	1194	834	17994	-4600
+T13DN-xpio.dc.html	느와르 · T13-D-N · 최종 결과 · 무승부 (11라운드 후 동점이면 연장 없이 종료)	1194	834	19268	-4600
+DrawFace4Bands-rxb6.dc.html	느와르 · T01→T02-F4B · 첫 선공 뽑기 · 자리 띠 차례 표시	1194	834	-1036	-4576
+DrawFace4T01-dl4w.dc.html	느와르 · T01-F4 · 첫 선공 뽑기 · A 차례 (배치 4 · 마주 앉기) copy	1194	834	278	-4576
+DrawFace4T02-3jxg.dc.html	느와르 · T02-F4 · 첫 선공 뽑기 · A 뽑음, B 차례 (배치 4 · 마주 앉기) copy	1194	834	1591	-4576
+DrawFace4T02b-ois9.dc.html	느와르 · T02-F4-2 · 첫 선공 뽑기 · B도 뽑음, 공개 직전 (배치 4 · 마주 앉기)	1194	834	2865	-4576
+DrawFace4T03-c7kw.dc.html	느와르 · T03-F4 · 첫 선공 뽑기 · 숫자 공개, A 선공 (배치 4 · 마주 앉기) copy	1194	834	4139	-4576
+DrawFace4T03D-fxds.dc.html	느와르 · T03-F4-D · 숫자 공개 → 선공/후공 안내 연출 (딤 → 문구 → 언딤)	1194	834	5545	-4576
+DrawToGameV2.dc.html	느와르 · T03→T04 연결 시안 2 · 카드 11장이 11라운드 칸이 됨	1194	834	7272	-4576
+T06NF-bvhe.dc.html	느와르 · T06-N-A · 시간 초과 · 선공 자동 제출 (5라운드 · 새 UI)	1194	834	11477	-3705
+T09NR-ap4x.dc.html	느와르 · T09-N-R · 결과 → 다음 라운드 전환 (딤 → 문구 → 언딤 → 칸 이동 → 선공 크림 차오름)	1194	834	12777	-3705
+NoirPhoneDrawWait-cu5l.dc.html	느와르 · P01 · 선공 뽑기 안내 (T01–T03) copy	844	390	-1036	-2947
+NoirStyledSelect-mdhn.dc.html	느와르 · P02 · 선공 · 타일 선택 중 (A) copy	844	390	-112	-2947
+NoirStyledLocked-ry2t.dc.html	느와르 · P03 · 후공 · 미리 선택, 제출 잠김 (B) copy	844	390	812	-2947
+NoirStyledSubmitted-rdvl.dc.html	느와르 · P04 · 선공 · 제출 완료, 상대 차례 (A) copy	844	390	1736	-2947
+NoirPhoneSecondSubmit-2aqi.dc.html	느와르 · P05 · 후공 · 제출 가능 (B) copy	844	390	2660	-2947
+NoirPhoneTimeout-cpuf.dc.html	느와르 · P06 · 시간 초과 자동 제출 (B) · 1.5초 표시 후 G6	844	390	3584	-2947
+NoirPhoneLastTile-l0xi.dc.html	느와르 · P07 · 마지막 타일 1개 (A, 11R)	844	390	4580	-2947
+NoirPhoneGameEnd-agc7.dc.html	느와르 · P08 · 게임 종료 · 이긴 사람 (A)	844	390	5504	-2947
+NoirPhoneGameEndLose-8b3r.dc.html	느와르 · P09 · 게임 종료 · 진 사람 (B)	844	390	6428	-2947
+NoirPhoneGameDraw.dc.html	느와르 · P10 · 게임 종료 · 무승부 (A·B 공통)	844	390	7352	-2947
+NoirPhoneDrawGuide-kdc7.dc.html	느와르 · G1 · 선공 뽑기 · 내 차례 안내 (A) copy	844	390	-1036	-2437
+NoirPhoneDrawOtherWait-1536.dc.html	느와르 · G2 · 선공 뽑기 · 상대가 먼저 뽑는 중 (B) copy	844	390	-112	-2437
+NoirPhoneDrawPicked-88xl.dc.html	느와르 · G3 · 선공 뽑기 · 뽑은 뒤 대기 (A) copy	844	390	812	-2437
+NoirPhoneDrawResultWin-qt5y.dc.html	느와르 · G4 · 선공 뽑기 결과 · 내가 선공 (A) copy	844	390	1736	-2437
+NoirPhoneDrawResultLose-6kxp.dc.html	느와르 · G5 · 선공 뽑기 결과 · 상대가 선공 (B) copy	844	390	2660	-2437
+NoirPhoneRoundResultWait-9u9q.dc.html	느와르 · G6 · 라운드 결과 확인 안내 · 후공 제출 직후 A·B 공통 (구 P07·P08 대체)	844	390	3584	-2437
+NoirPhoneEarlyEndWait-w7ra.dc.html	느와르 · G7 · 조기 종료 안내 (T10) copy	844	390	4508	-2437
+Main-pfut.dc.html	상세 · 플레이 미리보기	1194	834	-1024	-1288
+Parts-bowm.dc.html	상세 · 구성품	1194	834	250	-1288
+SpineS1-pdb9.dc.html	책등 S1 · 흑백 대각선	110	564	2018	-1288
+CoverH1-5tlp.dc.html	표지 H1 · 색만 보고 읽어라	300	400	1581	-1249
+SeatTableC1-tae6.dc.html	자리 화면 · 테이블 C1 펠트 각인	1194	834	2436	-1249
+NoirTabletSettings.dc.html	느와르 · 설정 창 (태블릿 · develop 기준 복구)	1194	834	4059	-1249
+NoirTabletRules.dc.html	느와르 · 게임 규칙 창 · 01 게임 방법 (태블릿 · 확정 룰)	1194	834	5333	-1249
+NoirTabletRulesJudge.dc.html	느와르 · 게임 규칙 창 · 03 승패 판정 (태블릿 · 확정 룰)	1194	834	6607	-1249
+NoirTabletRulesDraw.dc.html	느와르 · 게임 규칙 창 · 04 선공 뽑기 (태블릿 · 확정 룰)	1194	834	7881	-1249
+NoirTabletRulesEnd.dc.html	느와르 · 게임 규칙 창 · 05 게임 종료 (태블릿 · 확정 룰)	1194	834	9155	-1249
+IntTabletNow.dc.html	느와르 · 예외 · 태블릿 상대 연결 끊김 · 현재 공용 그대로 (develop)	1194	834	4059	-300
+IntTablet2P.dc.html	느와르 · 예외 · 태블릿 상대 연결 끊김 · 2인 정리안	1194	834	5333	-300

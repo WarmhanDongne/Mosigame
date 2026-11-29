@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 import {withTransactionRandom} from '../lib/common/transaction-random.js';
 import {runGameCommandTransaction} from '../lib/game-interruption/game-command-transaction.js';
-import {excludeRecoveryPlayer} from '../lib/game-interruption/game-adapters.js';
+import {excludeRecoveryPlayer, previewRecoveryExclusion, supportsRecoveryExclusion} from '../lib/game-interruption/game-adapters.js';
 import {supportsInsufficientPlayerFinish} from '../lib/game-interruption/finish-now-resolution.js';
 import {resolveRoomPlayerRange} from '../lib/room/room-seating-policy.js';
 import {createElevenGame, pickElevenTile, completeElevenPhase, submitElevenTile,
@@ -20,8 +20,8 @@ function startFirstRound(state, now = 2000) {
   pickElevenTile(state, first, 0, now);
   assert.equal(state.public.phase, 'drawPick');
   assert.equal(state.public.draw.revealed, undefined);
-  assert.equal(state.server.draw.slots.length, 9);
-  assert.deepEqual([...state.server.draw.slots].sort((x, y) => x - y), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(state.server.draw.slots.length, 11);
+  assert.deepEqual([...state.server.draw.slots].sort((x, y) => x - y), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
   assert.throws(() => pickElevenTile(state, second, 0, now + 1));
   pickElevenTile(state, second, 1, now + 2);
   assert.equal(state.public.phase, 'drawReveal');
@@ -84,7 +84,7 @@ test('timeout picks remaining tile once, result hides numbers and advances on ex
   assert.deepEqual(state.public.lastRoundResult, {round: 1, winnerUid: first}, 'next round keeps the previous result');
 });
 
-test('eleven tied rounds reach separate final draw and finish with no round numbers published', () => {
+test('eleven tied rounds finish as a draw with no round numbers published', () => {
   const state = game(); startFirstRound(state);
   for (let round = 1; round <= 11; round++) {
     assert.equal(state.public.round, round);
@@ -98,22 +98,28 @@ test('eleven tied rounds reach separate final draw and finish with no round numb
     assert.deepEqual(state.public.lastRoundResult, {round, winnerUid: null});
     assert.equal(completeElevenPhase(state, state.public.revision, 10002 + round * 1000), true);
   }
-  assert.equal(state.public.phase, 'drawPick');
-  assert.deepEqual(state.public.draw.order, [state.public.firstUid, state.public.secondUid]);
+  assert.equal(state.public.phase, 'finished');
   assert.equal(state.private.a.tiles.length, 0);
   assert.equal(state.private.b.tiles.length, 0);
-  const [first, second] = state.public.draw.order;
-  pickElevenTile(state, first, 0, 30000);
-  pickElevenTile(state, second, 1, 30001);
-  const winner = state.public.draw.winnerUid;
-  assert.equal(completeElevenPhase(state, state.public.revision, 30002), true);
   assert.equal(state.public.status, 'finished');
-  assert.equal(state.public.finishReason, 'winner');
-  assert.equal(state.public.finishDetail, 'tieDraw');
-  assert.equal(state.public.winnerUid, winner);
+  assert.equal(state.public.finishReason, 'draw');
+  assert.equal(state.public.finishDetail, 'allRounds');
+  assert.equal(state.public.winnerUid, null);
+  assert.equal(state.public.draw, undefined);
   assert.equal(state.controller.history.length, 11);
   assert.equal(state.public.history, undefined);
   assert.equal(state.server.submissions && Object.keys(state.server.submissions).length, 0);
+});
+
+test('tablet kick supports eleven and ends a 2-player game without a winner', () => {
+  // 태블릿 설정의 강퇴(removeRealtimeRoomPlayer)는 이 목록에 있는 게임만 진행 중 제외를 허용한다.
+  // 다른 게임과 같이 eleven도 제외 → 인원 부족 종료로 이어져야 한다(2026-11-29 V17).
+  assert.equal(supportsRecoveryExclusion('eleven'), true);
+  const state = game();
+  const preview = previewRecoveryExclusion({selectedGame: 'eleven', game: state}, 'b', 3000);
+  assert.equal(preview.canContinue, false);
+  assert.equal(preview.reason, 'insufficientPlayers');
+  assert.equal(state.public.status, 'playing', 'preview must not change the real game');
 });
 
 test('finish and common exclusion never assign a winner to a departing player', () => {
@@ -193,7 +199,7 @@ test('draws stored in RTDB without empty picks still accept the first pick', () 
   assert.equal(afterFirst.public.phase, 'drawReveal');
 });
 
-test('final tie draw survives RTDB storage before its first pick', () => {
+test('legacy final tie draw is settled as a draw after RTDB storage', () => {
   const state = game();
   state.public.phase = 'drawPick';
   state.public.draw = {purpose: 'finalTie', order: ['a', 'b'], picks: {}, nextPickerUid: 'a'};
@@ -204,7 +210,11 @@ test('final tie draw survives RTDB storage before its first pick', () => {
   const stored = normalizeElevenGame(rtdbRoundTrip(state));
   assert.deepEqual(stored.private.a.tiles, []);
   pickElevenTile(stored, 'a', 0, 3000);
-  assert.equal(stored.public.draw.picks.a, 0);
+  assert.equal(stored.public.finishReason, 'draw');
+  assert.equal(stored.public.finishDetail, 'allRounds');
+  assert.equal(stored.public.winnerUid, null);
+  assert.equal(stored.public.draw, undefined);
+  assert.equal(stored.server.draw, undefined);
 });
 
 test('public lastRoundResult is absent before the first judgement and never carries numbers', () => {
@@ -221,10 +231,68 @@ test('public lastRoundResult is absent before the first judgement and never carr
   for (const leaked of ['9', '11', '20', 'sum20', 'reason']) assert.equal(published.includes(leaked), false, leaked);
 });
 
-test('draw slot index is limited to the nine shared cards', () => {
+test('draw slot index accepts 0 and 10 but rejects 11', () => {
   const state = game();
-  const [first] = state.public.draw.order;
+  const [first, second] = state.public.draw.order;
+  assert.throws(() => pickElevenTile(state, first, 11, 2000));
+  pickElevenTile(state, first, 0, 2000);
+  pickElevenTile(state, second, 10, 2001);
+  assert.equal(state.public.draw.picks[first], 0);
+  assert.equal(state.public.draw.picks[second], 10);
+});
+
+test('an in-progress nine-slot first-player draw keeps its original range', () => {
+  const state = game();
+  state.server.draw.slots = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const [first, second] = state.public.draw.order;
   assert.throws(() => pickElevenTile(state, first, 9, 2000));
   pickElevenTile(state, first, 8, 2000);
-  assert.equal(state.public.draw.picks[first], 8);
+  pickElevenTile(state, second, 0, 2001);
+  assert.equal(state.public.phase, 'drawReveal');
+});
+
+test('legacy final tie draw can be settled by complete_phase in pick or reveal', () => {
+  for (const phase of ['drawPick', 'drawReveal']) {
+    const state = game();
+    state.public.phase = phase;
+    state.public.round = 11;
+    state.public.draw = {purpose: 'finalTie', order: ['a', 'b'], picks: {}, nextPickerUid: 'a'};
+    state.server.draw = {purpose: 'finalTie', slots: [1, 2, 3, 4, 5, 6, 7, 8, 9]};
+    assert.equal(completeElevenPhase(state, state.public.revision - 1, 3000), false);
+    assert.equal(completeElevenPhase(state, state.public.revision, 3000), true);
+    assert.equal(state.public.finishReason, 'draw');
+    assert.equal(state.public.finishDetail, 'allRounds');
+    assert.equal(state.public.winnerUid, null);
+    assert.equal(state.public.draw, undefined);
+    assert.equal(state.server.draw, undefined);
+  }
+});
+
+test('played records direct and timeout submissions in order and resets on restart', () => {
+  const state = game();
+  assert.deepEqual(state.private.a.played, []);
+  assert.deepEqual(state.private.b.played, []);
+  startFirstRound(state);
+  const first = state.public.firstUid, second = state.public.secondUid;
+  submitElevenTile(state, first, 1, 4, 3000);
+  assert.deepEqual(state.private[first].played, [4]);
+  assert.deepEqual(state.private[second].played, []);
+  state.private[second].tiles = [8];
+  timeoutElevenTurn(state, 1, 'secondSubmit', state.public.turnDeadlineAt);
+  assert.deepEqual(state.private[second].played, [8]);
+  completeElevenPhase(state, state.public.revision, 63000);
+  const nextFirst = state.public.firstUid, nextSecond = state.public.secondUid;
+  state.private[nextFirst].tiles = [3];
+  state.private[nextSecond].tiles = [5];
+  timeoutElevenTurn(state, 2, 'firstSubmit', state.public.turnDeadlineAt);
+  submitElevenTile(state, nextSecond, 2, 5, state.public.turnDeadlineAt - 1);
+  assert.deepEqual(state.private[first].played, first === nextFirst ? [4, 3] : [4, 5]);
+  assert.deepEqual(state.private[second].played, second === nextFirst ? [8, 3] : [8, 5]);
+  assert.equal(JSON.stringify(state.public).includes('played'), false);
+  const restarted = game();
+  assert.deepEqual(restarted.private.a.played, []);
+  assert.deepEqual(restarted.private.b.played, []);
+  const stored = normalizeElevenGame(rtdbRoundTrip(restarted));
+  assert.deepEqual(stored.private.a.played, []);
+  assert.deepEqual(stored.private.b.played, []);
 });

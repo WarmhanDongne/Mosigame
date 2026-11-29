@@ -6,11 +6,16 @@
 // `turnDeadlineAt`만 사용한다. 연출 시간은 서버 deadline을 늦추지 않는다(계약 3절).
 //
 // S5-0b 변경 기록(이전 → 현재, 근거):
-// - roundResult 2000ms → 3200ms: 프로토타입 ④ 0 뜸 → 3.2s 새 라운드 전환.
-// - drawReveal 600ms → 4700ms: 프로토타입 ①·⑧ 두 번째 선택(5.0s) → 판 전환(9.7s).
-// - roundIntro 800ms → 1400ms: T09 토스트 0.2 등장 + 1.0 유지 + 0.2 퇴장.
-// - submit 300ms → 350ms: MotionKit 3 타일 제출 딜 0.35s.
-// - finalWin 1500ms: 게임 승패 토스트 유지 1.5s와 같아 그대로.
+// - roundResult 2000ms → 3200ms, drawReveal 600ms → 4700ms, roundIntro 800ms → 1400ms,
+//   submit 300ms → 350ms (docs/design/eleven/motion.md 프로토타입).
+//
+// v2 새 UI 변경(2026-11-29, #248, 모션 키트 v2):
+// - roundResult 3200ms → 2100ms: 라운드 결과 연출(04) 0.6–2.1s 끝. 다음 라운드 칸 이동(05)은
+//   새 `firstSubmit`에서 겹쳐 그린다.
+// - roundResult 2100ms → 2950ms(2026-11-29 카드 모으기 결과 연출): 카드가 제자리로 돌아와 사라진 뒤
+//   다음 라운드를 요청한다(T07/T08-N-D k2 73.75%). 클라이언트 연출 시간만 바뀌고 서버 규칙은 그대로다.
+// - drawReveal 4700ms → 1830ms: 두 칸 뒤집힘 0.4s + 딤 0.2s + '선공' 팝 0.13s + 유지 0.9s + 아웃 0.2s(06).
+// - submit·roundIntro·finalWin 삭제: 옛 토스트 연출 전용이었다.
 
 // ========================[ import ]==========================
 import 'package:game_eleven/shared/noir/noir_motion.dart';
@@ -18,20 +23,16 @@ import 'package:game_eleven/shared/noir/noir_motion.dart';
 // ============================================================
 
 abstract final class ElevenTiming {
-  /// 제출된 타일이 태블릿 슬롯에 딜되는 시간.
-  static const submit = ElevenDealMotion.duration;
-
   /// 태블릿 라운드 결과(T07/T08) 진입부터 `complete_phase`까지.
-  static const roundResult = ElevenRoundFlowMotion.nextRoundAt;
+  static const roundResult = ElevenV2NextRoundMotion.resultEnd;
 
-  /// 새 라운드 안내(T09) 토스트 전체. 서버 deadline을 늦추지 않는 겹침 표시다.
-  static final roundIntro = ElevenToastMotion.total(ElevenToastHold.announce);
-
-  /// 뽑기 공개(T03/T12) 진입부터 `complete_phase`까지.
-  static const drawReveal = ElevenDrawMotion.boardMorphAt;
-
-  /// 최종 승리 토스트 유지.
-  static final finalWin = ElevenToastHold.gameResult.duration;
+  /// 선공 뽑기 공개(T03-F4·T03-F4-D) 진입부터 `complete_phase`까지.
+  static final drawReveal =
+      ElevenV2DrawMotion.flip +
+      ElevenV2DrawMotion.firstDimIn +
+      ElevenV2DrawMotion.firstPop +
+      ElevenV2DrawMotion.firstHold +
+      ElevenV2DrawMotion.firstOut;
 
   /// 태블릿이 마감 뒤 `timeout_turn`을 보내기까지의 여유(계약 5절 "약 1초").
   static const controllerTimeoutGrace = Duration(seconds: 1);

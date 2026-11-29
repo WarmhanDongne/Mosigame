@@ -31,13 +31,12 @@
 - 라운드 승자 +1점. 다음 라운드 선공은 직전 승자, 동점이면 직전 선공 유지.
 - 최대 11라운드. 라운드 결과 반영 후 `점수 차 > 남은 라운드 수`이면 조기 종료하고 앞선
   사람이 승리. 같으면 계속한다.
-- 11라운드 뒤 누적 동점이면 별도 공용 타일 뽑기로 승자를 정한다. 순서는 직전(11라운드)
-  선공 → 후공.
-- 첫 선공도 별도 공용 타일 뽑기로 정한다. 뽑는 순서는 무작위. 큰 숫자가 1라운드 선공.
-- 공용 뽑기 묶음은 1–9 9장이고 개인 손패(0–9, 11 11장)와 별개다(2026-11-25 사용자 승인,
-  시안 A 반영). 첫 선공 뽑기와 최종 동점 뽑기 모두 같은 묶음을 쓴다. 두 사람은 서로 다른
-  위치(slotIndex 0–8)를 고르며, 둘 다 고른 뒤 한 번에 공개한다. 숫자가 모두 달라 뽑기에는
-  동점이 없다.
+- 11라운드 뒤 누적 동점이면 연장 없이 **무승부**로 끝난다(2026-11-29 노션 룰 변경. 기존:
+  최종 동점 공용 뽑기. 이슈 #248).
+- 첫 선공은 별도 공용 카드 뽑기로 정한다. 뽑는 순서는 무작위. 큰 숫자가 1라운드 선공.
+- 공용 뽑기 묶음은 0–9·11 **11장**이고 개인 손패와 별개다(2026-11-29 노션 룰 변경. 기존:
+  1–9 9장). 두 사람은 서로 다른 위치(slotIndex 0–10)를 고르며, 둘 다 고른 뒤 한 번에
+  공개한다. 숫자가 모두 달라 뽑기에는 동점이 없다. 뽑기는 손패를 소모하지 않는다.
 
 ## 3. 상태도
 
@@ -54,11 +53,8 @@ secondSubmit(Rn) ─후공 submit / timeout─▶ roundResult(Rn)
 roundResult(Rn) ─complete_phase─▶
     ├ 조기 종료 조건            ─▶ finished (finishDetail: earlyEnd)
     ├ n < 11                    ─▶ firstSubmit(Rn+1)
-    ├ n = 11, 점수 다름          ─▶ finished (finishDetail: allRounds)
-    └ n = 11, 점수 같음          ─▶ drawPick(finalTie)
-
-drawPick(finalTie) ─pick×2─▶ drawReveal(finalTie)
-                              └─complete_phase─▶ finished (finishDetail: tieDraw)
+    ├ n = 11, 점수 다름          ─▶ finished (finishReason: winner, finishDetail: allRounds)
+    └ n = 11, 점수 같음          ─▶ finished (finishReason: draw, finishDetail: allRounds)
 
 어느 phase에서든: 인원 부족(제외·퇴장) ─▶ finished (finishReason: insufficientPlayers)
                   태블릿 수동 종료       ─▶ finished (finishReason: manual)
@@ -66,7 +62,11 @@ drawPick(finalTie) ─pick×2─▶ drawReveal(finalTie)
 
 - 정상 승부 종료는 `finishReason: "winner"`와 `winnerUid`를 함께 둔다. 세부 경로는
   `finishDetail`에만 적는다. 그래서 공용 `isNaturalGameResult` 판정을 그대로 쓴다.
-- 승부 없이 끝나면 `winnerUid: null`과 `finishReason`을 남긴다(기존 계약).
+- 11라운드 뒤 무승부는 `finishReason: "draw"`, `winnerUid` 없음, `finishDetail: "allRounds"`다
+  (Final Call의 `draw`와 같은 값, 2026-11-29 #248). 공용 `isNaturalGameResult`는 승자가 없으면
+  false이므로 ELEVEN 화면은 **`finishReason == "draw"`를 먼저 보고** 무승부 결과 화면(T13-D-N·P10)을
+  보여 준다. 무승부를 승부 없는 종료(방 자동 복귀)로 처리하지 않는다.
+- 그 밖에 승부 없이 끝나면 `winnerUid: null`과 `finishReason`을 남긴다(기존 계약).
   2인 게임에서 한 명이 나가면 이 경로로 **승자 없이 종료**한다(노션 D13, 2026-11-23 결정).
 - 새 라운드 안내(0.8초)는 별도 phase가 아니다. 서버가 `firstSubmit(Rn+1)`에 들어가며
   선공 deadline을 바로 시작하고, 기기는 라운드 번호 변화를 보고 안내를 겹쳐 보여 준다.
@@ -85,8 +85,8 @@ drawPick(finalTie) ─pick×2─▶ drawReveal(finalTie)
 | `firstUid`, `secondUid` | `string \| null` | 현재 라운드 선공·후공 |
 | `turnUid`, `turnDeadlineAt` | `string \| null`, `number \| null` | 제출 phase에서만 값이 있다. 서버 시각 기준 |
 | `currentRound` | `{round, firstColor, secondColor, autoSubmitted: {uid: true}}` | 색은 제출 즉시 공개. 숫자 없음 |
-| `draw` | `{purpose, order: [uid, uid], picks: {uid: slotIndex}, nextPickerUid, revealed?: {uid: number}, winnerUid?}` | 공용 뽑기. `revealed`는 두 번째 선택이 반영되는 같은 전이에서만 쓴다 |
-| `winnerUid`, `finishReason`, `finishDetail` | | `finishDetail`: `earlyEnd` \| `allRounds` \| `tieDraw` |
+| `draw` | `{purpose: "firstPlayer", order: [uid, uid], picks: {uid: slotIndex}, nextPickerUid, revealed?: {uid: number}, winnerUid?}` | 첫 선공 공용 뽑기. `revealed`는 두 번째 선택이 반영되는 같은 전이에서만 쓴다. `purpose`는 `firstPlayer`만 남았다(2026-11-29) |
+| `winnerUid`, `finishReason`, `finishDetail` | | `finishReason`: `winner` \| `draw` \| `manual` \| `insufficientPlayers`. `finishDetail`: `earlyEnd` \| `allRounds`(`tieDraw`는 2026-11-29 삭제) |
 | `earlyEnd` | `{remainingRounds, leaderUid, gap}` | T10 이유 안내용. 숫자 없음 |
 | `lastRoundResult` | `{round, winnerUid: string \| null}` 또는 없음 | 직전 라운드 결과(2026-11-25 사용자 승인). P08 표시용. 라운드가 판정되는 전이(`roundResult` 진입)에서 쓰고 다음 판정 때 덮어쓴다. 첫 판정 전에는 없다. `winnerUid`가 없거나 null이면 동점(RTDB는 null을 저장하지 않으므로 클라이언트는 키 없음을 동점으로 읽는다). 숫자·합·판정 유형은 넣지 않는다 |
 | `startedAt`, `updatedAt`, `finishedAt` | | 서버 시각 |
@@ -98,6 +98,7 @@ drawPick(finalTie) ─pick×2─▶ drawReveal(finalTie)
 | --- | --- |
 | `tiles` | 남은 타일 값 배열. 사용한 타일은 전체 집합 − `tiles`로 기기가 계산해 흐리게 표시 |
 | `submission` | `{round, value, auto}` 현재 라운드에 본인이 낸 타일. 다음 라운드 시작 때 지운다 |
+| `played` | 본인이 낸 타일 값 배열, 낸 순서대로(2026-11-29 #248 추가, 휴대폰 '낸 순서' 배지용). 제출(시간 초과 자동 제출 포함)이 반영되는 같은 transaction에서 뒤에 붙인다. 본인 정보라 정보 공개 정책에 어긋나지 않는다. 없으면 빈 배열로 읽는다 |
 
 휴대폰에 지난 라운드 기록과 이전 제출 숫자를 주지 않는다(정보 공개 정책). 선공 색처럼
 공개된 값은 `public`에서 읽는다.
@@ -114,7 +115,7 @@ drawPick(finalTie) ─pick×2─▶ drawReveal(finalTie)
 
 | 필드 | 설명 |
 | --- | --- |
-| `draw` | `{purpose, slots: number[9]}` 공용 뽑기 배치(1–9를 섞은 값). 공개 전 숫자는 여기에만 둔다 |
+| `draw` | `{purpose, slots: number[11]}` 공용 뽑기 배치(0–9·11을 섞은 값). 공개 전 숫자는 여기에만 둔다 |
 | `submissions` | `{uid: number}` 현재 라운드 실제 숫자 |
 | `interruption` | 공통 복구 |
 
@@ -134,7 +135,7 @@ transaction 안에서 재검사 후 한 번에 갱신 → `commandId` 멱등 →
 | 명령 | 호출자 | 입력 | 가능한 phase | 거절 조건 |
 | --- | --- | --- | --- | --- |
 | `game_eleven_start_game` | 태블릿(controller) | roomCode | 방 대기·재시작 | 참가자 ≠ 2명, 다른 게임 선택됨 |
-| `game_eleven_pick_draw_tile` | 태블릿 | roomCode, slotIndex(0–8), pickerUid, commandId | `drawPick` | pickerUid ≠ `draw.nextPickerUid`, 이미 고른 위치, 범위 밖 |
+| `game_eleven_pick_draw_tile` | 태블릿 | roomCode, slotIndex(0–10), pickerUid, commandId | `drawPick` | pickerUid ≠ `draw.nextPickerUid`, 이미 고른 위치, 범위 밖 |
 | `game_eleven_submit_tile` | 휴대폰(본인) | roomCode, round, value, commandId | `firstSubmit`(선공만), `secondSubmit`(후공만) | 차례 아님, round 불일치, 남은 타일 아님, deadline 경과 |
 | `game_eleven_timeout_turn` | 태블릿, 두 휴대폰 | roomCode, round, phase | `firstSubmit`, `secondSubmit` | 마감 전 → `success:false`. phase·round가 이미 바뀜 → `ignored:true` |
 | `game_eleven_complete_phase` | 태블릿 | roomCode, revision | `drawReveal`, `roundResult` | revision 불일치 → `ignored:true` |
@@ -169,31 +170,38 @@ transaction 안에서 재검사 후 한 번에 갱신 → `commandId` 멱등 →
 
 ## 7. 화면 대응
 
+새 UI(v2, 2026-11-29 #248) 기준이다. 보드와 화면 ID 상세: `docs/design/eleven/v2/README.md`.
+
 | 화면 | phase / 조건 |
 | --- | --- |
-| T01 첫 선공 뽑기 시작 | `drawPick`, purpose `firstPlayer`, picks 0개 |
-| T02 A 선택 후 B 차례 | `drawPick`, picks 1개 |
-| T03 뽑기 결과 | `drawReveal`, purpose `firstPlayer` |
-| T04 선공이 고르는 중 | `firstSubmit` |
-| T05 선공 제출 후 후공 차례 | `secondSubmit` |
-| T06 시간 초과 자동 제출 | `secondSubmit` 또는 `roundResult`에서 `currentRound.autoSubmitted` 있음 |
-| T07 라운드 승리 결과 | `roundResult`, controller/history 마지막 `winnerUid` 있음 |
-| T08 라운드 동점 결과 | `roundResult`, controller/history 마지막 `winnerUid: null` |
-| T09 새 라운드 안내 | `firstSubmit`에서 `round`가 바뀐 직후(클라이언트 연출) |
-| T10 조기 종료 | `finished`, `finishDetail: earlyEnd` |
-| T11 최종 동점 뽑기 | `drawPick`, purpose `finalTie` |
-| T12 동점 뽑기 결과 | `drawReveal`, purpose `finalTie` |
-| T13 최종 결과 | `finished` (모든 finishDetail) |
-| P01 뽑기 중 대기 | `drawPick`, `drawReveal` |
+| T01-F4 첫 선공 뽑기 시작 | `drawPick`, picks 0개 |
+| T02-F4 A 선택 후 B 차례 | `drawPick`, picks 1개 |
+| T03-F4(-D) 뽑기 결과·선공 안내 | `drawReveal` |
+| 뽑기 → 본게임 연결 | `drawReveal` → `firstSubmit`(R1) 전이 직후(클라이언트 연출) |
+| T04-N 선공이 고르는 중 | `firstSubmit` |
+| T05-N 선공 제출 후 후공 차례 | `secondSubmit` |
+| T06-N / T06-N-A 시간 초과 자동 제출 | `currentRound.autoSubmitted`에 후공 / 선공 |
+| T07-N-D 라운드 승패 결과 | `roundResult`, controller/history 마지막 `winnerUid` 있음 |
+| T08-N-D 라운드 동점 결과 | `roundResult`, controller/history 마지막 `winnerUid: null` |
+| T09-N-R 다음 라운드 전환 | `firstSubmit`에서 `round`가 바뀐 직후(클라이언트 연출) |
+| T10-N-D 조기 종료 연출 | `finished`, `finishDetail: earlyEnd` |
+| T11-N-D 11라운드 종료 연출 | `finished`, `finishDetail: allRounds` |
+| T13-N 최종 결과 | `finished`, `finishReason: winner` |
+| T13-D-N 최종 결과 · 무승부 | `finished`, `finishReason: draw` |
+| P01 · G1–G5 뽑기 | `drawPick`, `drawReveal` |
 | P02 선공 선택 중 | `firstSubmit`, 본인 = 선공 |
 | P03 후공 미리 선택 | `firstSubmit`, 본인 = 후공 |
 | P04 선공 제출 완료 | `secondSubmit`, 본인 = 선공 |
 | P05 후공 제출 가능 | `secondSubmit`, 본인 = 후공 |
-| P06 시간 초과 자동 제출 | 본인 `submission.auto = true` |
-| P07 후공 제출 완료 | 본인 제출 응답 성공 ~ `roundResult` 수신 전, 또는 `roundResult` 표시 직전 |
-| P08 결과·다음 라운드 전환 | `roundResult`, 승패 표시는 `lastRoundResult` |
-| P09 마지막 타일 | 제출 phase이고 본인 `tiles` 길이 1 |
-| P10 / P11 게임 종료 | `finished`, 본인이 승자 / 아님 |
+| P05-C / P03-D 차례 배경 | 본인 = `turnUid` 이면 크림, 아니면 먹색 |
+| P06 시간 초과 자동 제출 | 본인 `submission.auto = true` (1.5초 뒤 G6) |
+| G6 라운드 결과 확인 안내 | 후공 제출 반영 ~ `roundResult` (두 휴대폰 공통) |
+| G7 조기 종료 안내 | `finished`, `finishDetail: earlyEnd` 연출 중 |
+| P07 마지막 타일 | 제출 phase이고 본인 `tiles` 길이 1 |
+| P08 / P09 게임 종료 | `finished`, `finishReason: winner`, 본인이 승자 / 아님 |
+| P10 게임 종료 · 무승부 | `finished`, `finishReason: draw` |
+
+삭제(2026-11-29): 최종 동점 뽑기 T11·T12·T13-B·G8, 옛 P07·P08.
 
 ## 8. 공통 복구 연결 (S3에서 구현·확인)
 
@@ -208,7 +216,7 @@ transaction 안에서 재검사 후 한 번에 갱신 → `commandId` 멱등 →
 | 노션 결정 | 이 문서 |
 | --- | --- |
 | 게임명·gameId `eleven` | 1 |
-| 룰(타일·판정·점수·선공·조기 종료·최종 동점 뽑기) | 2, 3 |
+| 룰(타일·판정·점수·선공·조기 종료·11라운드 동점 무승부) | 2, 3 |
 | 정보 공개 정책(숫자·합·판정 유형 비공개, 색 즉시 공개, 태블릿만 기록) | 4 |
 | 휴대폰 제출 접수 완료만 표시, 요청 중·실패 UI 없음(서버 거절 시 완료 표시 안 함) | 5 응답 |
 | 시간 초과 force timeout 방식, 태블릿 진행 | 5, 6 |
@@ -217,6 +225,7 @@ transaction 안에서 재검사 후 한 번에 갱신 → `commandId` 멱등 →
 | 결과 단계 카운트다운 없음, 연출 시간 시험값 | 6 |
 | 화면 시안 T01–T13, P01–P11 | 7 |
 | 공용 뽑기 1–9 9장, `public.lastRoundResult` 추가(2026-11-25 계약 변경 승인) | 2, 4.1, 4.4, 5, 7 |
+| 공용 뽑기 0–9·11 11장, 최종 동점 뽑기 삭제·무승부, `private.played` 추가(2026-11-29 노션 룰 변경, #248) | 2, 3, 4.1, 4.2, 4.4, 5, 7 |
 
 ## 10. 후속 결정
 

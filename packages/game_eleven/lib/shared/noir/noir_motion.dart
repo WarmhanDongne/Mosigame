@@ -5,7 +5,7 @@
 //
 // 공통 규칙(MotionKit 칸 10 원문):
 // - 튐 곡선 cubic-bezier(.3,1.3,.6,1), 튐 폭 1.02–1.04배. 퇴장과 색 변화는 ease-out.
-// - 기본 길이: 등장 0.3초 · 퇴장 0.2초 (토스트는 0.2 / 0.2).
+// - 기본 길이: 등장 0.3초 · 퇴장 0.2초.
 // - 실제 앱에서는 상태가 바뀔 때 한 번만 재생. 재접속하면 애니메이션 없이 최종 상태.
 // - 동작 줄이기 설정이면 이동·확대·흔들림 없이 색과 투명도만.
 // - 진동은 차례 전환 때 1회만.
@@ -15,8 +15,6 @@
 
 // ========================[ import ]==========================
 import 'package:flutter/animation.dart';
-import 'package:flutter/painting.dart';
-import 'package:game_eleven/shared/noir/noir_tokens.dart';
 
 // ============================================================
 
@@ -36,170 +34,6 @@ abstract final class ElevenCurves {
 
   /// 선형. 시간 바와 프로토타입 키프레임 사이 보간.
   static const linear = Cubic(0, 0, 1, 1);
-}
-
-/// 토스트 유지 시간 종류(MotionKit 칸 1 확정표 + 정적 화면 `tq*` 주석).
-enum ElevenToastHold {
-  /// “숫자 공개”·“타일 공개” 공개 신호 0.5초.
-  reveal(Duration(milliseconds: 500)),
-
-  /// “제출 완료” 0.6초 · 최종 동점 “동점” 0.6초.
-  short(Duration(milliseconds: 600)),
-
-  /// “타일 선택” 행동 안내 0.7초.
-  action(Duration(milliseconds: 700)),
-
-  /// “1라운드”·“게임 조기 종료”·“게임 종료”·“최종 승부” 0.8초.
-  round(Duration(milliseconds: 800)),
-
-  /// “타일 자동 제출”(결정 5)·라운드 결과 “A 승리”/“동점” 0.9초.
-  roundResult(Duration(milliseconds: 900)),
-
-  /// “A 선공”(뽑기 결과)·“6라운드 / A 선공”(T09) 1.0초.
-  announce(Duration(milliseconds: 1000)),
-
-  /// 게임 승패 “승자 / A”·“B 승리” 1.5초.
-  gameResult(Duration(milliseconds: 1500));
-
-  const ElevenToastHold(this.duration);
-
-  final Duration duration;
-}
-
-/// 토스트: 아래에서 8px 떠오르며 등장, 유지, 투명도로 퇴장(결정 1, `kNToast`).
-abstract final class ElevenToastMotion {
-  static const enter = Duration(milliseconds: 200);
-  static const exit = Duration(milliseconds: 200);
-
-  /// 여러 단계 토스트 사이 공백.
-  static const gap = Duration(milliseconds: 200);
-
-  /// 등장 시작 위치(아래로 8px).
-  static const enterOffsetY = 8.0;
-  static const enterCurve = ElevenCurves.easeOut;
-  static const exitCurve = ElevenCurves.easeOut;
-
-  /// 한 단계 전체 길이.
-  static Duration total(ElevenToastHold hold) => enter + hold.duration + exit;
-
-  /// 여러 단계를 공백 포함 이어 붙인 길이.
-  static Duration sequence(List<ElevenToastHold> holds) {
-    var sum = Duration.zero;
-    for (var i = 0; i < holds.length; i++) {
-      sum += total(holds[i]);
-      if (i < holds.length - 1) sum += gap;
-    }
-    return sum;
-  }
-}
-
-/// 2 휴대폰 차례 전환: 상태 칩 크림 반전 0.5초 + ±3px 흔들림, 진동 1회,
-/// 제출 버튼 흐림 → 1.04배 → 복귀(결정 2, `kNChip`·`kNPop`).
-abstract final class ElevenTurnMotion {
-  /// 흔들림 키프레임 x(px): 60ms 간격 −3 → +3 → −2 → 0, ease-out.
-  static const shakeOffsets = [0.0, -3.0, 3.0, -2.0, 0.0];
-  static const shakeStep = Duration(milliseconds: 60);
-  static const shake = Duration(milliseconds: 240);
-
-  /// 크림(#f7f0e4 바탕·#141414 글자) 유지 후 빨강(#c9242a·#f7f0e4)으로.
-  static const creamHold = Duration(milliseconds: 500);
-  static const colorChange = Duration(milliseconds: 160);
-  static const colorCurve = ElevenCurves.easeOut;
-  static const total = Duration(milliseconds: 660);
-
-  /// 제출 버튼: 0→180ms 투명도 .5→1, 180→360ms 1→1.04배, 360→660ms 1배.
-  static const popStartOpacity = 0.5;
-  static const popScale = 1.04;
-  static const popFadeIn = Duration(milliseconds: 180);
-  static const popScaleUpAt = Duration(milliseconds: 180);
-  static const popPeakAt = Duration(milliseconds: 360);
-  static const popTotal = Duration(milliseconds: 660);
-  static const popCurve = ElevenCurves.bounce;
-}
-
-/// 3 타일 제출(태블릿 슬롯): 아래에서 딜하듯 −4° → 0°, 0.35초, 튐(`kNDeal`).
-/// 태블릿에서는 흑/백 뒷면만 보인다.
-abstract final class ElevenDealMotion {
-  static const duration = Duration(milliseconds: 350);
-
-  /// MotionKit 칸 150px, 프로토타입 태블릿 측면 로컬 170px. 화면 배치 기준인 170을 쓴다.
-  static const offsetY = 170.0;
-
-  /// 시작 회전(도).
-  static const startDegrees = -4.0;
-  static const curve = ElevenCurves.bounce;
-}
-
-/// 4 뽑기 공개: 가로 뒤집기 0.4초, 뒤집는 순간 8px 들림·그림자 커짐(`kNFlip`).
-abstract final class ElevenFlipMotion {
-  static const duration = Duration(milliseconds: 400);
-
-  /// 반쪽(scaleX 1→0) 시점. 이때 뒷면 → 앞면으로 바뀐다.
-  static const half = Duration(milliseconds: 200);
-  static const lift = 8.0;
-
-  /// 평소 `drop-shadow(#141414 0 4px 0)` → 뒤집는 순간 `rgba(0,0,0,.55) 0 14px 6px`.
-  static const restShadow = BoxShadow(
-    color: ElevenNoirColors.ink,
-    offset: Offset(0, 4),
-  );
-  static const liftShadow = BoxShadow(
-    color: Color(0x8C000000),
-    offset: Offset(0, 14),
-    blurRadius: 6,
-  );
-}
-
-/// 5 라운드 결과(숫자 비공개): 뜸 0.8초 → 이긴 카드 1.04배 + 빨간 테두리 3px,
-/// 진 카드 밝기 60% + 2px 가라앉음(`kNWin`·`kNLose`).
-abstract final class ElevenResultMotion {
-  static const suspense = Duration(milliseconds: 800);
-  static const emphasis = Duration(milliseconds: 300);
-  static const winScale = 1.04;
-  static const winOutline = 3.0;
-  static const winOutlineOffset = 3.0;
-  static const winCurve = ElevenCurves.bounce;
-  static const loseBrightness = 0.6;
-  static const loseSink = 2.0;
-  static const loseCurve = ElevenCurves.ease;
-}
-
-/// 6 점수 +1: 위에서 아래로 넘어가는 카운터 0.35초, 빨간 +1 배지(`kNCount`·`kNPlus`).
-abstract final class ElevenScoreMotion {
-  static const counter = Duration(milliseconds: 350);
-  static const counterCurve = ElevenCurves.bounce;
-
-  /// +1 배지: 0.25초 동안 8px 아래 → 제자리, 0.625초 유지, 0.375초 동안 10px 위로 사라짐.
-  static const plusEnter = Duration(milliseconds: 250);
-  static const plusHold = Duration(milliseconds: 625);
-  static const plusExit = Duration(milliseconds: 375);
-  static const plusEnterOffsetY = 8.0;
-  static const plusExitOffsetY = -10.0;
-  static const plusCurve = ElevenCurves.ease;
-}
-
-/// 7 전적표 행 채우기: 새 라운드 시작 때 직전 라운드 행만, 두 타일이 양쪽 바깥에서
-/// 0.3초 딜 → 0.09초 뒤 결과 0.15초 페이드(`kNInL`·`kNInR`·`kNRes`).
-abstract final class ElevenHistoryRowMotion {
-  static const tilesIn = Duration(milliseconds: 300);
-  static const tileOffsetX = 70.0;
-  static const tileDegrees = 4.0;
-  static const tileCurve = ElevenCurves.bounce;
-  static const resultDelay = Duration(milliseconds: 90);
-  static const resultFade = Duration(milliseconds: 150);
-  static const resultCurve = ElevenCurves.ease;
-}
-
-/// 8 시간 바: 선형으로 줄고, 남은 10초부터 진한 빨강, 깜빡임 없음(결정 3, `kNBar`·`kNBarC`).
-abstract final class ElevenTimeBarMotion {
-  static const curve = ElevenCurves.linear;
-  static const warnRemaining = Duration(seconds: 10);
-  static const color = ElevenNoirColors.warnRed;
-  static const warnColor = ElevenNoirColors.deepRed;
-
-  /// 남은 시간에 맞는 채움 색입니다. 색은 계단식으로 바뀝니다(steps(1)).
-  static Color colorFor(Duration remaining) =>
-      remaining <= warnRemaining ? warnColor : color;
 }
 
 /// 9 게임 승패: 토스트가 끝난 뒤 왕관이 떨어지며 1회 튐 + 조각 6개, 진 쪽은 3px
@@ -280,64 +114,294 @@ abstract final class ElevenPhoneEndMotion {
   static Duration get total => winnerDelay + winnerGrow + winnerSettle;
 }
 
-/// 프로토타입 ①·⑧ 공용 뽑기(9장) 연출.
-abstract final class ElevenDrawMotion {
-  /// 9장 딜: 카드당 30ms 간격, 각 260ms(위 24px·0.6배 → 3px·1.04배(180ms) → 제자리).
-  static const dealStagger = Duration(milliseconds: 30);
-  static const dealCard = Duration(milliseconds: 260);
-  static const dealOvershootAt = Duration(milliseconds: 180);
-  static const dealFromY = -24.0;
-  static const dealFromScale = 0.6;
-  static const dealOvershootY = 3.0;
-  static const dealOvershootScale = 1.04;
+// ========================[ v2 · 새 UI ]======================
+// docs/design/eleven/v2/README.md 2절(MotionKitV2.dc.html 확정값, #248).
+// 옛 v1 토스트·차례·점수 연출 상수는 #248 정리에서 삭제했다.
+// 시점(`...At`)은 그 연출이 시작된 순간 기준이다.
 
-  /// 9장 딜 전체 길이.
-  static Duration get dealAll => dealStagger * 8 + dealCard;
+/// v2 곡선.
+abstract final class ElevenV2Curves {
+  /// 뽑기 → 본게임 카드 비행 `cubic-bezier(.6,0,.3,1)`.
+  static const fly = Cubic(0.6, 0, 0.3, 1);
 
-  /// 카드 집기: 120ms 동안 10px 들리며 1.15배, 80ms 유지, 100ms 동안 0.8배로 사라짐.
-  static const pickLift = Duration(milliseconds: 120);
-  static const pickHold = Duration(milliseconds: 80);
-  static const pickLeave = Duration(milliseconds: 100);
-  static const pickLiftY = -10.0;
-  static const pickScale = 1.15;
-  static const pickLeaveScale = 0.8;
+  /// 전적판 칸 열림 `cubic-bezier(.2,.9,.3,1.15)`.
+  static const open = Cubic(0.2, 0.9, 0.3, 1.15);
 
-  /// 선공 뽑기 첫 “타일 선택” 토스트: 9장 딜이 끝나고 판을 본 뒤(프로토타입 ① `kDt2` 2050ms).
-  static const pickToastAt = Duration(milliseconds: 2050);
-
-  /// 공개: 두 번째 선택 반영 시점(drawReveal 진입) 기준.
-  /// 1100ms “숫자/타일 공개” 토스트(0.5초) → 뜸 0.8초 → 1900ms 동시 뒤집기(0.4초)
-  /// → 2900ms 결과 토스트(“A 선공” 1.0초 / “B 승리” 1.5초) → 4700ms 판 전환.
-  static const revealToastAt = Duration(milliseconds: 1100);
-  static const flipAt = Duration(milliseconds: 1900);
-  static const resultToastAt = Duration(milliseconds: 2900);
-  static const boardMorphAt = Duration(milliseconds: 4700);
-
-  /// 판 모핑(뽑기판 ↔ 전적판) 300ms, 이어서 100ms 페이드.
-  static const boardMorph = Duration(milliseconds: 300);
-  static const boardFade = Duration(milliseconds: 100);
+  /// 차례 색·링은 linear.
+  static const linear = ElevenCurves.linear;
 }
 
-/// 프로토타입 ④·⑤ 라운드 결과 흐름(roundResult 진입 기준).
-/// 0 뜸 → 800ms 결과 강조 → 1400ms 토스트 “A 승리”/“동점”(0.9초)·점수 넘김
-/// → 3200ms 새 라운드 전환(전적행 채우기) → 3700ms “n라운드 / X 선공” 토스트.
-abstract final class ElevenRoundFlowMotion {
-  static const emphasisAt = Duration(milliseconds: 800);
-  static const toastAt = Duration(milliseconds: 1400);
-  static const nextRoundAt = Duration(milliseconds: 3200);
-  static const roundIntroAt = Duration(milliseconds: 3700);
+/// 01 차례 전환 · 턴 색. 한 시계 t(0 = A 차례, 1 = B 차례).
+abstract final class ElevenV2TurnMotion {
+  static const duration = Duration(milliseconds: 500);
+
+  /// 라운드 숫자는 칸 높이의 45% 위치에서 바뀐다.
+  static const roundNumberAt = 0.45;
+
+  /// 휴대폰 P-Turn 칩 흔들림 ±4px, 제출 버튼 팝 1.04.
+  static const phoneShakeOffset = 4.0;
+  static const phoneSubmitPop = 1.04;
 }
 
-/// 프로토타입 ⑥·⑦ 게임 종료 흐름(finished 진입 기준).
-/// 0 “게임 조기 종료”/“게임 종료”(0.8초) → 1400ms “승자 / A”(1.5초)
-/// → 3300ms 최종 화면(T13) 전환 → 3700ms 왕관 낙하(9).
-abstract final class ElevenGameEndFlowMotion {
-  static const winnerToastAt = Duration(milliseconds: 1400);
-  static const finalScreenAt = Duration(milliseconds: 3300);
-  static const crownAt = Duration(milliseconds: 3700);
+/// 02 링 타이머.
+abstract final class ElevenV2RingMotion {
+  static const lap = Duration(seconds: 60);
+  static const strokeWidth = 6.0;
+  static const warnFrom = Duration(seconds: 10);
+  static const warnColorChange = Duration(seconds: 1);
+  static const warnStrokeFrom = 9.0;
+  static const warnStrokeTo = 10.0;
+  static const warnScales = [1.0, 1.04, 1.06];
+  static const blinkSlow = Duration(milliseconds: 240);
+  static const blinkSlowCount = 3;
+  static const blinkFast = Duration(milliseconds: 120);
+  static const blinkFastCount = 3;
 }
 
-/// 휴대폰 화면 레이어 교차 전환(`.lay` opacity) 200ms.
-abstract final class ElevenPhoneLayerMotion {
-  static const crossFade = Duration(milliseconds: 200);
+/// 03 시간 초과 자동 제출.
+abstract final class ElevenV2AutoSubmitMotion {
+  static const duration = Duration(milliseconds: 560);
+  static const offsetY = 190.0;
+  static const fadeIn = Duration(milliseconds: 120);
+}
+
+/// 04 결과 문구 공통값(08 공통 팝 포함). 태블릿 결과 연출의 시점은 [ElevenV2ResultTimeline]이다.
+///
+/// [total]은 휴대폰 G6 안내가 쓰는 결과 표시 길이라 그대로 둔다.
+abstract final class ElevenV2ResultMotion {
+  static const dimIn = Duration(milliseconds: 200);
+  static const wordIn = Duration(milliseconds: 200);
+  static const hold = Duration(milliseconds: 900);
+  static const out = Duration(milliseconds: 200);
+  static const total = Duration(milliseconds: 1500);
+  static const popFrom = 0.94;
+  static const popPeak = 1.04;
+  static const exitScale = 0.97;
+  static const wordSize = 132.0;
+  static const wordStroke = 10.0;
+}
+
+/// 게임 끝 문구('게임 조기 종료'·'게임 종료'): 크림 112px, 자간 10(T10/T11-N-D `.g2`).
+abstract final class ElevenV2GameEndBannerMotion {
+  static const size = 112.0;
+  static const letterSpacing = 10.0;
+}
+
+/// 태블릿 라운드 결과 연출의 종류(같은 시계, 다른 구간).
+enum ElevenResultTimeline {
+  /// T07-N-D·T08-N-D: 카드 모으기 → 문구 → 복귀 (4.0초).
+  round,
+
+  /// T10-N-D·T11-N-D 전체: 위 연출 뒤 '게임 조기 종료'/'게임 종료' (5.6초).
+  end,
+
+  /// 같은 라운드 결과를 방금 `roundResult`에서 본 태블릿: 2.7초부터 이어서 종료 문구만.
+  endTail,
+}
+
+/// 라운드 결과 '카드 모으기' 연출의 한 시계(보드 T07/T08/T10/T11-N-D keyframes k1–k5,
+/// 모두 linear).
+///
+/// 시점은 결과 진입 기준 ms다. 딤·카드·문구를 모두 이 시계 하나에서 계산해 어긋나지 않는다.
+abstract final class ElevenV2ResultTimeline {
+  static const roundTotal = Duration(milliseconds: 4000);
+  static const endTotal = Duration(milliseconds: 5600);
+
+  /// 이어 재생([ElevenResultTimeline.endTail])의 시작점: 딤이 0.4로 내려가는 구간.
+  static const tailStart = Duration(milliseconds: 2700);
+
+  /// 카드가 제자리로 돌아와 사라진 때. 태블릿이 다음 라운드를 요청한다.
+  static const roundSettled = Duration(milliseconds: 2950);
+
+  /// 종료 문구가 걷힌 때. 최종 결과(T13)로 넘어간다.
+  static const endSettled = Duration(milliseconds: 4800);
+
+  /// 카드가 딤 위로 다 올라온 때(효과음).
+  static const liftAt = Duration(milliseconds: 800);
+
+  /// 딤 최대 투명도(#0e0d0c 86%)와 종료 문구 전 잠깐 내려가는 값.
+  static const dimMax = 0.86;
+  static const dimDip = 0.4;
+
+  /// 카드가 모이는 중심 x: A(아래) 330, B(위) 864(거울 대칭).
+  static const gatherCenterA = 330.0;
+  static const gatherCenterB = 864.0;
+
+  /// 라운드 문구 상자 640×160의 중심: A (790, 625), B (404, 208)·180° 회전.
+  static const wordWidth = 640.0;
+  static const wordHeight = 160.0;
+  static const wordCenterA = Offset(790, 625);
+  static const wordCenterB = Offset(404, 208);
+
+  /// 종료 문구 상자 1100×160의 중심: (597, 625), 위쪽 (597, 208)·180° 회전.
+  static const bannerWidth = 1100.0;
+  static const bannerCenterA = Offset(597, 625);
+  static const bannerCenterB = Offset(597, 208);
+
+  static const _dimRound = [
+    (0, 0.0),
+    (600, 0.0),
+    (800, dimMax),
+    (2700, dimMax),
+    (2900, 0.0),
+  ];
+  static const _dimEnd = [
+    (0, 0.0),
+    (600, 0.0),
+    (800, dimMax),
+    (2700, dimMax),
+    (2900, dimDip),
+    (3100, dimDip),
+    (3300, dimMax),
+    (4600, dimMax),
+    (4800, 0.0),
+  ];
+  static const _dimTail = [
+    (2700, 0.0),
+    (2900, dimDip),
+    (3100, dimDip),
+    (3300, dimMax),
+    (4600, dimMax),
+    (4800, 0.0),
+  ];
+  static const _cardOpacity = [
+    (600, 0.0),
+    (800, 1.0),
+    (2900, 1.0),
+    (2950, 0.0),
+  ];
+  static const _cardGather = [
+    (800, 0.0),
+    (1200, 1.0),
+    (2500, 1.0),
+    (2900, 0.0),
+  ];
+  static const _wordOpacity = [
+    (1200, 0.0),
+    (1330, 1.0),
+    (2300, 1.0),
+    (2500, 0.0),
+  ];
+  static const _wordScale = [
+    (1200, ElevenV2ResultMotion.popFrom),
+    (1330, ElevenV2ResultMotion.popPeak),
+    (1400, 1.0),
+    (2300, 1.0),
+    (2500, ElevenV2ResultMotion.exitScale),
+  ];
+  static const _bannerOpacity = [
+    (3300, 0.0),
+    (3430, 1.0),
+    (4400, 1.0),
+    (4600, 0.0),
+  ];
+  static const _bannerScale = [
+    (3300, ElevenV2ResultMotion.popFrom),
+    (3430, ElevenV2ResultMotion.popPeak),
+    (3500, 1.0),
+    (4400, 1.0),
+    (4600, ElevenV2ResultMotion.exitScale),
+  ];
+
+  static Duration total(ElevenResultTimeline timeline) =>
+      timeline == ElevenResultTimeline.round ? roundTotal : endTotal;
+
+  /// 시계 시작 위치(0–1). 이어 재생은 2.7초부터다.
+  static double startFraction(ElevenResultTimeline timeline) =>
+      timeline == ElevenResultTimeline.endTail
+      ? tailStart.inMilliseconds / endTotal.inMilliseconds
+      : 0;
+
+  /// 결과 진입 뒤 [ms]의 딤 투명도(0–0.86).
+  static double dim(double ms, ElevenResultTimeline timeline) =>
+      _at(ms, switch (timeline) {
+        ElevenResultTimeline.round => _dimRound,
+        ElevenResultTimeline.end => _dimEnd,
+        ElevenResultTimeline.endTail => _dimTail,
+      });
+
+  /// 딤 위로 띄운 두 제출 카드의 투명도. 이어 재생에서는 카드가 이미 제자리라 0이다.
+  static double cardOpacity(double ms, ElevenResultTimeline timeline) =>
+      timeline == ElevenResultTimeline.endTail ? 0 : _at(ms, _cardOpacity);
+
+  /// 카드가 제자리(0)에서 모이는 자리(1)까지 간 정도.
+  static double cardGather(double ms) => _at(ms, _cardGather);
+
+  /// 라운드 문구(승리·패배·동점) 투명도와 크기.
+  static double wordOpacity(double ms, ElevenResultTimeline timeline) =>
+      timeline == ElevenResultTimeline.endTail ? 0 : _at(ms, _wordOpacity);
+  static double wordScale(double ms) => _at(ms, _wordScale);
+
+  /// 종료 문구 투명도와 크기. 라운드 연출에는 없다.
+  static double bannerOpacity(double ms, ElevenResultTimeline timeline) =>
+      timeline == ElevenResultTimeline.round ? 0 : _at(ms, _bannerOpacity);
+  static double bannerScale(double ms) => _at(ms, _bannerScale);
+
+  /// 시점 표 사이를 직선으로 잇는다(CSS keyframes linear). 표 밖은 양 끝 값이다.
+  static double _at(double ms, List<(int, double)> keys) {
+    if (ms <= keys.first.$1) return keys.first.$2;
+    for (var i = 1; i < keys.length; i++) {
+      final (t1, v1) = keys[i];
+      if (ms <= t1) {
+        // 시점과 딱 맞으면 표의 값을 그대로 돌려준다(부동소수 오차 없이 0.4 등).
+        if (ms == t1) return v1;
+        final (t0, v0) = keys[i - 1];
+        return v0 + (v1 - v0) * (ms - t0) / (t1 - t0);
+      }
+    }
+    return keys.last.$2;
+  }
+}
+
+/// 05 다음 라운드 전환. 새 라운드(`firstSubmit`) 진입 기준 간격은 이전과 같다(칸 이동 0.4s,
+/// 크림 걷힘 1.0s, 차오름 1.3s, 링 1.7s). 결과 연출이 카드 모으기로 2.95초가 되어
+/// [resultEnd]와 그 뒤 시점만 0.85초씩 늦췄다(2026-11-29 #248).
+abstract final class ElevenV2NextRoundMotion {
+  static const resultAt = Duration(milliseconds: 600);
+  static const resultEnd = ElevenV2ResultTimeline.roundSettled;
+  static const slotMoveAt = Duration(milliseconds: 3350);
+  static const slotMove = Duration(milliseconds: 600);
+  static const creamOutAt = Duration(milliseconds: 3950);
+  static const creamOut = Duration(milliseconds: 240);
+  static const creamInAt = Duration(milliseconds: 4250);
+  static const creamIn = Duration(milliseconds: 400);
+  static const ringStartAt = Duration(milliseconds: 4650);
+}
+
+/// 06 첫 선공 뽑기 · 자리 띠.
+abstract final class ElevenV2DrawMotion {
+  /// 차례 쪽 화면 2/3이 크림으로 찬다.
+  static const bandFraction = 2 / 3;
+  static const bandIn = Duration(milliseconds: 300);
+  static const bandOut = Duration(milliseconds: 240);
+  static const bandInNext = Duration(milliseconds: 400);
+  static const flip = Duration(milliseconds: 400);
+  static const firstDimIn = Duration(milliseconds: 200);
+  static const firstPop = Duration(milliseconds: 130);
+  static const firstHold = Duration(milliseconds: 900);
+  static const firstOut = Duration(milliseconds: 200);
+}
+
+/// 07 뽑기 → 본게임 연결(연결 시작 기준).
+abstract final class ElevenV2DrawToGameMotion {
+  static const foldAt = Duration(milliseconds: 1440);
+  static const foldEnd = Duration(milliseconds: 2400);
+  static const flyAt = Duration(milliseconds: 2640);
+  static const flyEnd = Duration(milliseconds: 4560);
+  static const flyStagger = Duration(milliseconds: 40);
+  static const flattenEnd = Duration(milliseconds: 5280);
+  static const openAt = Duration(milliseconds: 4800);
+  static const openEnd = Duration(milliseconds: 6240);
+
+  /// 크림 바탕이 사라지는 시간(38–46% → 4.56–5.52초).
+  static const bgFade = Duration(milliseconds: 960);
+
+  /// 남은 타일 표시·링: 열림이 끝난 뒤(6.24초) 0.24초 기다렸다 0.72초 동안 나타남(54–60%).
+  static const extrasDelay = Duration(milliseconds: 240);
+  static const extrasFade = Duration(milliseconds: 720);
+}
+
+/// 휴대폰 P06 시간 초과 표시 시간(1.5초 뒤 G6).
+abstract final class ElevenV2PhoneMotion {
+  static const timeoutHold = Duration(milliseconds: 1500);
 }

@@ -24,6 +24,7 @@ import 'package:game_kit/tablet/widgets/game_rulebook_dialog.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/game_sounds.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
+import 'package:game_eleven/shared/models/tiles.dart';
 import 'package:game_eleven/shared/models/timing.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
@@ -57,6 +58,30 @@ class ElevenTabletGame extends ConsumerStatefulWidget {
   ConsumerState<ElevenTabletGame> createState() => _ElevenTabletGameState();
 }
 
+/// 실제 태블릿 메뉴와 검수 캡처가 같은 규칙 창을 엽니다.
+Future<void> showElevenTabletRules(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (_) => TabletGameRulebookDialog(
+    title: ElevenScreenCopy.rulebookTitle,
+    markdown: ElevenScreenCopy.rulebookMarkdown,
+  ),
+);
+
+/// 실제 태블릿 메뉴와 검수 캡처가 같은 설정 창을 엽니다.
+Future<void> showElevenTabletSettings(
+  BuildContext context, {
+  required GameRoomContext provider,
+  required VoidCallback onRestartGame,
+  required VoidCallback onEndGame,
+}) => showDialog<void>(
+  context: context,
+  builder: (_) => TabletGameSettingsDialog(
+    provider: provider,
+    onRestartGame: onRestartGame,
+    onEndGame: onEndGame,
+  ),
+);
+
 /// 단계별 머리 문구입니다. 화면 교체 지점은 board_state의 build입니다.
 (String title, String subtitle) elevenTabletHeadline(
   ElevenTabletStage stage,
@@ -71,17 +96,9 @@ class ElevenTabletGame extends ConsumerStatefulWidget {
       ElevenCopy.firstPlayerDraw,
       ElevenCopy.pickTurn(pub.nicknameOf(draw?.nextPickerUid)),
     ),
-    ElevenTabletStage.tieDrawPick => (
-      ElevenCopy.tieDraw,
-      ElevenCopy.pickTurn(pub.nicknameOf(draw?.nextPickerUid)),
-    ),
     ElevenTabletStage.firstDrawReveal => (
       ElevenCopy.firstPlayerDraw,
       ElevenCopy.drawWinnerFirst(pub.nicknameOf(draw?.winnerUid)),
-    ),
-    ElevenTabletStage.tieDrawReveal => (
-      ElevenCopy.tieDraw,
-      ElevenCopy.winner(pub.nicknameOf(draw?.winnerUid)),
     ),
     ElevenTabletStage.firstSubmit => (
       ElevenCopy.round(pub.round),
@@ -101,7 +118,9 @@ class ElevenTabletGame extends ConsumerStatefulWidget {
           : ElevenCopy.roundWinner(pub.nicknameOf(last.winnerUid)),
     ),
     ElevenTabletStage.result => (
-      ElevenCopy.winner(pub.nicknameOf(pub.winnerUid)),
+      pub.isDraw
+          ? ElevenScreenCopy.gameDraw
+          : ElevenCopy.winner(pub.nicknameOf(pub.winnerUid)),
       switch ((pub.finishDetail, pub.earlyEnd)) {
         ('earlyEnd', final early?) => ElevenCopy.earlyEnd(
           early.remainingRounds,

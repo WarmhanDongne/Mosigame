@@ -15,7 +15,8 @@ void main() {
     final source = File('lib/game_copy.dart').readAsStringSync();
     expect(source.contains('_ko('), isFalse, reason: '번역 전 임시 표시가 남아 있다');
     final selects = 'GameLocale.select('.allMatches(source).length;
-    expect(selects, greaterThan(150));
+    // 검사가 비어 있지 않은지 보는 하한. v1 문구 정리(#248) 뒤 97개.
+    expect(selects, greaterThan(90));
     for (final key in ['en', 'zhHans', 'zhHant']) {
       final values = RegExp(
         "$key: (?:'''(.*?)'''|'((?:[^'\\\\]|\\\\.)*)')",
@@ -31,20 +32,19 @@ void main() {
   test('locale switch changes visible copy', () {
     String sample() => [
       ElevenCopy.title,
-      ElevenScreenCopy.pillMyTurn,
-      ElevenScreenCopy.toastRoundIntro(6, 'Ann'),
+      ElevenScreenCopy.otherTurnWait,
+      ElevenScreenCopy.drawSemantics(6, 5),
       ElevenScreenCopy.drawOtherWon(3, 7, 'Ann'),
-      ElevenScreenCopy.finalNote(6, 2),
       ElevenScreenCopy.rulebookMarkdown,
     ].join('|');
 
     final ko = sample();
-    expect(ko, contains('내 차례'));
+    expect(ko, contains('상대 차례예요'));
 
     GameLocale.current = const Locale('en');
     final en = sample();
-    expect(en, contains('My turn'));
-    expect(en, contains('Round 6\nAnn first'));
+    expect(en, contains("Opponent's turn"));
+    expect(en, contains('Draw · Final score 6 to 5'));
     expect(_hangul.hasMatch(en), isFalse);
 
     GameLocale.current = const Locale.fromSubtags(
@@ -52,7 +52,7 @@ void main() {
       scriptCode: 'Hans',
     );
     final hans = sample();
-    expect(hans, contains('我的回合'));
+    expect(hans, contains('对手回合'));
     expect(hans, contains('ELEVEN'));
     expect(_hangul.hasMatch(hans), isFalse);
 

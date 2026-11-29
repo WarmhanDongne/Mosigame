@@ -54,7 +54,7 @@ function assertRuleError(fn, code) {
 
 test("타일은 0–9와 11, 10은 없다", () => {
   assert.deepEqual([...ELEVEN_TILES], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
-  assert.deepEqual([...ELEVEN_DRAW_TILES], [1, 2, 3, 4, 5, 6, 7, 8, 9], "공용 뽑기는 1–9 9장(2026-11-25)");
+  assert.deepEqual([...ELEVEN_DRAW_TILES], [...ELEVEN_TILES], "공용 뽑기는 0–9·11 11장");
   assert.equal(isElevenTile(10), false);
   assert.equal(isElevenTile(-1), false);
   assert.equal(isElevenTile(12), false);
@@ -197,15 +197,18 @@ test("모든 점수 조합에서 조기 종료 조건이 정확하다", () => {
         } else if (remaining > 0) {
           assert.deepEqual(decision, {kind: "continue", nextRound: completed + 1});
         } else {
-          assert.deepEqual(decision, {kind: "finalTie", order: [A, B]});
+          assert.deepEqual(decision, {kind: "finish", winnerUid: null,
+            detail: "allRounds", remainingRounds: 0, gap: 0});
         }
       }
     }
   }
 });
 
-test("11라운드 동점이면 직전 선공 → 후공 순서로 최종 뽑기", () => {
-  assert.deepEqual(decideElevenAfterRound({[A]: 5, [B]: 5}, 11, B, A), {kind: "finalTie", order: [B, A]});
+test("11라운드 동점이면 무승부", () => {
+  assert.deepEqual(decideElevenAfterRound({[A]: 5, [B]: 5}, 11, B, A), {
+    kind: "finish", winnerUid: null, detail: "allRounds", remainingRounds: 0, gap: 0,
+  });
   assert.deepEqual(decideElevenAfterRound({[A]: 6, [B]: 5}, 11, B, A), {
     kind: "finish", winnerUid: A, detail: "allRounds", remainingRounds: 0, gap: 1,
   });
@@ -239,12 +242,12 @@ test("첫 선공 뽑기 순서는 무작위", () => {
 
 test("공용 뽑기: 순서대로, 서로 다른 위치, 둘 다 뽑은 뒤 공개", () => {
   let draw = createElevenDraw("firstPlayer", [B, A], sequence(0));
-  assert.equal(draw.slots.length, 9);
+  assert.equal(draw.slots.length, 11);
   assert.deepEqual([...draw.slots].sort((a, b) => a - b), [...ELEVEN_DRAW_TILES]);
   assert.equal(nextElevenDrawPicker(draw), B);
   assertRuleError(() => revealElevenDraw(draw), "drawIncomplete");
   assertRuleError(() => pickElevenDrawSlot(draw, A, 0), "notYourPick");
-  assertRuleError(() => pickElevenDrawSlot(draw, B, 9), "invalidSlot");
+  assertRuleError(() => pickElevenDrawSlot(draw, B, 11), "invalidSlot");
   assertRuleError(() => pickElevenDrawSlot(draw, B, -1), "invalidSlot");
 
   const before = draw;
@@ -264,9 +267,9 @@ test("공용 뽑기: 순서대로, 서로 다른 위치, 둘 다 뽑은 뒤 공�
 });
 
 test("공용 뽑기는 모든 위치 조합에서 큰 숫자가 이긴다", () => {
-  const draw = {purpose: "finalTie", order: [A, B], slots: [...ELEVEN_DRAW_TILES], picks: {}};
-  for (let x = 0; x < 9; x += 1) {
-    for (let y = 0; y < 9; y += 1) {
+  const draw = {purpose: "firstPlayer", order: [A, B], slots: [...ELEVEN_DRAW_TILES], picks: {}};
+  for (let x = 0; x < 11; x += 1) {
+    for (let y = 0; y < 11; y += 1) {
       if (x === y) continue;
       const done = pickElevenDrawSlot(pickElevenDrawSlot(draw, A, x), B, y);
       const {values, winnerUid} = revealElevenDraw(done);
@@ -306,7 +309,7 @@ test("한 판 시뮬레이션: 11라운드면 타일이 모두 소모되고 점�
     assert.equal(scores[A] + scores[B] + ties, rounds);
     assert.equal(tiles[A].length, 11 - rounds);
     assert.equal(tiles[B].length, 11 - rounds);
-    if (decision.kind === "finalTie") {
+    if (decision.kind === "finish" && decision.winnerUid === null) {
       assert.equal(rounds, 11);
       assert.equal(scores[A], scores[B]);
     }

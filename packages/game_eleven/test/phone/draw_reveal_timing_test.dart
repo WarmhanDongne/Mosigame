@@ -4,14 +4,14 @@ import 'package:game_eleven/phone/providers/game_stage.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
 
-ElevenGameState _game(String purpose) => ElevenGameState.initial().copyWith(
+ElevenGameState _game() => ElevenGameState.initial().copyWith(
   loading: false,
   public: ElevenPublicSnapshot.fromValue({
     'status': 'playing',
     'phase': 'drawReveal',
-    'round': purpose == 'finalTie' ? 11 : 1,
+    'round': 1,
     'draw': {
-      'purpose': purpose,
+      'purpose': 'firstPlayer',
       'order': ['a', 'b'],
       'picks': {'a': 0, 'b': 8},
       'revealed': {'a': 7, 'b': 3},
@@ -22,7 +22,7 @@ ElevenGameState _game(String purpose) => ElevenGameState.initial().copyWith(
 
 void main() {
   test('first-player draw result waits for the tablet flip', () {
-    final game = _game('firstPlayer');
+    final game = _game();
     for (final uid in ['a', 'b']) {
       expect(
         resolveElevenPhoneScreen(game, uid: uid, drawResultRevealed: false),
@@ -36,18 +36,6 @@ void main() {
     expect(
       resolveElevenPhoneScreen(game, uid: 'b'),
       ElevenPhoneScreen.g5DrawResultSecond,
-    );
-  });
-
-  test('final tie draw keeps G8 until the flip, then game end', () {
-    final game = _game('finalTie');
-    expect(
-      resolveElevenPhoneScreen(game, uid: 'a', drawResultRevealed: false),
-      ElevenPhoneScreen.g8TieDraw,
-    );
-    expect(
-      resolveElevenPhoneScreen(game, uid: 'a'),
-      ElevenPhoneScreen.p10Winner,
     );
   });
 }

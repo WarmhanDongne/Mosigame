@@ -20,6 +20,22 @@ import 'package:game_eleven/shared/widgets/noir_tile.dart';
 
 /// The 844×390 design surface, scaled as a whole for smaller landscape phones.
 class ElevenPhoneNoirView extends StatelessWidget {
+  static const _submittedTileSpec = ElevenTileSpec(
+    size: Size(110, 146),
+    radius: 16,
+    numberSize: 56,
+    innerInset: 5,
+    innerRadius: ElevenNoirRadius.tileInner,
+    cornerNumberSize: 11,
+    dotRadius: 1.5,
+    dotAnchor: Offset(8, 12),
+  );
+  static const _drawDecorTileSpec = ElevenTileSpec(
+    size: Size(58, 78),
+    radius: ElevenNoirRadius.tile,
+    numberSize: 0,
+    shadow: [BoxShadow(color: ElevenV2Colors.decorDrop, offset: Offset(0, 5))],
+  );
   const ElevenPhoneNoirView({
     super.key,
     required this.game,
@@ -64,46 +80,65 @@ class ElevenPhoneNoirView extends StatelessWidget {
     final theirScore = pub.scores[opponentUid] ?? 0;
     final status = _status(opponent);
     final isEnd =
-        screen == ElevenPhoneScreen.p10Winner ||
-        screen == ElevenPhoneScreen.p11Loser;
+        screen == ElevenPhoneScreen.p08Winner ||
+        screen == ElevenPhoneScreen.p09Loser ||
+        screen == ElevenPhoneScreen.p10Draw;
+    final isTurnStage =
+        pub.phase == 'firstSubmit' || pub.phase == 'secondSubmit';
+    final turnColor = pub.turnUid == uid
+        ? ElevenV2Colors.turnCream
+        : ElevenV2Colors.turnInk;
+    final turnBackground = Color.lerp(
+      pub.turnUid == uid ? ElevenV2Colors.turnInk : ElevenV2Colors.turnCream,
+      turnColor,
+      MediaQuery.disableAnimationsOf(context) ? 1 : turnProgress,
+    )!;
     return LayoutBuilder(
-      builder: (context, constraints) => Center(
-        child: FittedBox(
-          fit: BoxFit.contain,
-          child: SizedBox(
-            width: 844,
-            height: 390,
-            child: ElevenNoirStage(
-              child: Stack(
-                children: [
-                  _playerChip(
-                    mySeat,
-                    myScore,
-                    theirScore,
-                    pub.players[uid]?.characterId ?? '',
-                  ),
-                  if (!isEnd)
-                    _statusChip(
-                      status,
-                      MediaQuery.disableAnimationsOf(context),
-                    ),
-                  _menuButton(706, true, ElevenScreenCopy.rules, onRules),
-                  _menuButton(772, false, ElevenCopy.toLobby, onExit),
-                  if (isEnd)
-                    _winner(
-                      pub.winnerUid ?? pub.draw?.winnerUid,
+      builder: (context, constraints) => ColoredBox(
+        color: isTurnStage && !isEnd ? turnBackground : ElevenNoirColors.table,
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.contain,
+            child: SizedBox(
+              width: 844,
+              height: 390,
+              child: ElevenNoirStage(
+                child: Stack(
+                  children: [
+                    if (isTurnStage && !isEnd)
+                      Positioned.fill(child: ColoredBox(color: turnBackground)),
+                    _playerChip(
+                      mySeat,
                       myScore,
                       theirScore,
-                      MediaQuery.disableAnimationsOf(context),
-                    )
-                  else if (_isGuide)
-                    _guide(opponent, myScore, theirScore)
-                  else
-                    ..._playArea(
-                      opponent,
-                      MediaQuery.disableAnimationsOf(context),
+                      pub.players[uid]?.characterId ?? '',
                     ),
-                ],
+                    if (!isEnd)
+                      _statusChip(
+                        status,
+                        MediaQuery.disableAnimationsOf(context),
+                      ),
+                    _menuButton(706, true, ElevenScreenCopy.rules, onRules),
+                    _menuButton(772, false, ElevenCopy.toLobby, onExit),
+                    if (screen == ElevenPhoneScreen.p10Draw) ...[
+                      ..._drawConfetti(),
+                      _drawEnd(myScore, theirScore, opponentUid),
+                    ] else if (isEnd)
+                      _winner(
+                        pub.winnerUid,
+                        myScore,
+                        theirScore,
+                        MediaQuery.disableAnimationsOf(context),
+                      )
+                    else if (_isGuide)
+                      _guide(opponent, myScore, theirScore)
+                    else
+                      ..._playArea(
+                        opponent,
+                        MediaQuery.disableAnimationsOf(context),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -120,21 +155,19 @@ class ElevenPhoneNoirView extends StatelessWidget {
     ElevenPhoneScreen.g4DrawResultFirst ||
     ElevenPhoneScreen.g5DrawResultSecond ||
     ElevenPhoneScreen.g6RoundResultWait ||
-    ElevenPhoneScreen.g7EarlyEnd ||
-    ElevenPhoneScreen.g8TieDraw => true,
+    ElevenPhoneScreen.g7EarlyEnd => true,
     _ => false,
   };
 
   bool get _myTurn => switch (screen) {
+    ElevenPhoneScreen.p02FirstChoosing ||
+    ElevenPhoneScreen.p03SecondPreselect ||
+    ElevenPhoneScreen.p04FirstSubmitted ||
+    ElevenPhoneScreen.p05SecondChoosing ||
+    ElevenPhoneScreen.p07LastTile => game.public.turnUid == uid,
     ElevenPhoneScreen.p01DrawWait ||
     ElevenPhoneScreen.g1DrawMyTurn ||
-    ElevenPhoneScreen.g4DrawResultFirst ||
-    ElevenPhoneScreen.p02FirstChoosing ||
-    ElevenPhoneScreen.p05SecondChoosing ||
-    ElevenPhoneScreen.p09LastTile => true,
-    ElevenPhoneScreen.g8TieDraw => game.public.draw?.nextPickerUid == uid,
-    ElevenPhoneScreen.p08RoundResult =>
-      game.roundOutcomeFor(uid) == ElevenRoundOutcome.win,
+    ElevenPhoneScreen.g4DrawResultFirst => true,
     ElevenPhoneScreen.g7EarlyEnd => true,
     _ => false,
   };
@@ -144,7 +177,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
     return switch (screen) {
       ElevenPhoneScreen.p01DrawWait || ElevenPhoneScreen.g1DrawMyTurn => (
         ElevenScreenCopy.tagFirstDraw,
-        ElevenScreenCopy.drawMyTurnStatus,
+        ElevenScreenCopy.drawStatusPick,
       ),
       ElevenPhoneScreen.g2DrawOtherFirst => (
         ElevenScreenCopy.tagFirstDraw,
@@ -168,7 +201,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
       ),
       ElevenPhoneScreen.p03SecondPreselect => (
         ElevenScreenCopy.tagSecond(round),
-        ElevenScreenCopy.preselectStatus,
+        ElevenScreenCopy.otherTurnWait,
       ),
       ElevenPhoneScreen.p04FirstSubmitted => (
         ElevenScreenCopy.tagSecondTurn(round),
@@ -182,20 +215,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
         ElevenScreenCopy.tagTimeout(round),
         ElevenScreenCopy.autoSubmittedStatus,
       ),
-      ElevenPhoneScreen.p07SecondSubmitted => (
-        ElevenScreenCopy.tagWaitingResult(round),
-        ElevenScreenCopy.bothSubmitted,
-      ),
-      ElevenPhoneScreen.p08RoundResult => (
-        ElevenScreenCopy.tagRoundResult(round),
-        switch (game.roundOutcomeFor(uid)) {
-          ElevenRoundOutcome.win => ElevenScreenCopy.roundIWon,
-          ElevenRoundOutcome.lose => ElevenScreenCopy.roundOpponentWon,
-          ElevenRoundOutcome.tie => ElevenScreenCopy.roundTieStatus,
-          null => '',
-        },
-      ),
-      ElevenPhoneScreen.p09LastTile => (
+      ElevenPhoneScreen.p07LastTile => (
         game.public.firstUid == uid
             ? ElevenScreenCopy.tagFirst(round)
             : ElevenScreenCopy.tagSecond(round),
@@ -208,14 +228,6 @@ class ElevenPhoneNoirView extends StatelessWidget {
       ElevenPhoneScreen.g7EarlyEnd => (
         ElevenScreenCopy.tagEarlyEnd,
         ElevenScreenCopy.gameOver,
-      ),
-      ElevenPhoneScreen.g8TieDraw => (
-        ElevenScreenCopy.tagTieDraw,
-        game.public.draw?.nextPickerUid == uid
-            ? ElevenScreenCopy.myTurn
-            : game.public.draw?.picks.containsKey(uid) == true
-            ? ElevenScreenCopy.drawPickedWaiting(opponent)
-            : ElevenScreenCopy.drawOtherFirst(opponent),
       ),
       _ => ('', ''),
     };
@@ -235,7 +247,8 @@ class ElevenPhoneNoirView extends StatelessWidget {
         child: child,
       );
 
-  /// 참가자가 고른 캐릭터 얼굴(공용 MosiFace). 캐릭터 정보가 없으면 좌석 글자(A/B)로 대신한다.
+  /// 원형 표식 안에 방에서 고른 캐릭터 얼굴을 그린다(2026-11-29 하준 요청).
+  /// 캐릭터 값이 없을 때만 좌석 글자(A/B)를 표시한다.
   Widget _avatarFace(
     String characterId,
     String seatLetter,
@@ -244,7 +257,11 @@ class ElevenPhoneNoirView extends StatelessWidget {
   ) => characterId.isEmpty
       ? Text(seatLetter, style: letterStyle)
       : ClipOval(
-          child: MosiFace(characterId: characterId, size: size),
+          child: MosiFace(
+            key: ValueKey('eleven-avatar-$characterId'),
+            characterId: characterId,
+            size: size,
+          ),
         );
 
   Widget _playerChip(int seat, int mine, int theirs, String characterId) =>
@@ -356,11 +373,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
 
   double get _turnColorFraction {
     if (!_myTurn) return 0;
-    final elapsed = turnProgress * ElevenTurnMotion.total.inMilliseconds;
-    final start = ElevenTurnMotion.creamHold.inMilliseconds;
-    final duration = ElevenTurnMotion.colorChange.inMilliseconds;
-    final fraction = ((elapsed - start) / duration).clamp(0.0, 1.0);
-    return ElevenTurnMotion.colorCurve.transform(fraction);
+    return turnProgress.clamp(0.0, 1.0);
   }
 
   Color get _turnColor => Color.lerp(
@@ -377,13 +390,11 @@ class ElevenPhoneNoirView extends StatelessWidget {
 
   double get _shakeX {
     if (turnProgress >= 1 || turnProgress <= 0) return 0;
-    final steps = ElevenTurnMotion.shakeOffsets;
-    final step =
-        (turnProgress *
-                ElevenTurnMotion.total.inMilliseconds /
-                ElevenTurnMotion.shakeStep.inMilliseconds)
-            .floor();
-    return step < steps.length ? steps[step] : 0;
+    final t = turnProgress;
+    if (t < .2) return -ElevenV2TurnMotion.phoneShakeOffset * t / .2;
+    if (t < .4) return ElevenV2TurnMotion.phoneShakeOffset * (t - .3) / .1;
+    if (t < .6) return -ElevenV2TurnMotion.phoneShakeOffset * (t - .5) / .1;
+    return 0;
   }
 
   Widget _menuButton(
@@ -423,7 +434,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
     final chosen =
         submission?.value ??
         selected ??
-        (screen == ElevenPhoneScreen.p09LastTile &&
+        (screen == ElevenPhoneScreen.p07LastTile &&
                 game.private.tiles.length == 1
             ? game.private.tiles.single
             : null);
@@ -436,6 +447,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
           selected: chosen,
           enabled: !locked,
           onSelect: onSelect,
+          playOrderOf: game.private.playOrderOf,
         ),
       ),
       Positioned(
@@ -452,19 +464,14 @@ class ElevenPhoneNoirView extends StatelessWidget {
   }
 
   Widget _panel(int? chosen, String opponent, bool reducedMotion) {
-    final pub = game.public;
-    final nextFirstUid = game.currentRoundResult?.winnerUid ?? pub.firstUid;
-    final isNextFirst = nextFirstUid == uid;
     final isPreselect = screen == ElevenPhoneScreen.p03SecondPreselect;
     final isChoosing =
         screen == ElevenPhoneScreen.p02FirstChoosing ||
         screen == ElevenPhoneScreen.p05SecondChoosing ||
-        screen == ElevenPhoneScreen.p09LastTile;
+        screen == ElevenPhoneScreen.p07LastTile;
     final isSubmitted =
         screen == ElevenPhoneScreen.p04FirstSubmitted ||
-        screen == ElevenPhoneScreen.p06AutoSubmitted ||
-        screen == ElevenPhoneScreen.p07SecondSubmitted;
-    final isSecond = screen == ElevenPhoneScreen.p05SecondChoosing;
+        screen == ElevenPhoneScreen.p06AutoSubmitted;
     final value = chosen;
     final colorName = value == null
         ? ''
@@ -474,61 +481,15 @@ class ElevenPhoneNoirView extends StatelessWidget {
     final canSubmit =
         stage.canSubmit &&
         !submitting &&
-        (selected != null || screen == ElevenPhoneScreen.p09LastTile);
+        (selected != null || screen == ElevenPhoneScreen.p07LastTile);
     return Padding(
       padding: const EdgeInsets.all(ElevenNoirSpacing.phonePanelPadding),
       child: Stack(
         children: [
-          if (isSecond && pub.currentRound.firstColor != null)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: ElevenNoirSpacing.summaryRowHeight,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: ElevenNoirColors.creamCard,
-                  borderRadius: BorderRadius.circular(
-                    ElevenNoirRadius.summaryRow,
-                  ),
-                ),
-                child: Padding(
-                  padding: ElevenNoirSpacing.summaryRowPadding,
-                  child: Row(
-                    children: [
-                      ElevenNoirTile(
-                        face: ElevenTileFace.of(pub.currentRound.firstColor!),
-                        spec: ElevenTileSpec.phoneSummaryMini,
-                      ),
-                      const SizedBox(width: ElevenNoirSpacing.summaryRowGap),
-                      Expanded(
-                        child: Text(
-                          ElevenScreenCopy.firstPlayed(
-                            pub.nicknameOf(pub.firstUid),
-                            pub.currentRound.firstColor == ElevenTileColor.black
-                                ? ElevenScreenCopy.black
-                                : ElevenScreenCopy.white,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: ElevenNoirText.panelLabel(
-                            color: ElevenNoirColors.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
           if (isChoosing || isPreselect || isSubmitted)
             Positioned(
-              left: 0,
-              top: isSecond
-                  ? 72
-                  : isSubmitted
-                  ? 32
-                  : 21,
+              left: isSubmitted ? 61 : 0,
+              top: isSubmitted ? 0 : 21,
               child: value == null
                   ? const ElevenNoirTile(
                       face: ElevenTileFace.placeholder,
@@ -540,9 +501,11 @@ class ElevenPhoneNoirView extends StatelessWidget {
                         ElevenNoirTile(
                           face: ElevenTileFace.ofValue(value),
                           value: value,
-                          spec: screen == ElevenPhoneScreen.p09LastTile
+                          spec: isSubmitted
+                              ? _submittedTileSpec
+                              : screen == ElevenPhoneScreen.p07LastTile
                               ? ElevenTileSpec.phoneLastTile
-                              : isSecond
+                              : screen == ElevenPhoneScreen.p05SecondChoosing
                               ? ElevenTileSpec.phoneSummary
                               : ElevenTileSpec.phonePanel,
                         ),
@@ -558,26 +521,22 @@ class ElevenPhoneNoirView extends StatelessWidget {
                       ],
                     ),
             ),
-          if ((isChoosing || isPreselect || isSubmitted) && value != null)
+          if ((isChoosing || isPreselect) && value != null)
             Positioned(
-              left: isSecond ? 82 : 94,
+              left: 94,
               right: 0,
-              top: isSecond
-                  ? 88
-                  : isSubmitted
-                  ? 42
-                  : 46,
+              top: isSubmitted ? 42 : 46,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    screen == ElevenPhoneScreen.p09LastTile
+                    screen == ElevenPhoneScreen.p07LastTile
                         ? ElevenScreenCopy.lastTileLabel
                         : screen == ElevenPhoneScreen.p06AutoSubmitted
                         ? ElevenScreenCopy.autoSubmittedLabel
                         : isSubmitted
                         ? ElevenScreenCopy.submittedTileLabel
-                        : isPreselect || isSecond
+                        : isPreselect
                         ? ElevenScreenCopy.selectedTile
                         : ElevenScreenCopy.confirmTile,
                     maxLines: 2,
@@ -602,7 +561,9 @@ class ElevenPhoneNoirView extends StatelessWidget {
                 ],
               ),
             ),
-          if ((isChoosing || isPreselect) && value == null)
+          // 후공 미리 선택 전(P03)에는 빈 칸만 두고 안내 문구·“—”를 쓰지 않는다
+          // (2026-11-29 하준 요청). 선공 고르는 중(P02)만 “타일을 골라 주세요 —”.
+          if (isChoosing && value == null)
             Positioned(
               left: 94,
               right: 0,
@@ -611,9 +572,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isPreselect
-                        ? ElevenScreenCopy.preselectPrompt
-                        : ElevenScreenCopy.pickTilePrompt,
+                    ElevenScreenCopy.pickTilePrompt,
                     style: ElevenNoirText.panelLabel(),
                   ),
                   Text(
@@ -623,54 +582,12 @@ class ElevenPhoneNoirView extends StatelessWidget {
                 ],
               ),
             ),
-          if (screen == ElevenPhoneScreen.p08RoundResult && pub.round < 11) ...[
-            Positioned(
-              left: 0,
-              top: 30,
-              child: Text(
-                ElevenScreenCopy.nextRoundSoon,
-                style: ElevenNoirText.panelLabel(),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              top: 57,
-              child: Text(
-                ElevenScreenCopy.nextRound(pub.round + 1),
-                style: ElevenNoirText.nextRound(),
-              ),
-            ),
-            if (game.currentRoundResult != null)
-              Positioned(
-                left: 0,
-                top: 112,
-                child: Row(
-                  children: [
-                    _tag(
-                      isNextFirst
-                          ? ElevenScreenCopy.firstMark
-                          : ElevenScreenCopy.secondMark,
-                      color: isNextFirst
-                          ? ElevenNoirColors.red
-                          : ElevenNoirColors.ink,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isNextFirst
-                          ? ElevenScreenCopy.iPlayFirst
-                          : ElevenScreenCopy.iPlayAfterOpponent,
-                      style: ElevenNoirText.topBar(),
-                    ),
-                  ],
-                ),
-              ),
-          ],
           if (isChoosing || isPreselect)
             Positioned(
               left: 0,
               right: 0,
-              top: isSecond ? 192 : 159,
-              height: isSecond ? 52 : 56,
+              top: 159,
+              height: 56,
               child: Transform.scale(
                 scale: reducedMotion || !canSubmit ? 1 : _buttonScale,
                 child: Opacity(
@@ -678,7 +595,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                       ? 1
                       : canSubmit
                       ? _buttonOpacity
-                      : ElevenTurnMotion.popStartOpacity,
+                      : 0.5,
                   child: _submitButton(canSubmit, isPreselect),
                 ),
               ),
@@ -689,13 +606,9 @@ class ElevenPhoneNoirView extends StatelessWidget {
               right: 0,
               bottom: 0,
               height: 62,
-              child: _dashed(
-                screen == ElevenPhoneScreen.p08RoundResult
-                    ? ElevenScreenCopy.tabletShowingResult
-                    : ElevenScreenCopy.resultOnTablet,
-              ),
+              child: _dashed(ElevenScreenCopy.resultOnTabletShort),
             ),
-          if ((isChoosing || isPreselect) && !isSecond)
+          if (isChoosing || isPreselect)
             Positioned(
               left: 0,
               right: 0,
@@ -724,21 +637,19 @@ class ElevenPhoneNoirView extends StatelessWidget {
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: preselect
-              ? ElevenNoirColors.disabledCream
-              : ElevenNoirColors.red,
+          color: preselect ? ElevenV2Colors.buttonOff : ElevenNoirColors.red,
           border: Border.all(
-            color: preselect
-                ? ElevenNoirColors.greyBeige
-                : ElevenNoirColors.ink,
+            color: ElevenNoirColors.ink,
             width: ElevenNoirBorder.regular,
           ),
           borderRadius: BorderRadius.circular(ElevenNoirRadius.phoneButton),
-          boxShadow: preselect ? null : ElevenNoirShadow.regular,
+          boxShadow: ElevenNoirShadow.regular,
         ),
         child: Text(
           preselect ? ElevenScreenCopy.submitLocked : ElevenScreenCopy.submit,
-          style: ElevenNoirText.submitButton(locked: preselect),
+          style: ElevenNoirText.submitButton(
+            locked: preselect,
+          ).copyWith(color: preselect ? ElevenV2Colors.mutedOnDim : null),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -747,44 +658,21 @@ class ElevenPhoneNoirView extends StatelessWidget {
   );
 
   double get _buttonScale {
-    final elapsed =
-        selectionProgress * ElevenTurnMotion.popTotal.inMilliseconds;
-    final peak = ElevenTurnMotion.popPeakAt.inMilliseconds;
-    final start = ElevenTurnMotion.popScaleUpAt.inMilliseconds;
-    if (elapsed <= start) return 1;
-    if (elapsed <= peak) {
-      final fraction = (elapsed - start) / (peak - start);
-      return 1 +
-          (ElevenTurnMotion.popScale - 1) *
-              ElevenTurnMotion.popCurve.transform(fraction);
-    }
-    final fraction =
-        (elapsed - peak) / (ElevenTurnMotion.popTotal.inMilliseconds - peak);
-    return ElevenTurnMotion.popScale -
-        (ElevenTurnMotion.popScale - 1) * fraction.clamp(0, 1);
-  }
-
-  double get _buttonOpacity {
-    final elapsed =
-        selectionProgress * ElevenTurnMotion.popTotal.inMilliseconds;
-    final fade = (elapsed / ElevenTurnMotion.popFadeIn.inMilliseconds).clamp(
+    final turnPulse = (1 - (turnProgress * 2 - 1).abs()).clamp(0.0, 1.0);
+    final selectionPulse = (1 - (selectionProgress * 2 - 1).abs()).clamp(
       0.0,
       1.0,
     );
-    return ElevenTurnMotion.popStartOpacity +
-        (1 - ElevenTurnMotion.popStartOpacity) * fade;
+    return 1 +
+        (ElevenV2TurnMotion.phoneSubmitPop - 1) *
+            math.max(turnPulse, selectionPulse);
   }
 
-  Widget _dashed(String label) => ElevenNoirDashedBox(label: label);
+  double get _buttonOpacity => turnProgress < 1
+      ? turnProgress.clamp(0.5, 1.0)
+      : selectionProgress.clamp(0.5, 1.0);
 
-  Widget _tag(String label, {Color color = ElevenNoirColors.ink}) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(ElevenNoirRadius.tag),
-    ),
-    child: Text(label, style: ElevenNoirText.tag()),
-  );
+  Widget _dashed(String label) => ElevenNoirDashedBox(label: label);
 
   Widget _guide(String opponent, int mine, int theirs) {
     final draw = game.public.draw;
@@ -827,8 +715,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
       ElevenPhoneScreen.g6RoundResultWait =>
         ElevenScreenCopy.resultShownOnTablet,
       ElevenPhoneScreen.g7EarlyEnd => ElevenScreenCopy.earlyEndReason,
-      ElevenPhoneScreen.g8TieDraw => ElevenScreenCopy.finalTie(mine, theirs),
-      _ => ElevenScreenCopy.drawPickOne,
+      _ => ElevenScreenCopy.drawPickEleven,
     };
     final sub = switch (screen) {
       ElevenPhoneScreen.g3DrawPicked => ElevenScreenCopy.resultOnTablet,
@@ -838,7 +725,6 @@ class ElevenPhoneNoirView extends StatelessWidget {
       ),
       ElevenPhoneScreen.g6RoundResultWait => ElevenScreenCopy.winnerGoesFirst,
       ElevenPhoneScreen.g7EarlyEnd => ElevenScreenCopy.earlyEndSoon,
-      ElevenPhoneScreen.g8TieDraw => ElevenScreenCopy.drawRuleFinal,
       _ => ElevenScreenCopy.drawRuleFirst,
     };
     return Positioned(
@@ -1009,164 +895,260 @@ class ElevenPhoneNoirView extends StatelessWidget {
 
   Widget _winner(String? winnerUid, int mine, int theirs, bool reducedMotion) {
     final winner = game.public.players[winnerUid];
-    final seat = winner?.seatIndex == 1 ? 'B' : 'A';
-    final name = winner?.nickname ?? '';
-    final total = ElevenPhoneEndMotion.total.inMilliseconds;
-    final elapsed = endProgress * total;
-    final appear = ElevenPhoneEndMotion.crownDelay.inMilliseconds;
-    final fallEnd = appear + ElevenPhoneEndMotion.crownFall.inMilliseconds;
-    final upEnd = fallEnd + ElevenPhoneEndMotion.crownBounceUp.inMilliseconds;
-    final downEnd = upEnd + ElevenPhoneEndMotion.crownBounceDown.inMilliseconds;
-    final crownY = elapsed < fallEnd
-        ? ElevenPhoneEndMotion.crownFallFrom *
-              (1 -
-                  ElevenPhoneEndMotion.curve.transform(
-                    ((elapsed - appear) /
-                            ElevenPhoneEndMotion.crownFall.inMilliseconds)
-                        .clamp(0.0, 1.0),
-                  ))
-        : elapsed < upEnd
-        ? ElevenPhoneEndMotion.crownBounceHeight *
-              ElevenPhoneEndMotion.curve.transform(
-                ((elapsed - fallEnd) /
-                        ElevenPhoneEndMotion.crownBounceUp.inMilliseconds)
-                    .clamp(0.0, 1.0),
-              )
-        : elapsed < downEnd
-        ? ElevenPhoneEndMotion.crownBounceHeight *
-              (1 -
-                  ElevenPhoneEndMotion.curve.transform(
-                    ((elapsed - upEnd) /
-                            ElevenPhoneEndMotion.crownBounceDown.inMilliseconds)
-                        .clamp(0.0, 1.0),
-                  ))
-        : 0.0;
-    final crownOpacity =
-        ((elapsed - appear) / ElevenPhoneEndMotion.crownAppear.inMilliseconds)
-            .clamp(0.0, 1.0);
-    final winnerStart = ElevenPhoneEndMotion.winnerDelay.inMilliseconds;
-    final winnerGrowEnd =
-        winnerStart + ElevenPhoneEndMotion.winnerGrow.inMilliseconds;
-    final winnerSettleEnd =
-        winnerGrowEnd + ElevenPhoneEndMotion.winnerSettle.inMilliseconds;
-    final winnerGrow =
-        ((elapsed - winnerStart) /
-                ElevenPhoneEndMotion.winnerGrow.inMilliseconds)
-            .clamp(0.0, 1.0);
-    final winnerSettle =
-        ((elapsed - winnerGrowEnd) /
-                ElevenPhoneEndMotion.winnerSettle.inMilliseconds)
-            .clamp(0.0, 1.0);
-    final winnerScale = elapsed < winnerGrowEnd
-        ? ElevenPhoneEndMotion.winnerFrom +
-              (ElevenPhoneEndMotion.winnerPeak -
-                      ElevenPhoneEndMotion.winnerFrom) *
-                  ElevenPhoneEndMotion.curve.transform(winnerGrow)
-        : elapsed < winnerSettleEnd
-        ? ElevenPhoneEndMotion.winnerPeak +
-              (1 - ElevenPhoneEndMotion.winnerPeak) *
-                  ElevenPhoneEndMotion.curve.transform(winnerSettle)
-        : 1.0;
     return Positioned(
-      left: 174,
-      top: 103,
-      width: 496,
-      height: 267,
-      child: Column(
-        children: [
-          SizedBox(
-            width: 496,
-            height: 160,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: 210,
-                  top:
-                      36 -
-                      ElevenNoirCrown.phoneSize.height -
-                      ElevenNoirCrown.phoneOverlap,
-                  child: Transform.translate(
-                    offset: Offset(0, reducedMotion ? 0 : crownY),
-                    child: Opacity(
-                      opacity: crownOpacity,
-                      child: Semantics(
-                        label: ElevenScreenCopy.crown,
-                        child: const ElevenNoirCrown(
-                          size: ElevenNoirCrown.phoneSize,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 190,
-                  top: 36,
-                  child: Container(
-                    width: 116,
-                    height: 116,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: ElevenNoirColors.red,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: ElevenNoirColors.ink,
-                        width: ElevenNoirBorder.heavy,
-                      ),
-                      boxShadow: ElevenNoirShadow.regular,
-                    ),
-                    child: Container(
-                      width: 86,
-                      height: 86,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: ElevenNoirColors.cream,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: ElevenNoirColors.ink,
-                          width: ElevenNoirBorder.regular,
-                        ),
-                      ),
-                      child: _avatarFace(
-                        winner?.characterId ?? '',
-                        seat,
-                        80,
-                        ElevenNoirText.winnerAvatar(),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+      left: 20,
+      right: 20,
+      top: 104,
+      bottom: 14,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ElevenNoirCrown(size: Size(76, 44)),
+            _endAvatar(
+              winner?.seatIndex == 1 ? 'B' : 'A',
+              winner?.characterId ?? '',
+              116,
             ),
-          ),
-          SizedBox(
-            width: 400,
-            child: Text(
-              name,
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: ElevenNoirText.winnerName(),
-            ),
-          ),
-          Transform.scale(
-            scale: reducedMotion ? 1 : winnerScale,
-            child: Opacity(
-              opacity: winnerGrow,
+            const SizedBox(height: 6),
+            SizedBox(
+              width: 400,
               child: Text(
-                ElevenScreenCopy.winnerLabel,
-                style: ElevenNoirText.winnerLabel(),
+                winner?.nickname ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: ElevenNoirText.winnerName(),
+              ),
+            ),
+            Text(
+              ElevenScreenCopy.winnerLabel,
+              style: ElevenNoirText.winnerLabel(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _endAvatar(String seat, String characterId, double size) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: ElevenNoirColors.red,
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: ElevenNoirColors.ink,
+        width: ElevenNoirBorder.heavy,
+      ),
+      boxShadow: ElevenNoirShadow.regular,
+    ),
+    child: Container(
+      width: size - 30,
+      height: size - 30,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: ElevenNoirColors.cream,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: ElevenNoirColors.ink,
+          width: ElevenNoirBorder.regular,
+        ),
+      ),
+      child: _avatarFace(
+        characterId,
+        seat,
+        size - 36,
+        ElevenNoirText.winnerAvatar(),
+      ),
+    ),
+  );
+
+  /// P10 무승부 색종이(고정 위치 10조각, 빨강 `#e23a3a`·크림).
+  static const _confetti = [
+    (150.0, 110.0, 10.0, 4.0, true, 30.0),
+    (250.0, 330.0, 8.0, 8.0, false, 45.0),
+    (300.0, 96.0, 6.0, 12.0, false, -20.0),
+    (540.0, 92.0, 10.0, 4.0, true, -35.0),
+    (580.0, 340.0, 8.0, 8.0, true, 20.0),
+    (690.0, 120.0, 6.0, 12.0, false, 15.0),
+    (120.0, 250.0, 6.0, 6.0, true, 0.0),
+    (720.0, 220.0, 10.0, 4.0, false, 60.0),
+    (400.0, 330.0, 8.0, 4.0, true, -10.0),
+    (470.0, 84.0, 6.0, 6.0, true, 45.0),
+  ];
+
+  List<Widget> _drawConfetti() => [
+    for (final (left, top, w, h, red, deg) in _confetti)
+      Positioned(
+        left: left,
+        top: top,
+        width: w,
+        height: h,
+        child: IgnorePointer(
+          child: Transform.rotate(
+            angle: deg * math.pi / 180,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: red
+                    ? ElevenNoirColors.accentRed
+                    : ElevenNoirColors.cream,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
-          const SizedBox(height: 12),
+        ),
+      ),
+  ];
+
+  Widget _drawEnd(int mine, int theirs, String opponentUid) {
+    final me = game.public.players[uid];
+    final other = game.public.players[opponentUid];
+    Widget side(String seat, String characterId, String name) => SizedBox(
+      width: 130,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ElevenNoirCrown(size: Size(68, 40)),
+          _endAvatar(seat, characterId, 96),
+          const SizedBox(height: 4),
           Text(
-            ElevenScreenCopy.finalNote(mine, theirs),
+            name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: ElevenNoirText.endNote(),
+            style: ElevenNoirText.winnerName(),
           ),
         ],
+      ),
+    );
+    return Positioned(
+      left: 20,
+      right: 20,
+      top: 114,
+      bottom: 20,
+      child: Semantics(
+        label: ElevenScreenCopy.drawSemantics(mine, theirs),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            side(
+              me?.seatIndex == 1 ? 'B' : 'A',
+              me?.characterId ?? '',
+              me?.nickname ?? '',
+            ),
+            const SizedBox(width: 44),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 200,
+                  height: 60,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        left: 12,
+                        top: -40,
+                        child: Transform.rotate(
+                          angle: -14 * math.pi / 180,
+                          child: const Opacity(
+                            opacity: 0.9,
+                            child: ElevenNoirTile(
+                              face: ElevenTileFace.black,
+                              spec: _drawDecorTileSpec,
+                              creamEdge: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 12,
+                        top: -40,
+                        child: Transform.rotate(
+                          angle: 12 * math.pi / 180,
+                          child: const Opacity(
+                            opacity: 0.9,
+                            child: ElevenNoirTile(
+                              face: ElevenTileFace.white,
+                              spec: _drawDecorTileSpec,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Center(
+                        child: Transform.rotate(
+                          angle: -2 * math.pi / 180,
+                          child: _card(
+                            radius: ElevenNoirRadius.chip,
+                            color: ElevenNoirColors.red,
+                            child: Container(
+                              height: 54,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 30,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                ElevenScreenCopy.gameDraw,
+                                style: ElevenNoirText.body(
+                                  28,
+                                  weight: FontWeight.w900,
+                                  color: ElevenNoirColors.cream,
+                                  letterSpacing: 4,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // P10 `.sc`: 숫자 60 크림, 쌍점 44 `#8f8576`, 간격 14, 밑줄 맞춤.
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '$mine',
+                      style: ElevenNoirText.number(
+                        60,
+                        color: ElevenNoirColors.cream,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Text(
+                      ':',
+                      style: ElevenNoirText.number(
+                        44,
+                        color: ElevenV2Colors.mutedOnDim,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Text(
+                      '$theirs',
+                      style: ElevenNoirText.number(
+                        60,
+                        color: ElevenNoirColors.cream,
+                        height: 1,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(width: 44),
+            side(
+              other?.seatIndex == 1 ? 'B' : 'A',
+              other?.characterId ?? '',
+              other?.nickname ?? '',
+            ),
+          ],
+        ),
       ),
     );
   }

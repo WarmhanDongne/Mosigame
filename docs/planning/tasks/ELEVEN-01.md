@@ -549,3 +549,200 @@
   “로그인이 필요합니다”(공개 호출 권한 유지). 운영 접근 없음.
 - 남은 일: develop 코드 `MOSIGAME_BACKEND=test` 빌드로 실기기 재확인(시작·한 판·룰북·다시하기·종료 뒤 방 복귀·
   자리 배치 2인 고정, 러시안 룰렛 8명), push, Issue·`hajun` 브랜치 경유 develop PR(컨펌 후), 운영 배포 계획(별도 승인).
+
+<a id="v2-s0-20261129"></a>
+### 2026-11-29 새 UI(v2)·룰 변경 S0 공통 기반 (#248)
+
+- 이슈 #248, 브랜치 `hajun_일레븐새UI_248`(최신 `origin/develop` 4724f51c를 병합한 `hajun`에서 생성. `hajun`은 로컬만
+  앞당겼고 push하지 않음).
+- 근거: 디자인 캔버스 Page 1(version 1795900824-f1fc), 노션 'ELEVEN 게임 룰 및 정책' 2026-11-29 변경(첫 선공 공용 뽑기
+  0–9·11 11장, 11라운드 뒤 총점 동점 무승부, 최종 동점 뽑기 삭제). ELEVEN은 main(운영)에 아직 없어 state machine 변경의
+  운영 소비자는 없다.
+- S0: 계약 문서 2·3·4·5·7·9절 갱신(`finishReason: "draw"`, `private.played` 추가), v2 디자인 기준
+  `docs/design/eleven/v2/`(보드 원본 55개·README), 공유 Dart(`elevenDrawTiles` 11장, `isDraw`, `played`/`playOrderOf`,
+  `ElevenV2Colors`, `ElevenV2*Motion`), 레인 지시문 `docs/planning/eleven-lanes/`, `scripts/eleven_lanes.sh`(v2 경로).
+- 미결정(범위 밖): 연결 끊김 '2인 정리안'(`IntTablet2P`)은 공통 `game_kit` 중단 창 변경이라 하준 결정 대기.
+- 다음: 레인 A·B·C(Codex) → Claude 검수 → 병합·번역·시스템 맵 → FULL(승인) → TEST Functions 배포(승인) → 실기기.
+
+<a id="v2-decision-20261129"></a>
+### 2026-11-29 연결 끊김 2인 정리안 분리 결정 (#248)
+
+- 하준 결정: 연결 끊김 '2인 정리안'(`IntTablet2P`)은 #248에서 제외하고 별도 이슈 #249로 분리한다. ELEVEN은 현재
+  공용 `game_kit` 중단 창(`IntTabletNow`, develop 그대로)을 쓴다.
+- 레인 상태(06:44 KST): A·C 진행 중(LOG·검수 요청 없음), B 변경 없음. REVIEW·병합은 각 레인 "검수 요청: 예" 이후.
+- 하준 결정: `game_final_call/lib/tutorial/final_call_tutorial.dart` 패키지 경계 위반 1건은 #248에서 고치지 않고 별도
+  이슈 #250(진성 담당 제안)으로 분리한다. #248 검증에서는 이 1건 외 새 위반 0건이면 통과로 본다.
+- 남은 결정: 없음. 다음은 레인 검수 요청 대기.
+
+<a id="v2-merge-20261129"></a>
+### 2026-11-29 v2 레인 A·B·C 검수·병합 (#248)
+
+- 검수: REVIEW-C 1회차 PASS, REVIEW-A 2회차 PASS(FIX 2건 반영), REVIEW-B 2회차 PASS(FIX 3건 반영).
+- 병합: 세 레인 미커밋 변경을 `git apply`로 가져와 커밋 "기능개선: ELEVEN 새 UI 레인 A·B·C 병합". 레인 worktree는 그대로 둔다.
+- 공유 파일 반영: `v2_copy.dart` 2개 → `game_copy.dart` `ElevenScreenCopy` 4개 언어(새 키 11개, 기존 키 재사용 5개),
+  규칙 창 문구 4개 언어 갱신(11장 뽑기·무승부·점수 비표시), `timing.dart` v2 값(drawReveal 1830ms·roundResult 2100ms)과
+  phase_clock 단일 출처, `ElevenDrawPurpose.finalTie` 삭제, 태블릿 전적 픽스처 선공 규칙 정합, 시스템 맵 ELEVEN 갱신(캡처 v2로 교체, 무승부 행 추가, 확인일 2026-11-29).
+- 남은 것: 옛 v1 문구 키(`tieDraw`·G8·`finalTie(...)`)와 토스트 스케줄은 v1 문구 테스트와 함께 정리 필요(동작 영향 없음).
+  `lib/preview/lobby_preview.dart` 9장 뽑기 표시는 참고 보드(Main-pfut) 범위라 미변경.
+- 다음: FULL(승인) → TEST에서 진행 중 ELEVEN 방 정리 확인 → TEST Functions 배포(승인) → 실기기 → develop·TEST 반영(컨펌).
+
+<a id="v2-cleanup-20261129"></a>
+### 2026-11-29 v1 잔여 문구·토스트·로비 뽑기 카드 정리 (#248)
+
+- 삭제: 화면 코드가 쓰지 않는 v1 문구 키 73개(`ElevenCopy` 12개, `ElevenScreenCopy` 61개 — 토스트·G8 최종 동점 뽑기·
+  점수판·pill·전적 행 등), 토스트 시간표 `noir_toast_schedule.dart`·위젯 `noir_toast.dart`·골든 `tablet_toast.png`,
+  미사용 v1 전적 위젯 `tablet/widgets/score_board.dart`, 미사용 v1 모션 클래스 13개(`ElevenToastHold`·`ElevenToastMotion`·
+  `ElevenRoundFlowMotion`·`ElevenGameEndFlowMotion`·`ElevenDrawMotion` 등), `ElevenNoirSizes.toastRect`.
+  `ElevenNoirText.toast`(종료 문구)·`ElevenGameEndMotion`·`ElevenPhoneEndMotion`(왕관)은 사용 중이라 유지.
+- 테스트: v1 `screens.md` 대조 테스트 `screen_copy_test.dart` 삭제(v2 README "v1과 다르면 v2 우선", 지운 키 대부분이 대상).
+  `copy_locale_test` 언어 전환 표본을 v2 키로 교체하고 키 수 하한 150 → 90. 토스트 단위·위젯 테스트 삭제.
+- 로비: `ElevenDrawDeckArt` 뽑기 카드 9장(3×3) → 11장(6+5), 접근성 문구 4개 언어. 앱 구성품 판
+  (`game_detail_parts.dart`) 수량 "1–9 9장" → "0–9·11 11장" 4개 언어. 구성품 판 1100×700 캡처로 넘침 없음 확인.
+- 이어서 v1 토큰 정리: `noir_tokens.dart`·`noir_text.dart`에서 어디서도 쓰지 않는 v1 값 53개 삭제(`ElevenNoirSpacing` 30개 —
+  상단 바·요약 행·전적 카드·메뉴·시간 바 등, `ElevenNoirRadius` 8개, `ElevenNoirText` 11개 — 전적·최종·안내 글자,
+  `ElevenNoirColors.disabledCream`·`deepRed`, `ElevenNoirShadow.card`, `ElevenNoirIconSpec.phoneButtonSize`).
+  `ElevenV2Colors.resultSlot`·`resultOutline`은 v2 기준값이라 미사용이어도 유지. 테스트의 `deepRed`·동점 글자 단언을 빼고
+  골든 `tablet_parts.png`를 동점 글자 없이 다시 만들었다(왕관·조각·전적 칸 그대로).
+- 검증: `packages/game_eleven` `flutter test --no-pub` PASS 126 · skip 29, analyze No issues, format 0 changed,
+  루트 `game_preview_localization_test`·`eleven_integration_test` PASS 27, 경계 검사 #250 1건만.
+
+<a id="v2-full-deploy-20261129"></a>
+### 2026-11-29 FULL 검증·TEST Functions 배포 (#248)
+
+- 하준 승인 후 HEAD `63b3e72c`(origin `hajun_일레븐새UI_248`과 같음)에서 `dart run :mosigame validate --full` 1회:
+  PASS — 15 passed, 0 failed, 0 blocked, 0 invalid, exit 0. Functions 테스트 688(pass 687, skip 1). 실행 전후 working tree 동일(변경 0).
+- 배포 전 TEST RTDB(`ban-pick-simulator`) `/rooms` 읽기 전용 조회: 방 58개 중 ELEVEN 방 0개 → 옛 9장 뽑기·최종 동점 뽑기 진행 중 방 없음, 정리 불필요.
+- `npm --prefix functions run deploy:test -- --project=ban-pick-simulator`: exit 0, "Deploy complete!". 108개 함수 모두
+  "Successful update operation"(ELEVEN 7개 포함). 일부 함수가 분당 변경 요청 한도(HTTP 429)로 재시도된 뒤 성공했다.
+- 다음: 새 앱 빌드(`--dart-define=MOSIGAME_BACKEND=test`)로 실기기 확인 → develop·TEST 반영(컨펌).
+
+<a id="v2-design-diff-20261129"></a>
+### 2026-11-29 디자인 아티팩트 대조 수정 (#248)
+
+- 기준: 디자인 캔버스 최신판(1795901056-d14c). 로컬 `docs/design/eleven/v2/boards`와 같음을 확인했다.
+  보드를 headless Chrome으로 렌더링한 뒤 앱 검수 캡처와 화면마다 나란히 비교했다.
+- 휴대폰 선택 카드: 흑 타일의 크림 테두리와 바깥 먹선이 타일 밖 겹층으로 그려져, 선택해 들고 기울이면 원래 자리에
+  남아 카드가 두 겹으로 보였다. 테두리를 타일 자체(`ElevenNoirTile.creamEdge`)로 옮겼다. 손패 간격은 10 → 16(`.tile` gap).
+- 태블릿 본게임 판(T04–T09): 칸 크기와 위치를 v2 값으로 맞췄다.
+  - 큰 칸 156×208 → 168×224, 작은 칸 78×104 → 84×112, 사이 12 → 10, 시작 x 69 → 35, 위아래 위치 96.5·152.5·513.5·569.5.
+  - 링 타이머가 큰 칸 둘레 8px 밖에 오도록 위치를 맞췄다.
+  - 빈 칸은 점선과 반대색 45% 숫자, 큰 칸 숫자 78이다.
+  - 전적 칸에서 승패 외곽선과 흐림을 뺐다(`.cl .ht.win{outline:none}`). LOSE·DRAW 글자색은 반쪽 배경의 반대색이다.
+  - 가운데 선은 `#b9ae9c`다.
+  - 남은 타일 표시는 A 오른쪽 아래, B 왼쪽 위(180°)로 옮겼다. 글자 26/900에 투명도 .6, 칩 30×40, 숫자 50이다.
+  - 메뉴 버튼은 60×60, 반경 16, 그림자 5다.
+- 뽑기 화면(T01–T03-D):
+  - 덱 카드를 94×126 크림 테두리 카드로 바꿨다.
+  - 자리 칸은 150×201이고 상태별로 다르다: 대기 회색 점선 ?, 차례 빨강 4px ?, 뽑음 뒷면, 공개 앞면, 이긴 쪽 6px 외곽선.
+  - 선공 안내에서 공개된 두 카드를 딤 위에 남겼다. '선공' 글자는 가운데에 150px로, 외곽선 10과 그림자 8을 넣었다.
+- 뽑기 → 본게임(DrawToGameV2):
+  - 카드가 자기 칸 가운데(y 417)로 날아가며 scale(.9,.3)이 되고, scaleY .05로 납작해지며 사라진다.
+  - 크림 바탕은 0.96초 동안 사라진다.
+  - 칸은 가운데 선에서 scaleY .1과 투명에서 시작해, 40ms씩 차례로 1.44초 동안 열린다.
+  - 열림이 끝나고 0.24초 뒤 남은 타일과 링이 0.72초 동안 나타난다.
+- 라운드 결과와 게임 끝(T07–T11):
+  - WIN/LOSE/DRAW 글자에 외곽선 10과 아래 그림자 8을 넣었다. 결과 카드는 168×224다.
+  - 게임 끝 두 번째 장면은 '게임 종료'('게임 조기 종료' 112px) 크림 큰 글자다. 결과 문구를 두 번 반복하던 것을 바꿨다.
+    시간: 결과 문구 1.5초 → 0.6초 쉼 → 딤 → 문구 → 1.5초 유지 → T13.
+- 최종 화면(T13):
+  - 줄무늬 바탕에 가운데 점선이다.
+  - 승리·패배·무승부는 pill 72px다(이긴 쪽 빨강).
+  - 최종 점수 라벨은 20/700 자간 2, 점수는 84와 쌍점 64다.
+  - 다시하기·HOME 버튼에 아이콘을 넣었다(HOME은 잉크 바탕에 크림 테두리).
+- 휴대폰 무승부(P10): 색종이 10조각, 점수 60/44, 무승부 pill 28px 자간 4, 장식 카드 투명도 .9와 크림 테두리.
+- 검증(모두 exit 0):
+  - `packages/game_eleven`: analyze No issues, `flutter test --no-pub` PASS 126·skip 29. 골든 `phone_hand.png`를 다시 만들었다.
+  - 루트 `eleven_integration_test`·`game_preview_localization_test` PASS 27.
+  - TEST 백엔드 시뮬레이터: 선택 카드와 R1 판을 확인했다. 전환 연출은 테스트 프레임(0·1.44·2.64·4.56·6.24초)으로 확인했다.
+  - FULL은 실행하지 않았다.
+- 고치지 않은 차이(하준 확인 필요):
+  - 휴대폰 상태 문구와 버튼 문구가 보드와 다르다. P03 보드 "상대가 고르는 중"·"대기 중" ↔ 앱 "상대 차례예요 · 기다려 주세요"·"선공 제출 후 제출 가능". P04·P06·G3–G7도 일부 다르다.
+  - 레인 병합 때 정한 v2 문구를 그대로 두었다.
+
+<a id="v2-device-fix-20261129"></a>
+### 2026-11-29 실기기 피드백 반영: 자리 화면·선 표시·라운드 결과 연출 (#248)
+
+- 근거: 하준 시뮬레이터 녹화 2개(라운드 승패·동점), 디자인 캔버스 1795901056-d14c(`SeatTableC1-tae6`, `T07ND-2wll`,
+  `T08ND-z02t` — 저장소 사본과 해시 같음).
+- 자리 배치 화면(줌 전환 때 '로딩'처럼 보이는 원탁): 흑·백 사선 원탁과 물음표 카드를 보드 '테이블 C1 펠트 각인'으로 교체.
+  펠트 원판(가운데 밝은 방사형), 금색 고리 3개(r 172.5·147.5·96 점선), 리벳 11개, 각인 `11`·`ELEVEN`, 등장 0.94→1(0.6초).
+  자리 카드는 그대로 두고 보드 `seatPop`(0.55→1.06→1, 흑 0.35초·백 0.55초 뒤)만 더했다. 색은 `ElevenFeltColors` 토큰.
+- 선 표시: 현재 라운드 큰 칸에는 `선` 배지를 그리지 않는다(빈 칸·타일이 놓인 칸·결과 딤 위 칸 모두, 하준 요청). 전적 칸은 그대로.
+- 라운드 결과(T07-N-D·T08-N-D):
+  - 딤이 결과 진입 0.6초 뒤 시작한다(`fxK` 0–20% 대기). 방금 낸 칸이 먼저 보이고, 2.1초 phase 시계와 맞다.
+  - 두 제출 칸은 각자 큰 칸 자리(위 96.5·아래 513.5, 168×224) 그대로 딤 위에 남는다. 이전에는 옛 v1 좌표(189·437, 156×208)로
+    가운데에 겹쳤다. 위 칸은 180° 회전, 이긴 칸은 결과 외곽선. 보드의 선공 칸 `.sun`은 하준 요청으로 그리지 않는다.
+  - 문구를 칸 위에 그린다(`.bn` z 7 > `.lift` z 6). 문구는 보드 원문 승리·패배·동점(ko), WIN·LOSE·DRAW(en),
+    胜利·失败·平局 / 勝利·失敗·平局(zh). 전적 칸 아래 작은 WIN·LOSE·DRAW는 보드대로 영문 유지.
+- 검증(모두 exit 0): `packages/game_eleven` analyze No issues, `flutter test --no-pub` PASS 128·skip 30(새 위젯 테스트 2개:
+  결과 칸 위치·문구 순서·외곽선, 현재 라운드 큰 칸 선 배지 없음), 루트 ELEVEN 관련 27 PASS, format 0 changed, 경계 검사 기존 #250 1건만.
+  검수 캡처 `review_out/v2-lane-b/SeatTableC1.png`, `T07-N-D-*`, `T08-N-D-*`(0·600·800·940·1500·2100ms). FULL 미실행, 시뮬레이터 미확인.
+- (이어서) 휴대폰 플레이어 칩의 원형 표식에 좌석 글자(A/B) 대신 방에서 고른 캐릭터 얼굴(`MosiFace`, `public.players[uid].characterId`)을
+  그린다. 같은 표식을 쓰는 P08·P09 승자 아바타도 캐릭터로 바뀐다. 캐릭터 값이 없으면 좌석 글자로 돌아간다(하준 요청).
+  새 위젯 테스트 1개(캐릭터 표시·글자 대체). `packages/game_eleven` 테스트 PASS 129·skip 30, analyze No issues, format 0 changed.
+
+<a id="v2-result-gather-20261129"></a>
+### 2026-11-29 라운드 결과 연출 '카드 모으기'로 교체 (#248)
+
+- 근거: 디자인 캔버스 version 1795943979-d476 보드 T07ND-2wll·T08ND-z02t(4.0초), T10ND-344k·T11ND-98o7(5.6초)의
+  keyframes k1–k5. 보드 사본 4개를 최신판으로 교체했다. 하준 승인(작업 브랜치 `hajun_일레븐새UI_248` 유지 — develop·jinsung에는
+  #248 v2가 없음, 이슈 #248 범위, 마지막 라운드 이어 재생, 다음 라운드 요청 2.95초).
+- 구현: `ElevenV2ResultTimeline`(lib/shared/noir/noir_motion.dart)이 결과 진입 뒤 ms에서 딤·카드 투명도·모임 정도·문구·종료 문구
+  값을 계산한다(keyframes linear 그대로). 태블릿 상태는 여러 타이머 대신 `AnimationController` 한 개(4.0/5.6초)를 돌리고,
+  `ElevenTabletBoardView`는 `resultClock`·`resultTimeline`만 받아 그린다(옛 `resultEmphasized`·`resultWordVisible`·
+  `resultOverlayOpacity`·`resultCycle`·`resultWordScale` 삭제).
+  - 카드: 큰 칸 자리에서 딤 위로 → A 중심 x 330, B 864(180°)로 이동 → 복귀 → 2.95초에 사라짐. 선 배지·이긴 칸 빨강 외곽선 없음
+    (보드 `.lift.win` 외곽선이 딤 시작 때 타이머 링처럼 보여 하준 요청으로 뺌, 녹화 6.47.35 PM 4.3–4.4초 프레임).
+  - 문구: 승리·패배·동점 132px 자간 14, A 중심 (790, 625), B (404, 208) 180°. 길면 한 줄로 줄인다.
+  - 게임 끝: 딤 0.4 → 0.86, '게임 조기 종료'/'게임 종료' 112px 자간 10, 중심 (597, 625)·(597, 208) 180°. T13은 4.8초.
+  - 마지막 라운드: `roundResult`에서 4.0초 연출을 본 태블릿은 `finished`에서 2.7초부터 종료 문구만 이어서 튼다(`endTail`).
+    재접속 등으로 그 결과를 못 봤으면 5.6초 전체. 동작 줄이기·재접속 직후는 연출 없이 최종 상태.
+- 시간: `ElevenTiming.roundResult` 2.1 → 2.95초(태블릿이 `complete_phase`를 보내는 클라이언트 시간). 다음 라운드 칸 이동·크림·링
+  시점은 같은 간격으로 0.85초 늦췄다. 서버 규칙·상태 머신·저장 데이터·휴대폰 화면은 바꾸지 않았다.
+- 문서: v2 README 모션 04·05, 시스템 맵 ELEVEN 결과 시간·라운드 결과 단계.
+- 검증(하준 맥 터미널, 모두 exit 0): `packages/game_eleven` `flutter test --no-pub` 139 PASS·30 skip(첫 실행은 2.9초 딤 0.4가
+  부동소수로 0.39999…가 되어 1건 FAIL → 시점이 키프레임과 같으면 표 값을 그대로 돌려주도록 고친 뒤 PASS), `flutter analyze --no-pub
+  packages/game_eleven` No issues, 루트 `eleven_integration_test`·`game_preview_localization_test` 27 PASS, 검수 캡처 4 PASS.
+  캡처 대조(Claude): T07 0.8s 카드 제자리 들림 → 1.0s 중간 → 1.2s x 330·864 → 1.33/1.4s 승리·패배 옆자리 → 2.7s 복귀 중 → 2.9s 언딤,
+  T10 2.9–3.1s 딤 0.4 → 3.43s '게임 조기 종료' 한 줄, T11 '게임 종료', 4.8s 딤 해제. T10 픽스처는 마지막 라운드가 동점이라 문구가 동점이다
+  (픽스처 값, 코드 문제 아님). 시뮬레이터 확인과 FULL은 미실행.
+- (이어서) 휴대폰 후공 미리 선택 전(P03) 오른쪽 패널의 "미리 골라 둘 수 있어요"와 그 아래 "—"를 지웠다(빈 타일 칸만 남김, 하준 요청).
+  선공 P02의 "타일을 골라 주세요 —"는 그대로. 쓰지 않게 된 문구 키 `preselectPrompt`(4개 언어) 삭제, 위젯 테스트 1개 추가.
+  `dart analyze`·format 통과, flutter test는 하준 실행 예정.
+
+<a id="v17-leave-20261129"></a>
+### 2026-11-29 V17 퇴장 실패 조사·강퇴 수정 (#248)
+
+- 하준 실기기(시뮬레이터) V17 실패: 휴대폰 '나가기' 뒤 태블릿 설정 '강퇴'까지 둘 다 실패, 결국 태블릿 '게임 종료'로 끝냄.
+- TEST RTDB(`ban-pick-simulator`) 방 C4U9Q `sessionOperations` 읽기 전용 확인: 그 판 동안 `leave` 기록이 없고, 다음 기록이
+  태블릿 `game_eleven_end_game`(manual, 1795946426902)이다. 휴대폰 퇴장 요청이 서버에 반영되지 않았다. `firebase functions:log`에는
+  배포 감사 로그만 있고 호출 오류 기록은 없다.
+- 강퇴 원인(확정): 태블릿 강퇴 `removeRealtimeRoomPlayer`는 `supportsRecoveryExclusion(selectedGame)`이 참인 게임만 진행 중 제외를 허용하는데,
+  `RECOVERY_EXCLUSION_GAMES`에 `eleven`이 빠져 "이 게임의 참가자 제외 처리를 확인할 수 없습니다"로 거절됐다. 어댑터
+  `excludeRecoveryPlayer`에는 eleven 분기가 이미 있다. 목록에 `eleven`을 더했다(다른 8개 게임과 같은 방식). 2인 게임이라 제외하면
+  `insufficientPlayers`·승자 없음으로 끝나고, 태블릿·휴대폰은 기존 승부 없는 종료 처리로 1초 뒤 방으로 돌아간다.
+- 휴대폰 '나가기': 서버 `game_eleven_leave_game`(공통 `leaveSessionRequest`)은 에뮬레이터 시나리오에서 `insufficientPlayers`로 끝나는 것을
+  이미 확인한다. 앱 경로(`_leaveRoom` → `RoomProvider.leaveGame` → `_callLeave`)도 다른 게임과 같다. 아래 화면 재현으로 확인창 레이아웃 예외를 원인으로 확인했다.
+- 검증: functions `npm run build`·`npm run lint` exit 0, `node --test test/*.test.mjs` 700 tests, pass 699, skip 1, fail 0(새 테스트:
+  eleven 강퇴 지원·미리보기가 인원 부족 종료). 이 시점에는 TEST 배포 전이었다.
+- 추가 재현: 가로 휴대폰 퇴장 확인창 `SharedPhoneExitModal` 위젯 테스트에서 화면 암전 후
+  `IntrinsicHeight`와 내부 `MosiBalancedText`의 `LayoutBuilder`가 충돌해
+  `LayoutBuilder does not support returning intrinsic dimensions` 예외가 났다. 확인창을 누를 수 없어
+  `onExitRoom`/서버 leave 호출이 없었던 화면과 맞는다. 창에 화면 크기 기준 높이를 주고 내용을
+  스크롤 가능하게 바꿨다(`packages/game_kit/lib/phone/widgets/exit_modal.dart`).
+  `flutter test --no-pub test/phone/exit_modal_test.dart --reporter compact`는 수정 전 FAIL(exit 1),
+  수정 후 PASS(exit 0). 같은 공통 퇴장창을 쓰는 가로 게임에도 적용된다.
+- 후속 검증: `packages/game_kit` 전체 `flutter test --no-pub --reporter compact` 189 PASS,
+  `flutter analyze --no-pub` 문제 0건, `dart run :mosigame test session` 5단계 PASS
+  (Flutter 266, Functions 234, 작업 트리 변경 없음), `functions`의
+  `node --test test/eleven-game.test.mjs` 15 PASS. 모든 명령 exit 0. `validate --full`은 승인 전 미실행.
+- 사용자 요청으로 TEST `ban-pick-simulator`에 `mosigame-test` codebase의
+  `removeRealtimeRoomPlayer`, `game_eleven_leave_game` 두 함수만 선택 배포했다.
+  `firebase deploy --config firebase.test.json --only functions:mosigame-test:<name>
+  --project ban-pick-simulator --non-interactive`를 함수별 실행해 모두 exit 0;
+  predeploy eslint·tsc PASS. `firebase functions:list --project ban-pick-simulator --json`
+  사후 조회에서 두 함수 모두 `asia-northeast3`·Node.js 22·2세대·`ACTIVE`, 동일 소스
+  hash `8a10979934f24277d3da8b56d361e6cba07a1a00` 확인. 소스 HEAD는
+  `ba73eb77`과 위 미커밋 변경이다. 최초 `--only functions:removeRealtimeRoomPlayer`
+  시도는 codebase 생략으로 매칭 함수가 없어 exit 1(업로드 전 중단); codebase를 명시해 재실행했다.
+  앱 퇴장 확인창 수정은 Functions 배포에 포함되지 않아 TEST 앱 재빌드가 필요하다.

@@ -40,7 +40,11 @@ class ElevenSubmission {
 
 @immutable
 class ElevenPrivateSnapshot {
-  const ElevenPrivateSnapshot({required this.tiles, this.submission});
+  const ElevenPrivateSnapshot({
+    required this.tiles,
+    this.submission,
+    this.played = const [],
+  });
 
   static const empty = ElevenPrivateSnapshot(tiles: []);
 
@@ -66,12 +70,29 @@ class ElevenPrivateSnapshot {
       for (final tile in elevenList(map['tiles']))
         if (tile is num && elevenTiles.contains(tile.toInt())) tile.toInt(),
     ]..sort();
-    return ElevenPrivateSnapshot(tiles: tiles, submission: submission);
+    final played = [
+      for (final tile in elevenList(map['played']))
+        if (tile is num && elevenTiles.contains(tile.toInt())) tile.toInt(),
+    ];
+    return ElevenPrivateSnapshot(
+      tiles: tiles,
+      submission: submission,
+      played: List.unmodifiable(played),
+    );
   }
 
   /// 남은 타일(오름차순)입니다.
   final List<int> tiles;
   final ElevenSubmission? submission;
+
+  /// 본인이 낸 타일, 낸 순서대로입니다(계약 4.2 `played`, #248). 없으면 빈 목록입니다.
+  final List<int> played;
+
+  /// 낸 순서 배지 번호(1부터)입니다. 아직 내지 않았거나 기록이 없으면 null입니다.
+  int? playOrderOf(int tile) {
+    final index = played.indexOf(tile);
+    return index < 0 ? null : index + 1;
+  }
 
   /// 이미 쓴 타일입니다. 화면에서 흐리게 표시합니다.
   Set<int> get usedTiles => elevenTiles.toSet().difference(tiles.toSet());
@@ -84,8 +105,10 @@ class ElevenPrivateSnapshot {
   bool operator ==(Object other) =>
       other is ElevenPrivateSnapshot &&
       listEquals(tiles, other.tiles) &&
+      listEquals(played, other.played) &&
       submission == other.submission;
 
   @override
-  int get hashCode => Object.hash(Object.hashAll(tiles), submission);
+  int get hashCode =>
+      Object.hash(Object.hashAll(tiles), submission, Object.hashAll(played));
 }

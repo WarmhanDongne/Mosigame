@@ -187,6 +187,49 @@ class ElevenTileSpec {
     dotAnchor: Offset(15, 21),
   );
 
+  /// v2 본게임 판 큰 칸 `.cl.big .ht` 168×224, 반경 16, 테두리 3, 그림자 `0 4px 0`,
+  /// 안쪽선 inset 6 r6, 모서리 점 1.8(오른쪽 10·위 12). 태블릿은 숫자를 그리지 않는다.
+  static const tabletBoardBig = ElevenTileSpec(
+    size: Size(168, 224),
+    radius: 16,
+    numberSize: 0,
+    shadow: [BoxShadow(color: ElevenNoirColors.ink, offset: Offset(0, 4))],
+    innerInset: 6,
+    innerRadius: 6,
+    dotRadius: 1.8,
+    dotAnchor: Offset(10, 12),
+  );
+
+  /// v2 본게임 판 작은 칸 `.cl .ht` 84×112, 반경 10. 나머지는 [tabletBoardBig]과 같다.
+  static const tabletBoardSmall = ElevenTileSpec(
+    size: Size(84, 112),
+    radius: 10,
+    numberSize: 0,
+    shadow: [BoxShadow(color: ElevenNoirColors.ink, offset: Offset(0, 4))],
+    innerInset: 6,
+    innerRadius: 6,
+    dotRadius: 1.8,
+    dotAnchor: Offset(10, 12),
+  );
+
+  /// v2 뽑기 덱 카드 `.c` 94×126, 반경 10, 크림 테두리 3, 그림자 `0 5px 0 rgba(0,0,0,.45)`.
+  static const tabletDrawCard = ElevenTileSpec(
+    size: Size(94, 126),
+    radius: 10,
+    numberSize: 0,
+    shadow: [BoxShadow(color: ElevenV2Colors.cardDrop, offset: Offset(0, 5))],
+  );
+
+  /// v2 뽑기 자리 `.slot` 150×201, 반경 18, 숫자 104, 안쪽선 inset 10 r10.
+  static const tabletDrawSeat = ElevenTileSpec(
+    size: Size(150, 201),
+    radius: 18,
+    numberSize: 104,
+    shadow: [BoxShadow(color: ElevenV2Colors.cardDrop, offset: Offset(0, 5))],
+    innerInset: 10,
+    innerRadius: 10,
+  );
+
   /// 뽑기 화면(T01–T03, T11–T12) 슬롯: `.slot::after{display:none}`.
   static const tabletDrawSlot = ElevenTileSpec(
     size: Size(124, 166),
@@ -265,6 +308,7 @@ class ElevenNoirTile extends StatelessWidget {
     this.badgeLabel,
     this.numberQuarterTurns = 0,
     this.semanticsLabel,
+    this.creamEdge = false,
   });
 
   final ElevenTileFace face;
@@ -280,6 +324,10 @@ class ElevenNoirTile extends StatelessWidget {
   /// 숫자만 돌립니다. 태블릿 뽑기 카드 A쪽 1(90°), B쪽 3(−90°).
   final int numberQuarterTurns;
   final String? semanticsLabel;
+
+  /// 흑 앞면·뒷면에 크림 테두리와 바깥 잉크 2px 고리를 줍니다(v2 `.blk`·`.c`·`.ht.k`:
+  /// `border-color:#f7f0e4; box-shadow:…,0 0 0 2px #141414`). 선택 이동·흐림과 함께 움직입니다.
+  final bool creamEdge;
 
   static const _selectedLift = -8.0;
   static const _selectedDegrees = ElevenNoirBadgeLayout.selectedDegrees;
@@ -324,10 +372,18 @@ class ElevenNoirTile extends StatelessWidget {
     // `winT`의 box-shadow(번짐)는 타일 자체의 단단한 그림자를 대신한다(CSS 같은 속성).
     final dashed =
         face == ElevenTileFace.empty || face == ElevenTileFace.placeholder;
+    final cream =
+        creamEdge &&
+        (face == ElevenTileFace.black || face == ElevenTileFace.back);
     final shadows = state == ElevenTileState.win
         ? ElevenNoirShadow.winGlow(inHistoryRow: spec.inHistoryRow)
         : _dropsShadow || dashed
         ? const <BoxShadow>[]
+        : cream
+        ? [
+            ...spec.shadow,
+            const BoxShadow(color: ElevenNoirColors.ink, spreadRadius: 2),
+          ]
         : spec.shadow;
 
     Widget card = Container(
@@ -338,7 +394,10 @@ class ElevenNoirTile extends StatelessWidget {
         borderRadius: radius,
         border: dashed
             ? null
-            : Border.all(color: ElevenNoirColors.ink, width: spec.border),
+            : Border.all(
+                color: cream ? ElevenNoirColors.cream : ElevenNoirColors.ink,
+                width: spec.border,
+              ),
         boxShadow: shadows,
       ),
       child: Stack(
