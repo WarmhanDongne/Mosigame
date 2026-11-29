@@ -351,6 +351,5 @@ abstract final class ElevenNoirSpacing {
   static const menuButtonSize = 72.0;
   static const finalButtonsRect = Rect.fromLTWH(357, 267, 480, 300);
   static const finalButtonsGap = 22.0;
-  static const toastRect = Rect.fromLTWH(77, 278, 1040, 278);
   static const timeBarSize = Size(360, 16);
 }

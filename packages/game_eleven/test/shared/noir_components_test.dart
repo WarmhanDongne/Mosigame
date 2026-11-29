@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
-import 'package:game_eleven/shared/noir/noir_toast_schedule.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/models/timing.dart';
 import 'package:game_eleven/shared/widgets/noir_crown.dart';
@@ -18,7 +17,6 @@ import 'package:game_eleven/shared/widgets/noir_dashed_box.dart';
 import 'package:game_eleven/shared/widgets/noir_icons.dart';
 import 'package:game_eleven/shared/widgets/noir_stage.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
-import 'package:game_eleven/shared/widgets/noir_toast.dart';
 
 import '../support/eleven_test_support.dart';
 
@@ -63,162 +61,13 @@ void main() {
   });
 
   group('motion constants', () {
-    test('bounce curve and toast enter/exit follow MotionKit', () {
+    test('bounce curve follows MotionKit', () {
       expect(ElevenCurves.bounce, const Cubic(0.3, 1.3, 0.6, 1));
-      expect(ElevenToastMotion.enter, const Duration(milliseconds: 200));
-      expect(ElevenToastMotion.exit, const Duration(milliseconds: 200));
-      expect(ElevenToastMotion.enterOffsetY, 8);
-      expect(
-        ElevenToastHold.roundResult.duration,
-        const Duration(milliseconds: 900),
-        reason: '타일 자동 제출 0.9초(결정 5)',
-      );
-    });
-
-    test('toast schedules match the static tq* cycles in motion.md 2', () {
-      List<ElevenToastHold> holds(List<ElevenToastStep> steps) => [
-        for (final step in steps) step.hold,
-      ];
-      // 등장 시작 ~ 마지막 퇴장 끝(ms): T01 1100, T06 1300, T09 1400,
-      // T10 3300, T11 3700.
-      expect(
-        ElevenToastMotion.sequence(holds(ElevenToastSchedule.pickTile())),
-        const Duration(milliseconds: 1100),
-      );
-      expect(
-        ElevenToastMotion.sequence(holds(ElevenToastSchedule.autoSubmitted())),
-        const Duration(milliseconds: 1300),
-      );
-      expect(
-        ElevenToastMotion.sequence(
-          holds(ElevenToastSchedule.roundIntro(6, 'A')),
-        ),
-        const Duration(milliseconds: 1400),
-      );
-      expect(
-        ElevenToastMotion.sequence(holds(ElevenToastSchedule.earlyEnd('A'))),
-        const Duration(milliseconds: 3300),
-      );
-      expect(
-        ElevenToastMotion.sequence(holds(ElevenToastSchedule.tieDrawStart())),
-        const Duration(milliseconds: 3700),
-      );
-      expect(ElevenToastSchedule.earlyEnd('A').last.text, '승자\nA');
-      expect(ElevenToastSchedule.earlyEnd('A').first.accent, isFalse);
-    });
-
-    test('time bar turns deep red from 10 seconds left (decision 3)', () {
-      expect(
-        ElevenTimeBarMotion.colorFor(const Duration(seconds: 11)),
-        const Color(0xFFD42A2F),
-      );
-      expect(
-        ElevenTimeBarMotion.colorFor(const Duration(seconds: 10)),
-        const Color(0xFF8E1A1F),
-      );
     });
 
     test('client timing follows motion kit v2 (#248)', () {
       expect(ElevenTiming.roundResult, const Duration(milliseconds: 2100));
       expect(ElevenTiming.drawReveal, const Duration(milliseconds: 1830));
-      expect(ElevenDrawMotion.dealAll, const Duration(milliseconds: 500));
-    });
-  });
-
-  group('toast frames', () {
-    final steps = ElevenToastSchedule.earlyEnd('A');
-
-    test('rises 8px while fading in, holds, fades out, then gaps', () {
-      final start = ElevenToastFrame.at(steps, Duration.zero);
-      expect(start.stepIndex, 0);
-      expect(start.opacity, 0);
-      expect(start.offsetY, 8);
-      final held = ElevenToastFrame.at(
-        steps,
-        const Duration(milliseconds: 500),
-      );
-      expect(held.opacity, 1);
-      expect(held.offsetY, 0);
-      final exiting = ElevenToastFrame.at(
-        steps,
-        const Duration(milliseconds: 1100),
-      );
-      expect(exiting.stepIndex, 0);
-      expect(exiting.opacity, inExclusiveRange(0, 1));
-      expect(exiting.offsetY, 0);
-      expect(
-        ElevenToastFrame.at(
-          steps,
-          const Duration(milliseconds: 1300),
-        ).stepIndex,
-        isNull,
-        reason: '단계 사이 0.2초 공백',
-      );
-      final second = ElevenToastFrame.at(
-        steps,
-        const Duration(milliseconds: 2000),
-      );
-      expect(second.stepIndex, 1);
-      expect(second.opacity, 1);
-      expect(
-        ElevenToastFrame.at(
-          steps,
-          const Duration(milliseconds: 3300),
-        ).stepIndex,
-        isNull,
-      );
-    });
-
-    test('reduced motion keeps opacity but drops movement', () {
-      final frame = ElevenToastFrame.at(
-        steps,
-        const Duration(milliseconds: 100),
-        reduceMotion: true,
-      );
-      expect(frame.opacity, inExclusiveRange(0, 1));
-      expect(frame.offsetY, 0);
-    });
-  });
-
-  group('toast widget', () {
-    testWidgets('plays once per playKey and ends hidden', (tester) async {
-      var finished = 0;
-      Widget build(Object key) => _stage(
-        ElevenToastSequence(
-          steps: ElevenToastSchedule.submitted(),
-          playKey: key,
-          onFinished: () => finished++,
-        ),
-        size: const Size(1040, 278),
-      );
-      await tester.pumpWidget(build('r1'));
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text(ElevenScreenCopy.toastSubmitted), findsNWidgets(2));
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text(ElevenScreenCopy.toastSubmitted), findsNothing);
-      expect(finished, 1);
-      // 같은 키로 다시 그려도 재생하지 않는다.
-      await tester.pumpWidget(build('r1'));
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text(ElevenScreenCopy.toastSubmitted), findsNothing);
-      // 키가 바뀌면 처음부터 재생한다.
-      await tester.pumpWidget(build('r2'));
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text(ElevenScreenCopy.toastSubmitted), findsNWidgets(2));
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('animate false shows the final (hidden) state', (tester) async {
-      await tester.pumpWidget(
-        _stage(
-          ElevenToastSequence(
-            steps: ElevenToastSchedule.pickTile(),
-            playKey: 1,
-            animate: false,
-          ),
-        ),
-      );
-      expect(find.text(ElevenScreenCopy.toastPickTile), findsNothing);
     });
   });
 
@@ -454,11 +303,6 @@ void main() {
       expect(ElevenScreenCopy.pickTilePrompt, '타일을 골라 주세요');
       expect(ElevenScreenCopy.preselectPrompt, '미리 골라 둘 수 있어요');
       expect(ElevenScreenCopy.emptyValue, '—');
-      // P08 패배·동점·후공 문구(하준 결정 2026-11-25, 시안에 없음).
-      expect(ElevenScreenCopy.roundOpponentWon, '상대가 이겼어요');
-      expect(ElevenScreenCopy.roundTieStatus, '동점이에요! +0');
-      expect(ElevenScreenCopy.secondMark, '후공');
-      expect(ElevenScreenCopy.iPlayAfterOpponent, '상대 다음에 내요');
       final titles = RegExp(
         r'^# (.+)$',
         multiLine: true,
@@ -693,14 +537,8 @@ void main() {
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        ElevenScreenCopy.historyTie,
-                        style: ElevenNoirText.historyTie(),
-                      ),
-                      Text(
-                        ElevenScreenCopy.historyTieMark,
-                        style: ElevenNoirText.historyTieMark(),
-                      ),
+                      Text('동점', style: ElevenNoirText.historyTie()),
+                      Text('=', style: ElevenNoirText.historyTieMark()),
                     ],
                   ),
                 ],
@@ -806,25 +644,6 @@ void main() {
       await expectLater(
         find.byKey(const ValueKey('golden')),
         matchesGoldenFile('goldens/tablet_tiles.png'),
-      );
-    });
-
-    testWidgets('tablet toast text, cream and accent', (tester) async {
-      await tester.pumpWidget(
-        _stage(
-          const Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ElevenToastText(text: '숫자 공개'),
-              ElevenToastText(text: '6라운드\nA 선공', accent: true),
-            ],
-          ),
-          size: const Size(720, 520),
-        ),
-      );
-      await expectLater(
-        find.byKey(const ValueKey('golden')),
-        matchesGoldenFile('goldens/tablet_toast.png'),
       );
     });
   }, skip: elevenGoldenSkip);

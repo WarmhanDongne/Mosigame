@@ -585,3 +585,19 @@
 - 남은 것: 옛 v1 문구 키(`tieDraw`·G8·`finalTie(...)`)와 토스트 스케줄은 v1 문구 테스트와 함께 정리 필요(동작 영향 없음).
   `lib/preview/lobby_preview.dart` 9장 뽑기 표시는 참고 보드(Main-pfut) 범위라 미변경.
 - 다음: FULL(승인) → TEST에서 진행 중 ELEVEN 방 정리 확인 → TEST Functions 배포(승인) → 실기기 → develop·TEST 반영(컨펌).
+
+<a id="v2-cleanup-20261129"></a>
+### 2026-11-29 v1 잔여 문구·토스트·로비 뽑기 카드 정리 (#248)
+
+- 삭제: 화면 코드가 쓰지 않는 v1 문구 키 73개(`ElevenCopy` 12개, `ElevenScreenCopy` 61개 — 토스트·G8 최종 동점 뽑기·
+  점수판·pill·전적 행 등), 토스트 시간표 `noir_toast_schedule.dart`·위젯 `noir_toast.dart`·골든 `tablet_toast.png`,
+  미사용 v1 전적 위젯 `tablet/widgets/score_board.dart`, 미사용 v1 모션 클래스 13개(`ElevenToastHold`·`ElevenToastMotion`·
+  `ElevenRoundFlowMotion`·`ElevenGameEndFlowMotion`·`ElevenDrawMotion` 등), `ElevenNoirSizes.toastRect`.
+  `ElevenNoirText.toast`(종료 문구)·`ElevenGameEndMotion`·`ElevenPhoneEndMotion`(왕관)은 사용 중이라 유지.
+- 테스트: v1 `screens.md` 대조 테스트 `screen_copy_test.dart` 삭제(v2 README "v1과 다르면 v2 우선", 지운 키 대부분이 대상).
+  `copy_locale_test` 언어 전환 표본을 v2 키로 교체하고 키 수 하한 150 → 90. 토스트 단위·위젯 테스트 삭제.
+- 로비: `ElevenDrawDeckArt` 뽑기 카드 9장(3×3) → 11장(6+5), 접근성 문구 4개 언어. 앱 구성품 판
+  (`game_detail_parts.dart`) 수량 "1–9 9장" → "0–9·11 11장" 4개 언어. 구성품 판 1100×700 캡처로 넘침 없음 확인.
+- 남은 것(동작 영향 없음): `noir_tokens.dart`·`noir_text.dart`의 v1 크기·글자 토큰 약 50개가 미사용. 별도 정리 후보.
+- 검증: `packages/game_eleven` `flutter test --no-pub` PASS 126 · skip 29, analyze No issues, format 0 changed,
+  루트 `game_preview_localization_test`·`eleven_integration_test` PASS 27, 경계 검사 #250 1건만.

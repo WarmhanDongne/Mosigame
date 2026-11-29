@@ -9,6 +9,7 @@
 // 한국어는 시안 원문 그대로다(test/shared/screen_copy_test.dart). 실기기에서 언어별 긴 문장·
 // 잘림·줄바꿈은 S8에서 확인한다.
 // 공통 문구(GAME START, 인원 부족 등)는 game_kit의 GameFlowCopy를 쓴다.
+// v1 화면 전용 문구(토스트·최종 동점 뽑기·점수판 등)는 #248 정리에서 삭제했다.
 
 // ========================[ import ]==========================
 import 'package:game_kit/localization/game_locale.dart';
@@ -35,13 +36,6 @@ abstract final class ElevenCopy {
     en: 'First-player draw',
     zhHans: '先手抽签',
     zhHant: '先手抽籤',
-  );
-
-  static String get tieDraw => GameLocale.select(
-    ko: '동점 · 최종 뽑기',
-    en: 'Tie · Final draw',
-    zhHans: '平局 · 最终抽签',
-    zhHant: '平局 · 最終抽籤',
   );
 
   static String pickTurn(String nickname) => GameLocale.select(
@@ -80,13 +74,6 @@ abstract final class ElevenCopy {
   static String get roundTie =>
       GameLocale.select(ko: '동점', en: 'Tie', zhHans: '平局', zhHant: '平局');
 
-  static String get autoSubmitted => GameLocale.select(
-    ko: '시간 초과 · 자동 제출',
-    en: 'Time out · Auto-submitted',
-    zhHans: '超时 · 自动提交',
-    zhHant: '超時 · 自動提交',
-  );
-
   static String winner(String nickname) => GameLocale.select(
     ko: '$nickname 님 최종 승리',
     en: '$nickname wins the game',
@@ -99,34 +86,6 @@ abstract final class ElevenCopy {
     en: 'Ended early: the gap ($gap) is larger than the $remaining rounds left',
     zhHans: '分差（$gap）大于剩余的 $remaining 回合，提前结束',
     zhHant: '分差（$gap）大於剩餘的 $remaining 回合，提前結束',
-  );
-
-  static String get waitingDraw => GameLocale.select(
-    ko: '태블릿에서 타일을 뽑고 있습니다',
-    en: 'Drawing tiles on the tablet',
-    zhHans: '正在平板上抽牌',
-    zhHant: '正在平板上抽牌',
-  );
-
-  static String get yourTurn => GameLocale.select(
-    ko: '낼 타일을 고르세요',
-    en: 'Choose a tile to play',
-    zhHans: '请选择要出的牌',
-    zhHant: '請選擇要出的牌',
-  );
-
-  static String get preselect => GameLocale.select(
-    ko: '선공이 고르는 중 · 미리 골라 둘 수 있어요',
-    en: 'First player is choosing · You can pick ahead',
-    zhHans: '先手正在选择 · 你可以先选好',
-    zhHant: '先手正在選擇 · 你可以先選好',
-  );
-
-  static String firstColor(String color) => GameLocale.select(
-    ko: '선공은 $color 타일을 냈습니다',
-    en: 'First player played a $color tile',
-    zhHans: '先手出了$color牌',
-    zhHant: '先手出了$color牌',
   );
 
   static String get black =>
@@ -144,29 +103,6 @@ abstract final class ElevenCopy {
     zhHant: '已提交 · 等待對手',
   );
 
-  static String get lastTile => GameLocale.select(
-    ko: '마지막 타일입니다',
-    en: 'This is your last tile',
-    zhHans: '这是最后一张牌',
-    zhHant: '這是最後一張牌',
-  );
-
-  static String get roundResultPhone => GameLocale.select(
-    ko: '태블릿에서 결과를 확인하세요',
-    en: 'Check the result on the tablet',
-    zhHans: '请在平板上查看结果',
-    zhHant: '請在平板上查看結果',
-  );
-
-  static String get youWin => GameLocale.select(
-    ko: '승리!',
-    en: 'Victory!',
-    zhHans: '胜利！',
-    zhHant: '勝利！',
-  );
-  static String get youLose =>
-      GameLocale.select(ko: '패배', en: 'Defeat', zhHans: '失败', zhHant: '失敗');
-
   static String get restart => GameLocale.select(
     ko: '다시 하기',
     en: 'Play again',
@@ -179,14 +115,6 @@ abstract final class ElevenCopy {
     zhHans: '返回大厅',
     zhHant: '返回大廳',
   );
-  static String get endGame => GameLocale.select(
-    ko: '게임 종료',
-    en: 'Game over',
-    zhHans: '游戏结束',
-    zhHant: '遊戲結束',
-  );
-  static String get retry =>
-      GameLocale.select(ko: '다시 시도', en: 'Retry', zhHans: '重试', zhHant: '重試');
 }
 
 /// 시안 A(느와르) 화면 문구 키입니다(S5-0b). 원문은 docs/design/eleven/screens.md
@@ -198,79 +126,16 @@ abstract final class ElevenCopy {
 /// - 원문의 줄바꿈 `<br>`은 `\n`입니다(T09, T10 토스트).
 abstract final class ElevenScreenCopy {
   // ===========================================================================
-  // 태블릿 공통 (T01–T13, T13-B)
+  // 태블릿 공통 (T01–T13)
   // ===========================================================================
-  /// 상태 pill: T01·T03·T04·T09·T11 “내 차례”.
-  static String get pillMyTurn => GameLocale.select(
-    ko: '내 차례',
-    en: 'My turn',
-    zhHans: '我的回合',
-    zhHant: '我的回合',
-  );
 
-  /// 상태 pill: T01·T03·T04·T09·T11 “상대 차례”.
-  static String get pillOpponentTurn => GameLocale.select(
-    ko: '상대 차례',
-    en: 'Opponent\'s turn',
-    zhHans: '对手回合',
-    zhHant: '對手回合',
-  );
-
-  /// 상태 pill: T02 “선택 완료”.
-  static String get pillPicked => GameLocale.select(
-    ko: '선택 완료',
-    en: 'Picked',
-    zhHans: '已选择',
-    zhHant: '已選擇',
-  );
-
-  /// 상태 pill: T05 “제출 완료”.
-  static String get pillSubmitted => GameLocale.select(
-    ko: '제출 완료',
-    en: 'Submitted',
-    zhHans: '已提交',
-    zhHant: '已提交',
-  );
-
-  /// 상태 pill: T06 “자동 제출”(양쪽, 자동 제출한 쪽은 pillWarn).
-  static String get pillAutoSubmitted => GameLocale.select(
-    ko: '자동 제출',
-    en: 'Auto-submitted',
-    zhHans: '自动提交',
-    zhHant: '自動提交',
-  );
-
-  /// 상태 pill: T07·T12·T13·T13-B “승리”.
+  /// 상태 pill: T13 “승리”.
   static String get pillWin =>
       GameLocale.select(ko: '승리', en: 'Win', zhHans: '胜利', zhHant: '勝利');
 
-  /// 상태 pill: T07·T12·T13·T13-B “패배”.
+  /// 상태 pill: T13 “패배”.
   static String get pillLose =>
       GameLocale.select(ko: '패배', en: 'Defeat', zhHans: '失败', zhHant: '失敗');
-
-  /// 상태 pill: T08 “동점”.
-  static String get pillTie =>
-      GameLocale.select(ko: '동점', en: 'Tie', zhHans: '平局', zhHant: '平局');
-
-  /// 상태 pill: T10 “게임 종료”.
-  static String get pillGameOver => GameLocale.select(
-    ko: '게임 종료',
-    en: 'Game over',
-    zhHans: '游戏结束',
-    zhHant: '遊戲結束',
-  );
-
-  /// 점수 라벨: T04–T12 “점수”.
-  static String get scoreLabel =>
-      GameLocale.select(ko: '점수', en: 'Score', zhHans: '分数', zhHant: '分數');
-
-  /// 점수 옆 배지: T07 “+1”, T08 “+0”.
-  static String scoreDelta(int delta) => GameLocale.select(
-    ko: '+$delta',
-    en: '+$delta',
-    zhHans: '+$delta',
-    zhHant: '+$delta',
-  );
 
   /// 메뉴 버튼 aria: “게임 규칙 열기”.
   static String get menuRules => GameLocale.select(
@@ -288,201 +153,13 @@ abstract final class ElevenScreenCopy {
     zhHant: '打開遊戲設定',
   );
 
-  /// 시간 바 aria: T04 “남은 시간 약 80%”.
-  static String timeBarSemantics(int percent) => GameLocale.select(
-    ko: '남은 시간 약 $percent%',
-    en: 'About $percent% of time left',
-    zhHans: '剩余时间约 $percent%',
-    zhHant: '剩餘時間約 $percent%',
-  );
-
-  /// 슬롯 aria: T02 “A가 고른 뒤집힌 타일”.
-  static String slotPickedBack(String who) => GameLocale.select(
-    ko: '$who가 고른 뒤집힌 타일',
-    en: 'Face-down tile picked by $who',
-    zhHans: '$who 选的背面牌',
-    zhHant: '$who 選的背面牌',
-  );
-
-  /// 슬롯 aria: T05–T08 “A가 낸 흑 타일”, “B가 낸 백 타일”.
-  static String slotSubmitted(String who, String color) => GameLocale.select(
-    ko: '$who가 낸 $color 타일',
-    en: '$color tile played by $who',
-    zhHans: '$who 出的$color牌',
-    zhHant: '$who 出的$color牌',
-  );
-
-  /// 슬롯 aria: T06 “B가 자동 제출한 흑 타일”.
-  static String slotAutoSubmitted(String who, String color) =>
-      GameLocale.select(
-        ko: '$who가 자동 제출한 $color 타일',
-        en: '$color tile auto-submitted for $who',
-        zhHans: '$who 自动提交的$color牌',
-        zhHant: '$who 自動提交的$color牌',
-      );
-
-  /// 뽑기 카드 aria: T01–T03 “뒤집힌 타일”.
-  static String get drawCardBack => GameLocale.select(
-    ko: '뒤집힌 타일',
-    en: 'Face-down tile',
-    zhHans: '背面牌',
-    zhHant: '背面牌',
-  );
-
-  /// 뽑기 카드 aria: T02 “A가 고른 타일”.
-  static String drawCardPicked(String who) => GameLocale.select(
-    ko: '$who가 고른 타일',
-    en: 'Tile picked by $who',
-    zhHans: '$who 选的牌',
-    zhHant: '$who 選的牌',
-  );
-
-  /// 뽑기 카드 aria: T03 “A가 뽑은 타일 7”.
-  static String drawCardRevealed(String who, int value) => GameLocale.select(
-    ko: '$who가 뽑은 타일 $value',
-    en: '$who drew $value',
-    zhHans: '$who 抽到 $value',
-    zhHant: '$who 抽到 $value',
-  );
-
-  /// 왕관 aria: T10·T13·T13-B·P10·P11 “왕관”.
-  static String get crown =>
-      GameLocale.select(ko: '왕관', en: 'Crown', zhHans: '王冠', zhHant: '王冠');
-
   // --- 전적판 (T04–T09) ------------------------------------------------------
-  /// 열 머리 가운데: “라운드”(양옆은 좌석 표시 A / B).
-  static String get historyColumnRound =>
-      GameLocale.select(ko: '라운드', en: 'Round', zhHans: '回合', zhHant: '回合');
-
-  /// 행 가운데 라운드: “1R”.
-  static String historyRound(int round) => GameLocale.select(
-    ko: '${round}R',
-    en: '${round}R',
-    zhHans: '${round}R',
-    zhHant: '${round}R',
-  );
-
-  /// 행 결과: 왼쪽 승 “◀ 승”.
-  static String get historyWinLeft =>
-      GameLocale.select(ko: '◀ 승', en: '◀ Win', zhHans: '◀ 胜', zhHant: '◀ 勝');
-
-  /// 행 결과: 오른쪽 승 “승 ▶”.
-  static String get historyWinRight =>
-      GameLocale.select(ko: '승 ▶', en: 'Win ▶', zhHans: '胜 ▶', zhHant: '勝 ▶');
-
-  /// 행 결과: “동점”.
-  static String get historyTie =>
-      GameLocale.select(ko: '동점', en: 'Tie', zhHans: '平局', zhHant: '平局');
-
-  /// 행 결과 동점 기호: “=”.
-  static String get historyTieMark =>
-      GameLocale.select(ko: '=', en: '=', zhHans: '=', zhHant: '=');
 
   /// 선공 칸 배지: “선”.
   static String get firstBadge =>
       GameLocale.select(ko: '선', en: '1st', zhHans: '先', zhHant: '先');
 
-  /// 행 aria: “1라운드 A 승 · A 선공”.
-  static String historyRowWin(int round, String winner, String first) =>
-      GameLocale.select(
-        ko: '$round라운드 $winner 승 · $first 선공',
-        en: 'Round $round: $winner wins · $first went first',
-        zhHans: '第 $round 回合 $winner 胜 · $first 先手',
-        zhHant: '第 $round 回合 $winner 勝 · $first 先手',
-      );
-
-  /// 행 aria: “3라운드 동점 · B 선공”.
-  static String historyRowTie(int round, String first) => GameLocale.select(
-    ko: '$round라운드 동점 · $first 선공',
-    en: 'Round $round: tie · $first went first',
-    zhHans: '第 $round 回合 平局 · $first 先手',
-    zhHant: '第 $round 回合 平局 · $first 先手',
-  );
-
-  /// 행 aria: “1라운드 진행 중 · 결과는 라운드가 끝난 뒤 표시”.
-  static String historyRowCurrent(int round) => GameLocale.select(
-    ko: '$round라운드 진행 중 · 결과는 라운드가 끝난 뒤 표시',
-    en: 'Round $round in progress · Result shown after the round',
-    zhHans: '第 $round 回合进行中 · 回合结束后显示结果',
-    zhHant: '第 $round 回合進行中 · 回合結束後顯示結果',
-  );
-
-  /// 행 aria: “2라운드 진행 전”.
-  static String historyRowUpcoming(int round) => GameLocale.select(
-    ko: '$round라운드 진행 전',
-    en: 'Round $round not started',
-    zhHans: '第 $round 回合未开始',
-    zhHant: '第 $round 回合未開始',
-  );
-
-  // --- 중앙 토스트 -------------------------------------------------------------
-  /// T01·T02·T11 “타일 선택”.
-  static String get toastPickTile => GameLocale.select(
-    ko: '타일 선택',
-    en: 'Pick a tile',
-    zhHans: '选择牌',
-    zhHant: '選擇牌',
-  );
-
-  /// T03 “숫자 공개”.
-  static String get toastRevealNumbers => GameLocale.select(
-    ko: '숫자 공개',
-    en: 'Reveal',
-    zhHans: '公开数字',
-    zhHant: '公開數字',
-  );
-
-  /// T03 “A 선공”.
-  static String toastFirstPlayer(String who) => GameLocale.select(
-    ko: '$who 선공',
-    en: '$who goes first',
-    zhHans: '$who 先手',
-    zhHant: '$who 先手',
-  );
-
-  /// T04 “1라운드”.
-  static String toastRound(int round) => GameLocale.select(
-    ko: '$round라운드',
-    en: 'Round $round',
-    zhHans: '第 $round 回合',
-    zhHant: '第 $round 回合',
-  );
-
-  /// T05 “제출 완료”.
-  static String get toastSubmitted => GameLocale.select(
-    ko: '제출 완료',
-    en: 'Submitted',
-    zhHans: '已提交',
-    zhHant: '已提交',
-  );
-
-  /// T06 “타일 자동 제출”.
-  static String get toastAutoSubmitted => GameLocale.select(
-    ko: '타일 자동 제출',
-    en: 'Tile auto-submitted',
-    zhHans: '自动提交',
-    zhHant: '自動提交',
-  );
-
-  /// T07 “A 승리”, T12 “B 승리”.
-  static String toastWinner(String who) => GameLocale.select(
-    ko: '$who 승리',
-    en: '$who wins',
-    zhHans: '$who 获胜',
-    zhHant: '$who 獲勝',
-  );
-
-  /// T08·T11 “동점”.
-  static String get toastTie =>
-      GameLocale.select(ko: '동점', en: 'Tie', zhHans: '平局', zhHant: '平局');
-
-  /// T09 “6라운드 / A 선공”(두 줄).
-  static String toastRoundIntro(int round, String who) => GameLocale.select(
-    ko: '$round라운드\n$who 선공',
-    en: 'Round $round\n$who first',
-    zhHans: '第 $round 回合\n$who 先手',
-    zhHant: '第 $round 回合\n$who 先手',
-  );
+  // --- 중앙 종료 문구 ----------------------------------------------------------
 
   /// T10 “게임 조기 종료”.
   static String get toastEarlyEnd => GameLocale.select(
@@ -500,31 +177,7 @@ abstract final class ElevenScreenCopy {
     zhHant: '遊戲結束',
   );
 
-  /// T10 “승자 / A”(두 줄).
-  static String toastGameWinner(String who) => GameLocale.select(
-    ko: '승자\n$who',
-    en: 'Winner\n$who',
-    zhHans: '胜者\n$who',
-    zhHant: '勝者\n$who',
-  );
-
-  /// T11 “최종 승부”.
-  static String get toastFinalBout => GameLocale.select(
-    ko: '최종 승부',
-    en: 'Final showdown',
-    zhHans: '最终决胜',
-    zhHant: '最終決勝',
-  );
-
-  /// T12 “타일 공개”.
-  static String get toastRevealTiles => GameLocale.select(
-    ko: '타일 공개',
-    en: 'Reveal tiles',
-    zhHans: '公开牌',
-    zhHant: '公開牌',
-  );
-
-  // --- 최종 결과 (T13, T13-B) --------------------------------------------------
+  // --- 최종 결과 (T13) -------------------------------------------------------
   /// T13 머리 라벨 “최종 점수”.
   static String get finalScoreLabel => GameLocale.select(
     ko: '최종 점수',
@@ -532,10 +185,6 @@ abstract final class ElevenScreenCopy {
     zhHans: '最终比分',
     zhHant: '最終比分',
   );
-
-  /// T13-B 머리 라벨 “승자”.
-  static String get finalWinnerLabel =>
-      GameLocale.select(ko: '승자', en: 'Winner', zhHans: '胜者', zhHant: '勝者');
 
   /// 버튼 “다시하기”.
   static String get restart => GameLocale.select(
@@ -549,16 +198,8 @@ abstract final class ElevenScreenCopy {
   static String get home =>
       GameLocale.select(ko: 'HOME', en: 'HOME', zhHans: 'HOME', zhHant: 'HOME');
 
-  /// 안내 “결과 화면은 자동으로 닫히지 않아요”.
-  static String get resultStays => GameLocale.select(
-    ko: '결과 화면은 자동으로 닫히지 않아요',
-    en: 'This result screen won\'t close automatically',
-    zhHans: '结果画面不会自动关闭',
-    zhHant: '結果畫面不會自動關閉',
-  );
-
   // ===========================================================================
-  // 휴대폰 공통 (P01–P11, G1–G8)
+  // 휴대폰 공통 (P01–P10, G1–G7)
   // ===========================================================================
   /// 플레이어 칩: “나”.
   static String get me =>
@@ -677,14 +318,6 @@ abstract final class ElevenScreenCopy {
     zhHant: '${round}R · 超時',
   );
 
-  /// 태그: P07 “5R · 결과 대기”.
-  static String tagWaitingResult(int round) => GameLocale.select(
-    ko: '${round}R · 결과 대기',
-    en: '${round}R · Awaiting result',
-    zhHans: '${round}R · 等待结果',
-    zhHant: '${round}R · 等待結果',
-  );
-
   /// 태그: P08·G6 “5R 결과”.
   static String tagRoundResult(int round) => GameLocale.select(
     ko: '${round}R 결과',
@@ -701,37 +334,14 @@ abstract final class ElevenScreenCopy {
     zhHant: '提前結束',
   );
 
-  /// 태그: G8 “동점 뽑기”.
-  static String get tagTieDraw => GameLocale.select(
-    ko: '동점 뽑기',
-    en: 'Tie draw',
-    zhHans: '平局抽签',
-    zhHant: '平局抽籤',
-  );
-
   // --- P01 / G1 뽑기 내 차례 (결정 9: 같은 화면) ---------------------------------
-  /// 상태: “내가 먼저 뽑아요”.
-  static String get drawMyTurnStatus => GameLocale.select(
-    ko: '내가 먼저 뽑아요',
-    en: 'I draw first',
-    zhHans: '我先抽',
-    zhHant: '我先抽',
-  );
 
-  /// 제목: P01·G1·G8 “태블릿에서 카드를 뽑아요”.
+  /// 제목: P01·G1 “태블릿에서 카드를 뽑아요”.
   static String get drawOnTablet => GameLocale.select(
     ko: '태블릿에서 카드를 뽑아요',
     en: 'Draw a card on the tablet',
     zhHans: '在平板上抽牌',
     zhHant: '在平板上抽牌',
-  );
-
-  /// 본문: “태블릿의 뒤집힌 타일 중 하나를 골라 주세요”.
-  static String get drawPickOne => GameLocale.select(
-    ko: '태블릿의 뒤집힌 타일 중 하나를 골라 주세요',
-    en: 'Pick one of the face-down tiles on the tablet',
-    zhHans: '请在平板上从背面牌中选一张',
-    zhHant: '請在平板上從背面牌中選一張',
   );
 
   /// 보조: P01·G1·G2 “더 큰 숫자를 뽑은 사람이 1라운드 선공이에요”.
@@ -872,14 +482,6 @@ abstract final class ElevenScreenCopy {
     zhHant: '可以先選好',
   );
 
-  /// 상태: “상대가 고르는 중 · 미리 골라두세요”.
-  static String get preselectStatus => GameLocale.select(
-    ko: '상대가 고르는 중 · 미리 골라두세요',
-    en: 'Opponent is choosing · Pick ahead',
-    zhHans: '对手正在选择 · 先选好吧',
-    zhHant: '對手正在選擇 · 先選好吧',
-  );
-
   /// 안내: “선공 색을 본 뒤 바꿔도 돼요”.
   static String get preselectChangeLater => GameLocale.select(
     ko: '선공 색을 본 뒤 바꿔도 돼요',
@@ -922,14 +524,6 @@ abstract final class ElevenScreenCopy {
     zhHant: '輪到我 · 選一張牌並提交',
   );
 
-  /// 요약줄: “A가 흑 타일을 냈어요”.
-  static String firstPlayed(String who, String color) => GameLocale.select(
-    ko: '$who가 $color 타일을 냈어요',
-    en: '$who played a $color tile',
-    zhHans: '$who 出了$color牌',
-    zhHant: '$who 出了$color牌',
-  );
-
   // --- P06 시간 초과 자동 제출 --------------------------------------------------
   /// 상태: “시간이 지나 타일이 자동으로 제출됐어요”.
   static String get autoSubmittedStatus => GameLocale.select(
@@ -963,87 +557,11 @@ abstract final class ElevenScreenCopy {
     zhHant: '本回合已出',
   );
 
-  // --- P07 후공 제출 완료 ------------------------------------------------------
-  /// 상태: “두 사람 모두 냈어요”.
-  static String get bothSubmitted => GameLocale.select(
-    ko: '두 사람 모두 냈어요',
-    en: 'Both players submitted',
-    zhHans: '双方都已出牌',
-    zhHant: '雙方都已出牌',
-  );
-
-  // --- P08 결과·다음 라운드 전환 -------------------------------------------------
-  /// 상태(이긴 경우): “내가 이겼어요! +1”.
-  static String get roundIWon => GameLocale.select(
-    ko: '내가 이겼어요! +1',
-    en: 'I won! +1',
-    zhHans: '我赢了！+1',
-    zhHant: '我贏了！+1',
-  );
-
-  /// 상태(진 경우): “상대가 이겼어요”. 시안에 없어 하준 결정(2026-11-25)으로 정했다.
-  static String get roundOpponentWon => GameLocale.select(
-    ko: '상대가 이겼어요',
-    en: 'Opponent won',
-    zhHans: '对手赢了',
-    zhHant: '對手贏了',
-  );
-
-  /// 상태(동점): “동점이에요! +0”. 태블릿 T08 “+0” 배지와 맞춘 하준 결정(2026-11-25).
-  static String get roundTieStatus => GameLocale.select(
-    ko: '동점이에요! +0',
-    en: 'It\'s a tie! +0',
-    zhHans: '平局！+0',
-    zhHant: '平局！+0',
-  );
-
-  /// 패널 라벨: “곧 다음 라운드가 시작돼요”.
-  static String get nextRoundSoon => GameLocale.select(
-    ko: '곧 다음 라운드가 시작돼요',
-    en: 'Next round starts soon',
-    zhHans: '下一回合即将开始',
-    zhHant: '下一回合即將開始',
-  );
-
-  /// 패널 값: “6라운드”.
-  static String nextRound(int round) => GameLocale.select(
-    ko: '$round라운드',
-    en: 'Round $round',
-    zhHans: '第 $round 回合',
-    zhHant: '第 $round 回合',
-  );
+  // --- 결과·다음 라운드 전환 -------------------------------------------------------
 
   /// 선공 표식: “선공”.
   static String get firstMark =>
       GameLocale.select(ko: '선공', en: 'First', zhHans: '先手', zhHant: '先手');
-
-  /// 다음 라운드 안내(선공일 때): “내가 먼저 내요”.
-  static String get iPlayFirst => GameLocale.select(
-    ko: '내가 먼저 내요',
-    en: 'I play first',
-    zhHans: '我先出',
-    zhHant: '我先出',
-  );
-
-  /// 후공 표식: “후공”. 선공 표식 자리에 같은 모양으로 쓴다(하준 결정 2026-11-25).
-  static String get secondMark =>
-      GameLocale.select(ko: '후공', en: 'Second', zhHans: '后手', zhHant: '後手');
-
-  /// 다음 라운드 안내(후공일 때): “상대 다음에 내요”(하준 결정 2026-11-25).
-  static String get iPlayAfterOpponent => GameLocale.select(
-    ko: '상대 다음에 내요',
-    en: 'I play after my opponent',
-    zhHans: '我在对手之后出',
-    zhHant: '我在對手之後出',
-  );
-
-  /// 대시 상자: “태블릿에서 결과를 보여주는 중”.
-  static String get tabletShowingResult => GameLocale.select(
-    ko: '태블릿에서 결과를 보여주는 중',
-    en: 'Showing the result on the tablet',
-    zhHans: '平板正在显示结果',
-    zhHant: '平板正在顯示結果',
-  );
 
   // --- P09 마지막 타일 --------------------------------------------------------
   /// 상태: “마지막 타일이에요 · 제출 버튼을 눌러 주세요”.
@@ -1062,21 +580,13 @@ abstract final class ElevenScreenCopy {
     zhHant: '最後一張牌',
   );
 
-  // --- P10 / P11 게임 종료 (결정 10: 진 사람도 승자 표시) ------------------------
+  // --- P10 게임 종료 (결정 10: 진 사람도 승자 표시) ------------------------
   /// 승자 라벨: “WINNER”.
   static String get winnerLabel => GameLocale.select(
     ko: 'WINNER',
     en: 'WINNER',
     zhHans: 'WINNER',
     zhHant: 'WINNER',
-  );
-
-  /// 안내: “최종 6 : 2 · 다시하기와 HOME은 태블릿에서 선택해요”.
-  static String finalNote(int mine, int theirs) => GameLocale.select(
-    ko: '최종 $mine : $theirs · 다시하기와 HOME은 태블릿에서 선택해요',
-    en: 'Final $mine : $theirs · Choose Play again or HOME on the tablet',
-    zhHans: '最终 $mine : $theirs · 请在平板上选择再来一局或 HOME',
-    zhHant: '最終 $mine : $theirs · 請在平板上選擇再來一局或 HOME',
   );
 
   // --- G6 라운드 결과 확인 안내 ---------------------------------------------------
@@ -1143,31 +653,6 @@ abstract final class ElevenScreenCopy {
     en: 'The final result will appear on the tablet and here soon',
     zhHans: '最终结果即将显示在平板和此画面上',
     zhHant: '最終結果即將顯示在平板和此畫面上',
-  );
-
-  // --- G8 최종 동점 뽑기 안내 ---------------------------------------------------
-  /// 상태: “내 차례”.
-  static String get myTurn => GameLocale.select(
-    ko: '내 차례',
-    en: 'My turn',
-    zhHans: '我的回合',
-    zhHant: '我的回合',
-  );
-
-  /// 본문: “최종 점수가 5 : 5 동점이에요”.
-  static String finalTie(int mine, int theirs) => GameLocale.select(
-    ko: '최종 점수가 $mine : $theirs 동점이에요',
-    en: 'Final score is tied at $mine : $theirs',
-    zhHans: '最终比分 $mine : $theirs 平局',
-    zhHant: '最終比分 $mine : $theirs 平局',
-  );
-
-  /// 보조: “더 큰 숫자를 뽑은 사람이 최종 승리해요”.
-  static String get drawRuleFinal => GameLocale.select(
-    ko: '더 큰 숫자를 뽑은 사람이 최종 승리해요',
-    en: 'The higher number wins the game',
-    zhHans: '抽到较大数字的人最终获胜',
-    zhHant: '抽到較大數字的人最終獲勝',
   );
 
   // --- v2 새 UI (2026-11-29, #248) ----------------------------------------------
