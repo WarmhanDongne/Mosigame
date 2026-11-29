@@ -709,3 +709,40 @@
 - (이어서) 휴대폰 후공 미리 선택 전(P03) 오른쪽 패널의 "미리 골라 둘 수 있어요"와 그 아래 "—"를 지웠다(빈 타일 칸만 남김, 하준 요청).
   선공 P02의 "타일을 골라 주세요 —"는 그대로. 쓰지 않게 된 문구 키 `preselectPrompt`(4개 언어) 삭제, 위젯 테스트 1개 추가.
   `dart analyze`·format 통과, flutter test는 하준 실행 예정.
+
+<a id="v17-leave-20261129"></a>
+### 2026-11-29 V17 퇴장 실패 조사·강퇴 수정 (#248)
+
+- 하준 실기기(시뮬레이터) V17 실패: 휴대폰 '나가기' 뒤 태블릿 설정 '강퇴'까지 둘 다 실패, 결국 태블릿 '게임 종료'로 끝냄.
+- TEST RTDB(`ban-pick-simulator`) 방 C4U9Q `sessionOperations` 읽기 전용 확인: 그 판 동안 `leave` 기록이 없고, 다음 기록이
+  태블릿 `game_eleven_end_game`(manual, 1795946426902)이다. 휴대폰 퇴장 요청이 서버에 반영되지 않았다. `firebase functions:log`에는
+  배포 감사 로그만 있고 호출 오류 기록은 없다.
+- 강퇴 원인(확정): 태블릿 강퇴 `removeRealtimeRoomPlayer`는 `supportsRecoveryExclusion(selectedGame)`이 참인 게임만 진행 중 제외를 허용하는데,
+  `RECOVERY_EXCLUSION_GAMES`에 `eleven`이 빠져 "이 게임의 참가자 제외 처리를 확인할 수 없습니다"로 거절됐다. 어댑터
+  `excludeRecoveryPlayer`에는 eleven 분기가 이미 있다. 목록에 `eleven`을 더했다(다른 8개 게임과 같은 방식). 2인 게임이라 제외하면
+  `insufficientPlayers`·승자 없음으로 끝나고, 태블릿·휴대폰은 기존 승부 없는 종료 처리로 1초 뒤 방으로 돌아간다.
+- 휴대폰 '나가기': 서버 `game_eleven_leave_game`(공통 `leaveSessionRequest`)은 에뮬레이터 시나리오에서 `insufficientPlayers`로 끝나는 것을
+  이미 확인한다. 앱 경로(`_leaveRoom` → `RoomProvider.leaveGame` → `_callLeave`)도 다른 게임과 같다. 아래 화면 재현으로 확인창 레이아웃 예외를 원인으로 확인했다.
+- 검증: functions `npm run build`·`npm run lint` exit 0, `node --test test/*.test.mjs` 700 tests, pass 699, skip 1, fail 0(새 테스트:
+  eleven 강퇴 지원·미리보기가 인원 부족 종료). 이 시점에는 TEST 배포 전이었다.
+- 추가 재현: 가로 휴대폰 퇴장 확인창 `SharedPhoneExitModal` 위젯 테스트에서 화면 암전 후
+  `IntrinsicHeight`와 내부 `MosiBalancedText`의 `LayoutBuilder`가 충돌해
+  `LayoutBuilder does not support returning intrinsic dimensions` 예외가 났다. 확인창을 누를 수 없어
+  `onExitRoom`/서버 leave 호출이 없었던 화면과 맞는다. 창에 화면 크기 기준 높이를 주고 내용을
+  스크롤 가능하게 바꿨다(`packages/game_kit/lib/phone/widgets/exit_modal.dart`).
+  `flutter test --no-pub test/phone/exit_modal_test.dart --reporter compact`는 수정 전 FAIL(exit 1),
+  수정 후 PASS(exit 0). 같은 공통 퇴장창을 쓰는 가로 게임에도 적용된다.
+- 후속 검증: `packages/game_kit` 전체 `flutter test --no-pub --reporter compact` 189 PASS,
+  `flutter analyze --no-pub` 문제 0건, `dart run :mosigame test session` 5단계 PASS
+  (Flutter 266, Functions 234, 작업 트리 변경 없음), `functions`의
+  `node --test test/eleven-game.test.mjs` 15 PASS. 모든 명령 exit 0. `validate --full`은 승인 전 미실행.
+- 사용자 요청으로 TEST `ban-pick-simulator`에 `mosigame-test` codebase의
+  `removeRealtimeRoomPlayer`, `game_eleven_leave_game` 두 함수만 선택 배포했다.
+  `firebase deploy --config firebase.test.json --only functions:mosigame-test:<name>
+  --project ban-pick-simulator --non-interactive`를 함수별 실행해 모두 exit 0;
+  predeploy eslint·tsc PASS. `firebase functions:list --project ban-pick-simulator --json`
+  사후 조회에서 두 함수 모두 `asia-northeast3`·Node.js 22·2세대·`ACTIVE`, 동일 소스
+  hash `8a10979934f24277d3da8b56d361e6cba07a1a00` 확인. 소스 HEAD는
+  `ba73eb77`과 위 미커밋 변경이다. 최초 `--only functions:removeRealtimeRoomPlayer`
+  시도는 codebase 생략으로 매칭 함수가 없어 exit 1(업로드 전 중단); codebase를 명시해 재실행했다.
+  앱 퇴장 확인창 수정은 Functions 배포에 포함되지 않아 TEST 앱 재빌드가 필요하다.

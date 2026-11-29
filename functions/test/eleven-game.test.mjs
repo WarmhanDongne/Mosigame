@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 import {withTransactionRandom} from '../lib/common/transaction-random.js';
 import {runGameCommandTransaction} from '../lib/game-interruption/game-command-transaction.js';
-import {excludeRecoveryPlayer} from '../lib/game-interruption/game-adapters.js';
+import {excludeRecoveryPlayer, previewRecoveryExclusion, supportsRecoveryExclusion} from '../lib/game-interruption/game-adapters.js';
 import {supportsInsufficientPlayerFinish} from '../lib/game-interruption/finish-now-resolution.js';
 import {resolveRoomPlayerRange} from '../lib/room/room-seating-policy.js';
 import {createElevenGame, pickElevenTile, completeElevenPhase, submitElevenTile,
@@ -109,6 +109,17 @@ test('eleven tied rounds finish as a draw with no round numbers published', () =
   assert.equal(state.controller.history.length, 11);
   assert.equal(state.public.history, undefined);
   assert.equal(state.server.submissions && Object.keys(state.server.submissions).length, 0);
+});
+
+test('tablet kick supports eleven and ends a 2-player game without a winner', () => {
+  // 태블릿 설정의 강퇴(removeRealtimeRoomPlayer)는 이 목록에 있는 게임만 진행 중 제외를 허용한다.
+  // 다른 게임과 같이 eleven도 제외 → 인원 부족 종료로 이어져야 한다(2026-11-29 V17).
+  assert.equal(supportsRecoveryExclusion('eleven'), true);
+  const state = game();
+  const preview = previewRecoveryExclusion({selectedGame: 'eleven', game: state}, 'b', 3000);
+  assert.equal(preview.canContinue, false);
+  assert.equal(preview.reason, 'insufficientPlayers');
+  assert.equal(state.public.status, 'playing', 'preview must not change the real game');
 });
 
 test('finish and common exclusion never assign a winner to a departing player', () => {
