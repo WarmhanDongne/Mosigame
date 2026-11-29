@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game_eleven/shared/models/tiles.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
+import 'package:game_eleven/shared/widgets/noir_dashed_box.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
 
 /// v2 선공 뽑기 덱. 서버가 공개하지 않은 숫자는 받거나 그리지 않습니다.
@@ -43,21 +44,17 @@ class ElevenDrawGrid extends StatelessWidget {
                 width: 94,
                 height: 126,
                 child: draw.isTaken(slot)
-                    ? DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: ElevenV2Colors.mutedOnDim,
-                            width: 2,
-                          ),
-                          borderRadius: BorderRadius.circular(10),
+                    ? const CustomPaint(
+                        painter: ElevenDashedBorderPainter(
+                          radius: 10,
+                          width: 2,
+                          color: ElevenV2Colors.mutedOnDim,
                         ),
                       )
-                    : const FittedBox(
-                        fit: BoxFit.fill,
-                        child: ElevenNoirTile(
-                          face: ElevenTileFace.back,
-                          spec: ElevenTileSpec.tabletDrawSlot,
-                        ),
+                    : const ElevenNoirTile(
+                        face: ElevenTileFace.back,
+                        spec: ElevenTileSpec.tabletDrawCard,
+                        creamEdge: true,
                       ),
               ),
             ),

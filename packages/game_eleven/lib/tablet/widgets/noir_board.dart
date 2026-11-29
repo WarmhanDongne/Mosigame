@@ -9,9 +9,11 @@ import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/services/history_mapper.dart';
+import 'package:game_eleven/shared/widgets/noir_dashed_box.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
 import 'package:game_eleven/shared/widgets/noir_icons.dart';
 import 'package:game_eleven/shared/widgets/noir_crown.dart';
+import 'package:game_eleven/shared/widgets/noir_stage.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/widgets/draw_grid.dart';
@@ -48,6 +50,7 @@ class ElevenTabletBoardView extends StatelessWidget {
     this.transitionFlyProgress,
     this.transitionFlattenProgress,
     this.flyingCount = elevenDrawSlotCount,
+    this.introFade = false,
     this.boardOpen = true,
     this.drawFirstScale,
     this.resultWordScale,
@@ -74,6 +77,10 @@ class ElevenTabletBoardView extends StatelessWidget {
   final double? transitionFlyProgress;
   final double? transitionFlattenProgress;
   final int flyingCount;
+
+  /// 뽑기 → 본게임 전환 직후 남은 타일 표시·링이 0.24초 뒤 0.72초 동안 나타납니다
+  /// (DrawToGameV2 `.rem,.ring` 54–60%).
+  final bool introFade;
   final bool boardOpen;
   final double? drawFirstScale;
   final double? resultWordScale;
@@ -132,12 +139,12 @@ class ElevenTabletBoardView extends StatelessWidget {
                 ),
               ),
             Positioned(
-              top: 20,
-              right: 20,
+              top: 24,
+              right: 24,
               child: Row(
                 children: [
                   _menuButton(true, ElevenScreenCopy.menuRules, onRules),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   _menuButton(false, ElevenScreenCopy.menuSettings, onSettings),
                 ],
               ),
@@ -151,45 +158,22 @@ class ElevenTabletBoardView extends StatelessWidget {
   List<Widget> _drawToGameSurface(bool motion) {
     final step = drawTransitionStep;
     final fly = step < 2 ? 0.0 : transitionFlyProgress ?? 1.0;
+    final flatten = step < 3 ? 0.0 : transitionFlattenProgress ?? 1.0;
+    // DrawToGameV2: 크림 바탕은 카드가 납작해지는 동안(38–46%) 사라진다.
     return [
-      if (step < 2)
-        const Positioned.fill(
-          child: ColoredBox(color: ElevenV2Colors.turnCream),
-        ),
-      for (var slot = 0; slot < elevenDrawSlotCount; slot++)
-        AnimatedPositioned(
-          key: ValueKey('eleven-flying-card-$slot'),
-          duration: motion && step >= 2
-              ? ElevenV2DrawToGameMotion.flyEnd -
-                    ElevenV2DrawToGameMotion.flyAt -
-                    ElevenV2DrawToGameMotion.flyStagger *
-                        (elevenDrawSlotCount - 1)
-              : Duration.zero,
-          curve: ElevenV2Curves.fly,
-          left:
-              _deckLeft(slot) +
-              (_columnLeft(slot + 1) - _deckLeft(slot)) *
-                  (slot < flyingCount ? fly : 0),
-          top:
-              _deckTop(slot) +
-              (365 - _deckTop(slot)) * (slot < flyingCount ? fly : 0),
-          width: 94 - 16 * (slot < flyingCount ? fly : 0),
-          height: 126 - 22 * (slot < flyingCount ? fly : 0),
+      Positioned.fill(
+        child: IgnorePointer(
           child: AnimatedOpacity(
-            opacity: step >= 3 ? 1 - (transitionFlattenProgress ?? 1.0) : 1,
+            opacity: step < 3 ? 1 : 0,
             duration: motion && step >= 3
-                ? ElevenV2DrawToGameMotion.flattenEnd -
-                      ElevenV2DrawToGameMotion.flyEnd
+                ? ElevenV2DrawToGameMotion.bgFade
                 : Duration.zero,
-            child: const FittedBox(
-              fit: BoxFit.fill,
-              child: ElevenNoirTile(
-                face: ElevenTileFace.back,
-                spec: ElevenTileSpec.tabletDrawSlot,
-              ),
-            ),
+            child: const ColoredBox(color: ElevenV2Colors.turnCream),
           ),
         ),
+      ),
+      for (var slot = 0; slot < elevenDrawSlotCount; slot++)
+        _flyingCard(slot, slot < flyingCount ? fly : 0, flatten, step, motion),
       if (step < 2 && drawTransition != null)
         for (final seat in [1, 0])
           if (_uid(seat) != null)
@@ -204,25 +188,83 @@ class ElevenTabletBoardView extends StatelessWidget {
                     ? ElevenV2DrawToGameMotion.foldEnd -
                           ElevenV2DrawToGameMotion.foldAt
                     : Duration.zero,
-                builder: (context, scale, child) =>
-                    Transform.scale(scaleX: scale, child: child),
-                child: FittedBox(
-                  fit: BoxFit.fill,
+                builder: (context, scale, child) => Opacity(
+                  opacity: scale.clamp(0.0, 1.0),
+                  child: Transform.scale(scaleX: scale, child: child),
+                ),
+                child: RotatedBox(
+                  quarterTurns: seat == 1 ? 2 : 0,
                   child: ElevenNoirTile(
-                    face: step == 0
-                        ? ElevenTileFace.ofValue(
-                            drawTransition!.revealed[_uid(seat)] ?? 0,
-                          )
-                        : ElevenTileFace.back,
-                    spec: ElevenTileSpec.tabletDrawSlot,
-                    value: step == 0
-                        ? drawTransition!.revealed[_uid(seat)]
-                        : null,
+                    face: ElevenTileFace.ofValue(
+                      drawTransition!.revealed[_uid(seat)] ?? 0,
+                    ),
+                    spec: ElevenTileSpec.tabletDrawSeat,
+                    value: drawTransition!.revealed[_uid(seat)],
+                    creamEdge: true,
                   ),
                 ),
               ),
             ),
     ];
+  }
+
+  /// 덱 카드 한 장. 자기 칸 가운데(y 417)로 날아가며 scale(.9,.3), 이어서 scaleY .05로
+  /// 납작해지며 사라진다(DrawToGameV2 `.fly`).
+  Widget _flyingCard(
+    int slot,
+    double fly,
+    double flatten,
+    int step,
+    bool motion,
+  ) {
+    const w = 94.0;
+    const h = 126.0;
+    final round = slot + 1;
+    final current = (displayRound ?? game.public.round).clamp(
+      1,
+      elevenMaxRounds,
+    );
+    final colWidth = round == current ? _bigW : _smallW;
+    final fromX = _deckLeft(slot) + w / 2;
+    final fromY = _deckTop(slot) + h / 2;
+    final toX = _columnLeft(round) + colWidth / 2;
+    const toY = 417.0;
+    final cx = fromX + (toX - fromX) * fly;
+    final cy = fromY + (toY - fromY) * fly;
+    final sx = 1 - 0.1 * fly;
+    final sy = (1 - 0.7 * fly) - (0.3 - 0.05) * flatten;
+    return AnimatedPositioned(
+      key: ValueKey('eleven-flying-card-$slot'),
+      duration: motion && step >= 2
+          ? step >= 3
+                ? ElevenV2DrawToGameMotion.flattenEnd -
+                      ElevenV2DrawToGameMotion.flyEnd
+                : ElevenV2DrawToGameMotion.flyEnd -
+                      ElevenV2DrawToGameMotion.flyAt -
+                      ElevenV2DrawToGameMotion.flyStagger *
+                          (elevenDrawSlotCount - 1)
+          : Duration.zero,
+      curve: ElevenV2Curves.fly,
+      left: cx - w * sx / 2,
+      top: cy - h * sy / 2,
+      width: w * sx,
+      height: h * sy,
+      child: AnimatedOpacity(
+        opacity: 1 - flatten,
+        duration: motion && step >= 3
+            ? ElevenV2DrawToGameMotion.flattenEnd -
+                  ElevenV2DrawToGameMotion.flyEnd
+            : Duration.zero,
+        child: const FittedBox(
+          fit: BoxFit.fill,
+          child: ElevenNoirTile(
+            face: ElevenTileFace.back,
+            spec: ElevenTileSpec.tabletDrawCard,
+            creamEdge: true,
+          ),
+        ),
+      ),
+    );
   }
 
   double _deckLeft(int slot) =>
@@ -280,69 +322,160 @@ class ElevenTabletBoardView extends StatelessWidget {
   Widget _drawPlayerSlot(String uid, int seat, bool picked, bool revealed) {
     final value = revealed ? game.public.draw?.revealed[uid] : null;
     final turn = game.public.draw?.nextPickerUid == uid;
-    final face = value == null
-        ? picked
-              ? ElevenTileFace.back
-              : ElevenTileFace.empty
-        : ElevenTileFace.ofValue(value);
+    final winner = revealed && game.public.draw?.winnerUid == uid;
+    // DrawFace4T01–T03 `.slot`: 기다림(회색 점선 ?), 차례(빨간 4px 실선 ?), 뽑음(뒷면),
+    // 공개(앞면, 이긴 쪽 빨간 외곽선 6px·간격 5).
+    final Widget body;
+    if (value != null) {
+      body = ElevenNoirTile(
+        face: ElevenTileFace.ofValue(value),
+        spec: ElevenTileSpec.tabletDrawSeat,
+        value: value,
+        creamEdge: true,
+      );
+    } else if (picked) {
+      body = const ElevenNoirTile(
+        face: ElevenTileFace.back,
+        spec: ElevenTileSpec.tabletDrawSeat,
+        creamEdge: true,
+      );
+    } else if (turn) {
+      body = Container(
+        decoration: BoxDecoration(
+          color: ElevenNoirColors.red.withValues(alpha: 0.06),
+          border: Border.all(color: ElevenNoirColors.red, width: 4),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          '?',
+          style: ElevenNoirText.number(66, color: ElevenNoirColors.red),
+        ),
+      );
+    } else {
+      body = CustomPaint(
+        painter: const ElevenDashedBorderPainter(
+          radius: 18,
+          width: 2,
+          color: ElevenV2Colors.mutedOnDim,
+        ),
+        child: Center(
+          child: Text(
+            '?',
+            style: ElevenNoirText.number(66, color: ElevenV2Colors.mutedOnDim),
+          ),
+        ),
+      );
+    }
     return Positioned(
       left: 522,
       top: seat == 0 ? 606 : 27,
+      width: 150,
+      height: 201,
       child: RotatedBox(
         quarterTurns: seat == 0 ? 0 : 2,
-        child: Column(
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            SizedBox(
-              width: 150,
-              height: 201,
-              child: FittedBox(
-                fit: BoxFit.fill,
-                child: ElevenNoirTile(
-                  face: face,
-                  spec: ElevenTileSpec.tabletDrawSlot,
-                  value: value,
-                  state: revealed && game.public.draw?.winnerUid == uid
-                      ? ElevenTileState.win
-                      : turn
-                      ? ElevenTileState.picked
-                      : ElevenTileState.normal,
+            Positioned.fill(child: body),
+            if (winner)
+              Positioned(
+                left: -11,
+                top: -11,
+                right: -11,
+                bottom: -11,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: ElevenNoirColors.accentRed,
+                        width: 6,
+                      ),
+                      borderRadius: BorderRadius.circular(29),
+                    ),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
     );
   }
 
-  List<Widget> _drawFirstOverlay(String winnerUid, bool motion) => [
-    const Positioned.fill(child: ColoredBox(color: ElevenV2Colors.dim)),
-    Positioned(
-      top: _uid(1) == winnerUid ? 105 : 559,
-      left: 0,
-      width: 1194,
-      child: RotatedBox(
-        quarterTurns: _uid(1) == winnerUid ? 2 : 0,
-        child: Center(
-          child: _V2Pop(
-            duration: ElevenV2DrawMotion.firstPop,
-            from: ElevenV2ResultMotion.popFrom,
-            peak: ElevenV2ResultMotion.popPeak,
-            animate: motion,
-            fixedScale: drawFirstScale,
-            child: Text(
-              ElevenScreenCopy.firstMark,
-              style: ElevenNoirText.body(
-                132,
-                weight: FontWeight.w900,
-                color: ElevenV2Colors.win,
+  /// T03-F4-D: 딤은 덱 위·자리 아래에 깔리고 공개된 두 카드는 딤 위에 남는다.
+  /// '선공'은 화면 가운데(top 342, 높이 150)에 150px·자간 18로, 선공인 쪽을 향한다.
+  List<Widget> _drawFirstOverlay(String winnerUid, bool motion) {
+    final draw = game.public.draw;
+    return [
+      const Positioned.fill(child: ColoredBox(color: ElevenV2Colors.dim)),
+      for (final seat in [1, 0])
+        if (_uid(seat) case final uid?)
+          _drawPlayerSlot(
+            uid,
+            seat,
+            draw?.picks.containsKey(uid) ?? false,
+            true,
+          ),
+      Positioned(
+        top: 342,
+        left: 0,
+        width: 1194,
+        height: 150,
+        child: RotatedBox(
+          quarterTurns: _uid(1) == winnerUid ? 2 : 0,
+          child: Center(
+            child: _V2Pop(
+              duration: ElevenV2DrawMotion.firstPop,
+              from: ElevenV2ResultMotion.popFrom,
+              peak: ElevenV2ResultMotion.popPeak,
+              animate: motion,
+              fixedScale: drawFirstScale,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 18),
+                child: _strokedText(
+                  ElevenScreenCopy.firstMark,
+                  ElevenNoirText.body(
+                    150,
+                    weight: FontWeight.w900,
+                    color: ElevenV2Colors.win,
+                    letterSpacing: 18,
+                    height: 1,
+                  ),
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  ];
+    ];
+  }
+
+  /// 외곽선 10px 잉크 + 아래 그림자 `0 8px 0` 글자(`-webkit-text-stroke:10px`,
+  /// `paint-order:stroke fill`, `text-shadow:0 8px 0`).
+  Widget _strokedText(String text, TextStyle fill) {
+    final stroke = fill.copyWith(
+      color: null,
+      foreground: Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ElevenV2ResultMotion.wordStroke
+        ..strokeJoin = StrokeJoin.round
+        ..color = ElevenNoirColors.ink,
+    );
+    return Stack(
+      children: [
+        Transform.translate(
+          offset: const Offset(0, 8),
+          child: Text(text, style: stroke),
+        ),
+        Transform.translate(
+          offset: const Offset(0, 8),
+          child: Text(text, style: fill.copyWith(color: ElevenNoirColors.ink)),
+        ),
+        Text(text, style: stroke),
+        Text(text, style: fill),
+      ],
+    );
+  }
 
   List<Widget> _gameSurface(bool motion) {
     final pub = game.public;
@@ -377,31 +510,82 @@ class ElevenTabletBoardView extends StatelessWidget {
         top: 415,
         left: 0,
         width: 1194,
-        child: Container(height: 4, color: ElevenNoirColors.ink),
+        child: Container(height: 4, color: ElevenNoirColors.greyBeige),
       ),
       for (var round = 1; round <= elevenMaxRounds; round++)
         _roundColumn(round, motion),
-      if (drawTransitionStep < 0 && a != null) _remaining(b, 0, turnA),
-      if (drawTransitionStep < 0 && b != null) _remaining(a, 1, turnB),
+      if (drawTransitionStep < 0 && a != null)
+        _introFaded(_remaining(b, 0, turnA), motion),
+      if (drawTransitionStep < 0 && b != null)
+        _introFaded(_remaining(a, 1, turnB), motion),
       if (showRing &&
           pub.turnUid != null &&
           pub.turnDeadlineAt != null &&
           !result)
-        _ring(pub.turnUid == a ? 0 : 1, pub.turnDeadlineAt!, motion),
+        _introFaded(
+          _ring(pub.turnUid == a ? 0 : 1, pub.turnDeadlineAt!, motion),
+          motion,
+        ),
       if (result && resultEmphasized) ..._resultOverlay(motion),
     ];
   }
+
+  /// [introFade]일 때 자식(Positioned)을 0.24초 뒤 0.72초 동안 나타나게 합니다.
+  Widget _introFaded(Widget positioned, bool motion) {
+    if (!introFade || !motion || positioned is! Positioned) return positioned;
+    return Positioned(
+      left: positioned.left,
+      top: positioned.top,
+      right: positioned.right,
+      bottom: positioned.bottom,
+      width: positioned.width,
+      height: positioned.height,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration:
+            ElevenV2DrawToGameMotion.extrasDelay +
+            ElevenV2DrawToGameMotion.extrasFade,
+        curve: Interval(
+          ElevenV2DrawToGameMotion.extrasDelay.inMilliseconds /
+              (ElevenV2DrawToGameMotion.extrasDelay +
+                      ElevenV2DrawToGameMotion.extrasFade)
+                  .inMilliseconds,
+          1,
+        ),
+        builder: (context, value, child) =>
+            Opacity(opacity: value, child: child),
+        child: positioned.child,
+      ),
+    );
+  }
+
+  static const _smallW = 84.0;
+  static const _smallH = 112.0;
+  static const _bigW = 168.0;
+  static const _bigH = 224.0;
+  static const _bigMargin = 8.0;
+  static const _colGap = 10.0;
+
+  /// 칸 위쪽 y. B(위)는 180° 돌려 그린다.
+  static double _slotTop(int seat, bool big) => seat == 1
+      ? big
+            ? 96.5
+            : 152.5
+      : big
+      ? 513.5
+      : 569.5;
 
   double _columnLeft(int round) {
     final current = (displayRound ?? game.public.round).clamp(
       1,
       elevenMaxRounds,
     );
-    var left = 69.0;
+    // T04-N·DrawToGameV2: 판 안쪽 35px부터 작은 칸 84, 큰 칸 168(+좌우 8), 사이 10.
+    var left = 35.0;
     for (var r = 1; r < round; r++) {
-      left += (r == current ? 156 : 78) + 12;
+      left += (r == current ? _bigW + _bigMargin * 2 : _smallW) + _colGap;
     }
-    return left;
+    return round == current ? left + _bigMargin : left;
   }
 
   Widget _roundColumn(int round, bool motion) {
@@ -419,19 +603,34 @@ class ElevenTabletBoardView extends StatelessWidget {
       curve: ElevenV2Curves.open,
       left: _columnLeft(round),
       top: 0,
-      width: big ? 156 : 78,
+      width: big ? _bigW : _smallW,
       height: 834,
       child: TweenAnimationBuilder<double>(
         tween: Tween(
           begin: drawTransitionStep < 0 ? 1 : 0,
           end: drawTransitionStep < 0 || boardOpen ? 1 : 0,
         ),
+        // DrawToGameV2 `.cl .a/.b`: 가운데 선에서 scaleY .1·투명으로 시작해 칸마다 40ms씩
+        // 늦게 1.44초 동안 펼쳐진다.
         duration: motion && drawTransitionStep >= 0
-            ? ElevenV2DrawToGameMotion.openEnd - ElevenV2DrawToGameMotion.openAt
+            ? ElevenV2DrawToGameMotion.openEnd -
+                  ElevenV2DrawToGameMotion.openAt +
+                  ElevenV2DrawToGameMotion.flyStagger * (round - 1)
             : Duration.zero,
-        curve: ElevenV2Curves.open,
-        builder: (context, progress, child) =>
-            Transform.scale(scaleY: progress, child: child),
+        curve: Interval(
+          ElevenV2DrawToGameMotion.flyStagger.inMilliseconds *
+              (round - 1) /
+              (ElevenV2DrawToGameMotion.openEnd -
+                      ElevenV2DrawToGameMotion.openAt +
+                      ElevenV2DrawToGameMotion.flyStagger * (round - 1))
+                  .inMilliseconds,
+          1,
+          curve: ElevenV2Curves.open,
+        ),
+        builder: (context, progress, child) => Opacity(
+          opacity: progress.clamp(0.0, 1.0),
+          child: Transform.scale(scaleY: 0.1 + 0.9 * progress, child: child),
+        ),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -453,11 +652,13 @@ class ElevenTabletBoardView extends StatelessWidget {
         : won
         ? ElevenScreenCopy.resultWin
         : ElevenScreenCopy.resultLose;
+    // T05-N `.wl`: WIN 빨강, LOSE·DRAW는 그 반쪽 배경의 반대색.
     return Positioned(
       key: ValueKey('eleven-history-result-$round-$seat'),
-      top: seat == 1 ? 142.5 : 691.5,
+      top: seat == 1 ? null : 691.5,
+      bottom: seat == 1 ? 834 - 142.5 : null,
       left: -8,
-      width: 94,
+      width: _smallW + 16,
       child: RotatedBox(
         quarterTurns: seat == 1 ? 2 : 0,
         child: Center(
@@ -465,11 +666,12 @@ class ElevenTabletBoardView extends StatelessWidget {
             word,
             style: ElevenNoirText.number(
               22,
-              color: entry.isTie
-                  ? ElevenNoirColors.ink
-                  : won
+              color: won
                   ? ElevenV2Colors.win
-                  : ElevenV2Colors.mutedOnDim,
+                  : showCream && uid != null && game.public.turnUid == uid
+                  ? ElevenNoirColors.ink
+                  : ElevenNoirColors.cream,
+              letterSpacing: 1,
             ),
           ),
         ),
@@ -522,13 +724,13 @@ class ElevenTabletBoardView extends StatelessWidget {
     final face = color == null
         ? ElevenTileFace.empty
         : ElevenTileFace.of(color);
-    final width = big ? 156.0 : 78.0;
-    final height = big ? 208.0 : 104.0;
-    final top = seat == 1
-        ? big
-              ? 189.0
-              : 293.0
-        : 437.0;
+    final width = big ? _bigW : _smallW;
+    final height = big ? _bigH : _smallH;
+    final top = _slotTop(seat, big);
+    // 빈 칸 숫자는 그 칸이 놓인 반쪽 배경의 반대색 45%다(T04-N `.ht.e .rn`).
+    final creamHalf = showCream && uid != null && pub.turnUid == uid;
+    final emptyInk = (creamHalf ? ElevenNoirColors.ink : ElevenNoirColors.cream)
+        .withValues(alpha: 0.45);
     final auto =
         big &&
         uid != null &&
@@ -536,39 +738,26 @@ class ElevenTabletBoardView extends StatelessWidget {
         color != null;
     final firstUid = entry?.firstUid ?? (big ? pub.firstUid : null);
     final tile = color == null
-        ? DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: big && pub.turnUid == uid
-                    ? ElevenV2Colors.ring
-                    : ElevenNoirColors.greyBeige,
-                width: big ? 3 : 2,
-              ),
-              borderRadius: BorderRadius.circular(big ? 16 : 10),
-            ),
+        ? CustomPaint(
+            painter: ElevenDashedBorderPainter(radius: big ? 16 : 10, width: 2),
             child: Center(
               child: Text(
                 round.toString(),
-                style: ElevenNoirText.number(
-                  big ? 72 : 30,
-                  color: big && pub.turnUid == uid
-                      ? ElevenV2Colors.ring
-                      : ElevenNoirColors.greyBeige,
-                ),
+                style: ElevenNoirText.number(big ? 78 : 32, color: emptyInk),
               ),
             ),
           )
-        : FittedBox(
-            fit: BoxFit.fill,
-            child: ElevenNoirTile(
-              face: face,
-              spec: ElevenTileSpec.tabletSlot,
-              state: entry != null && entry.winnerUid == uid
-                  ? ElevenTileState.win
-                  : entry != null && !entry.isTie
-                  ? ElevenTileState.lose
-                  : ElevenTileState.normal,
-            ),
+        : ElevenNoirTile(
+            face: face,
+            spec: big
+                ? ElevenTileSpec.tabletBoardBig
+                : ElevenTileSpec.tabletBoardSmall,
+            creamEdge: true,
+            // 전적 칸은 승패 표시 없이 그대로 둔다(T05-N `.cl .ht.win{outline:none}`,
+            // `.cl .ht.lose{filter:none}`). 이번 라운드 큰 칸만 결과 외곽선을 쓴다.
+            state: big && entry != null && entry.winnerUid == uid
+                ? ElevenTileState.win
+                : ElevenTileState.normal,
           );
     final markedTile = Stack(
       clipBehavior: Clip.none,
@@ -627,27 +816,35 @@ class ElevenTabletBoardView extends StatelessWidget {
   Widget _remaining(String? opponent, int seat, bool cream) {
     final black = _remainingColor(opponent, ElevenTileColor.black);
     final white = _remainingColor(opponent, ElevenTileColor.white);
+    final ink = cream ? ElevenNoirColors.ink : ElevenNoirColors.cream;
+    // T04-N `.rem`: A는 오른쪽 아래, B는 왼쪽 위(180°). 띠 높이 110, 오른쪽·왼쪽 여백 28.
     return Positioned(
-      top: seat == 1 ? 34 : 716,
-      left: 330,
-      width: 534,
+      top: seat == 1 ? 0 : null,
+      bottom: seat == 1 ? null : 0,
+      left: seat == 1 ? 28 : null,
+      right: seat == 1 ? null : 28,
+      height: 110,
       child: RotatedBox(
         quarterTurns: seat == 1 ? 2 : 0,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              ElevenScreenCopy.remainingTiles,
-              style: ElevenNoirText.body(
-                26,
-                weight: FontWeight.w700,
-                color: cream ? ElevenNoirColors.ink : ElevenNoirColors.cream,
+            Opacity(
+              opacity: 0.6,
+              child: Text(
+                ElevenScreenCopy.remainingTiles,
+                style: ElevenNoirText.body(
+                  26,
+                  weight: FontWeight.w900,
+                  color: ink,
+                  letterSpacing: 1,
+                ),
               ),
             ),
-            const SizedBox(width: 18),
-            _remainingChip(black, ElevenTileColor.black, cream, seat),
-            const SizedBox(width: 16),
-            _remainingChip(white, ElevenTileColor.white, cream, seat),
+            const SizedBox(width: 22),
+            _remainingChip(black, ElevenTileColor.black, ink, seat),
+            const SizedBox(width: 22),
+            _remainingChip(white, ElevenTileColor.white, ink, seat),
           ],
         ),
       ),
@@ -657,41 +854,43 @@ class ElevenTabletBoardView extends StatelessWidget {
   Widget _remainingChip(
     int count,
     ElevenTileColor color,
-    bool cream,
+    Color ink,
     int seat,
   ) => Row(
     key: ValueKey('eleven-rem-$seat-${color.name}'),
     children: [
       Container(
-        width: 26,
-        height: 34,
+        width: 30,
+        height: 40,
         decoration: BoxDecoration(
           color: color == ElevenTileColor.black
               ? ElevenNoirColors.blackTile
               : ElevenNoirColors.whiteTile,
           border: Border.all(
-            color: cream ? ElevenNoirColors.ink : ElevenNoirColors.cream,
+            color: color == ElevenTileColor.black
+                ? ElevenNoirColors.cream
+                : ElevenNoirColors.ink,
             width: 2,
           ),
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: color == ElevenTileColor.black
+              ? const [
+                  BoxShadow(color: ElevenNoirColors.ink, spreadRadius: 1.5),
+                ]
+              : null,
         ),
       ),
-      const SizedBox(width: 5),
-      Text(
-        count.toString(),
-        style: ElevenNoirText.number(
-          46,
-          color: cream ? ElevenNoirColors.ink : ElevenNoirColors.cream,
-        ),
-      ),
+      const SizedBox(width: 10),
+      Text(count.toString(), style: ElevenNoirText.number(50, color: ink)),
     ],
   );
 
   Widget _ring(int seat, int deadline, bool motion) {
     final left = _columnLeft(game.public.round.clamp(1, elevenMaxRounds));
+    // 링 SVG 184×240은 큰 칸(168×224) 둘레 8px 밖에 놓인다(T04-N `.ring` left/top −10, 테두리 2).
     return Positioned(
-      left: left - 10,
-      top: seat == 1 ? 179 : 427,
+      left: left - 8,
+      top: _slotTop(seat, true) - 8,
       width: 184,
       height: 240,
       child: GameTurnCountdown(
@@ -727,6 +926,7 @@ class ElevenTabletBoardView extends StatelessWidget {
     final end =
         screen == ElevenTabletScreen.t10EarlyEnd ||
         screen == ElevenTabletScreen.t11AllRounds;
+    final banner = end && resultCycle == 1;
     return [
       Positioned.fill(
         child: AnimatedOpacity(
@@ -743,53 +943,37 @@ class ElevenTabletBoardView extends StatelessWidget {
                 const Positioned.fill(
                   child: ColoredBox(color: ElevenV2Colors.dim),
                 ),
-                if (resultWordVisible && _uid(1) != null)
-                  _resultWord(
-                    1,
-                    tie
-                        ? ElevenScreenCopy.resultDraw
-                        : winner == _uid(1)
-                        ? ElevenScreenCopy.resultWin
-                        : ElevenScreenCopy.resultLose,
-                    motion,
-                  ),
-                if (resultWordVisible && _uid(0) != null)
-                  _resultWord(
-                    0,
-                    tie
-                        ? ElevenScreenCopy.resultDraw
-                        : winner == _uid(0)
-                        ? ElevenScreenCopy.resultWin
-                        : ElevenScreenCopy.resultLose,
-                    motion,
-                  ),
-                if (end)
-                  Positioned(
-                    top: 397,
-                    left: 0,
-                    width: 1194,
-                    child: Center(
-                      child: Text(
-                        screen == ElevenTabletScreen.t10EarlyEnd
-                            ? ElevenScreenCopy.toastEarlyEnd
-                            : ElevenScreenCopy.toastGameOver,
-                        style: ElevenNoirText.body(
-                          34,
-                          weight: FontWeight.w900,
-                          color: ElevenNoirColors.cream,
-                        ),
-                      ),
+                if (resultWordVisible)
+                  for (final seat in [1, 0])
+                    if (_uid(seat) != null)
+                      banner
+                          ? _resultWord(
+                              seat,
+                              screen == ElevenTabletScreen.t10EarlyEnd
+                                  ? ElevenScreenCopy.toastEarlyEnd
+                                  : ElevenScreenCopy.toastGameOver,
+                              motion,
+                              banner: true,
+                            )
+                          : _resultWord(
+                              seat,
+                              tie
+                                  ? ElevenScreenCopy.resultDraw
+                                  : winner == _uid(seat)
+                                  ? ElevenScreenCopy.resultWin
+                                  : ElevenScreenCopy.resultLose,
+                              motion,
+                            ),
+                // 결과 문구가 뜬 동안 두 제출 칸은 딤 위에 둡니다(종료 문구 때는 숨김).
+                if (!banner)
+                  for (final seat in [1, 0])
+                    Positioned(
+                      left: _columnLeft(pub.round.clamp(1, elevenMaxRounds)),
+                      top: seat == 1 ? 189 : 437,
+                      width: 156,
+                      height: 208,
+                      child: _resultCard(seat),
                     ),
-                  ),
-                // 결과 문구가 뜬 동안 두 제출 칸은 딤 위에 둡니다.
-                for (final seat in [1, 0])
-                  Positioned(
-                    left: _columnLeft(pub.round.clamp(1, elevenMaxRounds)),
-                    top: seat == 1 ? 189 : 437,
-                    width: 156,
-                    height: 208,
-                    child: _resultCard(seat),
-                  ),
               ],
             ),
           ),
@@ -804,54 +988,78 @@ class ElevenTabletBoardView extends StatelessWidget {
     final color = uid == pub.firstUid
         ? pub.currentRound.firstColor
         : pub.currentRound.secondColor;
-    return FittedBox(
-      fit: BoxFit.fill,
-      child: ElevenNoirTile(
-        face: color == null ? ElevenTileFace.empty : ElevenTileFace.of(color),
-        spec: ElevenTileSpec.tabletSlot,
-      ),
+    return ElevenNoirTile(
+      face: color == null ? ElevenTileFace.empty : ElevenTileFace.of(color),
+      spec: ElevenTileSpec.tabletBoardBig,
+      creamEdge: true,
     );
   }
 
-  Widget _resultWord(int seat, String word, bool motion) => Positioned(
-    top: seat == 1 ? 74 : 632,
-    left: 0,
-    width: 1194,
-    child: RotatedBox(
-      quarterTurns: seat == 1 ? 2 : 0,
-      child: Center(
-        child: _V2Pop(
-          duration: ElevenV2ResultMotion.wordIn,
-          from: ElevenV2ResultMotion.popFrom,
-          peak: ElevenV2ResultMotion.popPeak,
-          animate: motion,
-          fixedScale: resultWordScale,
-          child: Text(
-            word,
-            style: ElevenNoirText.body(
-              ElevenV2ResultMotion.wordSize,
-              weight: FontWeight.w900,
-              color: word == ElevenScreenCopy.resultWin
-                  ? ElevenV2Colors.win
-                  : word == ElevenScreenCopy.resultLose
-                  ? ElevenV2Colors.lose
-                  : ElevenV2Colors.drawWord,
+  /// 결과·종료 문구. 900 132px, 외곽선 10px 잉크, 아래 그림자 `0 8px 0`(T07-N-D `.bt`).
+  /// 종료 문구는 크림 132px(긴 문구 112px)·자간 14(10)이다(T10-N-D `.gt`).
+  Widget _resultWord(
+    int seat,
+    String word,
+    bool motion, {
+    bool banner = false,
+  }) {
+    final long = banner && word.characters.length > 5;
+    final size = banner && long
+        ? ElevenV2GameEndBannerMotion.longSize
+        : ElevenV2ResultMotion.wordSize;
+    final spacing = banner ? (long ? 10.0 : 14.0) : null;
+    final color = banner
+        ? ElevenNoirColors.cream
+        : word == ElevenScreenCopy.resultWin
+        ? ElevenV2Colors.win
+        : word == ElevenScreenCopy.resultLose
+        ? ElevenV2Colors.lose
+        : ElevenV2Colors.drawWord;
+    final fill = ElevenNoirText.body(
+      size,
+      weight: FontWeight.w900,
+      color: color,
+      letterSpacing: spacing,
+      height: 1,
+    );
+    return Positioned(
+      key: ValueKey('eleven-result-word-$seat-$banner'),
+      top: seat == 1 ? 109 : 525,
+      left: 0,
+      width: 1194,
+      height: 200,
+      child: RotatedBox(
+        quarterTurns: seat == 1 ? 2 : 0,
+        child: Center(
+          child: _V2Pop(
+            duration: ElevenV2ResultMotion.wordIn,
+            from: ElevenV2ResultMotion.popFrom,
+            peak: ElevenV2ResultMotion.popPeak,
+            animate: motion,
+            fixedScale: resultWordScale,
+            child: Padding(
+              padding: EdgeInsets.only(left: spacing ?? 0),
+              child: _strokedText(word, fill),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   List<Widget> _finalSurface() {
     final pub = game.public;
+    // T13-N·T13-D-N: 줄무늬 바탕, 가운데 점선, 마주 앉은 두 묶음.
     return [
-      const Positioned.fill(child: ColoredBox(color: ElevenV2Colors.turnInk)),
-      Positioned(
+      const Positioned.fill(child: ElevenNoirStage()),
+      const Positioned(
         top: 416,
         left: 24,
         width: 1146,
-        child: Container(height: 2, color: ElevenV2Colors.ringTrackOnInk),
+        height: 2,
+        child: CustomPaint(
+          painter: _DashedLinePainter(color: ElevenV2Colors.ringTrackOnInk),
+        ),
       ),
       for (final seat in [1, 0])
         Positioned(
@@ -861,7 +1069,11 @@ class ElevenTabletBoardView extends StatelessWidget {
           height: 300,
           child: RotatedBox(
             quarterTurns: seat == 1 ? 2 : 0,
-            child: _finalGroup(seat, pub.isDraw),
+            // T13 `.grp`는 높이 300 안에 가운데 맞춤이고 넘치는 부분도 그대로 보인다.
+            child: OverflowBox(
+              maxHeight: double.infinity,
+              child: _finalGroup(seat, pub.isDraw),
+            ),
           ),
         ),
     ];
@@ -875,92 +1087,183 @@ class ElevenTabletBoardView extends StatelessWidget {
     final ownScore = pub.scores[uid] ?? 0;
     final otherScore = pub.scores[other] ?? 0;
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        if (won) const ElevenNoirCrown() else const SizedBox(height: 40),
-        Text(
+        if (won) ...[
+          const ElevenNoirCrown(size: Size(64, 40)),
+          const SizedBox(height: 8),
+        ] else
+          const SizedBox(height: 42),
+        _finalPill(
           draw
               ? ElevenScreenCopy.gameDraw
               : won
               ? ElevenScreenCopy.pillWin
               : ElevenScreenCopy.pillLose,
-          style: ElevenNoirText.body(
-            30,
-            weight: FontWeight.w900,
-            color: won ? ElevenV2Colors.win : ElevenNoirColors.cream,
-          ),
+          on: won,
         ),
+        const SizedBox(height: 18),
         Text(
           ElevenScreenCopy.finalScoreLabel,
-          style: ElevenNoirText.body(20, color: ElevenV2Colors.lose),
+          style: ElevenNoirText.body(
+            20,
+            weight: FontWeight.w700,
+            color: ElevenNoirColors.greyBeige,
+            letterSpacing: 2,
+          ),
         ),
+        const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
             Text(
               ownScore.toString(),
-              style: ElevenNoirText.number(84, color: ElevenNoirColors.cream),
+              style: ElevenNoirText.number(
+                84,
+                color: ElevenNoirColors.cream,
+                letterSpacing: 2,
+                height: 1,
+              ),
             ),
+            const SizedBox(width: 18),
             Text(
-              ' : ',
+              ':',
               style: ElevenNoirText.number(
                 64,
                 color: ElevenV2Colors.mutedOnDim,
+                height: 1,
               ),
             ),
+            const SizedBox(width: 18),
             Text(
               otherScore.toString(),
               style: ElevenNoirText.number(
                 84,
                 color: ElevenV2Colors.mutedOnDim,
+                letterSpacing: 2,
+                height: 1,
               ),
             ),
           ],
         ),
+        const SizedBox(height: 22),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _finalButton(
               ElevenScreenCopy.restart,
+              ElevenNoirIconKind.restart,
               onRestart,
-              ElevenNoirColors.warnRed,
+              home: false,
             ),
             const SizedBox(width: 16),
-            _finalButton(ElevenScreenCopy.home, onHome, ElevenNoirColors.ink),
+            _finalButton(
+              ElevenScreenCopy.home,
+              ElevenNoirIconKind.home,
+              onHome,
+              home: true,
+            ),
           ],
         ),
       ],
     );
   }
 
-  Widget _finalButton(String label, VoidCallback action, Color color) =>
-      SizedBox(
-        width: 176,
+  /// T13 `.pill`: 높이 72, 반경 18, 테두리 3, 그림자 `0 5px 0`, 30/900 자간 2.
+  /// 이긴 쪽은 빨강 바탕·크림 글자, 진 쪽·무승부는 크림 바탕·잉크 글자.
+  Widget _finalPill(String label, {required bool on}) => Container(
+    height: 72,
+    padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
+    decoration: BoxDecoration(
+      color: on ? ElevenNoirColors.red : ElevenNoirColors.cream,
+      border: Border.all(color: ElevenNoirColors.ink, width: 3),
+      borderRadius: BorderRadius.circular(18),
+      boxShadow: ElevenNoirShadow.regular,
+    ),
+    child: Text(
+      label,
+      style: ElevenNoirText.body(
+        30,
+        weight: FontWeight.w900,
+        color: on ? ElevenNoirColors.cream : ElevenNoirColors.ink,
+        letterSpacing: 2,
+      ),
+    ),
+  );
+
+  /// T13 `.pbtn`: 높이 56, 최소 폭 176, 반경 16, 아이콘 24 + 글자 21/900.
+  /// 다시하기는 빨강, HOME은 잉크 바탕에 크림 테두리 + 바깥 잉크 2px.
+  Widget _finalButton(
+    String label,
+    ElevenNoirIconKind icon,
+    VoidCallback action, {
+    required bool home,
+  }) => Semantics(
+    button: true,
+    label: label,
+    child: GestureDetector(
+      onTap: action,
+      child: Container(
         height: 56,
-        child: TextButton(
-          style: TextButton.styleFrom(
-            backgroundColor: color,
-            foregroundColor: ElevenNoirColors.cream,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: ElevenNoirColors.ink, width: 3),
-            ),
+        constraints: const BoxConstraints(minWidth: 176),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(
+          color: home ? ElevenNoirColors.ink : ElevenNoirColors.warnRed,
+          border: Border.all(
+            color: home ? ElevenNoirColors.cream : ElevenNoirColors.ink,
+            width: 3,
           ),
-          onPressed: action,
-          child: Text(label, style: ElevenNoirText.tabletButton()),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: home ? ElevenV2Colors.homeDrop : ElevenNoirColors.ink,
+              offset: const Offset(0, 5),
+            ),
+            if (home)
+              const BoxShadow(color: ElevenNoirColors.ink, spreadRadius: 2),
+          ],
         ),
-      );
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ElevenNoirIcon(
+              icon,
+              size: 24,
+              strokeWidth: 2.6,
+              color: ElevenNoirColors.cream,
+            ),
+            const SizedBox(width: 10),
+            ExcludeSemantics(
+              child: Text(
+                label,
+                style: ElevenNoirText.body(
+                  21,
+                  weight: FontWeight.w900,
+                  color: ElevenNoirColors.cream,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _menuButton(bool rules, String label, VoidCallback action) => SizedBox(
-    width: 72,
-    height: 72,
+    width: 60,
+    height: 60,
     child: DecoratedBox(
       decoration: BoxDecoration(
         color: ElevenNoirColors.cream,
         border: Border.all(color: ElevenNoirColors.ink, width: 3),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: ElevenNoirShadow.regular,
       ),
       child: IconButton(
+        padding: EdgeInsets.zero,
         tooltip: label,
         onPressed: action,
         icon: ElevenNoirIcon.tablet(
@@ -1200,4 +1503,25 @@ class _RingPainter extends CustomPainter {
       oldDelegate.fraction != fraction ||
       oldDelegate.colorProgress != colorProgress ||
       oldDelegate.visible != visible;
+}
+
+/// 가로 점선(`border-top:2px dashed`). 대시 6, 간격 6.
+class _DashedLinePainter extends CustomPainter {
+  const _DashedLinePainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = size.height;
+    final y = size.height / 2;
+    for (var x = 0.0; x < size.width; x += 12) {
+      canvas.drawLine(Offset(x, y), Offset(x + 6, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedLinePainter oldDelegate) =>
+      oldDelegate.color != color;
 }

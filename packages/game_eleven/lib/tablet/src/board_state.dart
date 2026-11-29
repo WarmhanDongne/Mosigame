@@ -42,6 +42,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
   int _drawTransitionStep = -1;
   int _flyingCount = 0;
   bool _boardOpen = true;
+  bool _introFade = false;
   ElevenDrawView? _drawTransition;
   Object? _visualKey;
   bool _seenSnapshot = false;
@@ -117,6 +118,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
       _drawTransitionStep = -1;
       _flyingCount = 0;
       _boardOpen = true;
+      _introFade = false;
       _roundResultRevealed = true;
       _resultEmphasized = false;
       _gameEndRevealed = true;
@@ -382,6 +384,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
     _drawTransitionStep = -1;
     _flyingCount = 0;
     _boardOpen = true;
+    _introFade = false;
     _drawTransition = null;
     _visualKey = key;
     // 처음 받은 상태는 보통 이미 진행 중인 판이라 연출을 건너뛴다. 단, 아직 아무도 뽑지
@@ -439,6 +442,23 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
         }),
       );
       armTransition(ElevenV2DrawToGameMotion.openEnd, -1);
+      _drawTransitionTimers.add(
+        Timer(ElevenV2DrawToGameMotion.openEnd, () {
+          if (mounted && _visualKey == key) setState(() => _introFade = true);
+        }),
+      );
+      _drawTransitionTimers.add(
+        Timer(
+          ElevenV2DrawToGameMotion.openEnd +
+              ElevenV2DrawToGameMotion.extrasDelay +
+              ElevenV2DrawToGameMotion.extrasFade,
+          () {
+            if (mounted && _visualKey == key) {
+              setState(() => _introFade = false);
+            }
+          },
+        ),
+      );
     }
     _roundResultRevealed =
         !animate ||
@@ -490,27 +510,33 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
         );
       }
 
-      for (final cycle in [0, 1]) {
-        final start = ElevenV2ResultMotion.total * cycle;
-        endFrame(start + ElevenV2ResultMotion.dimIn, () {
-          _playSound(ElevenSounds.cardFlip);
-        });
-        endFrame(
-          start + ElevenV2ResultMotion.dimIn,
-          () => _resultWordVisible = true,
-        );
-        endFrame(
-          start + ElevenV2ResultMotion.total - ElevenV2ResultMotion.out,
-          () => _resultFading = true,
-        );
-        if (cycle == 0) {
-          endFrame(start + ElevenV2ResultMotion.total, () {
-            _resultCycle = 1;
-            _resultWordVisible = false;
-            _resultFading = false;
-          });
-        }
-      }
+      // T10-N-D·T11-N-D: 1) 라운드 결과 문구(1.5초) → 0.6초 평소 → 2) 게임 종료 문구
+      // (딤 0.2 → 문구 0.2 → 유지 1.5 → 아웃 0.2).
+      endFrame(ElevenV2ResultMotion.dimIn, () {
+        _playSound(ElevenSounds.cardFlip);
+        _resultWordVisible = true;
+      });
+      endFrame(
+        ElevenV2ResultMotion.total - ElevenV2ResultMotion.out,
+        () => _resultFading = true,
+      );
+      endFrame(ElevenV2ResultMotion.total, () {
+        _resultEmphasized = false;
+        _resultWordVisible = false;
+      });
+      endFrame(ElevenV2GameEndBannerMotion.start, () {
+        _resultCycle = 1;
+        _resultEmphasized = true;
+        _resultFading = false;
+      });
+      endFrame(
+        ElevenV2GameEndBannerMotion.start + ElevenV2ResultMotion.dimIn,
+        () => _resultWordVisible = true,
+      );
+      endFrame(
+        ElevenV2GameEndBannerMotion.end - ElevenV2ResultMotion.out,
+        () => _resultFading = true,
+      );
     }
     _gameEndRevealed = !animate || stage != ElevenTabletStage.result;
     _drawRevealed = !animate || !stage.isDrawReveal;
@@ -523,7 +549,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
       });
     }
     if (!_gameEndRevealed) {
-      _gameEndTimer = Timer(ElevenV2ResultMotion.total * 2, () {
+      _gameEndTimer = Timer(ElevenV2GameEndBannerMotion.end, () {
         if (mounted && _visualKey == key) {
           setState(() => _gameEndRevealed = true);
         }
@@ -646,6 +672,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame> {
           drawTransition: _drawTransition,
           flyingCount: _flyingCount,
           boardOpen: _boardOpen,
+          introFade: _introFade,
           onPick: (slot) => unawaited(controller.pickDrawTile(slot)),
           onRules: _openRules,
           onSettings: () => unawaited(_openSettings()),

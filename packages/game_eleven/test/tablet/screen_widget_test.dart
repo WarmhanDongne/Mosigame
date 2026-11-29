@@ -115,7 +115,7 @@ void main() {
     final bottom = find.byKey(const ValueKey('eleven-history-result-1-0'));
     expect(top, findsOneWidget);
     expect(bottom, findsOneWidget);
-    expect(tester.widget<Positioned>(top).top, 142.5);
+    expect(tester.widget<Positioned>(top).bottom, 834 - 142.5);
     expect(tester.widget<Positioned>(bottom).top, 691.5);
     expect(
       tester

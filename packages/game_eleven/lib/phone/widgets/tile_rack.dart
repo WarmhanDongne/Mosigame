@@ -79,6 +79,7 @@ class ElevenTileRack extends StatelessWidget {
       spec: ElevenTileSpec.phoneHand,
       state: state,
       badgeLabel: ElevenScreenCopy.selectedBadge,
+      creamEdge: true,
       semanticsLabel: ElevenScreenCopy.tileName(
         ElevenTileColor.of(value) == ElevenTileColor.black
             ? ElevenScreenCopy.black
@@ -95,38 +96,7 @@ class ElevenTileRack extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            if (ElevenTileColor.of(value) == ElevenTileColor.black)
-              Positioned.fill(
-                left: -2,
-                right: -2,
-                top: -2,
-                bottom: -2,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: ElevenNoirColors.ink,
-                    borderRadius: BorderRadius.circular(
-                      ElevenTileSpec.phoneHand.radius + 2,
-                    ),
-                  ),
-                ),
-              ),
             tile,
-            if (ElevenTileColor.of(value) == ElevenTileColor.black)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(
-                        ElevenTileSpec.phoneHand.radius,
-                      ),
-                      border: Border.all(
-                        color: ElevenNoirColors.cream,
-                        width: ElevenNoirBorder.regular,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             if (order != null)
               Positioned(
                 right: 5,

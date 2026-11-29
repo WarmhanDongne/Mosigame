@@ -33,6 +33,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
     size: Size(58, 78),
     radius: ElevenNoirRadius.tile,
     numberSize: 0,
+    shadow: [BoxShadow(color: ElevenV2Colors.decorDrop, offset: Offset(0, 5))],
   );
   const ElevenPhoneNoirView({
     super.key,
@@ -118,9 +119,10 @@ class ElevenPhoneNoirView extends StatelessWidget {
                       ),
                     _menuButton(706, true, ElevenScreenCopy.rules, onRules),
                     _menuButton(772, false, ElevenCopy.toLobby, onExit),
-                    if (screen == ElevenPhoneScreen.p10Draw)
-                      _drawEnd(myScore, theirScore, opponentUid)
-                    else if (isEnd)
+                    if (screen == ElevenPhoneScreen.p10Draw) ...[
+                      ..._drawConfetti(),
+                      _drawEnd(myScore, theirScore, opponentUid),
+                    ] else if (isEnd)
                       _winner(
                         pub.winnerUid,
                         myScore,
@@ -953,6 +955,43 @@ class ElevenPhoneNoirView extends StatelessWidget {
     ),
   );
 
+  /// P10 무승부 색종이(고정 위치 10조각, 빨강 `#e23a3a`·크림).
+  static const _confetti = [
+    (150.0, 110.0, 10.0, 4.0, true, 30.0),
+    (250.0, 330.0, 8.0, 8.0, false, 45.0),
+    (300.0, 96.0, 6.0, 12.0, false, -20.0),
+    (540.0, 92.0, 10.0, 4.0, true, -35.0),
+    (580.0, 340.0, 8.0, 8.0, true, 20.0),
+    (690.0, 120.0, 6.0, 12.0, false, 15.0),
+    (120.0, 250.0, 6.0, 6.0, true, 0.0),
+    (720.0, 220.0, 10.0, 4.0, false, 60.0),
+    (400.0, 330.0, 8.0, 4.0, true, -10.0),
+    (470.0, 84.0, 6.0, 6.0, true, 45.0),
+  ];
+
+  List<Widget> _drawConfetti() => [
+    for (final (left, top, w, h, red, deg) in _confetti)
+      Positioned(
+        left: left,
+        top: top,
+        width: w,
+        height: h,
+        child: IgnorePointer(
+          child: Transform.rotate(
+            angle: deg * math.pi / 180,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: red
+                    ? ElevenNoirColors.accentRed
+                    : ElevenNoirColors.cream,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ),
+      ),
+  ];
+
   Widget _drawEnd(int mine, int theirs, String opponentUid) {
     final me = game.public.players[uid];
     final other = game.public.players[opponentUid];
@@ -1003,9 +1042,13 @@ class ElevenPhoneNoirView extends StatelessWidget {
                         top: -40,
                         child: Transform.rotate(
                           angle: -14 * math.pi / 180,
-                          child: const ElevenNoirTile(
-                            face: ElevenTileFace.black,
-                            spec: _drawDecorTileSpec,
+                          child: const Opacity(
+                            opacity: 0.9,
+                            child: ElevenNoirTile(
+                              face: ElevenTileFace.black,
+                              spec: _drawDecorTileSpec,
+                              creamEdge: true,
+                            ),
                           ),
                         ),
                       ),
@@ -1014,9 +1057,12 @@ class ElevenPhoneNoirView extends StatelessWidget {
                         top: -40,
                         child: Transform.rotate(
                           angle: 12 * math.pi / 180,
-                          child: const ElevenNoirTile(
-                            face: ElevenTileFace.white,
-                            spec: _drawDecorTileSpec,
+                          child: const Opacity(
+                            opacity: 0.9,
+                            child: ElevenNoirTile(
+                              face: ElevenTileFace.white,
+                              spec: _drawDecorTileSpec,
+                            ),
                           ),
                         ),
                       ),
@@ -1026,15 +1072,19 @@ class ElevenPhoneNoirView extends StatelessWidget {
                           child: _card(
                             radius: ElevenNoirRadius.chip,
                             color: ElevenNoirColors.red,
-                            child: Padding(
+                            child: Container(
+                              height: 54,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 30,
-                                vertical: 8,
                               ),
+                              alignment: Alignment.center,
                               child: Text(
                                 ElevenScreenCopy.gameDraw,
-                                style: ElevenNoirText.pill(
+                                style: ElevenNoirText.body(
+                                  28,
+                                  weight: FontWeight.w900,
                                   color: ElevenNoirColors.cream,
+                                  letterSpacing: 4,
                                 ),
                               ),
                             ),
@@ -1045,7 +1095,40 @@ class ElevenPhoneNoirView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text('$mine : $theirs', style: ElevenNoirText.finalNumber()),
+                // P10 `.sc`: 숫자 60 크림, 쌍점 44 `#8f8576`, 간격 14, 밑줄 맞춤.
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '$mine',
+                      style: ElevenNoirText.number(
+                        60,
+                        color: ElevenNoirColors.cream,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Text(
+                      ':',
+                      style: ElevenNoirText.number(
+                        44,
+                        color: ElevenV2Colors.mutedOnDim,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Text(
+                      '$theirs',
+                      style: ElevenNoirText.number(
+                        60,
+                        color: ElevenNoirColors.cream,
+                        height: 1,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
             const SizedBox(width: 44),

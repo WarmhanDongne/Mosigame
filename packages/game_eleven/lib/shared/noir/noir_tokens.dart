@@ -109,6 +109,15 @@ abstract final class ElevenV2Colors {
   /// 최종 결과 글자 외곽 `#0a0a0a`.
   static const resultOutline = Color(0xFF0A0A0A);
 
+  /// 뽑기 카드·자리 그림자 `0 5px 0 rgba(0,0,0,.45)`.
+  static const cardDrop = Color(0x73000000);
+
+  /// P10 장식 카드 그림자 `0 5px 0 #000`.
+  static const decorDrop = Color(0xFF000000);
+
+  /// T13 HOME 버튼 그림자 `0 5px 0 #0a0a0a`.
+  static const homeDrop = Color(0xFF0A0A0A);
+
   /// 결과 문구 색: WIN `#e23a3a` · LOSE `#b9ae9c` · DRAW 크림.
   static const win = ElevenNoirColors.accentRed;
   static const lose = ElevenNoirColors.greyBeige;
@@ -263,7 +272,7 @@ abstract final class ElevenNoirSpacing {
   static const statusChipPadding = EdgeInsets.fromLTRB(16, 0, 8, 0);
   static const statusChipGap = 12.0;
   static const handRowGap = 22.0;
-  static const handTileGap = 10.0;
+  static const handTileGap = 16.0;
   static const phonePanelWidth = 268.0;
   static const phonePanelPadding = 18.0;
 

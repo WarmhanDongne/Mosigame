@@ -179,6 +179,17 @@ abstract final class ElevenV2ResultMotion {
   static const wordStroke = 10.0;
 }
 
+/// 게임 끝 두 번째 장면(T10-N-D·T11-N-D 2.1–4.2s 기준): 결과 문구 뒤 0.6초 쉬고 딤 →
+/// '게임 종료' 문구 팝 → 1.5초 유지 → 아웃. 끝나면 최종 화면(T13)으로 넘어간다.
+abstract final class ElevenV2GameEndBannerMotion {
+  static const start = Duration(milliseconds: 2100);
+  static const end = Duration(milliseconds: 4200);
+
+  /// 크림 132px(긴 문구 112px), 자간 14(긴 문구 10), 외곽선 10.
+  static const size = 132.0;
+  static const longSize = 112.0;
+}
+
 /// 05 다음 라운드 전환(roundResult 진입 기준).
 abstract final class ElevenV2NextRoundMotion {
   static const resultAt = Duration(milliseconds: 600);
@@ -216,6 +227,13 @@ abstract final class ElevenV2DrawToGameMotion {
   static const flattenEnd = Duration(milliseconds: 5280);
   static const openAt = Duration(milliseconds: 4800);
   static const openEnd = Duration(milliseconds: 6240);
+
+  /// 크림 바탕이 사라지는 시간(38–46% → 4.56–5.52초).
+  static const bgFade = Duration(milliseconds: 960);
+
+  /// 남은 타일 표시·링: 열림이 끝난 뒤(6.24초) 0.24초 기다렸다 0.72초 동안 나타남(54–60%).
+  static const extrasDelay = Duration(milliseconds: 240);
+  static const extrasFade = Duration(milliseconds: 720);
 }
 
 /// 휴대폰 P06 시간 초과 표시 시간(1.5초 뒤 G6).
