@@ -26,9 +26,6 @@ abstract final class ElevenNoirColors {
   /// 아바타 크림: 휴대폰 상단 아바타 원.
   static const avatarCream = Color(0xFFE7DCCB);
 
-  /// 비활성 크림: 잠긴 제출 버튼 바탕.
-  static const disabledCream = Color(0xFFECE3D3);
-
   /// 밝은 회크림: 태블릿 legend/note, P10/P11 하단 안내.
   static const lightGreyCream = Color(0xFFE9E1D3);
 
@@ -56,9 +53,6 @@ abstract final class ElevenNoirColors {
   /// 경고 빨강: pillWarn, 자동 제출·제출 완료 배지, 카드 모서리 점, 다시하기 버튼,
   /// 시간 바 기본색(S5-0b 결정 3).
   static const warnRed = Color(0xFFD42A2F);
-
-  /// 진한 빨강: 시간 바 “남은 10초부터” 색.
-  static const deepRed = Color(0xFF8E1A1F);
 
   /// 카드 뒷면 사선 두 색(`repeating-linear-gradient(45deg,#7d1d22 0 8px,#9b262c 8px 16px)`).
   static const backStripeDark = Color(0xFF7D1D22);
@@ -143,22 +137,16 @@ abstract final class ElevenNoirFonts {
 /// screens.md 1-3 모서리 반경(px).
 abstract final class ElevenNoirRadius {
   // 태블릿
-  static const tabletCard = 28.0;
   static const pill = 18.0;
-  static const menuButton = 18.0;
   static const tabletButton = 18.0;
   static const slot = 18.0;
   static const slotInner = 9.0;
   static const drawCard = 12.0;
-  static const historyRow = 12.0;
   static const historyCell = 8.0;
   static const historyCellInner = 4.0;
   static const tag = 8.0;
   static const firstBadge = 8.0;
-  static const firstBadgeInRow = 6.0;
   static const plusBadge = 8.0;
-  static const timeBar = 8.0;
-  static const timeBarFill = 5.0;
 
   // 휴대폰
   static const chip = 16.0;
@@ -169,9 +157,7 @@ abstract final class ElevenNoirRadius {
   static const phoneButton = 16.0;
   static const badge = 8.0;
   static const timer = 10.0;
-  static const avatar = 19.0;
   static const dashedBox = 16.0;
-  static const summaryRow = 12.0;
 }
 
 /// screens.md 1-4 테두리 두께(px).
@@ -199,11 +185,6 @@ abstract final class ElevenNoirShadow {
   /// `0 6px 0`: 슬롯·태블릿 버튼.
   static const raised = [
     BoxShadow(color: ElevenNoirColors.ink, offset: Offset(0, 6)),
-  ];
-
-  /// `0 8px 0`: 중앙 카드.
-  static const card = [
-    BoxShadow(color: ElevenNoirColors.ink, offset: Offset(0, 8)),
   ];
 
   /// 전적칸: 플레이어 쪽으로만 `-3px 0 0`(A) / `3px 0 0`(B).
@@ -267,7 +248,6 @@ abstract final class ElevenNoirIconSpec {
   /// 휴대폰 아이콘 버튼 안 svg 22×22, stroke 2.6. 버튼은 52×52.
   static const phoneSize = 22.0;
   static const phoneStroke = 2.6;
-  static const phoneButtonSize = 52.0;
 
   /// 태블릿 메뉴 버튼 안 svg 34×34, stroke 2.4. 버튼은 72×72.
   static const tabletSize = 34.0;
@@ -277,35 +257,19 @@ abstract final class ElevenNoirIconSpec {
 /// screens.md 1-5 간격과 부품 고정 크기(px).
 abstract final class ElevenNoirSpacing {
   // 휴대폰 stage
-  static const phoneStagePadding = EdgeInsets.symmetric(
-    vertical: 16,
-    horizontal: 20,
-  );
-  static const phoneStageGap = 16.0;
-  static const phoneTopBarHeight = 56.0;
-  static const phoneTopBarGap = 14.0;
   static const playerChipPadding = EdgeInsets.fromLTRB(6, 6, 14, 6);
   static const playerChipGap = 10.0;
   static const chipHeight = 52.0;
   static const statusChipPadding = EdgeInsets.fromLTRB(16, 0, 8, 0);
   static const statusChipGap = 12.0;
-  static const phoneBodyGap = 20.0;
   static const handRowGap = 22.0;
   static const handTileGap = 10.0;
   static const phonePanelWidth = 268.0;
   static const phonePanelPadding = 18.0;
-  static const phonePanelGap = 14.0;
 
   /// 휴대폰 대시 상자 높이 56.
   static const dashedBoxHeight = 56.0;
 
-  /// P05 요약줄 `padding:6px 10px; gap:8px`, 높이 42.
-  static const summaryRowPadding = EdgeInsets.symmetric(
-    vertical: 6,
-    horizontal: 10,
-  );
-  static const summaryRowGap = 8.0;
-  static const summaryRowHeight = 42.0;
   static const guideCardSize = Size(680, 240);
   static const guideCardPadding = EdgeInsets.symmetric(
     vertical: 16,
@@ -321,35 +285,8 @@ abstract final class ElevenNoirSpacing {
   static const guideSubTop = 4.0;
 
   // 태블릿
-  static const tabletSideSize = Size(760, 320);
-  static const tabletSideTop = 257.0;
-  static const tabletSideGap = 8.0;
-  static const tabletSideGapFinal = 10.0;
   static const pillPadding = EdgeInsets.symmetric(horizontal: 20);
-  static const pillGap = 12.0;
-  static const pillHeight = 66.0;
-  static const slotRowGap = 40.0;
-  static const scoreWidth = 116.0;
 
   /// 점수 숫자와 `+1` 배지 사이(시안 T07 `.plus` 왼쪽 6px).
   static const scorePlusGap = 6.0;
-  static const historyCardRect = Rect.fromLTWH(342, 16, 510, 802);
-  static const historyCardPadding = EdgeInsets.symmetric(
-    vertical: 12,
-    horizontal: 18,
-  );
-  static const historyCardGap = 3.0;
-  static const drawCardRect = Rect.fromLTWH(357, 182, 480, 470);
-  static const drawCardPadding = EdgeInsets.symmetric(
-    vertical: 30,
-    horizontal: 20,
-  );
-  static const historyRowHeight = 64.0;
-  static const historyRowCenterWidth = 110.0;
-  static const menuInset = 20.0;
-  static const menuGap = 8.0;
-  static const menuButtonSize = 72.0;
-  static const finalButtonsRect = Rect.fromLTWH(357, 267, 480, 300);
-  static const finalButtonsGap = 22.0;
-  static const timeBarSize = Size(360, 16);
 }

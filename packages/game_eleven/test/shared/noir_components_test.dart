@@ -51,7 +51,6 @@ void main() {
       expect(ElevenNoirColors.red, const Color(0xFFC9242A));
       expect(ElevenNoirColors.accentRed, const Color(0xFFE23A3A));
       expect(ElevenNoirColors.warnRed, const Color(0xFFD42A2F));
-      expect(ElevenNoirColors.deepRed, const Color(0xFF8E1A1F));
     });
 
     test('number font is StardosStencil 700 (decision 8)', () {
@@ -371,13 +370,8 @@ void main() {
       expect(await opacities(1), everyElement(0));
     });
 
-    test('history cell has corner dots, tie mark style is 24/900', () {
+    test('history cell has corner dots', () {
       expect(ElevenTileSpec.historyCell.dotRadius, 1.2);
-      final mark = ElevenNoirText.historyTieMark();
-      expect(
-        (mark.fontSize, mark.fontWeight, mark.height),
-        (24.0, FontWeight.w900, 0.8),
-      );
     });
   });
 
@@ -533,13 +527,6 @@ void main() {
                   const ElevenNoirTile(
                     face: ElevenTileFace.white,
                     spec: ElevenTileSpec.historyCell,
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('동점', style: ElevenNoirText.historyTie()),
-                      Text('=', style: ElevenNoirText.historyTieMark()),
-                    ],
                   ),
                 ],
               ),

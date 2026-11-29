@@ -598,6 +598,10 @@
   `copy_locale_test` 언어 전환 표본을 v2 키로 교체하고 키 수 하한 150 → 90. 토스트 단위·위젯 테스트 삭제.
 - 로비: `ElevenDrawDeckArt` 뽑기 카드 9장(3×3) → 11장(6+5), 접근성 문구 4개 언어. 앱 구성품 판
   (`game_detail_parts.dart`) 수량 "1–9 9장" → "0–9·11 11장" 4개 언어. 구성품 판 1100×700 캡처로 넘침 없음 확인.
-- 남은 것(동작 영향 없음): `noir_tokens.dart`·`noir_text.dart`의 v1 크기·글자 토큰 약 50개가 미사용. 별도 정리 후보.
+- 이어서 v1 토큰 정리: `noir_tokens.dart`·`noir_text.dart`에서 어디서도 쓰지 않는 v1 값 53개 삭제(`ElevenNoirSpacing` 30개 —
+  상단 바·요약 행·전적 카드·메뉴·시간 바 등, `ElevenNoirRadius` 8개, `ElevenNoirText` 11개 — 전적·최종·안내 글자,
+  `ElevenNoirColors.disabledCream`·`deepRed`, `ElevenNoirShadow.card`, `ElevenNoirIconSpec.phoneButtonSize`).
+  `ElevenV2Colors.resultSlot`·`resultOutline`은 v2 기준값이라 미사용이어도 유지. 테스트의 `deepRed`·동점 글자 단언을 빼고
+  골든 `tablet_parts.png`를 동점 글자 없이 다시 만들었다(왕관·조각·전적 칸 그대로).
 - 검증: `packages/game_eleven` `flutter test --no-pub` PASS 126 · skip 29, analyze No issues, format 0 changed,
   루트 `game_preview_localization_test`·`eleven_integration_test` PASS 27, 경계 검사 #250 1건만.
