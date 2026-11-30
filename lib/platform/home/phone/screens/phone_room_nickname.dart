@@ -35,7 +35,6 @@ const _roomNicknameMaxLength = 10;
 enum _NicknameFieldStatus { empty, typing, available, duplicate, invalid }
 
 class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
-  static const _characterTakenReason = 'characterTaken';
   final math.Random _random = math.Random();
   late final TextEditingController _nicknameController;
   final FocusNode _nicknameFocus = FocusNode();
@@ -106,28 +105,23 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
       if (mounted) setState(() {});
       return;
     }
-    final selected = _selectedCharacterId;
-    final nicknameAvailable =
-        !_nicknameFollowsGuestCharacter ||
-        (selected != null &&
-            !_occupiedNicknames.contains(
-              guestRoomNicknameForCharacter(selected),
-            ));
-    if (selected != null &&
-        !_occupiedCharacterIds.contains(selected) &&
-        nicknameAvailable) {
+    // 입장 요청 중에는 참가자 미리보기가 갱신되어도 사용자가 고른 캐릭터를
+    // 자동으로 바꾸지 않습니다. 서버 거절 뒤 사용자가 직접 다시 고릅니다.
+    if (_isOpeningWaitingRoom) {
+      if (mounted) setState(() {});
+      return;
+    }
+    // 이미 고른 캐릭터는 다른 참가자와 충돌해도 자동으로 바꾸지 않습니다.
+    // 입장 버튼에서 충돌을 안내하고 사용자가 직접 다시 고르게 합니다.
+    if (_selectedCharacterId != null) {
       if (mounted) setState(() {});
       return;
     }
     _selectRandomAvailableCharacter();
   }
 
-  void _selectRandomAvailableCharacter({
-    Set<String> excluding = const <String>{},
-  }) {
-    final available = _availableCharacters
-        .where((character) => !excluding.contains(character.id))
-        .toList(growable: false);
+  void _selectRandomAvailableCharacter() {
+    final available = _availableCharacters;
     final next = available.isEmpty
         ? null
         : available[_random.nextInt(available.length)].id;
@@ -183,8 +177,8 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
   /// `rooms/{roomCode}/players/{uid}`의 방 전용 표시 정보로만 사용됩니다.
   Future<void> _joinRoomWithNickname() async {
     FocusScope.of(context).unfocus();
-    var nickname = _nicknameController.text.trim();
-    var characterId = _selectedCharacterId;
+    final nickname = _nicknameController.text.trim();
+    final characterId = _selectedCharacterId;
     if (nickname.isEmpty) {
       _roomProvider.errorMessage = GameLocale.select(
         ko: '닉네임을 입력해주세요.',
@@ -240,63 +234,32 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
       setState(() => _nicknameShake++);
       return;
     }
-    final attemptedCharacterIds = <String>{};
     if (_occupiedCharacterIds.contains(characterId)) {
-      attemptedCharacterIds.add(characterId);
-      _selectRandomAvailableCharacter(excluding: attemptedCharacterIds);
-      characterId = _selectedCharacterId;
-      nickname = _nicknameController.text.trim();
-      if (characterId == null) {
-        _roomProvider.errorMessage = GameLocale.select(
-          ko: '사용할 수 있는 캐릭터가 없습니다.',
-          en: 'No characters are available.',
-          zhHans: '没有可用角色。',
-          zhHant: '沒有可用角色。',
-        );
-        setState(() {});
-        return;
-      }
+      _roomProvider.errorMessage = _availableCharacters.isEmpty
+          ? GameLocale.select(
+              ko: '사용할 수 있는 캐릭터가 없습니다.',
+              en: 'No characters are available.',
+              zhHans: '没有可用角色。',
+              zhHant: '沒有可用角色。',
+            )
+          : GameLocale.select(
+              ko: '이미 선택된 캐릭터입니다. 다른 캐릭터를 골라주세요.',
+              en: 'That character is taken. Choose another one.',
+              zhHans: '该角色已被选择，请选择其他角色。',
+              zhHant: '該角色已被選擇，請選擇其他角色。',
+            );
+      setState(() {});
+      return;
     }
     if (_isOpeningWaitingRoom) return;
     setState(() => _isOpeningWaitingRoom = true);
 
-    var joined = false;
-    while (characterId != null && attemptedCharacterIds.add(characterId)) {
-      joined = await _roomProvider.joinRoom(
-        widget.roomCode,
-        nickname,
-        characterId: characterId,
-      );
-      if (!mounted) return;
-      if (joined) break;
-      final characterWasTaken =
-          _roomProvider.lastCommandErrorReason == _characterTakenReason ||
-          _roomProvider.errorMessage == '이미 선택된 캐릭터입니다.';
-      if (!characterWasTaken) break;
-
-      // 화면을 본 직후 다른 휴대폰이 같은 캐릭터를 먼저 확정한 경쟁입니다.
-      // 이미 거절된 후보를 제외한 채 서버 projection을 다시 받아, 남은 후보가
-      // 있는 동안만 제한적으로 재시도합니다.
-      _roomProvider.errorMessage = null;
-      await _roomProvider.refreshRoomPreview(widget.roomCode);
-      if (!mounted) return;
-      final selected = _selectedCharacterId;
-      if (selected == null ||
-          attemptedCharacterIds.contains(selected) ||
-          _occupiedCharacterIds.contains(selected)) {
-        _selectRandomAvailableCharacter(excluding: attemptedCharacterIds);
-      }
-      characterId = _selectedCharacterId;
-      nickname = _nicknameController.text.trim();
-    }
-    if (!joined && characterId == null) {
-      _roomProvider.errorMessage = GameLocale.select(
-        ko: '사용할 수 있는 캐릭터가 없습니다.',
-        en: 'No characters are available.',
-        zhHans: '没有可用角色。',
-        zhHant: '沒有可用角色。',
-      );
-    }
+    final joined = await _roomProvider.joinRoom(
+      widget.roomCode,
+      nickname,
+      characterId: characterId,
+    );
+    if (!mounted) return;
     if (!joined) {
       setState(() => _isOpeningWaitingRoom = false);
       return;
@@ -1143,6 +1106,7 @@ class _CharacterChoice extends StatelessWidget {
     final disabled = taken;
     final face = MosiFace(characterId: character.id, size: 60, ring: true);
     return Semantics(
+      key: ValueKey('room-character-${character.id}'),
       button: true,
       selected: selected,
       enabled: !disabled,

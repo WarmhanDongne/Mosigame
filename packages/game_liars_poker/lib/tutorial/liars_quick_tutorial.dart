@@ -1552,6 +1552,9 @@ class _QPhone extends StatelessWidget {
                 TutorialPhaseCaption(
                   phases: phases,
                   sub: sub,
+                  // 좁은 휴대폰 폭에서 긴 문구가 두 줄을 넘으면 글자 단위로
+                  // 끊겨 잘리므로 세 줄까지 씁니다.
+                  maxLines: 3,
                   style: LiarsPokerFonts.text(
                     size: 23,
                     weight: FontWeight.w700,

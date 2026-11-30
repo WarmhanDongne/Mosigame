@@ -154,7 +154,6 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
           '只要一名队员失去全部爱心，两人一起淘汰',
           '只要一名隊員失去全部愛心，兩人一起淘汰',
         ),
-        below: tablet ? null : _teamTip(short: false),
       ),
     ],
   );
@@ -162,24 +161,6 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
 
 String _t(String ko, String en, String zhHans, String zhHant) =>
     GameLocale.select(ko: ko, en: en, zhHans: zhHans, zhHant: zhHant);
-
-/// 팀원이 위험할 때 일부러 점수를 낮춰 대신 하트를 잃는 작전입니다.
-Widget _teamTip({required bool short}) => GameRuleTip(
-  tag: _t('팀 팁', 'Team tip', '团队技巧', '團隊技巧'),
-  text: short
-      ? _t(
-          '팀원이 위험하면 1장만 맞춰 대신 하트를 잃어 줄 수 있어요',
-          'Keep only one card counting to take the loss for your partner',
-          '队友危险时，只让 1 张计分，替队友失去爱心',
-          '隊友危險時，只讓 1 張計分，替隊友失去愛心',
-        )
-      : _t(
-          '팀원이 위험하면 카드 1장만 점수가 되게 맞춰 일부러 낮게 — 내가 대신 하트를 잃어 줄 수 있어요',
-          'If your partner is in danger, keep only one card counting so you score lowest and lose the heart instead',
-          '队友危险时，故意只让 1 张牌计分、压低分数——由你替队友失去爱心',
-          '隊友危險時，故意只讓 1 張牌計分、壓低分數——由你替隊友失去愛心',
-        ),
-);
 
 // ---------------------------------------------------------------------------
 // 그림
@@ -486,10 +467,6 @@ class _ScoreNote extends StatelessWidget {
                 '7 + 7 = 14',
                 true,
               ),
-              if (tablet) ...[
-                const SizedBox(height: 6),
-                _teamTip(short: false),
-              ],
             ],
           ),
         ),

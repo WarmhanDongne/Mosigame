@@ -833,6 +833,7 @@ class _PhoneRoomCode extends StatelessWidget {
       ),
       excludeSemantics: true,
       child: AnimatedContainer(
+        key: const ValueKey('phone-room-code-badge'),
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : const Duration(milliseconds: 400),
@@ -844,9 +845,6 @@ class _PhoneRoomCode extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: MosiColors.ink, width: 2),
-          boxShadow: const [
-            BoxShadow(color: MosiColors.navy, offset: Offset(3, 3)),
-          ],
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,

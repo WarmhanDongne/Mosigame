@@ -203,17 +203,6 @@ If you are the only player with cards, you may choose **FOLD** instead of LIAR a
     '等待 $nickname 決定',
   );
 
-  /// 게임 시작 전 조작 안내 투어의 설명입니다(규칙이 아니라 조작 위치만).
-  static String get tourHand =>
-      _t('여기서 카드를 골라요', 'Pick your cards here', '在这里选牌', '在這裡選牌');
-
-  static String get tourAction => _t(
-    '고른 카드는 아래에서 내요',
-    'Play them with the button below',
-    '用下面的按钮出牌',
-    '用下面的按鈕出牌',
-  );
-
   static String selectionLimit(int count) => _t(
     '최대 $count장만 선택할 수 있습니다',
     'You can select up to $count cards',

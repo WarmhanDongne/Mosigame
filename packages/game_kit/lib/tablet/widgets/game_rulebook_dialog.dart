@@ -272,10 +272,6 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    MosiSquareCloseButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
