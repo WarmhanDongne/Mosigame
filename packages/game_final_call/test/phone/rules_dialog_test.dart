@@ -47,14 +47,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('휴대폰 규칙 요약판은 닫기·알겠어요·판 바깥을 누르면 닫힌다', (tester) async {
+  testWidgets('휴대폰 규칙 요약판은 위쪽 X 없이 알겠어요·판 바깥을 누르면 닫힌다', (tester) async {
     await _open(tester);
-    await tester.tap(find.byTooltip('닫기'));
-    await tester.pumpAndSettle();
-    expect(find.byType(FinalCallPhoneRuleSummary), findsNothing);
-
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+    // 위쪽 X 닫기 버튼과 팀 팁은 두지 않습니다.
+    expect(find.byTooltip('닫기'), findsNothing);
+    expect(find.byIcon(Icons.close_rounded), findsNothing);
+    expect(find.text('팀 팁'), findsNothing);
     await tester.tap(find.text('알겠어요'));
     await tester.pumpAndSettle();
     expect(find.byType(FinalCallPhoneRuleSummary), findsNothing);

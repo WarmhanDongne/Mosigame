@@ -735,6 +735,70 @@ void main() {
   );
 
   test(
+    'character conflict clears its rejected intent so retry uses the new character',
+    () async {
+      await RoomSessionIdentityStore.instance.save(
+        identity,
+        completedOperationId: 'pending',
+      );
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = {
+        'status': 'active',
+        'membershipId': 'member',
+        'connectionSeq': 1,
+      };
+      final operations = <String>[];
+      final characters = <String>[];
+      var attempts = 0;
+      functions.reply = (name, data) async {
+        expect(name, 'joinRealtimeRoom');
+        operations.add(data['operationId'] as String);
+        characters.add(data['characterId'] as String);
+        attempts++;
+        if (attempts == 1) {
+          throw FirebaseFunctionsException(
+            code: 'already-exists',
+            message: '이미 선택된 캐릭터입니다.',
+            details: {'reason': 'characterTaken'},
+          );
+        }
+        return {
+          'roomInstanceId': 'room',
+          'membershipId': 'member',
+          'connectionId': 'replacement',
+          'connectionSeq': 2,
+        };
+      };
+
+      await expectLater(
+        service.joinRoom('ABCDE', 'Tester', characterId: 'frog'),
+        throwsA(isA<FirebaseFunctionsException>()),
+      );
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        ),
+        isNull,
+      );
+
+      await service.joinRoom('ABCDE', 'Tester', characterId: 'bee');
+
+      expect(characters, ['frog', 'bee']);
+      expect(operations.toSet(), hasLength(2));
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        ),
+        isNull,
+      );
+    },
+  );
+
+  test(
     'unknown current membership lookup preserves pending even for explicit join',
     () async {
       functions.reply = (name, data) async {

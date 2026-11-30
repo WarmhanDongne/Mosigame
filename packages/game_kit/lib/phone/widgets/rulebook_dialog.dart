@@ -17,7 +17,7 @@ import 'package:game_kit/mosi_ui/mosi_game_modal.dart';
 /// 태블릿 룰북처럼 항목을 골라 읽는 휴대폰 규칙 화면입니다.
 ///
 /// 왼쪽에는 [markdown]의 `# 제목`을 세로로 쌓고, 오른쪽에는 고른 항목의
-/// 본문을 보여 줍니다. 판 바깥을 누르거나 닫기 버튼을 누르면 닫힙니다.
+/// 본문을 보여 줍니다. 판 바깥을 누르면 닫힙니다.
 class PhoneGameRulebookDialog extends StatefulWidget {
   const PhoneGameRulebookDialog({
     super.key,
@@ -250,10 +250,6 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
         letterSpacing: -0.8,
       ),
     );
-    final close = MosiSquareCloseButton(
-      size: 36,
-      onPressed: () => Navigator.of(context).pop(),
-    );
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 10, 0),
       decoration: BoxDecoration(
@@ -264,19 +260,8 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (compact) ...[
-            Align(alignment: Alignment.centerRight, child: close),
-            const SizedBox(height: 4),
-            title,
-          ] else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: title),
-                const SizedBox(width: 8),
-                close,
-              ],
-            ),
+          // 닫기는 판 바깥 누르기로 합니다. 위쪽 X 버튼은 두지 않습니다.
+          Padding(padding: const EdgeInsets.only(top: 6), child: title),
           const SizedBox(height: 6),
           Expanded(
             child: SingleChildScrollView(

@@ -323,7 +323,7 @@ void main() {
     provider.dispose();
   });
 
-  testWidgets('선택 직후 캐릭터가 선점되면 최신 목록으로 바꾸어 한 번 재시도한다', (tester) async {
+  testWidgets('선택한 캐릭터가 선점돼도 자동으로 바꾸거나 재시도하지 않는다', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -342,23 +342,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(provider.previewRefreshes, 1);
-    expect(service.calls, 2);
-    expect(service.sentCharacterIds, hasLength(2));
-    expect(service.sentCharacterIds[1], isNot(service.sentCharacterIds[0]));
-    expect(find.text('이미 선택된 캐릭터입니다.'), findsNothing);
-
-    service.response.completeError(
-      FirebaseFunctionsException(code: 'unavailable', message: '연결 실패'),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(provider.previewRefreshes, 0);
+    expect(service.calls, 1);
+    expect(service.sentCharacterIds, hasLength(1));
+    expect(find.text('이미 선택된 캐릭터입니다.'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     provider.dispose();
   });
 
-  testWidgets('서버에서 캐릭터 충돌이 연속되어도 거절된 후보를 제외하고 계속 입장한다', (tester) async {
+  testWidgets('서버 충돌 설정이 연속이어도 입장 요청은 한 번만 보낸다', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -377,22 +370,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(provider.previewRefreshes, 2);
-    expect(service.calls, 3);
-    expect(service.sentCharacterIds.toSet(), hasLength(3));
-    expect(find.text('이미 선택된 캐릭터입니다.'), findsNothing);
-
-    service.response.completeError(
-      FirebaseFunctionsException(code: 'unavailable', message: '연결 실패'),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(provider.previewRefreshes, 0);
+    expect(service.calls, 1);
+    expect(service.sentCharacterIds, hasLength(1));
+    expect(find.text('이미 선택된 캐릭터입니다.'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     provider.dispose();
   });
 
-  testWidgets('입장 직전 미리보기에서 캐릭터 선점을 확인해도 빈 캐릭터로 계속 입장한다', (tester) async {
+  testWidgets('입장 직전 선택 캐릭터가 선점되면 사용자가 다시 고르도록 안내한다', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -407,14 +394,17 @@ void main() {
     await tester.pump();
     await tester.enterText(find.byType(TextField), '방전용닉네임');
 
-    final selectedFace = tester.widget<MosiFace>(
-      find
-          .byWidgetPredicate(
-            (widget) => widget is MosiFace && widget.size == 60,
-          )
-          .first,
+    final selectedCharacter = roomCharacters.singleWhere(
+      (character) =>
+          tester
+              .widget<Semantics>(
+                find.byKey(ValueKey('room-character-${character.id}')),
+              )
+              .properties
+              .selected ==
+          true,
     );
-    final takenCharacterId = selectedFace.characterId!;
+    final takenCharacterId = selectedCharacter.id;
     provider.players = [
       RoomPlayer(
         uid: 'other',
@@ -431,15 +421,15 @@ void main() {
     await tester.tap(find.widgetWithText(MosiButton, '입장하기'));
     await tester.pump();
 
-    expect(service.calls, 1);
-    expect(service.sentCharacterId, isNot(takenCharacterId));
-    expect(find.text('이미 선택된 캐릭터입니다.'), findsNothing);
-
-    service.response.completeError(
-      FirebaseFunctionsException(code: 'unavailable', message: '연결 실패'),
+    expect(service.calls, 0);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is MosiBalancedText &&
+            widget.data == '이미 선택된 캐릭터입니다. 다른 캐릭터를 골라주세요.',
+      ),
+      findsOneWidget,
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     provider.dispose();

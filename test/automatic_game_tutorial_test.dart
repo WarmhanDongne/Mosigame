@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_final_call/game_final_call.dart';
 import 'package:game_final_call/game_sounds.dart';
@@ -54,42 +55,74 @@ void main() {
     expect(const RussianRouletteGame().runsTutorialBeforeGameStart, isTrue);
   });
 
-  test('라이어스 손패 조작 안내는 한 장면을 3초 동안 유지한다', () {
-    expect(LiarsPokerPhoneTiming.actionTourStartDelay, Duration.zero);
-    expect(
-      LiarsPokerPhoneTiming.actionTourHold,
-      const Duration(milliseconds: 3000),
+  testWidgets('조작 안내는 시작 전에도 아래 화면 크기를 줄이지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const backgroundKey = Key('tour-background');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Stack(
+            children: [
+              const Positioned.fill(
+                child: ColoredBox(key: backgroundKey, color: Colors.brown),
+              ),
+              GameActionTour(
+                startDelay: const Duration(seconds: 1),
+                steps: const [
+                  GameTourStep(rect: Rect.fromLTWH(0, 0, 10, 10), caption: 'a'),
+                ],
+                onFinished: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
     );
+    // 시작 지연 중(아직 아무것도 그리지 않을 때)에도 배경은 화면 크기 그대로여야 합니다.
+    expect(tester.getSize(find.byKey(backgroundKey)), const Size(390, 844));
+    await tester.pump(const Duration(seconds: 3));
   });
 
-  test('라이어스 조작 안내는 카드 공개가 끝난 첫 자기 턴에만 시작한다', () {
-    bool eligible({
-      bool checked = false,
-      bool running = false,
-      bool spectator = false,
-      bool revealing = false,
-      bool revealed = true,
-      bool myTurn = true,
-      bool hasCards = true,
-      String phase = 'playing',
-    }) => shouldStartLiarsActionTour(
-      alreadyChecked: checked,
-      running: running,
-      isSpectator: spectator,
-      revealInProgress: revealing,
-      hasRevealedHand: revealed,
-      isMyTurn: myTurn,
-      hasHandCards: hasCards,
-      phase: phase,
+  testWidgets('조작 안내는 장면이 바뀔 때마다 순서를 알린다', (tester) async {
+    final seen = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Stack(
+          children: [
+            GameActionTour(
+              startDelay: Duration.zero,
+              onStepChanged: seen.add,
+              onFinished: () {},
+              steps: const [
+                GameTourStep(
+                  rect: Rect.fromLTWH(0, 0, 10, 10),
+                  caption: 'a',
+                  hold: Duration(seconds: 1),
+                ),
+                GameTourStep(
+                  rect: Rect.fromLTWH(0, 0, 10, 10),
+                  caption: 'b',
+                  hold: Duration(seconds: 1),
+                ),
+                GameTourStep(
+                  rect: Rect.fromLTWH(0, 0, 10, 10),
+                  caption: 'c',
+                  hold: Duration(seconds: 1),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
-
-    expect(eligible(), isTrue);
-    expect(eligible(myTurn: false), isFalse);
-    expect(eligible(revealing: true), isFalse);
-    expect(eligible(revealed: false), isFalse);
-    expect(eligible(checked: true), isFalse);
-    expect(eligible(spectator: true), isFalse);
-    expect(eligible(phase: 'dealing'), isFalse);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(seen, [0, 1, 2]);
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('조작 안내 첫 프레임은 별도 합성 레이어 없이 투명 구멍을 그린다', (tester) async {
@@ -118,13 +151,45 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
 
     expect(find.byType(GameActionTour), findsOneWidget);
+    final painters = find.descendant(
+      of: find.byType(GameActionTour),
+      matching: find.byType(CustomPaint),
+    );
+    expect(painters, findsNWidgets(2));
+    expect(painters.first, paints..path());
+    // 화면 밖 버퍼를 만드는 것(Opacity·흐림)이 없어야 첫 프레임이 번쩍이지 않습니다.
     expect(
       find.descendant(
         of: find.byType(GameActionTour),
-        matching: find.byType(CustomPaint),
+        matching: find.byType(Opacity),
       ),
-      paints..path(),
+      findsNothing,
     );
+  });
+
+  testWidgets('라이어스 진행 화면은 기본 흰 바탕을 노출하지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (_, _) => MaterialApp(
+          home: LiarsPokerPhoneGameScreen(
+            flowConfig: buildLiarsPokerPhoneFlowConfig(
+              roundNumber: 1,
+              tableCardValue: 'A',
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final gameScaffold = tester.widget<Scaffold>(find.byType(Scaffold).last);
+    expect(gameScaffold.backgroundColor, const Color(0xFF351707));
+    expect(gameScaffold.backgroundColor, isNot(Colors.white));
   });
 
   test('자동 튜토리얼은 끝 화면 전까지 양수인 재생 시간을 제공한다', () {
