@@ -125,7 +125,11 @@ class _RussianRouletteTabletScreenState
     final completed = status == AnimationStatus.completed;
     if (_routeEntranceCompleted == completed) return;
     _routeEntranceCompleted = completed;
-    _presentationClock.detach();
+    // 문이 닫히기 시작할 때만 기준 시각을 버립니다. 문이 완전히 열린
+    // 순간에도 detach하면 다음 ticker 프레임은 기준 설정에만 쓰여 총 등장
+    // 연출이 한 프레임 늦게 시작합니다. 전환 중에도 clock은 마지막 ticker
+    // 시각을 기억하므로 완료 뒤 첫 프레임부터 안전하게 이어갈 수 있습니다.
+    if (!completed) _presentationClock.detach();
     if (mounted) setState(() {});
   }
 

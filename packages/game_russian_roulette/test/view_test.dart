@@ -709,7 +709,11 @@ void main() {
     expect(openedStage.model.cylinderReveal, 0);
     expect(openedStage.model.gunPose?.roll, 90);
 
-    await tester.pump(const Duration(milliseconds: 100));
+    // 연출 시계는 긴 프레임을 50ms로 제한하므로 실제 기기처럼 두 프레임으로
+    // 100ms를 흘립니다. 완료 시 clock을 잘못 detach하면 여전히 50ms만 누적돼
+    // 이 검사가 실패합니다.
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
     final startedStage = tester.widget<RouletteStage>(
       find.byType(RouletteStage),
     );
