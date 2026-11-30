@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
 import 'package:game_kit/phone/animations/game_entry_unroll.dart';
 import 'package:game_kit/phone/widgets/exit_modal.dart';
 import 'package:game_kit/phone/widgets/game_action_tour.dart';
@@ -1020,7 +1021,7 @@ class _PressFxState extends State<_PressFx> {
             boxShadow: widget.shadow
                 ? [
                     BoxShadow(
-                      color: Colors.black,
+                      color: MosiPressShadow.color,
                       offset: _down ? const Offset(1, 1) : const Offset(6, 6),
                     ),
                   ]

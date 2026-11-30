@@ -294,7 +294,6 @@ class _TabletProfileModalState extends State<TabletProfileModal> {
                     label: context.l10n.cancel,
                     background: MosiColors.white,
                     borderWidth: 2,
-                    shadowOffset: 0,
                     height: 48,
                     fontSize: 15,
                     expand: true,
@@ -313,7 +312,6 @@ class _TabletProfileModalState extends State<TabletProfileModal> {
                     background: const Color(0xFFC2283C),
                     foreground: MosiColors.white,
                     borderWidth: 2,
-                    shadowOffset: 0,
                     height: 48,
                     fontSize: 15,
                     expand: true,
@@ -668,7 +666,6 @@ class _TabletProfileModalState extends State<TabletProfileModal> {
                         label: context.l10n.cancel,
                         background: MosiColors.white,
                         borderWidth: 2.5,
-                        shadowOffset: 0,
                         height: 56,
                         fontSize: 17,
                         radius: 12,
@@ -987,27 +984,31 @@ class _AvatarButton extends StatelessWidget {
               Positioned(
                 right: -2,
                 bottom: -2,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: MosiColors.lime,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: MosiColors.ink, width: 2.5),
-                  ),
-                  child: busy
-                      ? const Padding(
-                          padding: EdgeInsets.all(8),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
+                child: MosiPressShadow(
+                  offset: busy ? 0 : 2,
+                  circle: true,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: MosiColors.lime,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: MosiColors.ink, width: 2.5),
+                    ),
+                    child: busy
+                        ? const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: MosiColors.ink,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.photo_camera_outlined,
+                            size: 18,
                             color: MosiColors.ink,
                           ),
-                        )
-                      : const Icon(
-                          Icons.photo_camera_outlined,
-                          size: 18,
-                          color: MosiColors.ink,
-                        ),
+                  ),
                 ),
               ),
             ],

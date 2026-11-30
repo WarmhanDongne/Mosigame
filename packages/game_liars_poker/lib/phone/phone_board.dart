@@ -55,6 +55,12 @@ abstract final class LiarsPokerPhoneTiming {
   /// 손패 공개 후 상단바와 조작부가 등장하는 시간입니다. 값이 클수록 진입이 느려집니다.
   static const phoneControlsEntry = Duration(milliseconds: 920);
 
+  /// 단색 화면을 먼저 거치지 않고 현재 게임 화면에서 바로 부분 암전을 시작합니다.
+  static const actionTourStartDelay = Duration.zero;
+
+  /// 손패가 모두 펼쳐진 뒤 조작 안내의 한 장면을 읽을 수 있는 시간입니다.
+  static const actionTourHold = Duration(milliseconds: 3000);
+
   /// LIAR 판정 문구가 휴대폰 중앙에 유지되는 시간입니다.
   static const phoneVerdictAnnouncement = Duration(milliseconds: 2900);
 

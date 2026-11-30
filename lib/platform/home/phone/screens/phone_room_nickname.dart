@@ -975,7 +975,11 @@ class _RandomCharacterButtonState extends State<_RandomCharacterButton> {
           opacity: enabled ? 1 : .45,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 90),
-            transform: Matrix4.translationValues(0, _pressed ? 3 : 0, 0),
+            transform: Matrix4.translationValues(
+              _pressed ? 3 : 0,
+              _pressed ? 3 : 0,
+              0,
+            ),
             padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
             decoration: BoxDecoration(
               color: MosiColors.sun,
@@ -983,8 +987,8 @@ class _RandomCharacterButtonState extends State<_RandomCharacterButton> {
               border: Border.all(color: MosiColors.ink, width: 2.5),
               boxShadow: [
                 BoxShadow(
-                  color: MosiColors.navy,
-                  offset: Offset(0, _pressed ? 0 : 3),
+                  color: MosiPressShadow.color,
+                  offset: Offset(_pressed ? 0 : 3, _pressed ? 0 : 3),
                 ),
               ],
             ),

@@ -304,6 +304,88 @@ void main() {
       }
     });
 
+    testWidgets('기기 크기별로 참가자 네 명을 스크롤 없이 고정 배치한다', (tester) async {
+      RoomPlayer player(int index) => RoomPlayer(
+        uid: 'fixed-player-$index',
+        nickname: '플레이어$index',
+        characterId: 'frog',
+        isConnected: true,
+        seatIndex: index,
+        role: 'player',
+        status: 'active',
+        penaltyAttemptCount: 0,
+      );
+
+      for (final size in const [
+        Size(264, 480),
+        Size(300, 600),
+        Size(310, 800),
+      ]) {
+        final provider = _provider(_FakeRoomService())
+          ..roomCode = 'ABCDE'
+          ..players = List.generate(4, player);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: size.width,
+                height: size.height,
+                child: TabletRoomPanel(provider: provider, onStart: () {}),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final listFinder = find.byKey(const Key('room-player-list-scroll'));
+        final listRect = tester.getRect(listFinder);
+        final scrollable = tester.state<ScrollableState>(
+          find.descendant(of: listFinder, matching: find.byType(Scrollable)),
+        );
+        expect(
+          scrollable.position.maxScrollExtent,
+          0,
+          reason:
+              '$size viewport=${scrollable.position.viewportDimension} '
+              'pixels=${scrollable.position.pixels} '
+              'min=${scrollable.position.minScrollExtent}',
+        );
+        for (var index = 0; index < 4; index += 1) {
+          final rowRect = tester.getRect(
+            find.byKey(ValueKey('room-player-fixed-player-$index')),
+          );
+          expect(
+            rowRect.top,
+            greaterThanOrEqualTo(listRect.top),
+            reason: '$size',
+          );
+          expect(
+            rowRect.bottom,
+            lessThanOrEqualTo(listRect.bottom),
+            reason: '$size',
+          );
+        }
+
+        final qrFinder = find.descendant(
+          of: find.byKey(const Key('active-room-qr-expand')),
+          matching: find.byType(RoomQrCard),
+        );
+        final fourPlayerQrRect = tester.getRect(qrFinder);
+        final fourPlayerListRect = tester.getRect(listFinder);
+
+        provider
+          ..players = [player(0)]
+          ..notifyListeners();
+        await tester.pumpAndSettle();
+
+        expect(tester.getRect(qrFinder), fourPlayerQrRect, reason: '$size');
+        expect(tester.getRect(listFinder), fourPlayerListRect, reason: '$size');
+        expect(tester.takeException(), isNull, reason: '$size');
+        await tester.pumpWidget(const SizedBox.shrink());
+        provider.dispose();
+      }
+    });
+
     testWidgets('참가자는 오른쪽에서 들어오고 퇴장할 때 오른쪽으로 사라진다', (tester) async {
       final provider = _provider(_FakeRoomService())..roomCode = 'ABCDE';
       await _pumpPanel(tester, provider);

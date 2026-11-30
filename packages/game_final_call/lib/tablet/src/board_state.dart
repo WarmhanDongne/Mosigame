@@ -544,6 +544,22 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
                 flowConfig: flowConfig,
                 onRoundRevealCompleted: _handleRoundRevealCompleted,
                 onDealingCompleted: _handleDealingCompleted,
+                onFourCardRevealStarted: () {
+                  backgroundMusic.fadePlaybackMultiplier(
+                    0.5,
+                    duration: FinalCallTabletTiming.fourCardBgmDuck,
+                  );
+                },
+                onFourCardRevealEnding: () {
+                  backgroundMusic.restorePlaybackVolume(
+                    duration: FinalCallTabletTiming.fourCardBgmRestore,
+                  );
+                },
+                onFourCardRevealEnded: () {
+                  backgroundMusic.restorePlaybackVolume(
+                    duration: FinalCallTabletTiming.fourCardBgmRestore,
+                  );
+                },
                 seatLayoutMode:
                     widget.playerLayout?.seatLayoutMode ?? SeatLayoutMode.sides,
               ),

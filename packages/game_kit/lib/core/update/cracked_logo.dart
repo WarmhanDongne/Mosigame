@@ -176,10 +176,7 @@ class _CrackedLogoPainter extends CustomPainter {
       Offset(6, 7),
       Offset(-5, 7),
     ]);
-    _crack(canvas, const Offset(48, 84), const [
-      Offset(6, -8),
-      Offset(-5, -7),
-    ]);
+    _crack(canvas, const Offset(48, 84), const [Offset(6, -8), Offset(-5, -7)]);
     _crack(canvas, const Offset(14, 24), const [
       Offset(5, 8),
       Offset(-5, 7),

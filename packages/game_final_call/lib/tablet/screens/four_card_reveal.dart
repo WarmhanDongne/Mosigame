@@ -39,12 +39,18 @@ class _FourCardRevealTable extends StatefulWidget {
     required this.result,
     required this.seatLayoutMode,
     required this.onCompleted,
+    this.onStarted,
+    this.onEnding,
+    this.onEnded,
   });
 
   final FinalCallController controller;
   final FinalCallRoundResult result;
   final SeatLayoutMode seatLayoutMode;
   final VoidCallback onCompleted;
+  final VoidCallback? onStarted;
+  final VoidCallback? onEnding;
+  final VoidCallback? onEnded;
 
   @override
   State<_FourCardRevealTable> createState() => _FourCardRevealTableState();
@@ -54,6 +60,40 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
   static const double _heartShatterProgress = 0.22;
   final _fourCardCue = ProgressSoundCue();
   final _heartbreakCue = ProgressSoundCue();
+  bool _hasStartedEnding = false;
+  bool _hasEnded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onStarted?.call();
+  }
+
+  void _endReveal() {
+    if (_hasEnded) return;
+    _hasEnded = true;
+    widget.onEnded?.call();
+  }
+
+  void _beginEnding() {
+    if (_hasStartedEnding) return;
+    _hasStartedEnding = true;
+    widget.onEnding?.call();
+  }
+
+  @override
+  void dispose() {
+    // 서버 상태 전환이나 화면 이탈로 연출이 중간에 내려가도 다음 장면에
+    // 줄어든 BGM 크기가 남지 않게 합니다.
+    _endReveal();
+    super.dispose();
+  }
+
+  void _handleCompleted() {
+    _beginEnding();
+    _endReveal();
+    widget.onCompleted();
+  }
 
   double _phase(double elapsed, double start, double duration) =>
       ((elapsed - start) / duration).clamp(0.0, 1.0);
@@ -89,9 +129,10 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
 
         return OneShotTimeline(
           duration: const Duration(milliseconds: _fourCardTotalMs),
-          onCompleted: widget.onCompleted,
+          onCompleted: _handleCompleted,
           builder: (context, progress) {
             final elapsed = progress * _fourCardTotalMs;
+            if (elapsed >= _fourCardFadeOutStart) _beginEnding();
             _fourCardCue.maybePlay(
               context,
               FinalCallSounds.fourCard,

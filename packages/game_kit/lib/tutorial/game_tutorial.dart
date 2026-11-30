@@ -27,6 +27,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/core/layout/app_orientation.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/sound/game_background_music.dart';
 import 'package:game_kit/tutorial/tutorial_session.dart';
 
 export 'package:game_kit/tutorial/tutorial_session.dart';
@@ -175,6 +176,12 @@ abstract class GameTutorial {
   /// 게임 id(서버·카탈로그와 같음)입니다.
   String get gameId;
 
+  /// 튜토리얼을 진행하는 기기에서 재생할 게임 전용 BGM입니다.
+  ///
+  /// 방 전체 튜토리얼은 여러 휴대폰에서 소리가 겹치지 않도록 태블릿만
+  /// 재생합니다. 게임 상세에서 혼자 보는 튜토리얼은 현재 기기에서 재생합니다.
+  String? get backgroundMusicAsset => null;
+
   /// 내용이 바뀌어 다시 보여 줘야 할 때 올리는 완료 기록 버전입니다.
   int get version => 1;
 
@@ -293,6 +300,7 @@ Future<bool> showSharedRoomGameTutorial({
   required String roomCode,
   required GameTutorial tutorial,
   required List<TutorialPlayer> players,
+  bool playBackgroundMusic = true,
 }) async {
   if (roomCode.isEmpty || players.isEmpty) return false;
   final key = '$roomCode:${tutorial.gameId}';
@@ -317,6 +325,7 @@ Future<bool> showSharedRoomGameTutorial({
             service: service,
             players: players,
             startsGameOnFinish: false,
+            playBackgroundMusic: playBackgroundMusic,
             onFinished: (_) {
               if (routeContext.mounted) Navigator.of(routeContext).pop();
             },
@@ -364,6 +373,10 @@ class _GameTutorialStandalonePageState
   bool _completed = false;
   bool _completionRecorded = false;
   Future<void>? _completion;
+  final GameBackgroundMusic _backgroundMusic = GameBackgroundMusic();
+  bool _backgroundMusicStarted = false;
+  bool _backgroundMusicStartScheduled = false;
+  Animation<double>? _routeAnimation;
 
   GameTutorial get _tutorial => widget.tutorial;
   bool get _phone => widget.device == GameTutorialStandaloneDevice.phone;
@@ -396,8 +409,47 @@ class _GameTutorialStandalonePageState
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _backgroundMusic.attach(context);
+    final routeAnimation = ModalRoute.of(context)?.animation;
+    if (!identical(_routeAnimation, routeAnimation)) {
+      _routeAnimation?.removeStatusListener(_handleRouteAnimation);
+      _routeAnimation = routeAnimation
+        ?..addStatusListener(_handleRouteAnimation);
+    }
+    if (routeAnimation == null ||
+        routeAnimation.status == AnimationStatus.completed) {
+      _scheduleBackgroundMusicStart();
+    }
+  }
+
+  void _handleRouteAnimation(AnimationStatus status) {
+    if (status == AnimationStatus.completed) _scheduleBackgroundMusicStart();
+  }
+
+  void _scheduleBackgroundMusicStart() {
+    if (_backgroundMusicStarted || _backgroundMusicStartScheduled) return;
+    _backgroundMusicStartScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _backgroundMusicStartScheduled = false;
+      if (mounted) _startBackgroundMusic();
+    });
+  }
+
+  void _startBackgroundMusic() {
+    final asset = _tutorial.backgroundMusicAsset;
+    if (!_backgroundMusicStarted && asset != null) {
+      _backgroundMusicStarted = true;
+      _backgroundMusic.start(asset);
+    }
+  }
+
+  @override
   void dispose() {
     _advance?.cancel();
+    _routeAnimation?.removeStatusListener(_handleRouteAnimation);
+    _backgroundMusic.dispose();
     if (_phone && _tutorial.phoneLandscape) {
       unawaited(AppOrientation.lockPlatformPortrait());
     }
@@ -1033,6 +1085,7 @@ class GameTutorialTabletHost extends StatefulWidget {
     required this.players,
     required this.onFinished,
     this.startsGameOnFinish = true,
+    this.playBackgroundMusic = true,
   });
 
   final GameTutorial tutorial;
@@ -1044,6 +1097,12 @@ class GameTutorialTabletHost extends StatefulWidget {
   /// 세션을 끝냅니다.
   final bool startsGameOnFinish;
 
+  /// false면 이미 게임 보드가 재생 중인 BGM을 그대로 사용합니다.
+  ///
+  /// 게임 내부 룰북에서 다시 보는 튜토리얼은 기존 게임 BGM을 재시작하거나
+  /// 종료할 때 끊으면 안 되므로 false를 사용합니다.
+  final bool playBackgroundMusic;
+
   @override
   State<GameTutorialTabletHost> createState() => _GameTutorialTabletHostState();
 }
@@ -1054,6 +1113,10 @@ class _GameTutorialTabletHostState extends State<GameTutorialTabletHost> {
   Timer? _advance;
   String? _scheduledFor;
   bool _starting = false;
+  final GameBackgroundMusic _backgroundMusic = GameBackgroundMusic();
+  bool _backgroundMusicStarted = false;
+  bool _backgroundMusicStartScheduled = false;
+  Animation<double>? _routeAnimation;
 
   GameTutorial get _tutorial => widget.tutorial;
 
@@ -1064,9 +1127,49 @@ class _GameTutorialTabletHostState extends State<GameTutorialTabletHost> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!widget.playBackgroundMusic) return;
+    _backgroundMusic.attach(context);
+    final routeAnimation = ModalRoute.of(context)?.animation;
+    if (!identical(_routeAnimation, routeAnimation)) {
+      _routeAnimation?.removeStatusListener(_handleRouteAnimation);
+      _routeAnimation = routeAnimation
+        ?..addStatusListener(_handleRouteAnimation);
+    }
+    if (routeAnimation == null ||
+        routeAnimation.status == AnimationStatus.completed) {
+      _scheduleBackgroundMusicStart();
+    }
+  }
+
+  void _handleRouteAnimation(AnimationStatus status) {
+    if (status == AnimationStatus.completed) _scheduleBackgroundMusicStart();
+  }
+
+  void _scheduleBackgroundMusicStart() {
+    if (_backgroundMusicStarted || _backgroundMusicStartScheduled) return;
+    _backgroundMusicStartScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _backgroundMusicStartScheduled = false;
+      if (mounted) _startBackgroundMusic();
+    });
+  }
+
+  void _startBackgroundMusic() {
+    final asset = _tutorial.backgroundMusicAsset;
+    if (!_backgroundMusicStarted && asset != null) {
+      _backgroundMusicStarted = true;
+      _backgroundMusic.start(asset);
+    }
+  }
+
+  @override
   void dispose() {
     _advance?.cancel();
     _subscription?.cancel();
+    _routeAnimation?.removeStatusListener(_handleRouteAnimation);
+    if (widget.playBackgroundMusic) _backgroundMusic.dispose();
     super.dispose();
   }
 
@@ -1946,14 +2049,15 @@ class _EndDialog extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                Text(
+                MosiBalancedText(
                   _t(
-                    '모두 고르면 바로 진행해요.\n한 명이라도 “다시 보기”를 고르면 튜토리얼을 처음부터 다시 봐요.',
-                    'Continues once everyone picks.\nIf anyone picks “Replay”, the tutorial starts over.',
-                    '全员选择后立即进行。\n只要有人选择“再看一遍”，教程就从头开始。',
-                    '全員選擇後立即進行。\n只要有人選擇「再看一次」，教學就從頭開始。',
+                    '모두 고르면 바로 진행해요. 한 명이라도 “다시 보기”를 고르면 튜토리얼을 처음부터 다시 봐요.',
+                    'Continues once everyone picks. If anyone picks “Replay”, the tutorial starts over.',
+                    '全员选择后立即进行。只要有人选择“再看一遍”，教程就从头开始。',
+                    '全員選擇後立即進行。只要有人選擇「再看一次」，教學就從頭開始。',
                   ),
                   textAlign: TextAlign.center,
+                  maxLines: 2,
                   style: const TextStyle(
                     color: _muted,
                     fontSize: 17,
@@ -2075,24 +2179,28 @@ class _SkipButton extends StatelessWidget {
     toggled: on,
     child: GestureDetector(
       onTap: onPressed,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: on ? _sun : const Color(0x26FFFFFF),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: on ? _ink : const Color(0x99FFFFFF),
-            width: 2,
+      child: MosiPressShadow(
+        offset: 3,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: on ? _sun : const Color(0x26FFFFFF),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: on ? _ink : const Color(0x99FFFFFF),
+              width: 2,
+            ),
           ),
-        ),
-        child: Text(
-          on
-              ? _t('건너뛰기 취소', 'Cancel skip', '取消跳过', '取消跳過')
-              : _t('건너뛰기', 'Skip', '跳过', '跳過'),
-          style: TextStyle(
-            color: on ? _ink : Colors.white,
-            fontWeight: FontWeight.w800,
-            fontSize: 14,
+          child: Text(
+            on
+                ? _t('건너뛰기 취소', 'Cancel skip', '取消跳过', '取消跳過')
+                : _t('건너뛰기', 'Skip', '跳过', '跳過'),
+            style: TextStyle(
+              color: on ? _ink : Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+            ),
           ),
         ),
       ),
@@ -2130,7 +2238,7 @@ class _BigButton extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: _ink, width: 3),
-          boxShadow: const [BoxShadow(color: _navy, offset: Offset(0, 5))],
+          boxShadow: const [BoxShadow(color: _ink, offset: Offset(5, 5))],
         ),
         child: Text(
           label,
@@ -2366,15 +2474,21 @@ class TutorialPhaseCaption extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: double.infinity,
-                    child: Text(
+                    child: MosiBalancedText(
                       phases[i].$1,
                       textAlign: textAlign,
+                      maxLines: 2,
                       style: style,
                     ),
                   ),
                   if (i == 0 && sub != null && sub!.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    Text(sub!, textAlign: textAlign, style: subStyle ?? style),
+                    MosiBalancedText(
+                      sub!,
+                      textAlign: textAlign,
+                      maxLines: 2,
+                      style: subStyle ?? style,
+                    ),
                   ],
                 ],
               ),
@@ -2418,27 +2532,31 @@ class TutorialAutoSkipButton extends StatelessWidget {
     toggled: on,
     child: GestureDetector(
       onTap: onPressed,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        width: width,
-        height: height,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: on ? onColor : color.withValues(alpha: .12),
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(
-            color: on ? _ink : color.withValues(alpha: .6),
-            width: 3,
+      child: MosiPressShadow(
+        offset: 4,
+        borderRadius: BorderRadius.circular(radius),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: width,
+          height: height,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? onColor : color.withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: on ? _ink : color.withValues(alpha: .6),
+              width: 3,
+            ),
           ),
-        ),
-        child: Text(
-          on
-              ? _t('건너뛰기 취소', 'Cancel skip', '取消跳过', '取消跳過')
-              : _t('건너뛰기', 'Skip', '跳过', '跳過'),
-          style: TextStyle(
-            color: on ? textOnColor : color,
-            fontWeight: FontWeight.w800,
-            fontSize: fontSize,
+          child: Text(
+            on
+                ? _t('건너뛰기 취소', 'Cancel skip', '取消跳过', '取消跳過')
+                : _t('건너뛰기', 'Skip', '跳过', '跳過'),
+            style: TextStyle(
+              color: on ? textOnColor : color,
+              fontWeight: FontWeight.w800,
+              fontSize: fontSize,
+            ),
           ),
         ),
       ),

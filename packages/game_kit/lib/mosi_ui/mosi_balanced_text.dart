@@ -73,8 +73,9 @@ class MosiBalancedText extends StatelessWidget {
   }
 }
 
-const _minimumFontScalePercent = 82;
-const _fontScaleStepPercent = 2;
+// 문장이 정해진 줄 수에 들어오지 않을 때만 최대 15%까지 줄입니다.
+const _minimumFontScalePercent = 85;
+const _fontScaleStepPercent = 1;
 
 _BalancedFit _fitForWidth(
   String text, {
@@ -86,8 +87,9 @@ _BalancedFit _fitForWidth(
   required Locale? locale,
 }) {
   if (maxLines == 1 || text.contains('\n')) return _BalancedFit(text, 1);
-  final words = text.trim().split(RegExp(r'\s+'));
-  if (words.length < 2) return _BalancedFit(text, 1);
+  if (_balanceUnits(text, locale).values.length < 2) {
+    return _BalancedFit(text, 1);
+  }
   final fontSize = style.fontSize;
   if (fontSize == null || fontSize <= 0) {
     return _BalancedFit(
@@ -136,8 +138,12 @@ String? _balanceForWidth(
   required Locale? locale,
 }) {
   if (maxLines == 1 || text.contains('\n')) return text;
-  final words = text.trim().split(RegExp(r'\s+'));
-  if (words.length < 2) return text;
+  final units = _balanceUnits(text, locale);
+  final values = units.values;
+  if (values.length < 2) return text;
+
+  String join(int start, [int? end]) =>
+      values.sublist(start, end).join(units.separator);
 
   double measure(String value) {
     final painter = TextPainter(
@@ -153,49 +159,114 @@ String? _balanceForWidth(
   if (measure(text) <= maxWidth) return text;
 
   _BalancedCandidate? best;
-  final largestLineCount = math.min(maxLines, words.length);
+  final largestLineCount = math.min(maxLines, values.length);
   for (var lineCount = 2; lineCount <= largestLineCount; lineCount++) {
-    void visit(int start, int remaining, List<String> lines) {
+    void visit(
+      int start,
+      int remaining,
+      List<String> lines,
+      List<int> unitCounts,
+    ) {
       if (remaining == 1) {
-        final last = words.sublist(start).join(' ');
+        final last = join(start);
         final candidateLines = [...lines, last];
+        final candidateUnitCounts = [...unitCounts, values.length - start];
         final widths = candidateLines.map(measure).toList(growable: false);
         if (widths.any((lineWidth) => lineWidth > maxWidth + .5)) return;
+        // 네 단위 이상인 문장은 한 단어(중국어는 한 글자)만 별도 줄에
+        // 남기지 않습니다.
+        if (values.length >= 4 &&
+            candidateUnitCounts.any((count) => count == 1)) {
+          return;
+        }
+        if (units.separator.isEmpty &&
+            candidateLines.any(_hasInvalidCjkLineBoundary)) {
+          return;
+        }
         final visibleLengths = candidateLines
             .map(_visibleCharacterCount)
             .toList(growable: false);
         if (visibleLengths.any((length) => length <= 2)) return;
+        final averageWords = values.length / candidateLines.length;
+        final wordImbalance = candidateUnitCounts.fold<double>(
+          0,
+          (score, count) => score + math.pow(count - averageWords, 2),
+        );
         final average = widths.reduce((a, b) => a + b) / widths.length;
         final raggedness = widths.fold<double>(
           0,
           (score, lineWidth) => score + math.pow(lineWidth - average, 2),
         );
-        final candidate = _BalancedCandidate(candidateLines, raggedness);
-        if (best == null || candidate.score < best!.score) best = candidate;
+        final candidate = _BalancedCandidate(
+          candidateLines,
+          wordImbalance: wordImbalance,
+          raggedness: raggedness,
+        );
+        if (best == null || candidate.isBetterThan(best!)) best = candidate;
         return;
       }
-      final lastCut = words.length - remaining + 1;
+      final lastCut = values.length - remaining + 1;
       for (var cut = start + 1; cut <= lastCut; cut++) {
-        final line = words.sublist(start, cut).join(' ');
+        final line = join(start, cut);
         if (measure(line) > maxWidth + .5) break;
-        visit(cut, remaining - 1, [...lines, line]);
+        visit(
+          cut,
+          remaining - 1,
+          [...lines, line],
+          [...unitCounts, cut - start],
+        );
       }
     }
 
-    visit(0, lineCount, const []);
+    visit(0, lineCount, const [], const []);
     if (best != null) return best!.lines.join('\n');
   }
   return null;
+}
+
+_BalanceUnits _balanceUnits(String text, Locale? locale) {
+  final spaced = text.trim().split(RegExp(r'\s+'));
+  if (spaced.length >= 2) return _BalanceUnits(spaced, ' ');
+  if (locale?.languageCode == 'zh') {
+    return _BalanceUnits(text.trim().characters.toList(), '');
+  }
+  return _BalanceUnits([text], ' ');
+}
+
+bool _hasInvalidCjkLineBoundary(String line) {
+  const closing = '，。！？、：；）】》”’';
+  const opening = '（【《“‘';
+  return closing.contains(line.characters.first) ||
+      opening.contains(line.characters.last);
 }
 
 int _visibleCharacterCount(String text) =>
     text.replaceAll(RegExp(r'[\s\p{P}\p{S}]', unicode: true), '').runes.length;
 
 class _BalancedCandidate {
-  const _BalancedCandidate(this.lines, this.score);
+  const _BalancedCandidate(
+    this.lines, {
+    required this.wordImbalance,
+    required this.raggedness,
+  });
 
   final List<String> lines;
-  final double score;
+  final double wordImbalance;
+  final double raggedness;
+
+  bool isBetterThan(_BalancedCandidate other) {
+    if (wordImbalance != other.wordImbalance) {
+      return wordImbalance < other.wordImbalance;
+    }
+    return raggedness < other.raggedness;
+  }
+}
+
+class _BalanceUnits {
+  const _BalanceUnits(this.values, this.separator);
+
+  final List<String> values;
+  final String separator;
 }
 
 class _BalancedFit {

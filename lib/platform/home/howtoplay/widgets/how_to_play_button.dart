@@ -39,30 +39,34 @@ class HowToPlayButton extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: () => _open(context),
-        child: Container(
-          height: 40,
-          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: foreground, width: 2),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.play_circle_outline, size: 20, color: foreground),
-              if (!compact) ...[
-                const SizedBox(width: 6),
-                Text(
-                  context.l10n.howToPlay,
-                  style: MosiFonts.sans(
-                    locale: Localizations.maybeLocaleOf(context),
-                    size: 13,
-                    weight: FontWeight.w700,
-                    color: foreground,
+        child: MosiPressShadow(
+          offset: 3,
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            height: 40,
+            padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: foreground, width: 2),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.play_circle_outline, size: 20, color: foreground),
+                if (!compact) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    context.l10n.howToPlay,
+                    style: MosiFonts.sans(
+                      locale: Localizations.maybeLocaleOf(context),
+                      size: 13,
+                      weight: FontWeight.w700,
+                      color: foreground,
+                    ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

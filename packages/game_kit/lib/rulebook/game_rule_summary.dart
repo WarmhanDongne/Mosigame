@@ -7,6 +7,10 @@
 //   꼭 알아야 할 규칙  │  마지막까지 살아남으세요
 //   [게임 설명 다시 보기]                  [알겠어요]
 //
+// - 단계마다 머리글이 있습니다(① 게임 시작 · ② 내 차례에는 … · ③ 결과).
+// - 번호 동그라미와 '게임 설명 다시 보기'는 태블릿에만 둡니다. 휴대폰은
+//   머리글만 남기고, 아래에는 '알겠어요' 하나를 판 너비로 둡니다.
+// - 설명 글씨는 본문에 가깝게 진하고(투명도 .94) 크게 씁니다.
 // - 칸은 상자로 감싸지 않고 가는 선으로만 나눕니다.
 // - 색은 로비의 게임 색(MosiGameArt.detailTheme)에서 가져옵니다.
 // - 그림은 각 게임의 실제 위젯(카드·버튼·프로필)을 그대로 씁니다.
@@ -58,6 +62,7 @@ class GameRulePalette {
     Color? badgeFg,
     Color? shadow,
     double hairlineAlpha = .22,
+    double dimAlpha = .94,
   }) {
     final resolvedAccent = accent ?? theme.accB;
     return GameRulePalette(
@@ -65,7 +70,8 @@ class GameRulePalette {
       panel: Color.lerp(theme.ground, theme.fg, .08)!,
       line: theme.deep,
       fg: theme.fg,
-      dim: theme.fgDim,
+      // 로비의 fgDim은 작은 설명에 쓰기엔 너무 연해서 본문 색에 가깝게 씁니다.
+      dim: theme.fg.withValues(alpha: dimAlpha),
       accent: resolvedAccent,
       button: theme.btnBg,
       buttonFg: theme.btnFg,
@@ -117,21 +123,33 @@ class GameRuleStep {
     required this.art,
     required this.title,
     required this.body,
+    this.label,
   });
 
   final Widget art;
   final String title;
 
-  /// 줄바꿈은 '\n'으로 직접 넣습니다.
+  /// ①·③ 위 머리글입니다(예: '게임 시작'). ②의 [GameRuleChoice.label]과 같은
+  /// 자리에 그립니다. 휴대폰 세로는 줄마다 제목이 있어 쓰지 않습니다.
+  final String? label;
+
+  /// 줄바꿈은 공백 단위로 균형을 맞추며 화면 폭에 따라 자동 처리합니다.
   final String body;
 }
 
 /// ② 내 차례에 고르는 것입니다. 선택지 사이에 '또는'이 들어갑니다.
 class GameRuleChoice {
-  const GameRuleChoice({required this.label, required this.options});
+  const GameRuleChoice({
+    required this.label,
+    required this.options,
+    this.artHeight,
+  });
 
   final String label;
   final List<GameRuleStep> options;
+
+  /// 그림 칸 높이를 자리 기본값 대신 씁니다(그림이 큰 게임).
+  final double? artHeight;
 }
 
 /// 한 자리(태블릿·휴대폰 세로·가로)에 그릴 요약판 내용입니다.
@@ -183,9 +201,9 @@ class GameRuleScope extends InheritedWidget {
 
   /// 설명 글자 크기입니다.
   double get bodySize => switch (size) {
-    GameRuleSize.tablet => 13.5,
-    GameRuleSize.phonePortrait => 12.5,
-    GameRuleSize.phoneLandscape => 11,
+    GameRuleSize.tablet => 15.5,
+    GameRuleSize.phonePortrait => 14,
+    GameRuleSize.phoneLandscape => 12.5,
   };
 
   TextStyle title({double? size, Color? color}) => MosiFonts.sans(
@@ -198,6 +216,7 @@ class GameRuleScope extends InheritedWidget {
 
   TextStyle body({double? size, Color? color}) => MosiFonts.sans(
     size: size ?? bodySize,
+    weight: FontWeight.w500,
     color: color ?? palette.dim,
     height: 1.38,
   );
@@ -234,6 +253,14 @@ abstract final class GameRuleCopy {
   static String get close =>
       GameLocale.select(ko: '닫기', en: 'Close', zhHans: '关闭', zhHant: '關閉');
 
+  /// ① 머리글입니다.
+  static String get start => GameLocale.select(
+    ko: '게임 시작',
+    en: 'Game start',
+    zhHans: '游戏开始',
+    zhHant: '遊戲開始',
+  );
+
   static String get survive => GameLocale.select(
     ko: '마지막까지 살아남으세요',
     en: 'Survive to the end',
@@ -269,6 +296,7 @@ Future<bool> replayRoomGameTutorial(
     context: context,
     roomCode: roomCode,
     tutorial: tutorial,
+    playBackgroundMusic: false,
     players: [
       for (final player in provider.players)
         if (player.isActive && player.isPlayer)
@@ -319,8 +347,9 @@ class TabletGameRuleSummary extends StatelessWidget {
               children: [
                 _Header(fontSize: 32, closeSize: 44),
                 const SizedBox(height: 16),
+                // 머리글이 같은 높이에 오도록 위로 맞추고, 화살표만 그림 높이에 둡니다.
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       flex: 80,
@@ -328,9 +357,11 @@ class TabletGameRuleSummary extends StatelessWidget {
                         number: 1,
                         step: data.start,
                         artHeight: 142,
+                        badgeSize: 26,
+                        labelSize: 17,
                       ),
                     ),
-                    _Arrow(color: palette.accent),
+                    _Arrow(color: palette.accent, top: 104),
                     Expanded(
                       flex: 210,
                       child: _ChoiceBlock(
@@ -341,13 +372,15 @@ class TabletGameRuleSummary extends StatelessWidget {
                         badgeSize: 26,
                       ),
                     ),
-                    _Arrow(color: palette.accent),
+                    _Arrow(color: palette.accent, top: 104),
                     Expanded(
                       flex: 100,
                       child: _StepColumn(
                         number: 3,
                         step: data.result,
                         artHeight: 142,
+                        badgeSize: 26,
+                        labelSize: 17,
                       ),
                     ),
                   ],
@@ -501,18 +534,17 @@ class _PhonePortraitBody extends StatelessWidget {
       children: [
         _Header(fontSize: 24, closeSize: 36),
         const SizedBox(height: 6),
-        _StepRow(number: 1, step: data.start),
+        _StepRow(step: data.start),
         line,
         _ChoiceBlock(
           choice: data.turn,
           artHeight: 70,
           orbSize: 42,
           labelSize: 15,
-          badgeSize: 22,
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         ),
         line,
-        _StepRow(number: 3, step: data.result),
+        _StepRow(step: data.result),
         for (final note in data.notes) ...[
           line,
           Padding(
@@ -521,22 +553,7 @@ class _PhonePortraitBody extends StatelessWidget {
           ),
         ],
         const Spacer(),
-        Row(
-          children: [
-            if (onReplayTutorial != null)
-              Expanded(
-                child: _TutorialButton(
-                  height: 48,
-                  fontSize: 15,
-                  onPressed: onReplayTutorial!,
-                ),
-              )
-            else
-              const Spacer(),
-            const SizedBox(width: 10),
-            SizedBox(width: 104, child: _OkButton(height: 48, fontSize: 15)),
-          ],
-        ),
+        _PhoneButtons(height: 48, onReplayTutorial: onReplayTutorial),
       ],
     );
   }
@@ -557,19 +574,19 @@ class _PhoneLandscapeBody extends StatelessWidget {
         _Header(fontSize: 22, closeSize: 32),
         const SizedBox(height: 6),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               flex: 85,
               child: _StepColumn(
                 number: 1,
                 step: data.start,
-                artHeight: 72,
-                badgeSize: 20,
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+                artHeight: 60,
+                labelSize: 13.5,
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
               ),
             ),
-            _Arrow(color: scope.palette.accent, size: 14),
+            _Arrow(color: scope.palette.accent, size: 14, top: 50),
             Expanded(
               flex: 200,
               child: _ChoiceBlock(
@@ -577,19 +594,18 @@ class _PhoneLandscapeBody extends StatelessWidget {
                 artHeight: 64,
                 orbSize: 36,
                 labelSize: 13.5,
-                badgeSize: 20,
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
               ),
             ),
-            _Arrow(color: scope.palette.accent, size: 14),
+            _Arrow(color: scope.palette.accent, size: 14, top: 50),
             Expanded(
               flex: 105,
               child: _StepColumn(
                 number: 3,
                 step: data.result,
-                artHeight: 72,
-                badgeSize: 20,
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+                artHeight: 60,
+                labelSize: 13.5,
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
               ),
             ),
           ],
@@ -602,22 +618,34 @@ class _PhoneLandscapeBody extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           ),
         ),
-        Row(
-          children: [
-            if (onReplayTutorial != null)
-              Expanded(
-                child: _TutorialButton(
-                  height: 40,
-                  fontSize: 15,
-                  onPressed: onReplayTutorial!,
-                ),
-              )
-            else
-              const Spacer(),
-            const SizedBox(width: 10),
-            SizedBox(width: 104, child: _OkButton(height: 40, fontSize: 15)),
-          ],
+        _PhoneButtons(height: 40, onReplayTutorial: onReplayTutorial),
+      ],
+    );
+  }
+}
+
+/// 휴대폰 아래 버튼 줄입니다. 기본은 '알겠어요' 하나를 판 너비로 둡니다.
+class _PhoneButtons extends StatelessWidget {
+  const _PhoneButtons({required this.height, this.onReplayTutorial});
+
+  final double height;
+  final VoidCallback? onReplayTutorial;
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = _OkButton(height: height, fontSize: 15);
+    if (onReplayTutorial == null) return ok;
+    return Row(
+      children: [
+        Expanded(
+          child: _TutorialButton(
+            height: height,
+            fontSize: 15,
+            onPressed: onReplayTutorial!,
+          ),
         ),
+        const SizedBox(width: 10),
+        SizedBox(width: 104, child: ok),
       ],
     );
   }
@@ -669,7 +697,7 @@ class _Header extends StatelessWidget {
                   border: Border.all(color: palette.line, width: 3),
                   boxShadow: [
                     BoxShadow(
-                      color: palette.line,
+                      color: MosiPressShadow.color,
                       offset: Offset(
                         closeSize > 40 ? 4 : 3,
                         closeSize > 40 ? 4 : 3,
@@ -735,65 +763,113 @@ class GameRuleLine extends StatelessWidget {
 }
 
 class _Arrow extends StatelessWidget {
-  const _Arrow({required this.color, this.size = 20});
+  const _Arrow({required this.color, this.size = 20, this.top = 0});
 
   final Color color;
   final double size;
 
+  /// 단계 칸 위에서부터 그림 가운데까지의 거리입니다.
+  final double top;
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 2),
+    padding: EdgeInsets.fromLTRB(2, top, 2, 0),
     child: Icon(Icons.arrow_forward_rounded, color: color, size: size),
   );
 }
 
-/// ①·③ — 위에 그림, 아래에 제목·설명(태블릿·휴대폰 가로).
+/// 단계 머리글 줄입니다. 태블릿은 번호 동그라미를 앞에 붙입니다.
+class _StepHeading extends StatelessWidget {
+  const _StepHeading({
+    required this.number,
+    required this.label,
+    required this.size,
+    this.badgeSize,
+  });
+
+  final int number;
+  final String? label;
+  final double size;
+
+  /// 비우면 번호 없이 머리글만 씁니다(휴대폰).
+  final double? badgeSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = GameRuleScope.of(context);
+    final text = label;
+    return Row(
+      children: [
+        if (badgeSize != null) ...[
+          GameRuleBadge(number: number, size: badgeSize!),
+          if (text != null) const SizedBox(width: 8),
+        ],
+        if (text != null)
+          Expanded(
+            child: MosiBalancedText(
+              text,
+              maxLines: 2,
+              style: scope.title(size: size, color: scope.palette.accent),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// ①·③ — 위에 머리글, 그림, 제목·설명(태블릿·휴대폰 가로).
 class _StepColumn extends StatelessWidget {
   const _StepColumn({
     required this.number,
     required this.step,
     required this.artHeight,
-    this.badgeSize = 26,
-    this.padding = const EdgeInsets.fromLTRB(12, 14, 12, 14),
+    required this.labelSize,
+    this.badgeSize,
+    this.padding = const EdgeInsets.fromLTRB(12, 10, 12, 14),
   });
 
   final int number;
   final GameRuleStep step;
   final double artHeight;
-  final double badgeSize;
+  final double labelSize;
+  final double? badgeSize;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final scope = GameRuleScope.of(context);
+    final hasHeading = badgeSize != null || step.label != null;
     return Padding(
       padding: padding,
-      child: Stack(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                height: artHeight + (scope.isTablet ? 0 : 10),
-                child: Padding(
-                  padding: EdgeInsets.only(top: scope.isTablet ? 0 : 10),
-                  child: Center(child: step.art),
-                ),
-              ),
-              SizedBox(height: scope.isTablet ? 10 : 5),
-              Text(
-                step.title,
-                textAlign: TextAlign.center,
-                style: scope.title(),
-              ),
-              const SizedBox(height: 4),
-              Text(step.body, textAlign: TextAlign.center, style: scope.body()),
-            ],
+          if (hasHeading) ...[
+            _StepHeading(
+              number: number,
+              label: step.label,
+              size: labelSize,
+              badgeSize: badgeSize,
+            ),
+            SizedBox(height: scope.isTablet ? 10 : 5),
+          ],
+          SizedBox(
+            height: artHeight,
+            child: Center(child: step.art),
           ),
-          Positioned(
-            left: 0,
-            top: 0,
-            child: GameRuleBadge(number: number, size: badgeSize),
+          SizedBox(height: scope.isTablet ? 10 : 5),
+          MosiBalancedText(
+            step.title,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: scope.title(),
+          ),
+          const SizedBox(height: 4),
+          MosiBalancedText(
+            step.body,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: scope.body(),
           ),
         ],
       ),
@@ -803,9 +879,8 @@ class _StepColumn extends StatelessWidget {
 
 /// ①·③ — 왼쪽에 그림, 오른쪽에 제목·설명(휴대폰 세로).
 class _StepRow extends StatelessWidget {
-  const _StepRow({required this.number, required this.step});
+  const _StepRow({required this.step});
 
-  final int number;
   final GameRuleStep step;
 
   @override
@@ -815,8 +890,6 @@ class _StepRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
         children: [
-          GameRuleBadge(number: number, size: 22),
-          const SizedBox(width: 12),
           ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 96),
             child: Center(child: step.art),
@@ -827,9 +900,9 @@ class _StepRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(step.title, style: scope.title()),
+                MosiBalancedText(step.title, maxLines: 2, style: scope.title()),
                 const SizedBox(height: 2),
-                Text(step.body, style: scope.body()),
+                MosiBalancedText(step.body, maxLines: 2, style: scope.body()),
               ],
             ),
           ),
@@ -846,7 +919,7 @@ class _ChoiceBlock extends StatelessWidget {
     required this.artHeight,
     required this.orbSize,
     required this.labelSize,
-    required this.badgeSize,
+    this.badgeSize,
     this.padding = const EdgeInsets.fromLTRB(14, 10, 14, 14),
   });
 
@@ -854,12 +927,15 @@ class _ChoiceBlock extends StatelessWidget {
   final double artHeight;
   final double orbSize;
   final double labelSize;
-  final double badgeSize;
+
+  /// 비우면 번호 없이 머리글만 씁니다(휴대폰).
+  final double? badgeSize;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final scope = GameRuleScope.of(context);
+    final artHeight = choice.artHeight ?? this.artHeight;
     // 선택지가 셋이면 '또는'을 조금 줄여 칸 폭을 지킵니다.
     final orb = choice.options.length > 2 ? orbSize * .72 : orbSize;
     final cells = <Widget>[];
@@ -883,17 +959,17 @@ class _ChoiceBlock extends StatelessWidget {
                 child: Center(child: option.art),
               ),
               SizedBox(height: scope.isTablet ? 8 : 6),
-              Text(
+              MosiBalancedText(
                 option.title,
                 textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                maxLines: 2,
                 style: scope.title(),
               ),
               const SizedBox(height: 3),
-              Text(
+              MosiBalancedText(
                 option.body,
                 textAlign: TextAlign.center,
+                maxLines: 2,
                 style: scope.body(),
               ),
             ],
@@ -907,22 +983,11 @@ class _ChoiceBlock extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              GameRuleBadge(number: 2, size: badgeSize),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  choice.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: scope.title(
-                    size: labelSize,
-                    color: scope.palette.accent,
-                  ),
-                ),
-              ),
-            ],
+          _StepHeading(
+            number: 2,
+            label: choice.label,
+            size: labelSize,
+            badgeSize: badgeSize,
           ),
           const SizedBox(height: 6),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: cells),
@@ -1046,17 +1111,19 @@ class GameRuleNote extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              MosiBalancedText(
                 title,
+                maxLines: 2,
                 style: scope.title(
                   size: titleSize ?? (big ? 21 : scope.titleSize + .5),
                 ),
               ),
               const SizedBox(height: 3),
-              Text(
+              MosiBalancedText(
                 body,
+                maxLines: 4,
                 style: scope.body(
-                  size: bodySize ?? (big ? 14.5 : scope.bodySize),
+                  size: bodySize ?? (big ? 16 : scope.bodySize),
                 ),
               ),
               if (below != null) ...[const SizedBox(height: 4), below!],
@@ -1078,7 +1145,7 @@ class GameRuleTip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = GameRuleScope.of(context);
-    final size = scope.isTablet ? 13.5 : 10.5;
+    final size = scope.isTablet ? 15.5 : 12.0;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1099,7 +1166,11 @@ class GameRuleTip extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(text, style: scope.body(size: size)),
+          child: MosiBalancedText(
+            text,
+            maxLines: 4,
+            style: scope.body(size: size),
+          ),
         ),
       ],
     );
@@ -1135,8 +1206,8 @@ class _TutorialButton extends StatelessWidget {
             border: Border.all(color: palette.line, width: 3),
             boxShadow: [
               BoxShadow(
-                color: palette.line,
-                offset: Offset(0, height >= 52 ? 5 : 4),
+                color: MosiPressShadow.color,
+                offset: Offset(height >= 52 ? 5 : 4, height >= 52 ? 5 : 4),
               ),
             ],
           ),
@@ -1201,8 +1272,8 @@ class _OkButton extends StatelessWidget {
             border: Border.all(color: palette.line, width: 3),
             boxShadow: [
               BoxShadow(
-                color: palette.line,
-                offset: Offset(0, height >= 52 ? 5 : 4),
+                color: MosiPressShadow.color,
+                offset: Offset(height >= 52 ? 5 : 4, height >= 52 ? 5 : 4),
               ),
             ],
           ),

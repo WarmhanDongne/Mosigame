@@ -148,7 +148,6 @@ class TabletGameSettingsDialog extends StatelessWidget {
                 leading: const Icon(Icons.refresh_rounded),
                 background: theme.secondaryButton,
                 foreground: theme.secondaryButtonFg,
-                shadowColor: MosiColors.ink,
                 height: 60,
                 fontSize: 18,
                 radius: 12,
@@ -162,7 +161,6 @@ class TabletGameSettingsDialog extends StatelessWidget {
                 leading: const Icon(Icons.stop_rounded),
                 background: MosiColors.red,
                 foreground: MosiColors.white,
-                shadowColor: MosiColors.ink,
                 height: 60,
                 fontSize: 18,
                 radius: 12,
@@ -177,7 +175,6 @@ class TabletGameSettingsDialog extends StatelessWidget {
                   label: '계속하기'.localized,
                   background: theme.accent,
                   foreground: theme.accentFg,
-                  shadowColor: MosiColors.ink,
                   height: 60,
                   fontSize: 20,
                   radius: 12,
@@ -764,11 +761,11 @@ class _RemoveButton extends StatelessWidget {
               color: confirming ? MosiColors.red : MosiColors.white,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: MosiColors.ink, width: 2),
-              boxShadow: confirming
-                  ? const [
-                      BoxShadow(color: MosiColors.ink, offset: Offset(0, 3)),
-                    ]
-                  : null,
+              boxShadow: pending
+                  ? null
+                  : const [
+                      BoxShadow(color: MosiColors.ink, offset: Offset(3, 3)),
+                    ],
             ),
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 150),
@@ -850,7 +847,6 @@ class _SoundSettingsState extends State<_SoundSettings> {
             ),
             background: muted ? const Color(0xFFFDE3E6) : MosiColors.white,
             borderWidth: 2,
-            shadowOffset: 0,
             height: 48,
             fontSize: 15,
             radius: 10,

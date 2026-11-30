@@ -8,6 +8,7 @@
 // ========================[ import ]==========================
 import 'package:firebase_database/firebase_database.dart';
 import 'package:game_kit/services/game_query_service.dart';
+
 // ============================================================
 
 /// 게임 상태(읽기 스트림)를 담당하는 Query 서비스 뼈대입니다.

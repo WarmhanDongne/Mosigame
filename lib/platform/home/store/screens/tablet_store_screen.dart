@@ -1578,8 +1578,9 @@ class _CounterCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(
+                    MosiBalancedText(
                       description,
+                      maxLines: 3,
                       style: MosiFonts.sans(
                         locale: locale,
                         size: compact ? 13 : 15,

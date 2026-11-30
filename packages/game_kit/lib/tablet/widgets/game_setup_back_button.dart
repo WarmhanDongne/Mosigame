@@ -8,6 +8,7 @@
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -40,10 +41,28 @@ class GameSetupBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton.filledTonal(
-      tooltip: '뒤로가기'.localized,
-      onPressed: isBusy ? null : onPressed,
-      icon: const Icon(Icons.arrow_back),
+    // 누르는 버튼 규칙: 흰 바탕 · 먹색 테두리 2 · 오른쪽 아래 먹색 그림자 3.
+    // 처리 중에는 눌린 모양(그림자 없음)으로 두고 화살표는 그대로 보입니다.
+    final radius = BorderRadius.circular(12);
+    return MosiPressShadow(
+      offset: isBusy ? 0 : 3,
+      borderRadius: radius,
+      child: IconButton(
+        tooltip: '뒤로가기'.localized,
+        onPressed: isBusy ? null : onPressed,
+        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+        padding: EdgeInsets.zero,
+        style: IconButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          backgroundColor: MosiColors.white,
+          disabledBackgroundColor: MosiColors.white,
+          foregroundColor: MosiColors.navy,
+          disabledForegroundColor: MosiColors.navy,
+          shape: RoundedRectangleBorder(borderRadius: radius),
+          side: const BorderSide(color: MosiColors.ink, width: 2),
+        ),
+        icon: const Icon(Icons.arrow_back, size: 22),
+      ),
     );
   }
 }

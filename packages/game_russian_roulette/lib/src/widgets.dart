@@ -306,7 +306,11 @@ void paintRouletteShieldTop(
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(const Offset(24, -2), 4.5, Paint()..color = RouletteColors.ink);
+    canvas.drawCircle(
+      const Offset(24, -2),
+      4.5,
+      Paint()..color = RouletteColors.ink,
+    );
     canvas.drawLine(const Offset(24, -2), const Offset(16, -9), mark);
     canvas.drawLine(const Offset(24, -2), const Offset(33, -8), mark);
     canvas.drawLine(const Offset(24, -2), const Offset(30, 5), mark);
@@ -580,7 +584,10 @@ class RouletteActionChip extends StatelessWidget {
         children: [
           Icon(rouletteActionIcon(action), color: fg, size: size + 1),
           const SizedBox(width: 6),
-          Text(rouletteActionShort(action), style: RouletteType.display(size, fg)),
+          Text(
+            rouletteActionShort(action),
+            style: RouletteType.display(size, fg),
+          ),
         ],
       ),
     );

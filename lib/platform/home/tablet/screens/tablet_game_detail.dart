@@ -76,11 +76,10 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
           ),
           if (description.isNotEmpty) ...[
             const SizedBox(height: 8),
-            // 세로 태블릿·큰 글자에서도 소개를 끝까지 보여 줍니다.
-            Text(
+            // 세로 태블릿·큰 글자에서도 단어 단위로 세 줄 안에 맞춥니다.
+            MosiBalancedText(
               description,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
+              maxLines: 3,
               style: MosiFonts.sans(size: 15, color: theme.fg),
             ),
           ],
@@ -104,6 +103,10 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
                       bottom: 14,
                       child: _TutorialButton(
                         color: art.accent,
+                        foregroundColor: switch (widget.game.id) {
+                          'final_call' || 'russian_roulette' => MosiColors.ink,
+                          _ => Colors.white,
+                        },
                         onPressed: widget.onOpenTutorial!,
                       ),
                     ),
@@ -141,9 +144,14 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
 
 /// 연출 상자 오른쪽 아래의 '게임 설명 전체 보기' 버튼입니다. 튜토리얼을 엽니다.
 class _TutorialButton extends StatelessWidget {
-  const _TutorialButton({required this.color, required this.onPressed});
+  const _TutorialButton({
+    required this.color,
+    required this.foregroundColor,
+    required this.onPressed,
+  });
 
   final Color color;
+  final Color foregroundColor;
   final VoidCallback onPressed;
 
   @override
@@ -172,7 +180,7 @@ class _TutorialButton extends StatelessWidget {
             minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 18),
             backgroundColor: color,
-            foregroundColor: Colors.white,
+            foregroundColor: foregroundColor,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -184,7 +192,7 @@ class _TutorialButton extends StatelessWidget {
             style: MosiFonts.sans(
               size: 15,
               weight: FontWeight.w800,
-              color: Colors.white,
+              color: foregroundColor,
             ),
           ),
         ),

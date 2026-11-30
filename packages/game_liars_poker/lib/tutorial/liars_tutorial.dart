@@ -28,6 +28,7 @@ import 'package:game_kit/penalty/roulette.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_liars_poker/game_assets.dart';
+import 'package:game_liars_poker/game_sounds.dart';
 import 'package:game_liars_poker/game_theme.dart';
 import 'package:game_liars_poker/gen/assets.gen.dart';
 import 'package:game_liars_poker/shared/widgets/card_face_view.dart';
@@ -72,6 +73,9 @@ class LiarsPokerTutorial extends GameTutorial {
 
   @override
   String get gameId => 'liars_poker';
+
+  @override
+  String get backgroundMusicAsset => LiarsPokerSounds.background;
 
   @override
   String get title =>

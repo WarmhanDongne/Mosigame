@@ -177,7 +177,8 @@ class _GameActionTourState extends State<GameActionTour>
       return const SizedBox.shrink();
     }
     final step = widget.steps[_step];
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
     return Positioned.fill(
       child: Listener(
@@ -198,9 +199,7 @@ class _GameActionTourState extends State<GameActionTour>
                 pulse: reduceMotion ? 0 : _pulse.value,
                 sweep: !reduceMotion,
               ),
-              child: Stack(
-                children: [_caption(context, step, fade)],
-              ),
+              child: Stack(children: [_caption(context, step, fade)]),
             );
           },
         ),
@@ -231,7 +230,11 @@ class _GameActionTourState extends State<GameActionTour>
             height: 1.45,
             color: widget.captionColor,
             shadows: const [
-              Shadow(color: Color(0xE6000000), blurRadius: 8, offset: Offset(0, 2)),
+              Shadow(
+                color: Color(0xE6000000),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
             ],
           ),
         ),
@@ -267,14 +270,17 @@ class _TourPainter extends CustomPainter {
     final hole = RRect.fromRectAndRadius(rect, Radius.circular(radius));
     final full = Offset.zero & size;
 
-    // 조작할 곳만 남기고 덮습니다.
-    canvas.saveLayer(full, Paint());
-    canvas.drawRect(
-      full,
+    // 조작할 곳만 남기고 덮습니다. saveLayer + dstOut은 iOS에서 첫 합성
+    // 프레임의 오프스크린 버퍼가 흰색으로 잠깐 보일 수 있어 사용하지 않습니다.
+    // evenOdd 경로는 별도 레이어 없이 같은 투명 구멍을 그립니다.
+    final shadePath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(full)
+      ..addRRect(hole);
+    canvas.drawPath(
+      shadePath,
       Paint()..color = shade.withValues(alpha: shade.a * fade),
     );
-    canvas.drawRRect(hole, Paint()..blendMode = BlendMode.dstOut);
-    canvas.restore();
 
     // 테두리 불빛이 숨 쉽니다.
     final breath = pulse == 0 ? 1.0 : .55 + .45 * (1 - (pulse * 2 - 1).abs());

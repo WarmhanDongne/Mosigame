@@ -8,6 +8,7 @@ import 'package:game_liars_poker/shared/widgets/card_face_view.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
 
 // ============================================================
 
@@ -395,15 +396,20 @@ class _ResultActionButtonState extends State<_ResultActionButton> {
           child: AnimatedContainer(
             duration: _pressDuration,
             curve: Curves.easeOutCubic,
-            transform: Matrix4.translationValues(0, _pressed ? 6 : 0, 0),
+            // 누르는 버튼 규칙: 오른쪽 아래 먹색 그림자 6, 누르면 그림자 쪽으로 내려앉습니다.
+            transform: Matrix4.translationValues(
+              _pressed ? 6 : 0,
+              _pressed ? 6 : 0,
+              0,
+            ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: _pressed ? .3 : .5),
-                  blurRadius: _pressed ? 6 : 14,
-                  offset: Offset(0, _pressed ? 3 : 9),
-                ),
+                if (_enabled && !_pressed)
+                  const BoxShadow(
+                    color: MosiPressShadow.color,
+                    offset: Offset(6, 6),
+                  ),
               ],
             ),
             child: card,

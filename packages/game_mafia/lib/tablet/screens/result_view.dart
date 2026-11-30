@@ -15,6 +15,7 @@ import 'package:game_mafia/game_theme.dart';
 import 'package:game_mafia/shared/animations/announcement_reveal.dart';
 import 'package:game_mafia/shared/widgets/noir.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
 
 // ============================================================
 
@@ -360,20 +361,24 @@ class _ResultButton extends StatelessWidget {
         child: AnimatedOpacity(
           opacity: onTap == null ? 0.45 : 1,
           duration: const Duration(milliseconds: 200),
-          child: Container(
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: filled ? MafiaColors.noirPaper : Colors.transparent,
-              border: filled
-                  ? null
-                  : Border.all(color: MafiaColors.noirBrass, width: 2),
-            ),
-            child: Text(
-              localizedLabel,
-              style: mafiaNoirDisplay(
-                22,
-                color: filled ? MafiaColors.noirInk : MafiaColors.noirBrass,
-                letterSpacing: 1.8,
+          child: MosiPressShadow(
+            offset: onTap == null ? 0 : 5,
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: filled ? MafiaColors.noirPaper : Colors.transparent,
+                border: Border.all(
+                  color: filled ? MafiaColors.noirInk : MafiaColors.noirBrass,
+                  width: 2,
+                ),
+              ),
+              child: Text(
+                localizedLabel,
+                style: mafiaNoirDisplay(
+                  22,
+                  color: filled ? MafiaColors.noirInk : MafiaColors.noirBrass,
+                  letterSpacing: 1.8,
+                ),
               ),
             ),
           ),

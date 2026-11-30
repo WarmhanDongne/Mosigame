@@ -205,7 +205,12 @@ class RoulettePartsBoard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _PartCell(
-                          label: rouletteText('리볼버', 'Revolver', '左轮手枪', '左輪手槍'),
+                          label: rouletteText(
+                            '리볼버',
+                            'Revolver',
+                            '左轮手枪',
+                            '左輪手槍',
+                          ),
                           count: rouletteText('1정', '×1', '1把', '1把'),
                           child: Container(
                             width: 240,
@@ -233,7 +238,12 @@ class RoulettePartsBoard extends StatelessWidget {
                       Expanded(
                         child: _PartCell(
                           label: rouletteText('방패', 'Shield', '护盾', '護盾'),
-                          count: rouletteText('1인 1개', '1 each', '每人1个', '每人1個'),
+                          count: rouletteText(
+                            '1인 1개',
+                            '1 each',
+                            '每人1个',
+                            '每人1個',
+                          ),
                           child: const Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -247,17 +257,36 @@ class RoulettePartsBoard extends StatelessWidget {
                       const _Divider(),
                       Expanded(
                         child: _PartCell(
-                          label: rouletteText('행동 카드', 'Action cards', '行动卡', '行動卡'),
-                          count: rouletteText('1인 3장', '3 each', '每人3张', '每人3張'),
+                          label: rouletteText(
+                            '행동 카드',
+                            'Action cards',
+                            '行动卡',
+                            '行動卡',
+                          ),
+                          count: rouletteText(
+                            '1인 3장',
+                            '3 each',
+                            '每人3张',
+                            '每人3張',
+                          ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              RouletteActionCard(action: RouletteAction.spin, tilt: -8),
+                              RouletteActionCard(
+                                action: RouletteAction.spin,
+                                tilt: -8,
+                              ),
                               SizedBox(width: 4),
-                              RouletteActionCard(action: RouletteAction.shield, tilt: 0),
+                              RouletteActionCard(
+                                action: RouletteAction.shield,
+                                tilt: 0,
+                              ),
                               SizedBox(width: 4),
-                              RouletteActionCard(action: RouletteAction.none, tilt: 8),
+                              RouletteActionCard(
+                                action: RouletteAction.none,
+                                tilt: 8,
+                              ),
                             ],
                           ),
                         ),
@@ -276,7 +305,12 @@ class RoulettePartsBoard extends StatelessWidget {
                     children: [
                       _Step(
                         number: 1,
-                        title: rouletteText('몰래 고르기', 'Choose secretly', '秘密选择', '秘密選擇'),
+                        title: rouletteText(
+                          '몰래 고르기',
+                          'Choose secretly',
+                          '秘密选择',
+                          '秘密選擇',
+                        ),
                         body: rouletteText(
                           '돌리기·방패·아무것도 안 하기 중 하나를 동시에 골라요. 방패는 두 턴 연속 못 써요.',
                           'Everyone picks Spin, Shield or Do nothing at once. No shield two turns in a row.',
@@ -287,7 +321,12 @@ class RoulettePartsBoard extends StatelessWidget {
                       const SizedBox(width: 16),
                       _Step(
                         number: 2,
-                        title: rouletteText('공개하고 돌리기', 'Reveal and spin', '公开并转动', '公開並轉動'),
+                        title: rouletteText(
+                          '공개하고 돌리기',
+                          'Reveal and spin',
+                          '公开并转动',
+                          '公開並轉動',
+                        ),
                         body: rouletteText(
                           '총구 대상부터 차례로 공개하고, 돌린 사람 수만큼 총구가 한 칸씩 돌아요.',
                           'Reveal from the target, then the gun turns one seat per Spin.',
@@ -317,14 +356,15 @@ class RoulettePartsBoard extends StatelessWidget {
     ),
   );
 
-  static BoxDecoration _cardDecoration(Color color, double radius) => BoxDecoration(
-    color: color,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: const Color(0xFF111111), width: 3),
-    boxShadow: const [
-      BoxShadow(color: RouletteColors.shadow, offset: Offset(5, 5)),
-    ],
-  );
+  static BoxDecoration _cardDecoration(Color color, double radius) =>
+      BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: const Color(0xFF111111), width: 3),
+        boxShadow: const [
+          BoxShadow(color: RouletteColors.shadow, offset: Offset(5, 5)),
+        ],
+      );
 }
 
 class _Panel extends StatelessWidget {
@@ -336,7 +376,10 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
-    decoration: RoulettePartsBoard._cardDecoration(RouletteColors.paperLight, 10),
+    decoration: RoulettePartsBoard._cardDecoration(
+      RouletteColors.paperLight,
+      10,
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -368,7 +411,11 @@ class _Divider extends StatelessWidget {
 }
 
 class _PartCell extends StatelessWidget {
-  const _PartCell({required this.label, required this.count, required this.child});
+  const _PartCell({
+    required this.label,
+    required this.count,
+    required this.child,
+  });
   final String label;
   final String count;
   final Widget child;
@@ -376,7 +423,9 @@ class _PartCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      Expanded(child: Center(child: FittedBox(child: child))),
+      Expanded(
+        child: Center(child: FittedBox(child: child)),
+      ),
       const SizedBox(height: 6),
       Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -424,7 +473,12 @@ class RouletteActionCard extends StatelessWidget {
     final label = switch (action) {
       RouletteAction.spin => rouletteText('돌리기', 'Spin', '转动', '轉動'),
       RouletteAction.shield => rouletteText('방패', 'Shield', '护盾', '護盾'),
-      RouletteAction.none => rouletteText('아무것도\n안 하기', 'Do\nnothing', '什么\n都不做', '什麼\n都不做'),
+      RouletteAction.none => rouletteText(
+        '아무것도\n안 하기',
+        'Do\nnothing',
+        '什么\n都不做',
+        '什麼\n都不做',
+      ),
     };
     return Transform.rotate(
       angle: tilt * math.pi / 180,

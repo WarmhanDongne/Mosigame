@@ -133,9 +133,24 @@ final _result = <String, Object?>{
   'lifeLosses': {'p3': 1},
   'revealedHands': {
     'me': _handAfter,
-    'p1': [_card('blue', 5), _card('blue', 4), _card('blue', 3), _card('red', 8)],
-    'p2': [_card('yellow', 9), _card('yellow', 8), _card('red', 1), _card('green', 2)],
-    'p3': [_card('green', 4), _card('green', 5), _card('yellow', 3), _card('blue', 1)],
+    'p1': [
+      _card('blue', 5),
+      _card('blue', 4),
+      _card('blue', 3),
+      _card('red', 8),
+    ],
+    'p2': [
+      _card('yellow', 9),
+      _card('yellow', 8),
+      _card('red', 1),
+      _card('green', 2),
+    ],
+    'p3': [
+      _card('green', 4),
+      _card('green', 5),
+      _card('yellow', 3),
+      _card('blue', 1),
+    ],
   },
 };
 
@@ -316,12 +331,13 @@ Widget _phoneScreen(FinalCallController game, _Data data, String? selected) {
   );
 }
 
-
 /// 테스트 환경에는 머티리얼 아이콘 글꼴이 없어 네모로 그려지므로 SDK에서 직접 읽습니다.
 Future<void> _loadIconFont(WidgetTester tester) => tester.runAsync(() async {
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root == null) return;
-  final file = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  final file = File(
+    '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  );
   if (!file.existsSync()) return;
   final loader = FontLoader('MaterialIcons')
     ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
@@ -487,7 +503,11 @@ void main() {
       () async {
         // 2배속 재생에서도 20fps가 되도록 100ms 간격으로 뜹니다.
         for (var t = 0; t <= 22000; t += 100) {
-          await _shot(tester, 'fc_tablet_reveal_${t.toString().padLeft(5, '0')}', ratio: 1);
+          await _shot(
+            tester,
+            'fc_tablet_reveal_${t.toString().padLeft(5, '0')}',
+            ratio: 1,
+          );
           await tester.pump(const Duration(milliseconds: 100));
         }
       },

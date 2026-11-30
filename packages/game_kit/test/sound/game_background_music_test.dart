@@ -38,6 +38,48 @@ void main() {
     music.dispose();
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('연출 BGM 배율은 누적되지 않고 완료와 dispose에서 복원된다', (tester) async {
+    final sound = _Sound();
+    final music = GameBackgroundMusic();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SoundProvider>.value(
+        value: sound,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) {
+              music.attach(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+
+    music.fadePlaybackMultiplier(
+      .5,
+      duration: const Duration(milliseconds: 400),
+    );
+    music.fadePlaybackMultiplier(
+      .5,
+      duration: const Duration(milliseconds: 400),
+    );
+    music.restorePlaybackVolume(duration: const Duration(milliseconds: 600));
+    music.fadePlaybackMultiplier(
+      .5,
+      duration: const Duration(milliseconds: 400),
+    );
+    music.dispose();
+    await tester.pump();
+
+    expect(sound.calls, [
+      'fade 0.5 400',
+      'fade 1.0 600',
+      'fade 0.5 400',
+      'multiplier 1.0',
+    ]);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
 
 class _Sound extends SoundProvider {
@@ -56,6 +98,19 @@ class _Sound extends SoundProvider {
 
   @override
   Future<void> stopBgm() async => calls.add('stop');
+
+  @override
+  Future<void> setBgmPlaybackMultiplier(double multiplier) async {
+    calls.add('multiplier $multiplier');
+  }
+
+  @override
+  Future<void> fadeBgmPlaybackMultiplier(
+    double multiplier, {
+    required Duration duration,
+  }) async {
+    calls.add('fade $multiplier ${duration.inMilliseconds}');
+  }
 }
 
 class _Preferences implements SharedPreferencesAsync {

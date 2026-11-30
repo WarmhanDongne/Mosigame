@@ -10,24 +10,34 @@ class LocaleSettingsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = LocaleSettingsScope.maybeOf(context);
-    return IconButton(
-      tooltip: context.l10n.language,
-      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-      padding: EdgeInsets.zero,
-      style: IconButton.styleFrom(
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        backgroundColor: darkBackground ? Colors.transparent : MosiColors.navy,
+    return MosiPressShadow(
+      offset: settings?.ready == true ? 3 : 0,
+      circle: true,
+      child: IconButton(
+        tooltip: context.l10n.language,
+        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+        padding: EdgeInsets.zero,
+        style: IconButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          backgroundColor: darkBackground
+              ? Colors.transparent
+              : MosiColors.navy,
+          side: BorderSide(
+            color: darkBackground ? MosiColors.white : MosiColors.ink,
+            width: 2,
+          ),
+        ),
+        icon: const Icon(Icons.language, color: MosiColors.white, size: 28),
+        onPressed: settings?.ready != true
+            ? null
+            : () => showMosiDialog<void>(
+                context: context,
+                // 누른 버튼 자리에서 펼쳐지고 같은 자리로 접힙니다(로비 연출 8번).
+                origin: mosiOriginOf(context),
+                barrierDismissible: false,
+                builder: (_) => LocaleSettingsDialog(settings: settings!),
+              ),
       ),
-      icon: const Icon(Icons.language, color: MosiColors.white, size: 28),
-      onPressed: settings?.ready != true
-          ? null
-          : () => showMosiDialog<void>(
-              context: context,
-              // 누른 버튼 자리에서 펼쳐지고 같은 자리로 접힙니다(로비 연출 8번).
-              origin: mosiOriginOf(context),
-              barrierDismissible: false,
-              builder: (_) => LocaleSettingsDialog(settings: settings!),
-            ),
     );
   }
 }

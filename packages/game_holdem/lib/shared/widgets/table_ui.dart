@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
 import 'package:game_holdem/game_theme.dart';
 
 /// 세라믹 중심과 밝은 에지 인서트가 있는 클래식 카지노 칩입니다.
@@ -173,7 +174,11 @@ class _HoldemPuckButtonState extends State<HoldemPuckButton> {
       duration: const Duration(milliseconds: 90),
       width: size,
       height: size,
-      transform: Matrix4.translationValues(0, pressed ? depth * .8 : 0, 0),
+      transform: Matrix4.translationValues(
+        pressed ? depth * .8 : 0,
+        pressed ? depth * .8 : 0,
+        0,
+      ),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: RadialGradient(
@@ -190,19 +195,17 @@ class _HoldemPuckButtonState extends State<HoldemPuckButton> {
         ),
         border: widget.dark
             ? Border.all(color: HoldemColors.line(.25), width: 2)
-            : null,
+            : Border.all(color: MosiPressShadow.color, width: 2),
+        // 누르는 버튼 규칙: 오른쪽 아래 먹색 그림자(지름의 5%).
         boxShadow: [
-          BoxShadow(
-            color: widget.dark
-                ? const Color(0xFF040A07)
-                : HoldemColors.puckEdge,
-            offset: Offset(0, pressed ? depth * .2 : depth),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .45),
-            blurRadius: size * .18,
-            offset: Offset(0, size * .1),
-          ),
+          if (enabled || widget.busy)
+            BoxShadow(
+              color: MosiPressShadow.color,
+              offset: Offset(
+                pressed ? depth * .2 : depth,
+                pressed ? depth * .2 : depth,
+              ),
+            ),
         ],
       ),
       child: Column(
@@ -272,15 +275,21 @@ class HoldemCircleIconButton extends StatelessWidget {
     button: true,
     label: label,
     excludeSemantics: true,
-    child: Material(
-      color: HoldemColors.panel(.5),
-      shape: CircleBorder(side: BorderSide(color: HoldemColors.line(.22))),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: SizedBox.square(
-          dimension: size,
-          child: Icon(icon, color: HoldemColors.ivory, size: size * .46),
+    child: MosiPressShadow(
+      offset: 3,
+      circle: true,
+      child: Material(
+        color: HoldemColors.panel(.5),
+        shape: CircleBorder(
+          side: BorderSide(color: HoldemColors.line(.5), width: 2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox.square(
+            dimension: size,
+            child: Icon(icon, color: HoldemColors.ivory, size: size * .46),
+          ),
         ),
       ),
     ),

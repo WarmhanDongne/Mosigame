@@ -15,7 +15,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
+import 'package:game_final_call/game_sounds.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/widgets/card_view.dart';
@@ -49,7 +51,12 @@ const _cast = [
 ];
 
 /// 시안 좌석입니다(796×536 비율 위치와 회전 각도).
-const _seatAt = [(.50, .89, 0.0), (.13, .50, 90.0), (.50, .11, 180.0), (.87, .50, -90.0)];
+const _seatAt = [
+  (.50, .89, 0.0),
+  (.13, .50, 90.0),
+  (.50, .11, 180.0),
+  (.87, .50, -90.0),
+];
 
 Color _teamColor(int team) => team == 0 ? _red : _blue;
 
@@ -66,7 +73,12 @@ double _at(double t, double start, double dur) =>
 }
 
 /// 시안 qRise입니다(아래에서 14px 올라옵니다).
-(double, double) _rise(double t, double start, [double dur = .4, double from = 14]) {
+(double, double) _rise(
+  double t,
+  double start, [
+  double dur = .4,
+  double from = 14,
+]) {
   final k = Curves.easeOut.transform(_at(t, start, dur));
   return (k, from * (1 - k));
 }
@@ -104,7 +116,12 @@ Widget _chip(
 
 /// 시안 Jua 제목입니다(글자에 먹색 테두리).
 TextStyle _jua(double size, Color color, {double stroke = 2}) =>
-    finalCallPopText(size, color: color, height: 1.1, shadows: finalCallPopRing(stroke));
+    finalCallPopText(
+      size,
+      color: color,
+      height: 1.1,
+      shadows: finalCallPopRing(stroke),
+    );
 
 /// 시간이 흐르는 장면입니다. [builder]에 흐른 초를 건네줍니다.
 class _Scene extends StatefulWidget {
@@ -147,7 +164,9 @@ Widget _fx({
   var out = child;
   if (angle != 0) out = Transform.rotate(angle: angle, child: out);
   if (scale != 1) out = Transform.scale(scale: scale, child: out);
-  if (offset != Offset.zero) out = Transform.translate(offset: offset, child: out);
+  if (offset != Offset.zero) {
+    out = Transform.translate(offset: offset, child: out);
+  }
   if (opacity != 1) out = Opacity(opacity: opacity.clamp(0.0, 1.0), child: out);
   return out;
 }
@@ -168,8 +187,10 @@ class FinalCallTutorial extends GameTutorial {
   String get gameId => 'final_call';
 
   @override
-  String get title =>
-      _t('파이널콜', 'Final Call', '最终宣告', '最終宣告');
+  String get backgroundMusicAsset => FinalCallSounds.background;
+
+  @override
+  String get title => _t('파이널콜', 'Final Call', '最终宣告', '最終宣告');
 
   @override
   int get stepCount => _durations.length + 1;
@@ -249,20 +270,14 @@ class FinalCallTutorial extends GameTutorial {
   );
 
   @override
-  Widget buildPhoneEnd(BuildContext context, TutorialPhoneView view) =>
-      _Dots(
-        child: Center(
-          child: _LookAtTablet(
-            title: _t('태블릿을 봐 주세요!', 'Look at the tablet!', '请看平板！', '請看平板！'),
-            body: _t(
-              '곧 게임이 시작돼요',
-              'The game starts soon',
-              '游戏即将开始',
-              '遊戲即將開始',
-            ),
-          ),
-        ),
-      );
+  Widget buildPhoneEnd(BuildContext context, TutorialPhoneView view) => _Dots(
+    child: Center(
+      child: _LookAtTablet(
+        title: _t('태블릿을 봐 주세요!', 'Look at the tablet!', '请看平板！', '請看平板！'),
+        body: _t('곧 게임이 시작돼요', 'The game starts soon', '游戏即将开始', '遊戲即將開始'),
+      ),
+    ),
+  );
 }
 
 /// 시안 배경입니다(남보라 바탕에 흰 점).
@@ -298,10 +313,7 @@ class _DotsPainter extends CustomPainter {
 
 /// 시안 '태블릿을 봐 주세요'입니다(태블릿 그림 + 제목 + 설명).
 class _LookAtTablet extends StatelessWidget {
-  const _LookAtTablet({
-    required this.title,
-    this.body,
-  });
+  const _LookAtTablet({required this.title, this.body});
 
   final String title;
   final String? body;
@@ -338,8 +350,9 @@ class _LookAtTablet extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               if (body != null)
-                Text(
+                MosiBalancedText(
                   body!,
+                  maxLines: 2,
                   style: finalCallPopText(
                     21,
                     color: _lilac.withValues(alpha: .9),
@@ -366,8 +379,18 @@ class _FcTablet extends StatelessWidget {
   static const _h = 536.0;
   static const _center = Offset(_w / 2, _h / 2);
 
-  Offset _seatCenter(int i) =>
-      Offset(_seatAt[i].$1 * _w, _seatAt[i].$2 * _h);
+  Offset _seatCenter(int i) => Offset(_seatAt[i].$1 * _w, _seatAt[i].$2 * _h);
+
+  /// 좌석 전체(프로필 + 하트) 중심에서 실제 프로필 중심으로 옮긴 좌표입니다.
+  Offset _profileCenter(int i) {
+    final angle = _rad(_seatAt[i].$3);
+    const profileOffset = 12.0;
+    return _seatCenter(i) +
+        Offset(
+          profileOffset * math.sin(angle),
+          -profileOffset * math.cos(angle),
+        );
+  }
 
   /// 자리에 남은 하트 수입니다(시안 heartsOf).
   int _lives(int i) {
@@ -441,6 +464,7 @@ class _FcTablet extends StatelessWidget {
                       boxShadow: [BoxShadow(color: _ink, spreadRadius: 3)],
                     ),
                     child: FinalCallPopAvatar(
+                      key: ValueKey('final-call-tutorial-profile-$i'),
                       characterId: characterId,
                       color: ring,
                       size: 76,
@@ -493,10 +517,7 @@ class _FcTablet extends StatelessWidget {
     final breakAt = _breakAt(i, k);
     final alive = k < _lives(i);
     if (breakAt == null) {
-      return FinalCallPopHeart(
-        color: alive ? ring : _dead,
-        size: 20,
-      );
+      return FinalCallPopHeart(color: alive ? ring : _dead, size: 20);
     }
     // 시안 heartBreak: 커졌다가 작아지며 흐려집니다.
     final kk = _at(t, breakAt, .8);
@@ -504,50 +525,30 @@ class _FcTablet extends StatelessWidget {
     return _fx(
       opacity: 1 - .75 * kk,
       scale: scale,
-      child: FinalCallPopHeart(
-        color: Color.lerp(ring, _dead, kk)!,
-        size: 20,
-      ),
+      child: FinalCallPopHeart(color: Color.lerp(ring, _dead, kk)!, size: 20),
     );
   }
 
   //=======================자리 강조==============================
-  /// 시안 seatdim입니다(자리를 어둡게 덮습니다).
-  Widget _dim(int i, double t, double on, [double? off]) {
-    final center = _seatCenter(i);
+  /// 활성 좌석의 프로필 바깥만 두르는 링입니다.
+  ///
+  /// 이전의 색 그림자는 프로필보다 위에 그려져 투명한 중심까지 빨강·파랑으로
+  /// 칠했습니다. 얼굴 원본 색은 유지하고 10px 바깥의 선만 나타나게 합니다.
+  Widget _focusRing(int i, Color color, double t, double on, [double? off]) {
+    final center = _profileCenter(i);
     final opacity = _at(t, on, .3) * _out(t, off, .3);
     return Positioned(
-      left: center.dx - 60,
-      top: center.dy - 60,
-      width: 120,
-      height: 120,
+      left: center.dx - 48,
+      top: center.dy - 48,
+      width: 96,
+      height: 96,
       child: Opacity(
         opacity: opacity.clamp(0.0, 1.0),
-        child: const DecoratedBox(
-          decoration: BoxDecoration(color: Color(0xC7140E30), shape: BoxShape.circle),
-        ),
-      ),
-    );
-  }
-
-  /// 시안 seatglow입니다(같은 팀 자리에 불빛).
-  Widget _glow(int i, Color color, double t, double on, [double? off]) {
-    final center = _seatCenter(i);
-    final opacity = _at(t, on, .3) * _out(t, off, .3);
-    return Positioned(
-      left: center.dx - 42,
-      top: center.dy - 42,
-      width: 84,
-      height: 84,
-      child: Opacity(
-        opacity: opacity.clamp(0.0, 1.0),
-        child: DecoratedBox(
+        child: Container(
+          key: ValueKey('final-call-tutorial-focus-$i'),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(color: color, spreadRadius: 6),
-              BoxShadow(color: color, blurRadius: 26, spreadRadius: 10),
-            ],
+            border: Border.all(color: color, width: 5),
           ),
         ),
       ),
@@ -555,7 +556,13 @@ class _FcTablet extends StatelessWidget {
   }
 
   /// 가운데 알약 문구입니다(시안 mid).
-  Widget _mid(String text, Color background, double t, double on, [double? off]) {
+  Widget _mid(
+    String text,
+    Color background,
+    double t,
+    double on, [
+    double? off,
+  ]) {
     final (o, s) = _pop(t, on, .4);
     return _centered(
       child: _fx(
@@ -581,25 +588,22 @@ class _FcTablet extends StatelessWidget {
     Offset offset = Offset.zero,
     double top = .5,
   }) => Positioned(
-        left: 0,
-        right: 0,
-        top: _h * top + offset.dy - 200,
-        height: 400,
-        child: Center(
-          child: Transform.translate(offset: Offset(offset.dx, 0), child: child),
-        ),
-      );
-
-  /// 가운데를 (0, 0)으로 두고 좌표로 놓습니다.
-  Widget _atCenter(double dx, double dy, Widget child) => Positioned(
-    left: _center.dx + dx,
-    top: _center.dy + dy,
-    child: child,
+    left: 0,
+    right: 0,
+    top: _h * top + offset.dy - 200,
+    height: 400,
+    child: Center(
+      child: Transform.translate(offset: Offset(offset.dx, 0), child: child),
+    ),
   );
 
-//======================================================================
-// 태블릿 장면
-//======================================================================
+  /// 가운데를 (0, 0)으로 두고 좌표로 놓습니다.
+  Widget _atCenter(double dx, double dy, Widget child) =>
+      Positioned(left: _center.dx + dx, top: _center.dy + dy, child: child);
+
+  //======================================================================
+  // 태블릿 장면
+  //======================================================================
   List<Widget> _scene(double t) => switch (step) {
     0 => _intro(t),
     1 => _teams(t),
@@ -670,23 +674,29 @@ class _FcTablet extends StatelessWidget {
 
   //=======================1 · 팀==============================
   List<Widget> _teams(double t) => [
-    _dim(1, t, .3, 2.3),
-    _dim(3, t, .3, 2.3),
-    _glow(0, _red, t, .3, 2.3),
-    _glow(2, _red, t, .3, 2.3),
+    _focusRing(0, _red, t, .3, 2.3),
+    _focusRing(2, _red, t, .3, 2.3),
     _mid(
-      _t('빨강 팀 · 택배 + 후드', 'Red team · 택배 + 후드', '红队 · 택배 + 후드', '紅隊 · 택배 + 후드'),
+      _t(
+        '빨강 팀 · 택배 + 후드',
+        'Red team · 택배 + 후드',
+        '红队 · 택배 + 후드',
+        '紅隊 · 택배 + 후드',
+      ),
       _red,
       t,
       .4,
       2.2,
     ),
-    _dim(0, t, 2.4),
-    _dim(2, t, 2.4),
-    _glow(1, _blue, t, 2.4),
-    _glow(3, _blue, t, 2.4),
+    _focusRing(1, _blue, t, 2.4),
+    _focusRing(3, _blue, t, 2.4),
     _mid(
-      _t('파랑 팀 · 냄비 + 수박', 'Blue team · 냄비 + 수박', '蓝队 · 냄비 + 수박', '藍隊 · 냄비 + 수박'),
+      _t(
+        '파랑 팀 · 냄비 + 수박',
+        'Blue team · 냄비 + 수박',
+        '蓝队 · 냄비 + 수박',
+        '藍隊 · 냄비 + 수박',
+      ),
       _blue,
       t,
       2.5,
@@ -706,9 +716,7 @@ class _FcTablet extends StatelessWidget {
       _atCenter(-36, -50, _back(72)),
       for (var i = 0; i < 16; i++)
         () {
-          final k = Curves.easeOutCubic.transform(
-            _at(t, .3 + i * .09, .45),
-          );
+          final k = Curves.easeOutCubic.transform(_at(t, .3 + i * .09, .45));
           final dir = dirs[i % 4];
           return _atCenter(
             -20,
@@ -775,7 +783,12 @@ class _FcTablet extends StatelessWidget {
                     1.5,
                     2.9,
                     _chip(
-                      _t('같은 색 7 + 3 = 10', 'Same color 7 + 3 = 10', '同色 7 + 3 = 10', '同色 7 + 3 = 10'),
+                      _t(
+                        '같은 색 7 + 3 = 10',
+                        'Same color 7 + 3 = 10',
+                        '同色 7 + 3 = 10',
+                        '同色 7 + 3 = 10',
+                      ),
                       background: _red,
                       size: 22,
                     ),
@@ -785,7 +798,12 @@ class _FcTablet extends StatelessWidget {
                     3.4,
                     4.9,
                     _chip(
-                      _t('같은 숫자 7 + 7 = 14', 'Same number 7 + 7 = 14', '同数字 7 + 7 = 14', '同數字 7 + 7 = 14'),
+                      _t(
+                        '같은 숫자 7 + 7 = 14',
+                        'Same number 7 + 7 = 14',
+                        '同数字 7 + 7 = 14',
+                        '同數字 7 + 7 = 14',
+                      ),
                       background: _gold,
                       color: _ink,
                       size: 22,
@@ -889,7 +907,11 @@ class _FcTablet extends StatelessWidget {
 
     final (callO, callS) = _pop(t, 3.3, .5);
     return [
-      _atCenter(-104, -96, pile(_back(88), _t('덱', 'Deck', '牌堆', '牌堆'), .3, 1.0)),
+      _atCenter(
+        -104,
+        -96,
+        pile(_back(88), _t('덱', 'Deck', '牌堆', '牌堆'), .3, 1.0),
+      ),
       _atCenter(
         16,
         -96,
@@ -943,7 +965,10 @@ class _FcTablet extends StatelessWidget {
           children: [
             _back(80),
             const SizedBox(height: 4),
-            Text(_t('덱', 'Deck', '牌堆', '牌堆'), style: finalCallPopText(14, color: _sub)),
+            Text(
+              _t('덱', 'Deck', '牌堆', '牌堆'),
+              style: finalCallPopText(14, color: _sub),
+            ),
           ],
         ),
       ),
@@ -973,7 +998,9 @@ class _FcTablet extends StatelessWidget {
         -150,
         _fx(
           offset: takeOffset,
-          angle: _rad(take < .35 ? -6 * (take / .35) : -6 * (1 - (take - .35) / .65)),
+          angle: _rad(
+            take < .35 ? -6 * (take / .35) : -6 * (1 - (take - .35) / .65),
+          ),
           child: _card('green', 7, 80),
         ),
       ),
@@ -1024,7 +1051,11 @@ class _FcTablet extends StatelessWidget {
     return [
       _centered(
         top: .66,
-        child: _fx(opacity: o, scale: s, child: Text('CALL!', style: _jua(64, _red, stroke: 2.5))),
+        child: _fx(
+          opacity: o,
+          scale: s,
+          child: Text('CALL!', style: _jua(64, _red, stroke: 2.5)),
+        ),
       ),
     ];
   }
@@ -1136,7 +1167,10 @@ class _FcTablet extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: _ink, width: 2),
                           ),
-                          child: Text('CALL', style: finalCallPopText(12, color: _white)),
+                          child: Text(
+                            'CALL',
+                            style: finalCallPopText(12, color: _white),
+                          ),
                         ),
                       ),
                     _fx(
@@ -1166,7 +1200,10 @@ class _FcTablet extends StatelessWidget {
                             borderRadius: BorderRadius.circular(99),
                             border: Border.all(color: _ink, width: 3),
                           ),
-                          child: Text('♥ −1', style: finalCallPopText(16, color: _white)),
+                          child: Text(
+                            '♥ −1',
+                            style: finalCallPopText(16, color: _white),
+                          ),
                         ),
                       ),
                   ],
@@ -1250,7 +1287,12 @@ class _FcTablet extends StatelessWidget {
   }
 
   /// 금빛으로 빛나는 7 네 장입니다.
-  Widget _sevens(double t, double start, {double width = 60, double plain = 0}) {
+  Widget _sevens(
+    double t,
+    double start, {
+    double width = 60,
+    double plain = 0,
+  }) {
     const colors = ['red', 'blue', 'green', 'yellow'];
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -1328,8 +1370,8 @@ class _FcTablet extends StatelessWidget {
           ),
         ),
       ),
-      _glow(1, _blue, t, 1.9),
-      _glow(3, _blue, t, 1.9),
+      _focusRing(1, _blue, t, 1.9),
+      _focusRing(3, _blue, t, 1.9),
     ];
   }
 
@@ -1372,7 +1414,12 @@ class _FcTablet extends StatelessWidget {
                     t,
                     .4,
                     2.4,
-                    _chip('FOUR CARD!', background: _gold, color: _ink, size: 18),
+                    _chip(
+                      'FOUR CARD!',
+                      background: _gold,
+                      color: _ink,
+                      size: 18,
+                    ),
                   ),
                   _popChip(
                     t,
@@ -1395,7 +1442,12 @@ class _FcTablet extends StatelessWidget {
               scale: boxS,
               child: _whiteBox(
                 Text(
-                  _t('7 × 4 = 28점', '7 × 4 = 28 pts', '7 × 4 = 28分', '7 × 4 = 28分'),
+                  _t(
+                    '7 × 4 = 28점',
+                    '7 × 4 = 28 pts',
+                    '7 × 4 = 28分',
+                    '7 × 4 = 28分',
+                  ),
                   style: finalCallPopText(28, color: _ink),
                 ),
               ),
@@ -1494,19 +1546,27 @@ class _FcTablet extends StatelessWidget {
 
   //=======================14 · 당부==============================
   List<Widget> _remember(double t) => [
-    _dim(1, t, .2),
-    _dim(3, t, .2),
-    _glow(0, _red, t, .3),
-    _glow(2, _red, t, .3),
+    _focusRing(0, _red, t, .3),
+    _focusRing(2, _red, t, .3),
     _mid(
-      _t('내 점수 + 팀원 하트', 'Your score + teammate hearts', '我的分数 + 队友爱心', '我的分數 + 隊友愛心'),
+      _t(
+        '내 점수 + 팀원 하트',
+        'Your score + teammate hearts',
+        '我的分数 + 队友爱心',
+        '我的分數 + 隊友愛心',
+      ),
       _red,
       t,
       .5,
       2.3,
     ),
     _mid(
-      _t('팀원이 살아야 우리 팀 승리!', 'Your teammate must survive!', '队友活下来才能赢！', '隊友活下來才能贏！'),
+      _t(
+        '팀원이 살아야 우리 팀 승리!',
+        'Your teammate must survive!',
+        '队友活下来才能赢！',
+        '隊友活下來才能贏！',
+      ),
       _red,
       t,
       2.5,
@@ -1524,8 +1584,10 @@ class _Crown extends StatelessWidget {
   final double width;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size(width, width * 34 / 46), painter: const _CrownPainter());
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(width, width * 34 / 46),
+    painter: const _CrownPainter(),
+  );
 }
 
 class _CrownPainter extends CustomPainter {
@@ -1590,7 +1652,11 @@ class _CrossPainter extends CustomPainter {
 
 /// 시안 점선·실선 테두리입니다.
 class _Dashed extends StatelessWidget {
-  const _Dashed({required this.radius, required this.width, this.dashed = true});
+  const _Dashed({
+    required this.radius,
+    required this.width,
+    this.dashed = true,
+  });
 
   final double radius;
   final double width;
@@ -1604,7 +1670,11 @@ class _Dashed extends StatelessWidget {
 }
 
 class _DashedPainter extends CustomPainter {
-  const _DashedPainter({required this.radius, required this.width, required this.dashed});
+  const _DashedPainter({
+    required this.radius,
+    required this.width,
+    required this.dashed,
+  });
 
   final double radius;
   final double width;
@@ -1657,7 +1727,10 @@ class _SpotlightPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.saveLayer(Offset.zero & size, Paint());
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xCC0E0928));
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xCC0E0928),
+    );
     final clear = Paint()..blendMode = BlendMode.dstOut;
     for (final hole in holes) {
       clear.shader = RadialGradient(
@@ -1687,21 +1760,81 @@ class _FcPhone extends StatelessWidget {
 
   /// 시안 CAP입니다.
   static String _cap(int step) => switch (step) {
-    0 => _t('파이널콜, 1분이면 충분해요', 'Final Call in one minute', '最终宣告，一分钟上手', '最終宣告，一分鐘上手'),
+    0 => _t(
+      '파이널콜, 1분이면 충분해요',
+      'Final Call in one minute',
+      '最终宣告，一分钟上手',
+      '最終宣告，一分鐘上手',
+    ),
     1 => _t('두 명씩 한 팀이 돼요', 'Two players per team', '每两人一队', '每兩人一隊'),
     2 => _t('카드를 4장씩 나눠 줘요', 'Everyone gets 4 cards', '每人发 4 张牌', '每人發 4 張牌'),
-    3 => _t('같은 색 또는 같은 숫자 두 장이 점수예요', 'Two cards of a color or a number score', '同色或同数字两张牌计分', '同色或同數字兩張牌計分'),
-    4 => _t('내 차례엔 한 장 가져올 수 있어요', 'On your turn you may take one card', '轮到你时可以拿一张', '輪到你時可以拿一張'),
+    3 => _t(
+      '같은 색 또는 같은 숫자 두 장이 점수예요',
+      'Two cards of a color or a number score',
+      '同色或同数字两张牌计分',
+      '同色或同數字兩張牌計分',
+    ),
+    4 => _t(
+      '내 차례엔 한 장 가져올 수 있어요',
+      'On your turn you may take one card',
+      '轮到你时可以拿一张',
+      '輪到你時可以拿一張',
+    ),
     5 => _t('한 장 가져오고 한 장 버려요', 'Take one, discard one', '拿一张，丢一张', '拿一張，丟一張'),
-    6 => _t('점수가 마음에 들면 CALL!', 'Happy with your score? CALL!', '分数满意就 CALL！', '分數滿意就 CALL！'),
-    7 => _t('CALL 뒤에 나머지가 한 번씩 더 바꿔요', 'After CALL everyone else swaps once', 'CALL 之后其他人各换一次', 'CALL 之後其他人各換一次'),
-    8 => _t('점수가 가장 낮으면 하트를 하나 잃어요', 'The lowest score loses a heart', '分数最低的人失去一颗爱心', '分數最低的人失去一顆愛心'),
-    9 => _t('7 네 장을 모으면 포카드!', 'Four 7s make a four-card!', '凑齐四张 7 就是四条！', '湊齊四張 7 就是四條！'),
-    10 => _t('포카드로 CALL하면 상대 팀 전원이 하트를 잃어요', 'Call with a four-card and the other team loses hearts', '用四条 CALL，对手全队失去爱心', '用四條 CALL，對手全隊失去愛心'),
-    11 => _t('다른 사람이 먼저 CALL하면 포카드 효과는 사라져요', 'If someone calls first, the four-card effect is gone', '别人先 CALL，四条效果就没了', '別人先 CALL，四條效果就沒了'),
-    12 => _t('하트가 0개가 되면 팀이 함께 탈락해요', 'At 0 hearts the whole team is out', '爱心归零，整队淘汰', '愛心歸零，整隊淘汰'),
-    13 => _t('마지막까지 남은 팀이 이겨요', 'The last team standing wins', '坚持到最后的队伍获胜', '堅持到最後的隊伍獲勝'),
-    _ => _t('내 점수만큼 팀원 하트도 지켜 주세요', 'Guard your score and your teammate', '守住分数，也守住队友', '守住分數，也守住隊友'),
+    6 => _t(
+      '점수가 마음에 들면 CALL!',
+      'Happy with your score? CALL!',
+      '分数满意就 CALL！',
+      '分數滿意就 CALL！',
+    ),
+    7 => _t(
+      'CALL 뒤에 나머지가 한 번씩 더 바꿔요',
+      'After CALL everyone else swaps once',
+      'CALL 之后其他人各换一次',
+      'CALL 之後其他人各換一次',
+    ),
+    8 => _t(
+      '점수가 가장 낮으면 하트를 하나 잃어요',
+      'The lowest score loses a heart',
+      '分数最低的人失去一颗爱心',
+      '分數最低的人失去一顆愛心',
+    ),
+    9 => _t(
+      '7 네 장을 모으면 포카드!',
+      'Four 7s make a four-card!',
+      '凑齐四张 7 就是四条！',
+      '湊齊四張 7 就是四條！',
+    ),
+    10 => _t(
+      '포카드로 CALL하면 상대 팀 전원이 하트를 잃어요',
+      'Call with a four-card and the other team loses hearts',
+      '用四条 CALL，对手全队失去爱心',
+      '用四條 CALL，對手全隊失去愛心',
+    ),
+    11 => _t(
+      '다른 사람이 먼저 CALL하면 포카드 효과는 사라져요',
+      'If someone calls first, the four-card effect is gone',
+      '别人先 CALL，四条效果就没了',
+      '別人先 CALL，四條效果就沒了',
+    ),
+    12 => _t(
+      '하트가 0개가 되면 팀이 함께 탈락해요',
+      'At 0 hearts the whole team is out',
+      '爱心归零，整队淘汰',
+      '愛心歸零，整隊淘汰',
+    ),
+    13 => _t(
+      '마지막까지 남은 팀이 이겨요',
+      'The last team standing wins',
+      '坚持到最后的队伍获胜',
+      '堅持到最後的隊伍獲勝',
+    ),
+    _ => _t(
+      '내 점수만큼 팀원 하트도 지켜 주세요',
+      'Guard your score and your teammate',
+      '守住分数，也守住队友',
+      '守住分數，也守住隊友',
+    ),
   };
 
   /// 시안 SEG입니다(언제 어디를 밝힐지).
@@ -1741,7 +1874,12 @@ class _FcPhone extends StatelessWidget {
           if (!ui)
             Center(
               child: _LookAtTablet(
-                title: _t('태블릿을 봐 주세요!', 'Look at the tablet!', '请看平板！', '請看平板！'),
+                title: _t(
+                  '태블릿을 봐 주세요!',
+                  'Look at the tablet!',
+                  '请看平板！',
+                  '請看平板！',
+                ),
                 body: _cap(step),
               ),
             )
@@ -1774,11 +1912,12 @@ class _FcPhone extends StatelessWidget {
     left: 18,
     top: 6,
     width: 470,
-    height: 50,
+    height: 58,
     child: Align(
       alignment: Alignment.centerLeft,
-      child: Text(
+      child: MosiBalancedText(
         _cap(step),
+        maxLines: 2,
         style: finalCallPopText(21, color: _lilac, height: 1.3),
       ),
     ),
@@ -1800,7 +1939,10 @@ class _FcPhone extends StatelessWidget {
             top: _cardTop,
             child: _fx(
               opacity: o * (swapping && k > 0 && k < 1 ? .35 : 1),
-              offset: Offset(0, dy - (swapping ? 18 * math.sin(k * math.pi) : 0)),
+              offset: Offset(
+                0,
+                dy - (swapping ? 18 * math.sin(k * math.pi) : 0),
+              ),
               child: _card(hand[i].$1, hand[i].$2, _cardW),
             ),
           );
@@ -1911,7 +2053,12 @@ class _FcPhone extends StatelessWidget {
         opacity: o,
         scale: s,
         child: _chip(
-          _t('★ 특별 규칙 · 포카드', '★ Special · four-card', '★ 特别规则 · 四条', '★ 特別規則 · 四條'),
+          _t(
+            '★ 특별 규칙 · 포카드',
+            '★ Special · four-card',
+            '★ 特别规则 · 四条',
+            '★ 特別規則 · 四條',
+          ),
           background: _gold,
           color: _ink,
           size: 16,
@@ -1960,12 +2107,7 @@ class _FcPhone extends StatelessWidget {
             children: [
               Expanded(child: _src(_t('덱', 'Deck', '牌堆', '牌堆'), false)),
               const SizedBox(width: 8),
-              Expanded(
-                child: _src(
-                  _t('공개 카드', 'Open', '明牌', '明牌'),
-                  pick > .5,
-                ),
-              ),
+              Expanded(child: _src(_t('공개 카드', 'Open', '明牌', '明牌'), pick > .5)),
             ],
           ),
         ),
@@ -1984,10 +2126,7 @@ class _FcPhone extends StatelessWidget {
             ),
             child: Text(
               'CALL',
-              style: finalCallPopText(
-                28,
-                color: step == 6 ? _white : _muted,
-              ),
+              style: finalCallPopText(28, color: step == 6 ? _white : _muted),
             ),
           ),
         ),
@@ -2000,7 +2139,10 @@ class _FcPhone extends StatelessWidget {
     decoration: BoxDecoration(
       color: on ? _violet : _lilac,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: on ? _ink : _muted.withValues(alpha: .5), width: 3),
+      border: Border.all(
+        color: on ? _ink : _muted.withValues(alpha: .5),
+        width: 3,
+      ),
     ),
     child: Text(
       label,
@@ -2064,9 +2206,10 @@ class _FcPhone extends StatelessWidget {
         left: 40,
         right: 40,
         top: 184,
-        child: Text(
+        child: MosiBalancedText(
           _cap(14),
           textAlign: TextAlign.center,
+          maxLines: 2,
           style: finalCallPopText(30, color: _lilac, height: 1.25),
         ),
       ),

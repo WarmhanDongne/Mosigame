@@ -1311,16 +1311,20 @@ class _PencilButton extends StatelessWidget {
     excludeSemantics: true,
     child: GestureDetector(
       onTap: onTap,
-      child: Container(
-        key: const Key('profile-pencil-badge'),
-        width: 26,
-        height: 26,
-        decoration: BoxDecoration(
-          color: MosiColors.lime,
-          borderRadius: BorderRadius.circular(7),
-          border: Border.all(color: _ink, width: 2),
+      child: MosiPressShadow(
+        offset: 2,
+        borderRadius: BorderRadius.circular(7),
+        child: Container(
+          key: const Key('profile-pencil-badge'),
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: MosiColors.lime,
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: _ink, width: 2),
+          ),
+          child: const Icon(Icons.edit_rounded, size: 14, color: _ink),
         ),
-        child: const Icon(Icons.edit_rounded, size: 14, color: _ink),
       ),
     ),
   );
@@ -1415,7 +1419,6 @@ class _BigButton extends StatelessWidget {
           shadowOffset: 4,
           background: background,
           foreground: foreground,
-          shadowColor: _ink,
           leading: leading,
           loading: loading,
           onPressed: onTap,

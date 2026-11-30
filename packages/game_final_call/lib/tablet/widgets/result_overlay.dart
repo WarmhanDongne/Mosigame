@@ -11,6 +11,7 @@ import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/core/theme/game_shadow_colors.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
 
 // ============================================================
 
@@ -502,45 +503,56 @@ class _AngledActionButtonState extends State<_AngledActionButton> {
               scale: _pressed ? 0.96 : 1,
               duration: const Duration(milliseconds: 100),
               curve: Curves.easeOutCubic,
-              child: ClipPath(
-                clipper: _ActionButtonClipper(),
-                child: Container(
-                  width: 420,
-                  height: 104,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: widget.colors),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: GameShadowColors.soft,
-                        blurRadius: 16,
-                        offset: Offset(0, 9),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // 누르는 버튼 규칙: 비스듬한 판 모양 그대로 오른쪽 아래 먹색 그림자 6.
+                  if (enabled && !_pressed)
+                    Transform.translate(
+                      offset: const Offset(6, 6),
+                      child: ClipPath(
+                        clipper: _ActionButtonClipper(),
+                        child: const SizedBox(
+                          width: 420,
+                          height: 104,
+                          child: ColoredBox(color: MosiPressShadow.color),
+                        ),
                       ),
-                    ],
-                  ),
-                  child: CustomPaint(
-                    painter: const _ActionButtonPainter(),
-                    child: Center(
-                      child: Text(
-                        widget.label,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 43,
-                          height: 1,
-                          fontWeight: FontWeight.w900,
-                          fontStyle: FontStyle.italic,
-                          letterSpacing: -1,
-                          shadows: [
-                            Shadow(
-                              color: Color(0x88000000),
-                              blurRadius: 4,
-                              offset: Offset(2, 3),
+                    ),
+                  ClipPath(
+                    clipper: _ActionButtonClipper(),
+                    child: Container(
+                      width: 420,
+                      height: 104,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: widget.colors),
+                      ),
+                      child: CustomPaint(
+                        painter: const _ActionButtonPainter(),
+                        child: Center(
+                          child: Text(
+                            widget.label,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 43,
+                              height: 1,
+                              fontWeight: FontWeight.w900,
+                              fontStyle: FontStyle.italic,
+                              letterSpacing: -1,
+                              shadows: [
+                                Shadow(
+                                  color: Color(0x88000000),
+                                  blurRadius: 4,
+                                  offset: Offset(2, 3),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
