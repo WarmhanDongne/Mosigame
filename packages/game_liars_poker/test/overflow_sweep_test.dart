@@ -186,6 +186,49 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('첫 자기 턴에도 자동 조작 안내를 띄우지 않는다', (tester) async {
+    final (game, container, query) = await _controller(
+      tester,
+      _cases['내 차례 3명']!,
+    );
+    game.markHandRevealed();
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: ScreenUtilInit(
+          designSize: const Size(390, 844),
+          builder: (_, _) => MaterialApp(
+            home: LiarsPokerPhoneGameScreen(
+              controller: game,
+              flowConfig: buildLiarsPokerPhoneFlowConfig(
+                roundNumber: 2,
+                tableCardValue: 'TRUTH',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 7));
+
+    expect(
+      find.byKey(const ValueKey('portrait-action-tour-slot')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('landscape-action-tour-slot')),
+      findsNothing,
+    );
+    expect(find.text('여기서 카드를 골라요'), findsNothing);
+    expect(find.text('고른 카드는 아래에서 내요'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+    await query.close();
+    await tester.pump();
+  });
+
   testWidgets('라이어스 포커 휴대폰 화면은 모든 휴대폰 크기·방향에서 넘치지 않는다', (tester) async {
     await loadSweepFonts(tester);
     addTearDown(tester.view.reset);

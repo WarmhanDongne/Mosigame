@@ -29,10 +29,9 @@ void main() {
     final tabletSurvival = tablet.notes.last as GameRuleNote;
     final phoneSurvival = portrait.notes.last as GameRuleNote;
     expect(phoneSurvival.body, tabletSurvival.body);
-    expect(
-      (phoneSurvival.below! as GameRuleTip).text,
-      '팀원이 위험하면 카드 1장만 점수가 되게 맞춰 일부러 낮게 — 내가 대신 하트를 잃어 줄 수 있어요',
-    );
+    // 팀 팁은 룰북에서 뺐습니다.
+    expect(phoneSurvival.below, isNull);
+    expect(tabletSurvival.below, isNull);
   });
 
   test('라이어스 룰북 문장은 강제 줄바꿈 없이 기기별로 동일하다', () {

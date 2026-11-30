@@ -408,8 +408,14 @@ class _FcTablet extends StatelessWidget {
     return null;
   }
 
+  // 장면은 시안 크기(796×536) 좌표로 그립니다. 화면 비율에 맞춰 늘어난 그림
+  // 영역의 왼쪽 위에 붙으면 한쪽으로 쏠리므로, 시안 크기 판을 가운데에 둡니다.
   @override
-  Widget build(BuildContext context) => _Scene(
+  Widget build(BuildContext context) => Center(
+    child: SizedBox(width: _w, height: _h, child: _buildScene()),
+  );
+
+  Widget _buildScene() => _Scene(
     builder: (t) => Stack(
       clipBehavior: Clip.none,
       children: [
@@ -772,9 +778,11 @@ class _FcTablet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 18),
+            // 마지막 흰 상자(34pt 글자 49 + 위아래 여백 4 + 테두리 8)가
+            // 잘리지 않는 높이입니다.
             SizedBox(
               width: 460,
-              height: 46,
+              height: 64,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -2014,7 +2022,8 @@ class _FcPhone extends StatelessWidget {
       left: _cx(0),
       top: _cardTop + _cardH(_cardW) + 12,
       width: _cx(2) + _cardW - _cx(0),
-      height: 44,
+      // 꺾쇠(10) + 간격(6) + 점수 칩이 넘치지 않는 높이입니다.
+      height: 52,
       child: _fx(
         opacity: o,
         offset: Offset(0, dy),

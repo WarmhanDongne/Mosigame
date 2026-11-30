@@ -180,6 +180,27 @@ void main() {
       );
     },
   );
+  test('discard pending clears only the matching rejected operation', () async {
+    final store = RoomSessionIdentityStore();
+    await store.save(identity);
+    await store.savePending('user-a', 'player', 'ABCDE', {
+      'operationId': 'rejected-join',
+      'characterId': 'frog',
+    });
+
+    await store.discardPending('user-a', 'player', 'ABCDE', 'older-join');
+    expect(
+      store.pending('user-a', 'player', 'ABCDE')?['operationId'],
+      'rejected-join',
+    );
+
+    await store.discardPending('user-a', 'player', 'ABCDE', 'rejected-join');
+    expect(store.pending('user-a', 'player', 'ABCDE'), isNull);
+    final current = store.current('user-a', 'player', 'ABCDE')!;
+    expect(current.roomInstanceId, identity.roomInstanceId);
+    expect(current.membershipId, identity.membershipId);
+    expect(current.connectionId, identity.connectionId);
+  });
   test(
     'failed identity persistence cannot replace the current connection or clear pending work',
     () async {

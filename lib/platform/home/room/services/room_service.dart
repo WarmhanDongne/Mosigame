@@ -1401,6 +1401,13 @@ class RoomService {
         } else if (error.code != 'aborted' ||
             error.details is! Map ||
             (error.details as Map)['reason'] != 'staleConnection') {
+          await _discardRejectedProfileJoin(
+            uid: uid,
+            roomCode: roomCode,
+            pending: pending,
+            error: error,
+            isCurrent: current,
+          );
           rethrow;
         }
       }
@@ -1473,7 +1480,19 @@ class RoomService {
       isCurrent: current,
     );
     requireCurrent();
-    final response = await _call('joinRealtimeRoom', payload);
+    late final HttpsCallableResult<dynamic> response;
+    try {
+      response = await _call('joinRealtimeRoom', payload);
+    } on FirebaseFunctionsException catch (error) {
+      await _discardRejectedProfileJoin(
+        uid: uid,
+        roomCode: roomCode,
+        pending: payload,
+        error: error,
+        isCurrent: current,
+      );
+      rethrow;
+    }
     requireCurrent();
     await _identities.save(
       RoomSessionIdentity.fromJson({
@@ -1484,6 +1503,33 @@ class RoomService {
       }),
       completedOperationId: payload['operationId'] as String,
       isCurrent: current,
+    );
+  }
+
+  Future<void> _discardRejectedProfileJoin({
+    required String uid,
+    required String roomCode,
+    required Map<String, dynamic> pending,
+    required FirebaseFunctionsException error,
+    required bool Function() isCurrent,
+  }) async {
+    final reason = error.details is Map
+        ? (error.details as Map)['reason']?.toString()
+        : null;
+    final rejectedProfile =
+        reason == 'characterTaken' ||
+        reason == 'nicknameTaken' ||
+        error.message == '이미 선택된 캐릭터입니다.' ||
+        error.message == '이미 사용 중인 닉네임입니다.';
+    if (error.code != 'already-exists' || !rejectedProfile) {
+      return;
+    }
+    if (!isCurrent()) return;
+    await _identities.discardPending(
+      uid,
+      'player',
+      roomCode,
+      pending['operationId'] as String,
     );
   }
 

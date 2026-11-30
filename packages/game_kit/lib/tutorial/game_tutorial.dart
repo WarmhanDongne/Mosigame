@@ -2432,7 +2432,12 @@ class TutorialPhaseCaption extends StatelessWidget {
     this.subStyle,
     this.textAlign = TextAlign.center,
     this.riseOffset = 18,
+    this.maxLines = 2,
   });
+
+  /// 문구 한 개가 쓸 수 있는 최대 줄 수입니다. 좁은 화면의 긴 문구가 글자
+  /// 단위로 끊겨 잘리지 않도록 게임이 늘릴 수 있습니다.
+  final int maxLines;
 
   /// (문구, 나타나는 시각)입니다. 첫 문구는 보통 0초입니다.
   final List<(String, Duration)> phases;
@@ -2453,8 +2458,10 @@ class TutorialPhaseCaption extends StatelessWidget {
       TextAlign.right || TextAlign.end => CrossAxisAlignment.end,
       _ => CrossAxisAlignment.center,
     };
+    // 다음 문구가 아래에서 올라오는 동안 칸 밖으로 잠깐 나가도 잘리지 않게 합니다.
     return Stack(
       alignment: Alignment.topCenter,
+      clipBehavior: Clip.none,
       children: [
         for (var i = 0; i < phases.length; i++)
           TutorialTimed(
@@ -2477,7 +2484,7 @@ class TutorialPhaseCaption extends StatelessWidget {
                     child: MosiBalancedText(
                       phases[i].$1,
                       textAlign: textAlign,
-                      maxLines: 2,
+                      maxLines: maxLines,
                       style: style,
                     ),
                   ),

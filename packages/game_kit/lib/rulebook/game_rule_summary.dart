@@ -664,6 +664,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = GameRuleScope.of(context);
     final palette = scope.palette;
+    // 닫기는 아래 확인 버튼과 판 바깥 누르기로 합니다. 위쪽 X 버튼은 두지 않습니다.
     return Row(
       children: [
         Expanded(
@@ -676,41 +677,6 @@ class _Header extends StatelessWidget {
               weight: FontWeight.w700,
               color: palette.fg,
               letterSpacing: -1,
-            ),
-          ),
-        ),
-        Tooltip(
-          message: GameRuleCopy.close,
-          excludeFromSemantics: true,
-          child: Semantics(
-            button: true,
-            label: GameRuleCopy.close,
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: () => Navigator.of(context).pop(),
-              child: Container(
-                width: closeSize,
-                height: closeSize,
-                decoration: BoxDecoration(
-                  color: palette.panel,
-                  borderRadius: BorderRadius.circular(closeSize > 40 ? 12 : 10),
-                  border: Border.all(color: palette.line, width: 3),
-                  boxShadow: [
-                    BoxShadow(
-                      color: MosiPressShadow.color,
-                      offset: Offset(
-                        closeSize > 40 ? 4 : 3,
-                        closeSize > 40 ? 4 : 3,
-                      ),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.close_rounded,
-                  color: palette.fg,
-                  size: closeSize * .5,
-                ),
-              ),
             ),
           ),
         ),

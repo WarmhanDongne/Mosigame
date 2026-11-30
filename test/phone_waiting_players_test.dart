@@ -462,6 +462,10 @@ void main() {
       expect(find.byType(PhoneProfile), findsNothing);
       expect(find.text('그룹 나가기'), findsOneWidget);
       expect(find.text('ABCDE'), findsOneWidget);
+      final roomCodeBadge = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('phone-room-code-badge')),
+      );
+      expect((roomCodeBadge.decoration! as BoxDecoration).boxShadow, isNull);
       expect(find.byType(MosiFace), findsOneWidget);
       expect(find.textContaining('방장이 완료를 누르면 시작해요'), findsNothing);
       expect(tester.takeException(), isNull);
