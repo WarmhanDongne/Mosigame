@@ -24,7 +24,7 @@ class TabletGameSideBar extends StatelessWidget {
     required this.settingDialogBuilder,
     this.iconSize,
     this.spacing,
-    this.dialogAlignment = const Alignment(0, 0.7),
+    this.dialogAlignment = Alignment.center,
     this.animateEntry = true,
   });
 

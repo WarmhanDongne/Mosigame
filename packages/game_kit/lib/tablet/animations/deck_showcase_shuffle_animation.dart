@@ -179,6 +179,7 @@ class _DeckShowcaseShuffleAnimationState
   static const double _gatherSpread = 280;
   static const double _gatherLength = 240;
   static const double _shuffleStart = 2420;
+
   /// 기본 섞기 한 번의 길이(ms)입니다. 타임라인은 이 길이로 계산하고,
   /// 실제 길이는 [DeckShowcaseShuffleAnimation.shufflePassDuration]을 따릅니다.
   static const double _basePassMs = 575;
@@ -214,20 +215,12 @@ class _DeckShowcaseShuffleAnimationState
   @override
   void initState() {
     super.initState();
-    _entry =
-        AnimationController(
-            vsync: this,
-            duration: widget.entryDuration,
-          )
-          ..addStatusListener(_onEntryStatus)
-          ..forward();
-    _shuffle =
-        AnimationController(
-            vsync: this,
-            duration: _shuffleDuration,
-          )
-          ..addStatusListener(_onShuffleStatus)
-          ..addListener(_notifyShufflePassStarted);
+    _entry = AnimationController(vsync: this, duration: widget.entryDuration)
+      ..addStatusListener(_onEntryStatus)
+      ..forward();
+    _shuffle = AnimationController(vsync: this, duration: _shuffleDuration)
+      ..addStatusListener(_onShuffleStatus)
+      ..addListener(_notifyShufflePassStarted);
     _animation = Listenable.merge([_entry, _shuffle]);
   }
 
@@ -626,7 +619,10 @@ class _DeckShowcaseShuffleAnimationState
       // 착지를 시작한 카드는 벌어진 묶음보다 위에, 먼저 착지한 카드 위로 쌓입니다.
       paintOrder: landing > 0 ? 100.0 - after : 0.0 - before,
       offset: Offset(
-        side * (cardWidth * _passSpread[math.min(pass, _passSpread.length - 1)] + packetDepth * 2.6) * apart,
+        side *
+            (cardWidth * _passSpread[math.min(pass, _passSpread.length - 1)] +
+                packetDepth * 2.6) *
+            apart,
         _pileY(before) +
             (_pileY(after) - _pileY(before)) * landing +
             packetDepth * 1.8 * apart,

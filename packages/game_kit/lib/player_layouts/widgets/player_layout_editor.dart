@@ -997,7 +997,6 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                       label: '설정 완료'.localized,
                       background: theme.button,
                       foreground: theme.buttonFg,
-                      shadowColor: theme.deep,
                       shadowOffset: 5,
                       height: 64,
                       fontSize: 21,

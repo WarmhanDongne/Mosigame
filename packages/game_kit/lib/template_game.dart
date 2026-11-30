@@ -126,6 +126,12 @@ abstract class TemplateGame implements GameGateway {
   // 참가자 중 한 명이라도 이 게임 튜토리얼을 안 봤으면 태블릿·휴대폰에 함께 띄웁니다.
   GameTutorial? get tutorial => null;
 
+  /// 등록된 튜토리얼을 자리 배치 직후 자동으로 실행할지입니다.
+  ///
+  /// false여도 게임 상세와 게임 내부에서 수동으로 여는 설명은 유지됩니다.
+  /// 실제 게임 화면이 준비된 뒤 개인 조작 안내를 보여 주는 게임에서만 끕니다.
+  bool get runsTutorialBeforeGameStart => tutorial != null;
+
   //==========[ 게임 시작 ]==========
 
   //[게임시작] 좌석 배치 또는 시작 설정 완료 후 서버에 게임 시작 요청

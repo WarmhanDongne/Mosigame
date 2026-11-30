@@ -4,6 +4,7 @@ import 'package:game_holdem/game_theme.dart';
 import 'package:game_holdem/shared/models/game_models.dart';
 import 'package:game_holdem/shared/widgets/table_ui.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
 
 /// 벳·레이즈 금액을 고르는 하단 시트입니다.
 ///
@@ -267,15 +268,21 @@ class _StepButton extends StatelessWidget {
     excludeSemantics: true,
     child: Opacity(
       opacity: onPressed == null ? .38 : 1,
-      child: Material(
-        color: Colors.transparent,
-        shape: CircleBorder(side: BorderSide(color: HoldemColors.line(.28))),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: SizedBox.square(
-            dimension: 48,
-            child: Icon(icon, color: HoldemColors.ivory, size: 22),
+      child: MosiPressShadow(
+        offset: onPressed == null ? 0 : 3,
+        circle: true,
+        child: Material(
+          color: Colors.transparent,
+          shape: CircleBorder(
+            side: BorderSide(color: HoldemColors.line(.5), width: 2),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: SizedBox.square(
+              dimension: 48,
+              child: Icon(icon, color: HoldemColors.ivory, size: 22),
+            ),
           ),
         ),
       ),

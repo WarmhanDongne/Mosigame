@@ -63,6 +63,11 @@ class LiarsPokerGame extends TemplateGame {
   @override
   GameTutorial get tutorial => const LiarsPokerQuickTutorial();
 
+  // 자동 안내는 실제 손패가 모두 펼쳐진 뒤 휴대폰 게임 화면 위에서 실행합니다.
+  // 게임 상세·게임 내부에서 수동으로 여는 규칙 설명은 그대로 유지합니다.
+  @override
+  bool get runsTutorialBeforeGameStart => false;
+
   // ---------------------------------------------------------------------------
   // 서버 게임 시작과 상태 구독
   // ---------------------------------------------------------------------------

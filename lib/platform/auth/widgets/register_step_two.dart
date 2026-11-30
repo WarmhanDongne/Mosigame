@@ -140,7 +140,6 @@ class RegisterStepTwo extends StatelessWidget {
                       foreground: MosiColors.navy,
                       borderColor: MosiColors.navy,
                       borderWidth: 2,
-                      shadowOffset: 0,
                       height: 46,
                       fontSize: 14,
                       expand: true,

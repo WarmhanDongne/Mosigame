@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_liars_poker/game_assets.dart';
 import 'package:game_kit/core/theme/game_shadow_colors.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
 
 // ============================================================
 
@@ -46,6 +47,7 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
     required this.height,
     required this.pressed,
     this.enabled = true,
+    this.labelLetterSpacing,
   });
 
   static const _pressDuration = Duration(milliseconds: 115);
@@ -55,6 +57,10 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
   final double height;
   final bool pressed;
   final bool enabled;
+
+  /// 글자 사이 간격입니다. 비우면 게임 화면과 같은 값(Liar -2)을 씁니다.
+  /// 작게 그리는 룰북에서는 글자가 붙어 보여 넓혀 씁니다.
+  final double? labelLetterSpacing;
 
   @override
   Widget build(BuildContext context) {
@@ -77,28 +83,20 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
               // ---------------------------------------------------------------------------
               // 바닥 그림자
               // ---------------------------------------------------------------------------
-              Positioned(
-                top: diameter * 0.22,
-                child: AnimatedContainer(
-                  duration: _pressDuration,
-                  curve: Curves.easeOutCubic,
-                  width: baseSize * (pressed ? 0.91 : 1),
-                  height: baseSize * (pressed ? 0.78 : 0.84),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: pressed ? 0.34 : 0.56,
-                        ),
-                        blurRadius: pressed ? 7 : 16,
-                        spreadRadius: pressed ? 0 : 2,
-                        offset: Offset(0, pressed ? 5 : 13),
-                      ),
-                    ],
+              // 누르는 버튼 규칙: 베이스 오른쪽 아래에 먹색 원 그림자를 깝니다.
+              if (enabled)
+                Positioned(
+                  top: diameter * 0.13 + diameter * 0.04,
+                  left: (diameter - baseSize) / 2 + diameter * 0.04,
+                  child: Container(
+                    width: baseSize,
+                    height: baseSize,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: MosiPressShadow.color,
+                    ),
                   ),
                 ),
-              ),
               // ---------------------------------------------------------------------------
               // 금속 베이스
               // ---------------------------------------------------------------------------
@@ -221,7 +219,8 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
                           ],
                           fontSize: diameter * (label == 'Liar' ? 0.25 : 0.2),
                           fontWeight: FontWeight.w900,
-                          letterSpacing: label == 'Liar' ? -2 : -1,
+                          letterSpacing:
+                              labelLetterSpacing ?? (label == 'Liar' ? -2 : -1),
                           height: 1,
                         ),
                       ),
@@ -381,21 +380,18 @@ class LiarsPokerButtonSurface extends StatelessWidget {
         // ---------------------------------------------------------------------------
         // 버튼 그림자
         // ---------------------------------------------------------------------------
-        AnimatedContainer(
-          duration: _pressDuration,
-          width: width * 0.72,
-          height: resolvedHeight * 0.52,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(width),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: pressed ? 0.25 : 0.58),
-                blurRadius: pressed ? 4 : 13,
-                offset: Offset(0, pressed ? 4 : 11),
+        // 누르는 버튼 규칙: 그림 모양 그대로 먹색 그림자를 오른쪽 아래에 깝니다.
+        if (!pressed)
+          Transform.translate(
+            offset: Offset(width * 0.022, width * 0.022),
+            child: ColorFiltered(
+              colorFilter: const ColorFilter.mode(
+                MosiPressShadow.color,
+                BlendMode.srcIn,
               ),
-            ],
+              child: image(),
+            ),
           ),
-        ),
         AnimatedSlide(
           offset: pressed ? const Offset(0, 0.045) : Offset.zero,
           duration: _pressDuration,

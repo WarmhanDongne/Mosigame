@@ -677,7 +677,6 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                   shadowOffset: 5,
                   background: _accent,
                   foreground: MosiColors.ink,
-                  shadowColor: MosiColors.ink,
                   expand: true,
                   leading: const Icon(Icons.qr_code_scanner_rounded),
                   loading: _joining && !_found,

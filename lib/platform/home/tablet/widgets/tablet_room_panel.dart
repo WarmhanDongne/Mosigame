@@ -32,6 +32,16 @@ const _roomRevealDuration = Duration(milliseconds: 480);
 /// 자리 벌어짐은 들어오기보다 짧게 끝내 카드가 빈자리로 미끄러져 들어가게 합니다.
 const _playerSlotOpenDuration = Duration(milliseconds: 300);
 
+/// 방 패널은 참가자 수와 무관하게 처음부터 네 줄을 확보합니다.
+///
+/// 낮은 태블릿에서는 행 사이 간격만 줄어들고, 참가자가 들어올 때 QR이나
+/// 목록의 위치가 다시 계산되지는 않습니다.
+const _visiblePlayerRows = 4;
+const _playerRowHeight = 46.0;
+const _densePlayerRowHeight = 40.0;
+const _playerRowGap = 8.0;
+const _densePlayerRowGap = 2.0;
+
 /// 인원이 부족할 때 시작 버튼이 붉게 물들었다가 원래 게임 색으로 돌아오는 시간입니다.
 const _insufficientPlayersFeedbackDuration = Duration(milliseconds: 1200);
 
@@ -614,28 +624,44 @@ class _RoomBody extends StatelessWidget {
         : math.max(0, maxSlots! - players.length);
     return LayoutBuilder(
       builder: (context, constraints) {
-        // QR은 정해진 크기(큰 패널 206, 작은 패널 162)로 가운데에 둡니다.
+        // QR은 패널 폭과 높이에 맞춘 크기로 가운데에 둡니다.
         // 위 간격은 좌우 간격과 같게 두되 28을 넘지 않습니다.
-        // 낮은 태블릿에서는 참가자 3줄(약 150)이 보이도록 QR을 줄이고,
-        // 위 간격을 없애고 코드 글자도 조금 줄입니다.
+        // 참가자 수가 아니라 기기 크기만으로 계산해, 입장할 때마다 QR과
+        // 명단이 움직이지 않도록 합니다. 낮은 태블릿에서도 네 줄을 먼저
+        // 확보하고 남는 높이만 QR에 사용합니다.
         final short =
             constraints.maxHeight.isFinite && constraints.maxHeight < 560;
-        final codeSize = short ? 32.0 : 40.0;
-        final wanted = constraints.maxWidth >= 240 ? 206.0 : 162.0;
+        final dense =
+            constraints.maxHeight.isFinite && constraints.maxHeight < 500;
+        final codeSize = dense ? 28.0 : (short ? 32.0 : 40.0);
+        final rowHeight = dense ? _densePlayerRowHeight : _playerRowHeight;
+        final rowGap = dense ? _densePlayerRowGap : _playerRowGap;
+        final playerListHeight = (rowHeight + rowGap) * _visiblePlayerRows;
+        final wanted = constraints.maxWidth >= 240 ? 176.0 : 148.0;
         var topGap = short
             ? 0.0
             : math.max(
                 0.0,
                 math.min(28.0, (constraints.maxWidth - wanted) / 2),
               );
-        // QR 아래 코드·구분선·플레이어 머리줄·시작 버튼과 목록 3줄 자리입니다.
+        // QR 아래 코드·구분선·플레이어 머리줄·시작 버튼과 목록 네 줄 자리입니다.
+        // 글꼴의 실제 line-height와 Wrap 여유 높이도 함께 예약해야 작은 화면에서
+        // 계산값보다 목록 viewport가 줄어들지 않습니다.
+        const measuredVerticalOverhead = 33.0;
         final below =
-            12 + codeSize + 31 + 34 + 10 + 150 + (start == null ? 0 : 68);
+            12 +
+            codeSize +
+            31 +
+            34 +
+            10 +
+            playerListHeight +
+            (start == null ? 0 : 68) +
+            measuredVerticalOverhead;
         final byHeight = constraints.maxHeight.isFinite
             ? constraints.maxHeight - below - topGap
             : double.infinity;
         final side = math.max(
-          96.0,
+          48.0,
           math.min(math.min(wanted, constraints.maxWidth), byHeight),
         );
         if (!short) {
@@ -651,6 +677,8 @@ class _RoomBody extends StatelessWidget {
           side,
           topGap,
           codeSize,
+          rowHeight,
+          rowGap,
         );
       },
     );
@@ -663,6 +691,8 @@ class _RoomBody extends StatelessWidget {
     double side,
     double topGap,
     double codeSize,
+    double rowHeight,
+    double rowGap,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -817,6 +847,8 @@ class _RoomBody extends StatelessWidget {
                   players: players,
                   emptySlots: emptySlots,
                   staticUids: staticUids,
+                  rowHeight: rowHeight,
+                  rowGap: rowGap,
                 ),
         ),
         if (start != null) ...[const SizedBox(height: 12), start!],
@@ -831,11 +863,15 @@ class _AnimatedPlayerList extends StatefulWidget {
     required this.players,
     required this.emptySlots,
     required this.staticUids,
+    required this.rowHeight,
+    required this.rowGap,
   });
 
   final RoomProvider provider;
   final List<RoomPlayer> players;
   final int emptySlots;
+  final double rowHeight;
+  final double rowGap;
 
   /// 카드가 처음 그려질 때 이미 있던 참가자입니다. 이들은 미끄러져 들어오지
   /// 않고 제자리에 바로 보입니다(화면 전환으로 다시 그려질 때 포함).
@@ -904,10 +940,11 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
 
   Widget _buildPlayerTile(RoomPlayer player) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: widget.rowGap),
       child: _PlayerTile(
         key: ValueKey('room-player-${player.uid}'),
         player: player,
+        height: widget.rowHeight,
         isRemoving: widget.provider.isRemovingPlayer(player.uid),
         onRemove: () => unawaited(widget.provider.removePlayer(player.uid)),
       ),
@@ -917,6 +954,7 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
   @override
   Widget build(BuildContext context) {
     return CustomScrollView(
+      key: const Key('room-player-list-scroll'),
       slivers: [
         SliverAnimatedList(
           key: _listKey,
@@ -943,9 +981,9 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
         ),
         SliverList.builder(
           itemCount: widget.emptySlots,
-          itemBuilder: (context, index) => const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: _EmptySeatRow(),
+          itemBuilder: (context, index) => Padding(
+            padding: EdgeInsets.only(bottom: widget.rowGap),
+            child: _EmptySeatRow(height: widget.rowHeight),
           ),
         ),
       ],
@@ -954,14 +992,16 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
 }
 
 class _EmptySeatRow extends StatelessWidget {
-  const _EmptySeatRow();
+  const _EmptySeatRow({required this.height});
+
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     return MosiDashedBorder(
       color: MosiColors.navyFaint,
       child: Container(
-        height: 46,
+        height: height,
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: Text(
@@ -1214,11 +1254,13 @@ class _PlayerTile extends StatefulWidget {
   const _PlayerTile({
     super.key,
     required this.player,
+    required this.height,
     required this.isRemoving,
     required this.onRemove,
   });
 
   final RoomPlayer player;
+  final double height;
   final bool isRemoving;
   final VoidCallback onRemove;
 
@@ -1264,7 +1306,7 @@ class _PlayerTileState extends State<_PlayerTile> {
   Widget build(BuildContext context) {
     final player = widget.player;
     return SizedBox(
-      height: 46,
+      height: widget.height,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 240;

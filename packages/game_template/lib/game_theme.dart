@@ -7,6 +7,7 @@
 
 // ========================[ import ]==========================
 import 'package:flutter/painting.dart';
+
 // ============================================================
 
 abstract final class TemplateColors {

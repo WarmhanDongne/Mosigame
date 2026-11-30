@@ -853,9 +853,9 @@ class _SubmitButton extends StatelessWidget {
             boxShadow: submitted
                 ? null
                 : [
-                    BoxShadow(
-                      color: edition ? Colors.black : YutColors.blueDeep,
-                      offset: const Offset(0, 4),
+                    const BoxShadow(
+                      color: MosiPressShadow.color,
+                      offset: Offset(4, 4),
                     ),
                   ],
           ),
@@ -1255,9 +1255,9 @@ class _LabeledButton extends StatelessWidget {
             boxShadow: done
                 ? null
                 : [
-                    BoxShadow(
-                      color: edition ? Colors.black : YutColors.blueDeep,
-                      offset: const Offset(0, 4),
+                    const BoxShadow(
+                      color: MosiPressShadow.color,
+                      offset: Offset(4, 4),
                     ),
                   ],
           ),

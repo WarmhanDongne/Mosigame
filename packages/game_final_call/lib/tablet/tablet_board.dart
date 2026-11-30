@@ -60,6 +60,12 @@ part 'screens/four_card_reveal.dart';
 // ============================================================================
 
 abstract final class FinalCallTabletTiming {
+  /// 포카드 효과음이 시작될 때 BGM을 절반까지 내리는 시간입니다.
+  static const fourCardBgmDuck = Duration(milliseconds: 400);
+
+  /// 포카드 화면이 사라지는 동안 BGM을 원래 크기로 복원하는 시간입니다.
+  static const fourCardBgmRestore = Duration(milliseconds: 600);
+
   /// 중앙 덱에서 생존 좌석으로 카드가 분배되는 총 시간입니다.
   static const cardDeal = Duration(milliseconds: 2800);
 
@@ -225,6 +231,9 @@ class FinalCallTabletGameLayer extends StatelessWidget {
     required this.onRoundRevealCompleted,
     required this.onDealingCompleted,
     this.seatLayoutMode = SeatLayoutMode.sides,
+    this.onFourCardRevealStarted,
+    this.onFourCardRevealEnding,
+    this.onFourCardRevealEnded,
   });
 
   final FinalCallController controller;
@@ -233,6 +242,9 @@ class FinalCallTabletGameLayer extends StatelessWidget {
   final VoidCallback onRoundRevealCompleted;
   final VoidCallback onDealingCompleted;
   final SeatLayoutMode seatLayoutMode;
+  final VoidCallback? onFourCardRevealStarted;
+  final VoidCallback? onFourCardRevealEnding;
+  final VoidCallback? onFourCardRevealEnded;
 
   @override
   Widget build(BuildContext context) {
@@ -422,6 +434,9 @@ class FinalCallTabletGameLayer extends StatelessWidget {
         controller: controller,
         result: result,
         seatLayoutMode: seatLayoutMode,
+        onStarted: onFourCardRevealStarted,
+        onEnding: onFourCardRevealEnding,
+        onEnded: onFourCardRevealEnded,
         onCompleted: onRoundRevealCompleted,
       );
     }

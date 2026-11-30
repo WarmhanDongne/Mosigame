@@ -52,6 +52,9 @@ class LiarsPokerQuickTutorial extends GameTutorial {
   String get gameId => 'liars_poker';
 
   @override
+  String get backgroundMusicAsset => LiarsPokerSounds.background;
+
+  @override
   String get title => _t('라이어스', 'Liars', '说谎者', '說謊者');
 
   @override
@@ -941,16 +944,10 @@ class _QTablet extends StatelessWidget {
       width: 92,
       height: 92,
       child: DecoratedBox(
+        key: ValueKey('liars-tutorial-seat-ring-$seat'),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: color, spreadRadius: 4),
-            BoxShadow(
-              color: color.withValues(alpha: .55),
-              blurRadius: 24,
-              spreadRadius: 8,
-            ),
-          ],
+          border: Border.all(color: color, width: 4),
         ),
       ),
     );
@@ -1160,6 +1157,10 @@ class _QTablet extends StatelessWidget {
   /// 3단계 '뒤집어 보면?' 한 경우입니다.
   Widget _caseColumn(String faces, num start) {
     const w = 70.0;
+    const cardHeight = w * liarsCardAspectRatio;
+    // Y축 뒤집기의 원근 변환 중 카드 외곽이 약 3px까지 커지므로, 정적 카드
+    // 높이만큼만 자르면 하단 테두리가 다시 잘립니다.
+    const caseHeight = cardHeight + 4;
     final truth = !faces.contains('l');
     final stampAt = start + faces.length * .18 + .4;
     return SizedBox(
@@ -1168,13 +1169,14 @@ class _QTablet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 103,
+            key: ValueKey('liars-tutorial-case-$faces-cards'),
+            height: caseHeight,
             child: Stack(
               alignment: Alignment.topCenter,
               children: [
                 SizedBox(
                   width: w + (faces.length - 1) * (w - 22),
-                  height: 103,
+                  height: caseHeight,
                   child: Stack(
                     children: [
                       for (var k = 0; k < faces.length; k++)
@@ -1190,7 +1192,7 @@ class _QTablet extends StatelessWidget {
                 ),
                 SizedBox(
                   width: w + (faces.length - 1) * (w - 22),
-                  height: 103,
+                  height: caseHeight,
                   child: Stack(
                     children: [
                       for (var k = 0; k < faces.length; k++)

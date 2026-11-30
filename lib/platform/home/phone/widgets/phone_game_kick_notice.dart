@@ -212,50 +212,51 @@ class _KickLobbyButton extends StatelessWidget {
     width: double.infinity,
     height: 58,
     child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: _ink,
-        borderRadius: BorderRadius.circular(18),
-      ),
+      decoration: const BoxDecoration(),
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 5),
-        child: Material(
-          color: _sun,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-            side: const BorderSide(color: _ink, width: 3),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: const Key('phone-game-kick-lobby-button'),
-            onTap: onPressed,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: progress.clamp(0.0, 1.0),
-                    child: const ColoredBox(color: Color(0x241E1840)),
-                  ),
-                ),
-                Center(
-                  child: Text(
-                    GameLocale.select(
-                      ko: '로비로 가기',
-                      en: 'Go to lobby',
-                      zhHans: '返回大厅',
-                      zhHant: '返回大廳',
-                    ),
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    style: MosiFonts.sans(
-                      size: 17,
-                      weight: FontWeight.w800,
-                      color: _ink,
+        padding: const EdgeInsets.only(right: 5, bottom: 5),
+        child: MosiPressShadow(
+          offset: 5,
+          borderRadius: BorderRadius.circular(15),
+          child: Material(
+            color: _sun,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+              side: const BorderSide(color: _ink, width: 3),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const Key('phone-game-kick-lobby-button'),
+              onTap: onPressed,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: progress.clamp(0.0, 1.0),
+                      child: const ColoredBox(color: Color(0x241E1840)),
                     ),
                   ),
-                ),
-              ],
+                  Center(
+                    child: Text(
+                      GameLocale.select(
+                        ko: '로비로 가기',
+                        en: 'Go to lobby',
+                        zhHans: '返回大厅',
+                        zhHant: '返回大廳',
+                      ),
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      style: MosiFonts.sans(
+                        size: 17,
+                        weight: FontWeight.w800,
+                        color: _ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

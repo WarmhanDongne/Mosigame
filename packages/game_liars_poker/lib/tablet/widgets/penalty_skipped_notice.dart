@@ -88,7 +88,10 @@ class _LiarsPokerPenaltySkippedNoticeState
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: _lie,
                   borderRadius: BorderRadius.circular(999),

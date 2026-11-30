@@ -14,6 +14,7 @@ import 'package:game_mafia/shared/models/player.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_mafia/shared/widgets/profile_image.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
 
 // ============================================================
 
@@ -822,42 +823,47 @@ class _MafiaNoirButtonState extends State<MafiaNoirButton> {
               child: AnimatedOpacity(
                 opacity: enabled ? 1 : 0.45,
                 duration: const Duration(milliseconds: 180),
-                child: Container(
-                  padding: EdgeInsets.all(4 * unit),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: widget.outlineColor, width: 2),
-                  ),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    color: widget.color,
-                    alignment: Alignment.center,
-                    padding: EdgeInsets.symmetric(horizontal: 12 * unit),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            widget.label.localized,
-                            maxLines: 1,
-                            style: mafiaNoirDisplay(
-                              widget.fontSize * unit,
-                              color: widget.textColor,
-                              letterSpacing:
-                                  widget.fontSize * unit * widget.letterSpacing,
-                            ),
-                          ),
-                          if (widget.trailing != null) ...[
-                            SizedBox(width: 12 * unit),
+                child: MosiPressShadow(
+                  offset: enabled && !_pressed ? 5 * unit : 0,
+                  child: Container(
+                    padding: EdgeInsets.all(4 * unit),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: widget.outlineColor, width: 2),
+                    ),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      color: widget.color,
+                      alignment: Alignment.center,
+                      padding: EdgeInsets.symmetric(horizontal: 12 * unit),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                             Text(
-                              widget.trailing!,
+                              widget.label.localized,
+                              maxLines: 1,
                               style: mafiaNoirDisplay(
                                 widget.fontSize * unit,
-                                color: MafiaColors.noirBrass,
+                                color: widget.textColor,
+                                letterSpacing:
+                                    widget.fontSize *
+                                    unit *
+                                    widget.letterSpacing,
                               ),
                             ),
+                            if (widget.trailing != null) ...[
+                              SizedBox(width: 12 * unit),
+                              Text(
+                                widget.trailing!,
+                                style: mafiaNoirDisplay(
+                                  widget.fontSize * unit,
+                                  color: MafiaColors.noirBrass,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -897,15 +903,18 @@ class MafiaNoirIconButton extends StatelessWidget {
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color,
-          border: Border.all(color: MafiaColors.noirBrass, width: 2),
+      child: MosiPressShadow(
+        offset: 3,
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: color,
+            border: Border.all(color: MafiaColors.noirBrass, width: 2),
+          ),
+          child: child,
         ),
-        child: child,
       ),
     ),
   );

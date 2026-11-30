@@ -104,7 +104,9 @@ class _LiarsPokerTimeoutNoticeState extends State<LiarsPokerTimeoutNotice>
             builder: (context, _) {
               final t = reduceMotion ? 1.0 : _controller.value;
               // 글자: 1.5배에서 살짝 작게 튕겼다가 제자리(약 0.33초).
-              final pop = Curves.easeOutBack.transform((t / .36).clamp(0.0, 1.0));
+              final pop = Curves.easeOutBack.transform(
+                (t / .36).clamp(0.0, 1.0),
+              );
               final scale = 1.5 - .5 * pop;
               final textOpacity = (t / .2).clamp(0.0, 1.0);
               // 아랫줄: 글자가 자리 잡은 뒤 위에서 살짝 내려옵니다.
@@ -154,7 +156,10 @@ class _LiarsPokerTimeoutNoticeState extends State<LiarsPokerTimeoutNotice>
                                 height: 1.2,
                                 letterSpacing: 1,
                                 shadows: [
-                                  Shadow(color: Color(0xE6000000), blurRadius: 10),
+                                  Shadow(
+                                    color: Color(0xE6000000),
+                                    blurRadius: 10,
+                                  ),
                                 ],
                               ),
                             ),

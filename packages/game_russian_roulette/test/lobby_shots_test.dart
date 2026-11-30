@@ -79,8 +79,10 @@ class _Session extends RussianRouletteSessionController {
     ..serverConfirmed = true;
 
   @override
-  RussianRouletteSessionState build() =>
-      RussianRouletteSessionState(loading: false, publicState: _pub('selecting'));
+  RussianRouletteSessionState build() => RussianRouletteSessionState(
+    loading: false,
+    publicState: _pub('selecting'),
+  );
 
   void set(Map<String, dynamic> pub, [Map<String, dynamic>? priv]) {
     state = state.copyWith(publicState: pub, privateState: priv);
@@ -147,7 +149,7 @@ Future<void> _run(
   required double ratio,
 }) async {
   await loadSweepFonts(tester);
-    await _loadIconFont(tester);
+  await _loadIconFont(tester);
   addTearDown(tester.view.reset);
   applySweepDevice(
     tester,
@@ -241,13 +243,7 @@ Future<void> _run(
     ),
     (
       'outcome',
-      _pub(
-        'outcome',
-        target: 'me',
-        choices: 4,
-        revealed: true,
-        blocked: true,
-      ),
+      _pub('outcome', target: 'me', choices: 4, revealed: true, blocked: true),
       RussianRouletteTiming.outcome(blocked: true).inMilliseconds,
     ),
   ];
@@ -274,12 +270,13 @@ Future<void> _run(
   await _wait(tester, 100);
 }
 
-
 /// 테스트 환경에는 머티리얼 아이콘 글꼴이 없어 네모로 그려지므로 SDK에서 직접 읽습니다.
 Future<void> _loadIconFont(WidgetTester tester) => tester.runAsync(() async {
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root == null) return;
-  final file = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  final file = File(
+    '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  );
   if (!file.existsSync()) return;
   final loader = FontLoader('MaterialIcons')
     ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));

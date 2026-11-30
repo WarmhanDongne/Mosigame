@@ -181,6 +181,45 @@ extension _LandscapeGameView on _LiarsPokerPhoneGameScreenState {
                 key: const ValueKey('landscape-timeout-notice-slot'),
                 textTop: 12,
               ),
+              // 가로 화면에서도 카드 공개가 끝난 뒤 실제 손패와 조작부를
+              // 차례로 밝힙니다. 기존 화면을 교체하지 않으므로 방향 전환 중에도
+              // 흰 화면이나 별도의 하드코딩 장면이 나타나지 않습니다.
+              if (_tourRunning &&
+                  regions.showHand &&
+                  !hideHandDuringPenalty &&
+                  !showFoldPrompt &&
+                  !showPenaltyHandOverlay)
+                GameActionTour(
+                  key: const ValueKey('landscape-action-tour-slot'),
+                  startDelay: LiarsPokerPhoneTiming.actionTourStartDelay,
+                  onFinished: _finishActionTour,
+                  steps: [
+                    GameTourStep(
+                      rect: Rect.fromLTRB(
+                        sidePadding - 6,
+                        64,
+                        constraints.maxWidth - controlsWidth - 18,
+                        constraints.maxHeight - 4,
+                      ),
+                      radius: 24,
+                      caption: LiarsPokerCopy.tourHand,
+                      captionTop: 18,
+                      hold: LiarsPokerPhoneTiming.actionTourHold,
+                    ),
+                    GameTourStep(
+                      rect: Rect.fromLTWH(
+                        constraints.maxWidth - controlsWidth - sidePadding - 6,
+                        64,
+                        controlsWidth + 12,
+                        constraints.maxHeight - 68,
+                      ),
+                      radius: 22,
+                      caption: LiarsPokerCopy.tourAction,
+                      captionTop: 18,
+                      hold: LiarsPokerPhoneTiming.actionTourHold,
+                    ),
+                  ],
+                ),
             ],
           );
         },

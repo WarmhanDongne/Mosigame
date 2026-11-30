@@ -344,7 +344,6 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                       child: MosiButton(
                         label: '${'이전'.localized} ‹',
                         background: MosiColors.white,
-                        shadowOffset: 0,
                         height: 56,
                         fontSize: 17,
                         radius: 12,
@@ -377,7 +376,6 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                             : '${'다음'.localized} ›',
                         background: theme.accent,
                         foreground: theme.accentFg,
-                        shadowColor: MosiColors.ink,
                         height: 56,
                         fontSize: 17,
                         radius: 12,

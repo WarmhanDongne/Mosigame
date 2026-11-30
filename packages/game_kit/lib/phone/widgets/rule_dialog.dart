@@ -167,7 +167,6 @@ class PhoneGameRuleDialog extends StatelessWidget {
                 label: '알겠어요'.localized,
                 background: theme.accent,
                 foreground: theme.accentFg,
-                shadowOffset: 0,
                 height: 52,
                 radius: 12,
                 expand: true,

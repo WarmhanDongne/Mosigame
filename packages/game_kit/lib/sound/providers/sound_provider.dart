@@ -51,6 +51,7 @@ class SoundProvider extends ChangeNotifier {
 
   bool _initialized = false;
   Future<void>? _initialization;
+  String? _requestedBgmAsset;
 
   // ============================================================
   // Getters
@@ -175,12 +176,23 @@ class SoundProvider extends ChangeNotifier {
 
   /// BGM을 재생합니다.
   Future<void> playBgm(String assetPath) {
+    _requestedBgmAsset = assetPath;
     return _service.playBgm(assetPath);
   }
 
   /// 현재 BGM을 정지합니다.
   Future<void> stopBgm() {
+    _requestedBgmAsset = null;
     return _service.stopBgm();
+  }
+
+  /// 현재 BGM이 [assetPath]일 때만 정지합니다.
+  ///
+  /// 로비가 가려진 뒤 늦게 정리될 때 이미 게임이나 튜토리얼 곡으로 바뀌었다면
+  /// 새 곡을 끊지 않습니다. 곡을 시작한 화면이 자기 곡만 정리할 때 사용합니다.
+  Future<void> stopBgmIfCurrent(String assetPath) {
+    if (_requestedBgmAsset != assetPath) return Future<void>.value();
+    return stopBgm();
   }
 
   /// 현재 BGM을 **서서히 줄이며** 정지합니다.
@@ -189,6 +201,7 @@ class SoundProvider extends ChangeNotifier {
   Future<void> fadeOutBgm({
     Duration duration = const Duration(milliseconds: 1200),
   }) {
+    _requestedBgmAsset = null;
     return _service.fadeOutBgm(duration: duration);
   }
 
@@ -200,6 +213,22 @@ class SoundProvider extends ChangeNotifier {
   /// 일시정지된 BGM을 다시 재생합니다.
   Future<void> resumeBgm() {
     return _service.resumeBgm();
+  }
+
+  /// 사용자 설정을 저장하거나 바꾸지 않고 현재 BGM 크기에 배율을 적용합니다.
+  ///
+  /// 연출 시작에는 `0.5`, 종료에는 `1`처럼 사용합니다. 고정 배율이므로 같은
+  /// 시작 이벤트가 반복돼도 감쇠가 누적되지 않습니다.
+  Future<void> setBgmPlaybackMultiplier(double multiplier) {
+    return _service.setBgmPlaybackMultiplier(multiplier);
+  }
+
+  /// 사용자 설정을 유지한 채 현재 BGM 크기를 지정한 시간 동안 전환합니다.
+  Future<void> fadeBgmPlaybackMultiplier(
+    double multiplier, {
+    required Duration duration,
+  }) {
+    return _service.fadeBgmPlaybackMultiplier(multiplier, duration: duration);
   }
 
   /// 게임 전용 효과음을 미리 준비합니다.

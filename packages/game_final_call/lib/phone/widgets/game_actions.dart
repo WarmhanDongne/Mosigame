@@ -15,6 +15,7 @@ import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/shared/widgets/card_view.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
 
 // ============================================================
 
@@ -276,12 +277,18 @@ class _FinalCallHoldToCallButtonState extends State<FinalCallHoldToCallButton>
           child: AnimatedBuilder(
             animation: _hold,
             builder: (context, _) {
-              final depth = 5 - 4 * _hold.value;
+              // 누르는 버튼 규칙: 오른쪽 아래 먹색 그림자 5, 누르는 동안 줄어듭니다.
+              final depth = enabled ? 5 - 4 * _hold.value : 0.0;
               final fourCard = widget.fourCard;
               final button = SizedBox(
                 height: fourCard ? 132 : 67,
                 child: Padding(
-                  padding: EdgeInsets.only(top: 5 - depth, bottom: depth),
+                  padding: EdgeInsets.fromLTRB(
+                    5 - depth,
+                    5 - depth,
+                    depth,
+                    depth,
+                  ),
                   child: Container(
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
@@ -289,10 +296,11 @@ class _FinalCallHoldToCallButtonState extends State<FinalCallHoldToCallButton>
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: FinalCallColors.ink, width: 4),
                       boxShadow: [
-                        BoxShadow(
-                          color: FinalCallColors.ink,
-                          offset: Offset(0, depth),
-                        ),
+                        if (depth > 0)
+                          BoxShadow(
+                            color: MosiPressShadow.color,
+                            offset: Offset(depth, depth),
+                          ),
                       ],
                     ),
                     child: Stack(

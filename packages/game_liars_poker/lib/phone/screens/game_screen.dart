@@ -78,6 +78,26 @@ class LiarsPokerPhoneGameScreen extends StatefulWidget {
       _LiarsPokerPhoneGameScreenState();
 }
 
+@visibleForTesting
+bool shouldStartLiarsActionTour({
+  required bool alreadyChecked,
+  required bool running,
+  required bool isSpectator,
+  required bool revealInProgress,
+  required bool hasRevealedHand,
+  required bool isMyTurn,
+  required bool hasHandCards,
+  required String phase,
+}) =>
+    !alreadyChecked &&
+    !running &&
+    !isSpectator &&
+    !revealInProgress &&
+    hasRevealedHand &&
+    isMyTurn &&
+    hasHandCards &&
+    phase == 'playing';
+
 class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
     with SingleTickerProviderStateMixin {
   bool _isExitModalOpen = false;
@@ -109,7 +129,7 @@ class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
   DateTime? _localTimeoutAt;
   static const _truthHintExitHold = Duration(milliseconds: 300);
 
-  /// 게임 시작 전에 한 번만 도는 조작 안내 투어가 지금 돌고 있는지입니다.
+  /// 처음 플레이하는 사람의 첫 자기 턴에 한 번만 도는 조작 안내 투어입니다.
   ///
   /// 손패 공개가 끝난 뒤, 이 기기에서 아직 본 적이 없는 사람에게만 돕니다.
   /// 투어는 규칙을 가르치지 않고 '어디를 누르는지'만 짚습니다(튜토리얼과 별개).
@@ -117,6 +137,9 @@ class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
 
   /// 이 화면에서 투어 여부를 이미 판단했는지입니다. 한 판에 한 번만 봅니다.
   bool _tourAsked = false;
+
+  /// 빌드가 연속되어도 완료 기록 확인을 한 번만 예약합니다.
+  bool _tourCheckScheduled = false;
 
   @override
   void initState() {
@@ -166,19 +189,75 @@ class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
       setState(() => _isRevealInProgress = false);
     }
     _showGameControls();
-    unawaited(_maybeStartActionTour());
   }
 
-  /// 손패가 공개된 뒤, 아직 안 본 사람에게만 조작 안내 투어를 엽니다.
+  /// 손패 공개가 끝난 자기 턴에만 완료 기록을 확인합니다.
+  void _scheduleActionTourIfNeeded(LiarsPokerController? controller) {
+    if (controller == null ||
+        _tourCheckScheduled ||
+        !shouldStartLiarsActionTour(
+          alreadyChecked: _tourAsked,
+          running: _tourRunning,
+          isSpectator: widget.showSpectatorTopBar,
+          revealInProgress: _isRevealInProgress,
+          hasRevealedHand: controller.hasRevealedHand,
+          isMyTurn: controller.isMyTurn,
+          hasHandCards: controller.handCards.isNotEmpty,
+          phase: controller.phase,
+        )) {
+      return;
+    }
+    _tourCheckScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _tourCheckScheduled = false;
+      if (mounted) unawaited(_maybeStartActionTour());
+    });
+  }
+
+  /// 안내를 받은 적 없는 플레이어에게 첫 자기 턴 안내를 엽니다.
   Future<void> _maybeStartActionTour() async {
-    if (_tourAsked || _tourRunning) return;
-    _tourAsked = true;
-    if (widget.showSpectatorTopBar) return;
-    final uid = widget.controller?.uid ?? '';
+    final controller = widget.controller;
+    if (controller == null ||
+        !shouldStartLiarsActionTour(
+          alreadyChecked: _tourAsked,
+          running: _tourRunning,
+          isSpectator: widget.showSpectatorTopBar,
+          revealInProgress: _isRevealInProgress,
+          hasRevealedHand: controller.hasRevealedHand,
+          isMyTurn: controller.isMyTurn,
+          hasHandCards: controller.handCards.isNotEmpty,
+          phase: controller.phase,
+        )) {
+      return;
+    }
+    final uid = controller.uid;
     if (uid.isEmpty) return;
-    if (await GameTourSeenStore.isSeen(uid, 'liars_poker')) return;
+    final seen = await GameTourSeenStore.isSeen(uid, 'liars_poker');
     if (!mounted) return;
-    setState(() => _tourRunning = true);
+    if (seen) {
+      _tourAsked = true;
+      return;
+    }
+
+    // 완료 기록을 읽는 동안 턴이 넘어갔다면 다음 자기 턴에 다시 판단합니다.
+    final latest = widget.controller;
+    if (latest == null ||
+        !shouldStartLiarsActionTour(
+          alreadyChecked: _tourAsked,
+          running: _tourRunning,
+          isSpectator: widget.showSpectatorTopBar,
+          revealInProgress: _isRevealInProgress,
+          hasRevealedHand: latest.hasRevealedHand,
+          isMyTurn: latest.isMyTurn,
+          hasHandCards: latest.handCards.isNotEmpty,
+          phase: latest.phase,
+        )) {
+      return;
+    }
+    setState(() {
+      _tourAsked = true;
+      _tourRunning = true;
+    });
   }
 
   /// 투어가 끝나거나 화면에 손이 닿으면 본 것으로 남깁니다.
@@ -287,6 +366,7 @@ class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
 
   Widget _buildGameScreen(LiarsPokerController? controller) {
     _watchServerTimeout(controller);
+    _scheduleActionTourIfNeeded(controller);
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final turnPlayer = controller?.players[controller.turnUid];

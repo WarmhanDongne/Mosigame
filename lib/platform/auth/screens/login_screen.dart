@@ -554,37 +554,41 @@ class SocialLoginButton extends StatelessWidget {
       onTap: enabled ? onPressed : null,
       child: Opacity(
         opacity: enabled ? 1 : 0.5,
-        child: Material(
-          color: background,
+        child: MosiPressShadow(
+          offset: enabled ? 4 : 0,
           borderRadius: BorderRadius.circular(8),
-          child: InkWell(
-            onTap: enabled ? onPressed : null,
+          child: Material(
+            color: background,
             borderRadius: BorderRadius.circular(8),
-            child: Container(
-              height: 52,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: dark ? MosiColors.ink : MosiColors.navy,
-                  width: 2,
-                ),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  icon,
-                  const SizedBox(width: 10),
-                  Text(
-                    label,
-                    style: MosiFonts.sans(
-                      locale: Localizations.maybeLocaleOf(context),
-                      size: 15,
-                      weight: FontWeight.w700,
-                      color: foreground,
-                    ),
+            child: InkWell(
+              onTap: enabled ? onPressed : null,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: dark ? MosiColors.ink : MosiColors.navy,
+                    width: 2,
                   ),
-                ],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    icon,
+                    const SizedBox(width: 10),
+                    Text(
+                      label,
+                      style: MosiFonts.sans(
+                        locale: Localizations.maybeLocaleOf(context),
+                        size: 15,
+                        weight: FontWeight.w700,
+                        color: foreground,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
