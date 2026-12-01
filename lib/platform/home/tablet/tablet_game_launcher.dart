@@ -626,6 +626,8 @@ class _TabletGameLauncher {
             slotPositionsBuilder: templateGame.layoutSeatPositionsBuilder,
             seatTheme: MosiSeatTheme.of(templateGame.id),
             zoomHandoff: !templateGame.usesDoorEntrance,
+            tabletMarkerQuarterTurns:
+                templateGame.layoutTabletMarkerQuarterTurns,
             tourViewerUid: FirebaseBackend.auth.currentUser?.uid,
             onCancel: cancel,
             onPrepare: prepare,

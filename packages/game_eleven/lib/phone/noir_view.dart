@@ -339,6 +339,8 @@ class ElevenPhoneNoirView extends StatelessWidget {
               if (stage.canSubmit && game.public.turnDeadlineAt != null)
                 GameTurnCountdown(
                   expiresAt: game.public.turnDeadlineAt,
+                  // 내가 낼 차례(canSubmit)에만 그려지므로 남의 차례에는 켜지지 않습니다.
+                  warnsTimeUp: true,
                   builder: (context, remaining) {
                     final seconds = math.max(
                       0,

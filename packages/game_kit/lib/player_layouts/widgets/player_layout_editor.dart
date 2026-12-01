@@ -74,6 +74,7 @@ class PlayerLayoutEditor extends StatefulWidget {
     this.chairBuilder,
     this.seatTheme = MosiSeatTheme.fallback,
     this.zoomHandoff = true,
+    this.tabletMarkerQuarterTurns = 0,
     this.previousLayout,
     this.slotPositionsBuilder,
     this.tourViewerUid,
@@ -102,6 +103,9 @@ class PlayerLayoutEditor extends StatefulWidget {
   /// false면 착석 연출 뒤 테이블 확대(줌) 없이 바로 [onComplete]를 부릅니다.
   /// 게임이 자기 입장 연출(예: 윷놀이 창호문)을 따로 쓸 때 끕니다.
   final bool zoomHandoff;
+
+  /// 가운데 '태블릿' 표시를 시계 방향으로 돌릴 횟수(90도 단위)입니다.
+  final int tabletMarkerQuarterTurns;
 
   /// 설정 완료 연출에서 중앙 테이블에 쓰는 바탕색입니다. [tableBackgroundImage]가
   /// 없거나 아직 안 그려졌을 때를 대비한 입장할 게임의 배경 이미지와 같은 톤입니다.
@@ -1399,10 +1403,13 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
   }) {
     // 시안: 앱 기본(300×200)보다 작게 그려 테이블 안에 여유가 보이게 합니다.
     final scale = metrics.size.width / _SeatCardMetrics.large.size.width * 0.58;
-    final size = Size(
+    final quarterTurns = widget.tabletMarkerQuarterTurns % 4;
+    final markerSize = Size(
       _tabletMarkerSize.width * scale,
       _tabletMarkerSize.height * scale,
     );
+    // 90·270도로 돌리면 화면에서 차지하는 가로·세로가 바뀝니다.
+    final size = quarterTurns.isOdd ? markerSize.flipped : markerSize;
     final fade = _isCompleting ? _phase(t, 0, 0.35, Curves.easeIn) : 0.0;
     return Positioned(
       left: boardSize.width / 2 - size.width / 2,
@@ -1414,48 +1421,51 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
           opacity: 1 - fade,
           child: Transform.scale(
             scale: 1 - 0.1 * fade,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: MosiColors.cream,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: _DashedRoundedRect(
-                color: MosiColors.navy,
-                radius: 12,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          GameLocale.select(
-                            ko: '태블릿',
-                            en: 'TABLET',
-                            zhHans: '平板',
-                            zhHant: '平板',
+            child: RotatedBox(
+              quarterTurns: quarterTurns,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: MosiColors.cream,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: _DashedRoundedRect(
+                  color: MosiColors.navy,
+                  radius: 12,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            GameLocale.select(
+                              ko: '태블릿',
+                              en: 'TABLET',
+                              zhHans: '平板',
+                              zhHant: '平板',
+                            ),
+                            style: MosiFonts.sans(
+                              color: MosiColors.muted,
+                              size: 15,
+                              weight: FontWeight.w700,
+                            ),
                           ),
-                          style: MosiFonts.sans(
-                            color: MosiColors.muted,
-                            size: 15,
-                            weight: FontWeight.w700,
+                          const SizedBox(height: 4),
+                          Text(
+                            GameLocale.select(
+                              ko: '테이블 중앙',
+                              en: 'TABLE CENTER',
+                              zhHans: '桌面中央',
+                              zhHant: '桌面中央',
+                            ),
+                            style: MosiFonts.sans(
+                              color: MosiColors.muted,
+                              size: 12,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          GameLocale.select(
-                            ko: '테이블 중앙',
-                            en: 'TABLE CENTER',
-                            zhHans: '桌面中央',
-                            zhHant: '桌面中央',
-                          ),
-                          style: MosiFonts.sans(
-                            color: MosiColors.muted,
-                            size: 12,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

@@ -52,6 +52,10 @@ class ElevenGame extends TemplateGame {
   @override
   ImageProvider? get tableBackgroundImage => null;
 
+  /// 자리 배치 화면 가운데 태블릿 표시를 오른쪽으로 90도 돌려 보여 줍니다.
+  @override
+  int get layoutTabletMarkerQuarterTurns => 1;
+
   /// 자리 배치 완료 연출: 흑·백 사선 원탁과 가운데 물음표 카드.
   @override
   Widget? buildLayoutTable(BuildContext context) => const ElevenLayoutTable();
