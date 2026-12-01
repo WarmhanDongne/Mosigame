@@ -85,6 +85,7 @@ class _TabletHomeState extends State<TabletHome>
   bool _isDetailOpen = false;
   bool _isStarting = false;
   int _insufficientPlayersFeedback = 0;
+  int _tooManyPlayersFeedback = 0;
   late final TabletLobbySelection _selection = TabletLobbySelection(
     roomProvider,
   );
@@ -506,6 +507,11 @@ class _TabletHomeState extends State<TabletHome>
             setState(() => _insufficientPlayersFeedback += 1);
           }
         },
+        onTooManyPlayers: () {
+          if (mounted) {
+            setState(() => _tooManyPlayersFeedback += 1);
+          }
+        },
         // 선반에서 시작했다면 그 책이 열리며 자리 배치로 넘어갑니다.
         // 상세 화면에서도 직전에 보였던 책 자리에서 같은 전환을 시작합니다.
         originRect: () => _selectedCoverRect() ?? _lastSelectedCoverRect,
@@ -727,6 +733,7 @@ class _TabletHomeState extends State<TabletHome>
                         startLoading: _isStarting,
                         insufficientPlayersFeedback:
                             _insufficientPlayersFeedback,
+                        tooManyPlayersFeedback: _tooManyPlayersFeedback,
                         onStart: () => unawaited(_startSelectedGame()),
                       ),
                     ),

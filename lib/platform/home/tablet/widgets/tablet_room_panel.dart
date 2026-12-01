@@ -42,8 +42,35 @@ const _densePlayerRowHeight = 40.0;
 const _playerRowGap = 8.0;
 const _densePlayerRowGap = 2.0;
 
-/// 인원이 부족할 때 시작 버튼이 붉게 물들었다가 원래 게임 색으로 돌아오는 시간입니다.
-const _insufficientPlayersFeedbackDuration = Duration(milliseconds: 1200);
+/// 인원이 부족하거나 초과할 때 시작 버튼이 붉게 물들었다가 원래 게임 색으로
+/// 돌아오는 시간입니다.
+const _startFeedbackDuration = Duration(milliseconds: 1200);
+
+/// 시작 버튼이 붉게 알려 주는 인원 문제의 종류입니다.
+enum _StartFeedbackKind {
+  insufficient('room-start-insufficient'),
+  tooMany('room-start-too-many');
+
+  const _StartFeedbackKind(this.keyPrefix);
+
+  /// 그라데이션·문구 위젯 키의 앞부분입니다.
+  final String keyPrefix;
+
+  String get label => switch (this) {
+    _StartFeedbackKind.insufficient => GameLocale.select(
+      ko: '인원 부족',
+      en: 'Not enough players',
+      zhHans: '人数不足',
+      zhHant: '人數不足',
+    ),
+    _StartFeedbackKind.tooMany => GameLocale.select(
+      ko: '인원 초과',
+      en: 'Too many players',
+      zhHans: '人数过多',
+      zhHant: '人數過多',
+    ),
+  };
+}
 
 class TabletRoomPanel extends StatefulWidget {
   const TabletRoomPanel({
@@ -57,6 +84,7 @@ class TabletRoomPanel extends StatefulWidget {
     this.onStart,
     this.startLoading = false,
     this.insufficientPlayersFeedback = 0,
+    this.tooManyPlayersFeedback = 0,
     this.qrSize = 132,
   });
 
@@ -79,6 +107,9 @@ class TabletRoomPanel extends StatefulWidget {
 
   /// 값이 바뀔 때마다 시작 버튼의 인원 부족 피드백을 한 번 재생합니다.
   final int insufficientPlayersFeedback;
+
+  /// 값이 바뀔 때마다 시작 버튼의 인원 초과 피드백을 한 번 재생합니다.
+  final int tooManyPlayersFeedback;
   final double qrSize;
 
   @override
@@ -89,10 +120,11 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
     with TickerProviderStateMixin {
   /// 0이면 걷힌 상태, 1이면 방 목록 블록 전체가 덮인 상태입니다.
   late final AnimationController _cover = AnimationController(vsync: this);
-  late final AnimationController _insufficientPlayers = AnimationController(
+  late final AnimationController _startFeedback = AnimationController(
     vsync: this,
-    duration: _insufficientPlayersFeedbackDuration,
+    duration: _startFeedbackDuration,
   );
+  _StartFeedbackKind _startFeedbackKind = _StartFeedbackKind.insufficient;
   Timer? _lastPlayerExitTimer;
   late bool _hadPlayers;
   late bool _showActiveRoom;
@@ -115,7 +147,12 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.insufficientPlayersFeedback !=
         widget.insufficientPlayersFeedback) {
-      _insufficientPlayers.forward(from: 0);
+      _startFeedbackKind = _StartFeedbackKind.insufficient;
+      _startFeedback.forward(from: 0);
+    }
+    if (oldWidget.tooManyPlayersFeedback != widget.tooManyPlayersFeedback) {
+      _startFeedbackKind = _StartFeedbackKind.tooMany;
+      _startFeedback.forward(from: 0);
     }
     if (identical(oldWidget.provider, provider)) return;
     oldWidget.provider.removeListener(_handleRoomChange);
@@ -195,7 +232,7 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
     _lastPlayerExitTimer?.cancel();
     provider.removeListener(_handleRoomChange);
     _cover.dispose();
-    _insufficientPlayers.dispose();
+    _startFeedback.dispose();
     super.dispose();
   }
 
@@ -236,7 +273,8 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
             : MosiReadyLift(
                 ready: activeCount > 0,
                 child: _StartButtonFeedback(
-                  animation: _insufficientPlayers,
+                  animation: _startFeedback,
+                  feedbackKind: _startFeedbackKind,
                   label: activeCount == 0
                       ? context.l10n.waitingPlayers
                       : context.l10n.startWithPlayers(activeCount),
@@ -312,6 +350,7 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
 class _StartButtonFeedback extends StatelessWidget {
   const _StartButtonFeedback({
     required this.animation,
+    required this.feedbackKind,
     required this.label,
     required this.onPressed,
     required this.loading,
@@ -322,6 +361,7 @@ class _StartButtonFeedback extends StatelessWidget {
   });
 
   final Animation<double> animation;
+  final _StartFeedbackKind feedbackKind;
   final String label;
   final VoidCallback? onPressed;
   final bool loading;
@@ -341,12 +381,7 @@ class _StartButtonFeedback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final insufficientLabel = GameLocale.select(
-      ko: '인원 부족',
-      en: 'Not enough players',
-      zhHans: '人数不足',
-      zhHant: '人數不足',
-    );
+    final feedbackLabel = feedbackKind.label;
     return AnimatedBuilder(
       animation: animation,
       builder: (context, _) {
@@ -360,7 +395,7 @@ class _StartButtonFeedback extends StatelessWidget {
             MosiButton(
               key: const Key('room-start-button'),
               label: label,
-              semanticLabel: showingFeedback ? insufficientLabel : label,
+              semanticLabel: showingFeedback ? feedbackLabel : label,
               onPressed: onPressed,
               loading: loading,
               // 누른 뒤 서버 준비를 기다리는 동안 눌린 채 진행 문구를 보입니다.
@@ -386,7 +421,7 @@ class _StartButtonFeedback extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(5),
                       child: DecoratedBox(
-                        key: const Key('room-start-insufficient-gradient'),
+                        key: Key('${feedbackKind.keyPrefix}-gradient'),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment(-1.8 + sweep, -1),
@@ -417,8 +452,8 @@ class _StartButtonFeedback extends StatelessWidget {
                       child: Transform.translate(
                         offset: Offset(0, 3 * (1 - labelStrength)),
                         child: Text(
-                          insufficientLabel,
-                          key: const Key('room-start-insufficient-label'),
+                          feedbackLabel,
+                          key: Key('${feedbackKind.keyPrefix}-label'),
                           maxLines: 1,
                           style: MosiFonts.sans(
                             locale: Localizations.maybeLocaleOf(context),
