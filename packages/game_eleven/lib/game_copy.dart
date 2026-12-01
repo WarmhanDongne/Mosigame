@@ -353,41 +353,41 @@ abstract final class ElevenScreenCopy {
   );
 
   // --- G2 상대가 먼저 뽑는 중 ---------------------------------------------------
-  /// 상태·제목: “A가 먼저 뽑고 있어요”.
-  static String drawOtherFirst(String who) => GameLocale.select(
-    ko: '$who가 먼저 뽑고 있어요',
-    en: '$who is drawing first',
-    zhHans: '$who 正在先抽',
-    zhHant: '$who 正在先抽',
+  /// 상태·제목: “상대가 먼저 뽑고 있어요”. 휴대폰은 상대 닉네임을 표시하지 않아요.
+  static String get drawOtherFirst => GameLocale.select(
+    ko: '상대가 먼저 뽑고 있어요',
+    en: 'Opponent is drawing first',
+    zhHans: '对手正在先抽',
+    zhHant: '對手正在先抽',
   );
 
-  /// 본문: “A가 뽑으면 내 차례예요”.
-  static String drawAfterOther(String who) => GameLocale.select(
-    ko: '$who가 뽑으면 내 차례예요',
-    en: 'My turn after $who draws',
-    zhHans: '$who 抽完后轮到我',
-    zhHant: '$who 抽完後輪到我',
+  /// 본문: “상대가 뽑으면 내 차례예요”.
+  static String get drawAfterOther => GameLocale.select(
+    ko: '상대가 뽑으면 내 차례예요',
+    en: 'My turn after my opponent draws',
+    zhHans: '对手抽完后轮到我',
+    zhHant: '對手抽完後輪到我',
   );
 
   // --- G3 뽑은 뒤 대기 --------------------------------------------------------
-  /// 상태: “뽑았어요 · B를 기다려요”.
-  static String drawPickedWaiting(String who) => GameLocale.select(
-    ko: '뽑았어요 · $who를 기다려요',
-    en: 'Drawn · Waiting for $who',
-    zhHans: '已抽 · 等待 $who',
-    zhHant: '已抽 · 等待 $who',
+  /// 상태: “뽑았어요 · 상대를 기다려요”.
+  static String get drawPickedWaiting => GameLocale.select(
+    ko: '뽑았어요 · 상대를 기다려요',
+    en: 'Drawn · Waiting for opponent',
+    zhHans: '已抽 · 等待对手',
+    zhHant: '已抽 · 等待對手',
   );
 
   /// 제목: “뽑았어요”.
   static String get drawPicked =>
       GameLocale.select(ko: '뽑았어요', en: 'Drawn', zhHans: '已抽', zhHant: '已抽');
 
-  /// 본문: “B가 뽑으면 두 숫자를 함께 공개해요”.
-  static String drawRevealTogether(String who) => GameLocale.select(
-    ko: '$who가 뽑으면 두 숫자를 함께 공개해요',
-    en: 'Both numbers are revealed after $who draws',
-    zhHans: '$who 抽完后同时公开两个数字',
-    zhHant: '$who 抽完後同時公開兩個數字',
+  /// 본문: “상대가 뽑으면 두 숫자를 함께 공개해요”.
+  static String get drawRevealTogether => GameLocale.select(
+    ko: '상대가 뽑으면 두 숫자를 함께 공개해요',
+    en: 'Both numbers are revealed after my opponent draws',
+    zhHans: '对手抽完后同时公开两个数字',
+    zhHant: '對手抽完後同時公開兩個數字',
   );
 
   // --- G4 / G5 뽑기 결과 ------------------------------------------------------
@@ -399,12 +399,12 @@ abstract final class ElevenScreenCopy {
     zhHant: '我是先手',
   );
 
-  /// 상태·제목: G5 “A가 선공이에요”.
-  static String drawOtherIsFirst(String who) => GameLocale.select(
-    ko: '$who가 선공이에요',
-    en: '$who is first',
-    zhHans: '$who 是先手',
-    zhHant: '$who 是先手',
+  /// 상태·제목: G5 “상대가 선공이에요”.
+  static String get drawOtherIsFirst => GameLocale.select(
+    ko: '상대가 선공이에요',
+    en: 'Opponent is first',
+    zhHans: '对手是先手',
+    zhHant: '對手是先手',
   );
 
   /// 그림 줄: G4·G5·G6 “vs”.
@@ -419,14 +419,13 @@ abstract final class ElevenScreenCopy {
     zhHant: '$mine vs $theirs · 我抽到了較大的數字',
   );
 
-  /// 본문: G5 “3 vs 7 · A가 더 큰 숫자를 뽑았어요”.
-  static String drawOtherWon(int mine, int theirs, String who) =>
-      GameLocale.select(
-        ko: '$mine vs $theirs · $who가 더 큰 숫자를 뽑았어요',
-        en: '$mine vs $theirs · $who drew the higher number',
-        zhHans: '$mine vs $theirs · $who 抽到了较大的数字',
-        zhHant: '$mine vs $theirs · $who 抽到了較大的數字',
-      );
+  /// 본문: G5 “3 vs 7 · 상대가 더 큰 숫자를 뽑았어요”.
+  static String drawOtherWon(int mine, int theirs) => GameLocale.select(
+    ko: '$mine vs $theirs · 상대가 더 큰 숫자를 뽑았어요',
+    en: '$mine vs $theirs · Opponent drew the higher number',
+    zhHans: '$mine vs $theirs · 对手抽到了较大的数字',
+    zhHant: '$mine vs $theirs · 對手抽到了較大的數字',
+  );
 
   /// 보조: G4 “1라운드는 내가 먼저 내요”.
   static String get drawIPlayFirst => GameLocale.select(
@@ -436,12 +435,12 @@ abstract final class ElevenScreenCopy {
     zhHant: '第 1 回合我先出',
   );
 
-  /// 보조: G5 “1라운드는 A 다음에 내요”.
-  static String drawIPlayAfter(String who) => GameLocale.select(
-    ko: '1라운드는 $who 다음에 내요',
-    en: 'I play after $who in round 1',
-    zhHans: '第 1 回合我在 $who 之后出',
-    zhHant: '第 1 回合我在 $who 之後出',
+  /// 보조: G5 “1라운드는 상대 다음에 내요”.
+  static String get drawIPlayAfter => GameLocale.select(
+    ko: '1라운드는 상대 다음에 내요',
+    en: 'I play after my opponent in round 1',
+    zhHans: '第 1 回合我在对手之后出',
+    zhHant: '第 1 回合我在對手之後出',
   );
 
   // --- P02 선공 선택 중 --------------------------------------------------------
@@ -490,13 +489,17 @@ abstract final class ElevenScreenCopy {
     zhHant: '先手提交後才能提交',
   );
 
-  /// 안내: “내 차례는 A 차례 이후 시작해요”.
-  static String myTurnAfter(String who) => GameLocale.select(
-    ko: '내 차례는 $who 차례 이후 시작해요',
-    en: 'My turn starts after $who\'s turn',
-    zhHans: '我的回合在 $who 之后开始',
-    zhHant: '我的回合在 $who 之後開始',
+  /// 안내: “내 차례는 상대 차례 이후 시작해요”.
+  static String get myTurnAfter => GameLocale.select(
+    ko: '내 차례는 상대 차례 이후 시작해요',
+    en: 'My turn starts after my opponent\'s turn',
+    zhHans: '我的回合在对手之后开始',
+    zhHant: '我的回合在對手之後開始',
   );
+
+  /// 결과 화면의 상대 이름 자리: “상대방”. 휴대폰은 상대 닉네임을 표시하지 않아요.
+  static String get opponentLabel =>
+      GameLocale.select(ko: '상대방', en: 'Opponent', zhHans: '对手', zhHant: '對手');
 
   // --- P04 선공 제출 완료 ------------------------------------------------------
   /// 상태: “상대가 고르는 중이에요”.

@@ -34,7 +34,7 @@ void main() {
       ElevenCopy.title,
       ElevenScreenCopy.otherTurnWait,
       ElevenScreenCopy.drawSemantics(6, 5),
-      ElevenScreenCopy.drawOtherWon(3, 7, 'Ann'),
+      ElevenScreenCopy.drawOtherWon(3, 7),
       ElevenScreenCopy.rulebookMarkdown,
     ].join('|');
 

@@ -286,6 +286,50 @@ void main() {
     expect(find.text('4'), findsWidgets);
   });
 
+  // 휴대폰은 상대 플레이어를 닉네임 대신 “상대”·“상대방”으로 표시합니다.
+  for (final fixture in phoneCases) {
+    testWidgets('${fixture.id} never shows the opponent nickname', (
+      tester,
+    ) async {
+      final opponentUid = fixture.uid == 'a' ? 'b' : 'a';
+      final named = PhoneCase(
+        fixture.id,
+        {
+          ...fixture.public,
+          'players': {
+            fixture.uid: {
+              'uid': fixture.uid,
+              'nickname': '내닉네임',
+              'seatIndex': fixture.uid == 'a' ? 0 : 1,
+            },
+            opponentUid: {
+              'uid': opponentUid,
+              'nickname': '라이벌닉',
+              'seatIndex': opponentUid == 'a' ? 0 : 1,
+            },
+          },
+        },
+        uid: fixture.uid,
+        private: fixture.private,
+        selected: fixture.selected,
+        countdownSeconds: fixture.countdownSeconds,
+        autoHoldElapsed: fixture.autoHoldElapsed,
+        endRevealed: fixture.endRevealed,
+        text: fixture.text,
+        canSubmit: fixture.canSubmit,
+      );
+      await render(tester, named);
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('라이벌닉'), findsNothing);
+      if (fixture.id == 'P08') {
+        expect(find.text('내닉네임'), findsOneWidget);
+      }
+      if (fixture.id == 'P09' || fixture.id == 'P10') {
+        expect(find.text('상대방'), findsOneWidget);
+      }
+    });
+  }
+
   testWidgets('667×375 and long nicknames do not overflow', (tester) async {
     final base = phoneCases.firstWhere((item) => item.id == 'P03');
     final fixture = PhoneCase(
