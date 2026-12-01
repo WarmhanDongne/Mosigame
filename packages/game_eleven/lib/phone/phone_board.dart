@@ -10,6 +10,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,7 +21,7 @@ import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/phone/widgets/exit_modal.dart';
-import 'package:game_kit/phone/widgets/rulebook_dialog.dart';
+import 'package:game_kit/phone/widgets/ripple_dialog.dart';
 import 'package:game_kit/recovery/widgets/game_recovery_layer.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
 import 'package:game_eleven/game_copy.dart';
@@ -35,6 +36,7 @@ import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/providers/game_controller.dart';
 import 'package:game_eleven/shared/providers/session_provider.dart';
 import 'package:game_eleven/shared/services/game_service.dart';
+import 'package:game_eleven/shared/widgets/rule_summary.dart';
 
 part 'src/board_state.dart';
 
