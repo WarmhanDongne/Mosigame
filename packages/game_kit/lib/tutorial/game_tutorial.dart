@@ -76,7 +76,15 @@ class TutorialTabletView {
     required this.round,
     required this.entries,
     required this.ended,
+    this.advance,
   });
+
+  /// 태블릿에서 직접 하는 연습(예: 태블릿 카드 뽑기)을 마쳤을 때 부릅니다.
+  ///
+  /// 휴대폰 응답을 기다리지 않고 다음 장면(없으면 다음 단계)으로 넘깁니다.
+  /// 진행자만 세션을 쓸 수 있으므로 방 튜토리얼의 태블릿에서만 주어지고,
+  /// 그 밖의 화면에서는 null입니다.
+  final VoidCallback? advance;
 
   /// 그림 영역 크기입니다. 화면 비율에 맞춰 늘어나므로 고정값 대신 이 값을 씁니다.
   final Size size;
@@ -175,6 +183,14 @@ abstract class GameTutorial {
 
   /// 게임 id(서버·카탈로그와 같음)입니다.
   String get gameId;
+
+  /// 방 튜토리얼 세션(`rooms/{roomCode}/tutorial/session.gameId`)·휴대폰 응답 칸·
+  /// 완료 기록(`tutorialProgress/{uid}/{progressId}`)에 쓰는 키입니다.
+  ///
+  /// 기본값은 [gameId]입니다. 한 게임이 튜토리얼을 둘 이상 둘 때(예: 1분 요약과
+  /// 첫 플레이 튜토리얼) 서로 다른 값을 주어 휴대폰이 어느 튜토리얼인지 알고,
+  /// 완료 기록도 따로 남기게 합니다. 40자 이하(RTDB Rules)로 둡니다.
+  String get progressId => gameId;
 
   /// 튜토리얼을 진행하는 기기에서 재생할 게임 전용 BGM입니다.
   ///
@@ -279,7 +295,7 @@ Future<bool?> showStandaloneGameTutorial({
       device: device,
       onCompleted: () => TutorialSeenStore.markSeen(
         uid,
-        tutorial.gameId,
+        tutorial.progressId,
         version: tutorial.version,
         source: 'detail',
       ),
@@ -303,13 +319,13 @@ Future<bool> showSharedRoomGameTutorial({
   bool playBackgroundMusic = true,
 }) async {
   if (roomCode.isEmpty || players.isEmpty) return false;
-  final key = '$roomCode:${tutorial.gameId}';
+  final key = '$roomCode:${tutorial.progressId}';
   if (!_openingSharedTutorials.add(key)) return false;
   final service = GameTutorialService(roomCode);
   var opened = false;
   try {
     await service.open(
-      gameId: tutorial.gameId,
+      gameId: tutorial.progressId,
       players: [for (final player in players) player.uid],
     );
     opened = true;
@@ -346,6 +362,32 @@ Future<bool> showSharedRoomGameTutorial({
     _openingSharedTutorials.remove(key);
   }
 }
+
+/// 이 태블릿이 진행하지 않는데 방에 '진행 중'으로 남은 튜토리얼 세션을 닫습니다.
+///
+/// 튜토리얼 도중 태블릿 앱이 다시 시작되면 세션이 닫히지 않고 남습니다. 그러면
+/// 휴대폰이 게임을 고르는 순간(로비 상세) 진행자 없는 튜토리얼로 들어갑니다.
+/// 태블릿 로비에서 게임 상세를 열 때 부릅니다. 이 기기가 지금 열고 있는 방
+/// 튜토리얼은 건드리지 않습니다. 실패해도 로비 진행은 막지 않습니다.
+Future<void> closeStaleRoomTutorial(String roomCode) async {
+  if (roomCode.isEmpty) return;
+  final hosting = _openingSharedTutorials.any(
+    (key) => key.startsWith('$roomCode:'),
+  );
+  final service = GameTutorialService(roomCode);
+  try {
+    final snapshot = await service.read();
+    if (!isStaleRoomTutorial(snapshot.session, hosting: hosting)) return;
+    await service.close();
+  } on Object catch (error) {
+    debugPrint('남은 튜토리얼을 정리하지 못했습니다: $error');
+  }
+}
+
+/// [session]이 진행자 없이 남은 '진행 중' 세션이면 true입니다.
+@visibleForTesting
+bool isStaleRoomTutorial(TutorialSession? session, {required bool hosting}) =>
+    !hosting && session != null && session.running;
 
 class GameTutorialStandalonePage extends StatefulWidget {
   const GameTutorialStandalonePage({
@@ -1236,18 +1278,40 @@ class _GameTutorialTabletHostState extends State<GameTutorialTabletHost> {
         info
             ? const Duration(milliseconds: 450)
             : const Duration(milliseconds: 1400),
-        () {
-          final nextPhase = session.phase + 1;
-          if (nextPhase < _tutorial.phaseCount(session.step)) {
-            unawaited(widget.service.update({'phase': nextPhase}));
-          } else {
-            unawaited(
-              widget.service.update({'step': session.step + 1, 'phase': 0}),
-            );
-          }
-        },
+        () => _advanceFrom(session),
       );
     }
+  }
+
+  /// [session]의 지금 장면에서 다음 장면(없으면 다음 단계)으로 넘깁니다.
+  void _advanceFrom(TutorialSession session) {
+    final nextPhase = session.phase + 1;
+    if (nextPhase < _tutorial.phaseCount(session.step)) {
+      unawaited(widget.service.update({'phase': nextPhase}));
+    } else {
+      unawaited(widget.service.update({'step': session.step + 1, 'phase': 0}));
+    }
+  }
+
+  /// 태블릿 연습을 마친 장면이 다음으로 넘어가게 합니다. 이미 지나간 장면이나
+  /// 끝 화면에서 늦게 불리면 무시합니다.
+  void _advanceTablet(int step, int phase) {
+    final session = _snapshot.session;
+    if (session == null ||
+        !session.running ||
+        _starting ||
+        session.ended ||
+        session.step != step ||
+        session.phase != phase ||
+        step >= _tutorial.endStep) {
+      return;
+    }
+    _schedule('tablet-${session.round}-$step-$phase', Duration.zero, () {
+      final current = _snapshot.session;
+      if (current != null && current.step == step && current.phase == phase) {
+        _advanceFrom(current);
+      }
+    });
   }
 
   /// 자동 진행: 단계 시간이 지나면 넘기고, 끝 화면은 카운트 뒤 시작합니다.
@@ -1360,6 +1424,7 @@ class _GameTutorialTabletHostState extends State<GameTutorialTabletHost> {
       round: session?.round ?? 0,
       entries: entries,
       ended: ended,
+      advance: session == null ? null : () => _advanceTablet(step, phase),
     );
     final auto = _tutorial.autoPlay;
     final info = !auto && !endMode && _tutorial.isInfo(step, phase);
@@ -1485,6 +1550,33 @@ class _GameTutorialTabletHostState extends State<GameTutorialTabletHost> {
 }
 
 //==========[ 휴대폰 ]==========
+/// 휴대폰 게이트가 알아볼 튜토리얼 목록입니다. [primary]가 먼저이고,
+/// [GameTutorial.progressId]가 같은 튜토리얼은 한 번만 넣습니다.
+@visibleForTesting
+List<GameTutorial> gateTutorials(
+  GameTutorial primary,
+  List<GameTutorial> extras,
+) {
+  final keys = <String>{};
+  return [
+    for (final tutorial in [primary, ...extras])
+      if (keys.add(tutorial.progressId)) tutorial,
+  ];
+}
+
+/// 방 세션 키([TutorialSession.gameId])에 맞는 튜토리얼입니다. 없으면 null입니다.
+@visibleForTesting
+GameTutorial? tutorialForSession(
+  List<GameTutorial> tutorials,
+  String? sessionKey,
+) {
+  if (sessionKey == null) return null;
+  for (final tutorial in tutorials) {
+    if (tutorial.progressId == sessionKey) return tutorial;
+  }
+  return null;
+}
+
 /// 자리 배치 대기 화면을 감싸, 튜토리얼이 열리면 튜토리얼로 바꿉니다.
 ///
 /// 튜토리얼이 열리기 전에도 '현재 버전을 완료했는지'를 자기 칸에 미리 적어
@@ -1500,11 +1592,19 @@ class GameTutorialPhoneGate extends StatefulWidget {
     this.header,
     this.startsGameAfterTutorial = true,
     this.inactiveOrientation,
+    this.extraTutorials = const [],
   });
 
   final String roomCode;
   final String uid;
+
+  /// 이 게이트의 기본 튜토리얼입니다. 태블릿이 게임 시작 전 자동 진행 여부를
+  /// 정할 수 있게 이 튜토리얼의 완료 여부만 자기 칸에 미리 알립니다.
   final GameTutorial tutorial;
+
+  /// 같은 방에서 태블릿이 열 수 있는 다른 튜토리얼입니다(예: 로비 상세의 1분
+  /// 요약). 세션 키가 [GameTutorial.progressId]와 같은 튜토리얼을 그립니다.
+  final List<GameTutorial> extraTutorials;
 
   /// 방의 플레이어(닉네임·캐릭터)입니다. 튜토리얼 순서는 태블릿이 정합니다.
   final List<TutorialPlayer> players;
@@ -1537,6 +1637,16 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
   bool _landscape = false;
   String? _lastResult;
 
+  /// 기본 튜토리얼과 추가 튜토리얼입니다(같은 키는 한 번만).
+  List<GameTutorial> get _tutorials =>
+      gateTutorials(widget.tutorial, widget.extraTutorials);
+
+  /// [session]이 이 게이트가 아는 튜토리얼이면 그 튜토리얼을 돌려줍니다.
+  GameTutorial? _tutorialFor(TutorialSession? session) =>
+      tutorialForSession(_tutorials, session?.gameId);
+
+  String get _tutorialKeys => _tutorials.map((t) => t.progressId).join(',');
+
   @override
   void initState() {
     super.initState();
@@ -1546,9 +1656,14 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
   @override
   void didUpdateWidget(GameTutorialPhoneGate oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final oldKeys = {
+      oldWidget.tutorial.progressId,
+      for (final tutorial in oldWidget.extraTutorials) tutorial.progressId,
+    }.join(',');
     if (oldWidget.roomCode != widget.roomCode ||
         oldWidget.uid != widget.uid ||
-        oldWidget.tutorial.gameId != widget.tutorial.gameId) {
+        oldWidget.tutorial.progressId != widget.tutorial.progressId ||
+        oldKeys != _tutorialKeys) {
       _subscription?.cancel();
       _service = GameTutorialService(widget.roomCode);
       _mine = null;
@@ -1559,7 +1674,7 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
   Future<void> _start() async {
     _hasCompleted = await TutorialSeenStore.isSeen(
       widget.uid,
-      widget.tutorial.gameId,
+      widget.tutorial.progressId,
       version: widget.tutorial.version,
     );
     if (!mounted) return;
@@ -1577,7 +1692,7 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
 
   /// 튜토리얼이 열리고 닫힐 때 휴대폰 방향을 맞춥니다.
   void _syncOrientation() {
-    if (!widget.tutorial.phoneLandscape) return;
+    if (!_tutorials.any((tutorial) => tutorial.phoneLandscape)) return;
     final active = _activeSession != null;
     if (active && !_landscape) {
       _landscape = true;
@@ -1606,40 +1721,42 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
     // 아직 열리지 않았거나 다른 게임 기록이면 현재 튜토리얼 완료 여부를 먼저
     // 알립니다. RTDB 필드명은 이전 앱과 Rules 호환을 위해 seen을 유지합니다.
     if (current == null ||
-        current.gameId != widget.tutorial.gameId ||
+        current.gameId != widget.tutorial.progressId ||
         current.seen != _hasCompleted) {
       final next = (_mine ?? TutorialEntry(uid: widget.uid)).copyWith(
-        gameId: widget.tutorial.gameId,
+        gameId: widget.tutorial.progressId,
         seen: _hasCompleted,
       );
       _mine = next;
       unawaited(_service.writeEntry(next));
     }
     final session = snapshot.session;
+    final sessionTutorial = _tutorialFor(session);
     if (session != null &&
-        session.gameId == widget.tutorial.gameId &&
+        sessionTutorial != null &&
         (session.result == 'start' || session.result == 'done') &&
         _markedSeenFor != session.id) {
       _markedSeenFor = session.id;
-      _hasCompleted = true;
-      final completedEntry = (_mine ?? TutorialEntry(uid: widget.uid)).copyWith(
-        gameId: widget.tutorial.gameId,
-        seen: true,
-      );
-      _mine = completedEntry;
-      unawaited(_service.writeEntry(completedEntry));
+      // 응답 칸의 완료 여부(seen)는 기본 튜토리얼 기준입니다. 추가 튜토리얼은
+      // 계정 완료 기록만 남깁니다.
+      if (sessionTutorial.progressId == widget.tutorial.progressId) {
+        _hasCompleted = true;
+        final completedEntry = (_mine ?? TutorialEntry(uid: widget.uid))
+            .copyWith(gameId: widget.tutorial.progressId, seen: true);
+        _mine = completedEntry;
+        unawaited(_service.writeEntry(completedEntry));
+      }
       unawaited(
         TutorialSeenStore.markSeen(
           widget.uid,
-          widget.tutorial.gameId,
-          version: widget.tutorial.version,
+          sessionTutorial.progressId,
+          version: sessionTutorial.version,
           source: 'room',
         ),
       );
     }
-    final mineSession = snapshot.session;
-    if (mineSession != null && mineSession.gameId == widget.tutorial.gameId) {
-      _lastResult = mineSession.result;
+    if (session != null && sessionTutorial != null) {
+      _lastResult = session.result;
     }
     setState(() => _snapshot = snapshot);
     _syncOrientation();
@@ -1648,7 +1765,7 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
   TutorialSession? get _activeSession {
     final session = _snapshot.session;
     if (session == null ||
-        session.gameId != widget.tutorial.gameId ||
+        _tutorialFor(session) == null ||
         !session.running ||
         !session.players.contains(widget.uid)) {
       return null;
@@ -1662,7 +1779,7 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
     // 새 튜토리얼·새 회차면 응답을 비웁니다.
     return TutorialEntry(
       uid: widget.uid,
-      gameId: widget.tutorial.gameId,
+      gameId: widget.tutorial.progressId,
       seen: _hasCompleted,
       sid: session.id,
       round: session.round,
@@ -1723,7 +1840,7 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
     if (session == null) {
       return widget.child;
     }
-    final tutorial = widget.tutorial;
+    final tutorial = _tutorialFor(session)!;
     final entry = _entryFor(session);
     final players = _playersOf(session);
     final me = players.firstWhere(
@@ -2185,10 +2302,11 @@ class _SkipButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: on ? _sun : const Color(0x26FFFFFF),
+            // 밝은 게임 화면 위에서도 잘 보이게 거의 불투명한 어두운 바탕을 씁니다.
+            color: on ? _sun : const Color(0xE6141414),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: on ? _ink : const Color(0x99FFFFFF),
+              color: on ? _ink : const Color(0xE6FFFFFF),
               width: 2,
             ),
           ),

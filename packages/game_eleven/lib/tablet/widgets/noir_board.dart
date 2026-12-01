@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
@@ -113,53 +114,124 @@ class ElevenTabletBoardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final motion =
         animate && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
-    return FittedBox(
-      fit: BoxFit.contain,
-      child: SizedBox(
-        width: 1194,
-        height: 834,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            if (_isDraw)
-              ..._drawSurface(motion)
-            else if (_isFinal)
-              ..._finalSurface()
-            else
-              ..._gameSurface(motion),
-            if (drawTransitionStep >= 0) ..._drawToGameSurface(motion),
-            if (screen == ElevenTabletScreen.closing)
-              Center(
-                child: Text(
-                  ElevenScreenCopy.toastGameOver,
-                  style: ElevenNoirText.toast(),
+    // 1194×834 고정 시안을 FittedBox로 통째로 줄이고 늘린다. 기기 '텍스트 크기'
+    // 배율까지 곱하면 글자 높이에 딱 맞춘 칸(예: 150px '선공')에서 아래가 잘린다.
+    return MediaQuery.withNoTextScaling(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final bleed = _designBleed(constraints);
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: _designWidth,
+                  height: _designHeight,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      if (_isDraw)
+                        ..._drawSurface(motion, bleed)
+                      else if (_isFinal)
+                        ..._finalSurface(bleed)
+                      else
+                        ..._gameSurface(motion, bleed),
+                      if (drawTransitionStep >= 0)
+                        ..._drawToGameSurface(motion, bleed),
+                      if (screen == ElevenTabletScreen.closing)
+                        Center(
+                          child: Text(
+                            ElevenScreenCopy.toastGameOver,
+                            style: ElevenNoirText.toast(),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            Positioned(
-              top: 24,
-              right: 24,
-              child: Row(
-                children: [
-                  _menuButton(true, ElevenScreenCopy.menuRules, onRules),
-                  const SizedBox(width: 10),
-                  _menuButton(false, ElevenScreenCopy.menuSettings, onSettings),
-                ],
-              ),
-            ),
-          ],
-        ),
+              _screenMenu(_designScale(constraints)),
+            ],
+          );
+        },
       ),
     );
   }
 
-  List<Widget> _drawToGameSurface(bool motion) {
+  static const double _designWidth = 1194;
+  static const double _designHeight = 834;
+
+  /// 고정 시안이 화면에 맞춰 줄거나 늘어난 배율입니다. 버튼 크기를 판과 같게 맞춥니다.
+  static double _designScale(BoxConstraints constraints) {
+    final scale = math.min(
+      constraints.maxWidth / _designWidth,
+      constraints.maxHeight / _designHeight,
+    );
+    return scale.isFinite && scale > 0 ? scale : 1;
+  }
+
+  /// 화면 비율이 1194:834와 달라 시안 둘레에 생기는 여백(시안 좌표 단위, 한쪽 기준).
+  /// 배경 레이어는 이만큼 시안 밖으로 늘려 화면 끝까지 칠합니다.
+  static EdgeInsets _designBleed(BoxConstraints constraints) {
+    final scale = _designScale(constraints);
+    double side(double screen, double design) {
+      final extra = (screen / scale - design) / 2;
+      return extra.isFinite && extra > 0 ? extra : 0;
+    }
+
+    final x = side(constraints.maxWidth, _designWidth);
+    final y = side(constraints.maxHeight, _designHeight);
+    return EdgeInsets.symmetric(horizontal: x, vertical: y);
+  }
+
+  /// 시안 전체를 덮는 배경을 [bleed]만큼 바깥으로 늘려 화면 끝까지 채웁니다.
+  static Widget _bleedFill(EdgeInsets bleed, Widget child, {Key? key}) =>
+      Positioned(
+        key: key,
+        left: -bleed.left,
+        top: -bleed.top,
+        right: -bleed.right,
+        bottom: -bleed.bottom,
+        child: child,
+      );
+
+  /// 룰북·설정 버튼은 고정 시안이 아니라 실제 화면의 오른쪽 위에 붙입니다.
+  /// 기기 화면 비율이 1194:834와 다르면 시안 둘레에 여백이 생기는데, 시안 안에
+  /// 두면 버튼이 그 여백만큼 안쪽으로 밀려 보입니다.
+  Widget _screenMenu(double scale) => SafeArea(
+    child: Align(
+      alignment: Alignment.topRight,
+      child: Padding(
+        padding: EdgeInsets.all(24 * scale),
+        child: SizedBox(
+          key: const ValueKey('eleven-tablet-menu'),
+          width: 130 * scale,
+          height: 60 * scale,
+          child: FittedBox(
+            fit: BoxFit.contain,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _menuButton(true, ElevenScreenCopy.menuRules, onRules),
+                const SizedBox(width: 10),
+                _menuButton(false, ElevenScreenCopy.menuSettings, onSettings),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  List<Widget> _drawToGameSurface(bool motion, EdgeInsets bleed) {
     final step = drawTransitionStep;
     final fly = step < 2 ? 0.0 : transitionFlyProgress ?? 1.0;
     final flatten = step < 3 ? 0.0 : transitionFlattenProgress ?? 1.0;
     // DrawToGameV2: 크림 바탕은 카드가 납작해지는 동안(38–46%) 사라진다.
     return [
-      Positioned.fill(
-        child: IgnorePointer(
+      _bleedFill(
+        bleed,
+        IgnorePointer(
           child: AnimatedOpacity(
             opacity: step < 3 ? 1 : 0,
             duration: motion && step >= 3
@@ -269,7 +341,7 @@ class ElevenTabletBoardView extends StatelessWidget {
 
   double _deckTop(int slot) => (slot < 6 ? 341 : 493) - 63.0;
 
-  List<Widget> _drawSurface(bool motion) {
+  List<Widget> _drawSurface(bool motion, EdgeInsets bleed) {
     final draw = game.public.draw;
     final a = _uid(0);
     final b = _uid(1);
@@ -281,23 +353,29 @@ class ElevenTabletBoardView extends StatelessWidget {
     final creamA = revealed || picker == a;
     final creamB = revealed || picker == b;
     return [
-      const Positioned.fill(child: ColoredBox(color: ElevenV2Colors.turnInk)),
+      _bleedFill(
+        bleed,
+        const ColoredBox(color: ElevenV2Colors.turnInk),
+        key: const ValueKey('eleven-draw-ink'),
+      ),
       AnimatedPositioned(
+        key: const ValueKey('eleven-draw-cream-top'),
         duration: motion ? ElevenV2DrawMotion.bandInNext : Duration.zero,
         curve: ElevenV2Curves.linear,
-        left: 0,
-        right: 0,
-        top: creamB ? 0 : -584,
-        height: 584,
+        left: -bleed.left,
+        right: -bleed.right,
+        top: creamB ? -bleed.top : -584 - bleed.top,
+        height: 584 + bleed.top,
         child: const ColoredBox(color: ElevenV2Colors.turnCream),
       ),
       AnimatedPositioned(
+        key: const ValueKey('eleven-draw-cream-bottom'),
         duration: motion ? ElevenV2DrawMotion.bandIn : Duration.zero,
         curve: ElevenV2Curves.linear,
-        left: 0,
-        right: 0,
-        top: creamA ? 250 : 834,
-        height: 584,
+        left: -bleed.left,
+        right: -bleed.right,
+        top: creamA ? 250 : 834 + bleed.bottom,
+        height: 584 + bleed.bottom,
         child: const ColoredBox(color: ElevenV2Colors.turnCream),
       ),
       if (draw != null)
@@ -312,7 +390,7 @@ class ElevenTabletBoardView extends StatelessWidget {
       if (b != null)
         _drawPlayerSlot(b, 1, draw?.picks.containsKey(b) ?? false, revealed),
       if (screen == ElevenTabletScreen.t03DrawFirst && draw?.winnerUid != null)
-        ..._drawFirstOverlay(draw!.winnerUid!, motion),
+        ..._drawFirstOverlay(draw!.winnerUid!, motion, bleed),
     ];
   }
 
@@ -401,10 +479,14 @@ class ElevenTabletBoardView extends StatelessWidget {
 
   /// T03-F4-D: 딤은 덱 위·자리 아래에 깔리고 공개된 두 카드는 딤 위에 남는다.
   /// '선공'은 화면 가운데(top 342, 높이 150)에 150px·자간 18로, 선공인 쪽을 향한다.
-  List<Widget> _drawFirstOverlay(String winnerUid, bool motion) {
+  List<Widget> _drawFirstOverlay(
+    String winnerUid,
+    bool motion,
+    EdgeInsets bleed,
+  ) {
     final draw = game.public.draw;
     return [
-      const Positioned.fill(child: ColoredBox(color: ElevenV2Colors.dim)),
+      _bleedFill(bleed, const ColoredBox(color: ElevenV2Colors.dim)),
       for (final seat in [1, 0])
         if (_uid(seat) case final uid?)
           _drawPlayerSlot(
@@ -474,7 +556,7 @@ class ElevenTabletBoardView extends StatelessWidget {
     );
   }
 
-  List<Widget> _gameSurface(bool motion) {
+  List<Widget> _gameSurface(bool motion, EdgeInsets bleed) {
     final pub = game.public;
     final a = _uid(0);
     final b = _uid(1);
@@ -482,31 +564,36 @@ class ElevenTabletBoardView extends StatelessWidget {
     final turnB = showCream && pub.turnUid == b;
     final result = _isResult;
     return [
-      const Positioned.fill(child: ColoredBox(color: ElevenV2Colors.turnInk)),
+      _bleedFill(
+        bleed,
+        const ColoredBox(color: ElevenV2Colors.turnInk),
+        key: const ValueKey('eleven-game-ink'),
+      ),
       AnimatedPositioned(
         key: const ValueKey('eleven-turn-cream-top'),
         duration: motion ? ElevenV2TurnMotion.duration : Duration.zero,
         curve: ElevenV2Curves.linear,
-        top: turnB ? 0 : -417,
-        left: 0,
-        right: 0,
-        height: 417,
+        top: turnB ? -bleed.top : -417 - bleed.top,
+        left: -bleed.left,
+        right: -bleed.right,
+        height: 417 + bleed.top,
         child: const ColoredBox(color: ElevenV2Colors.turnCream),
       ),
       AnimatedPositioned(
         key: const ValueKey('eleven-turn-cream-bottom'),
         duration: motion ? ElevenV2TurnMotion.duration : Duration.zero,
         curve: ElevenV2Curves.linear,
-        top: turnA ? 417 : 834,
-        left: 0,
-        right: 0,
-        height: 417,
+        top: turnA ? 417 : 834 + bleed.bottom,
+        left: -bleed.left,
+        right: -bleed.right,
+        height: 417 + bleed.bottom,
         child: const ColoredBox(color: ElevenV2Colors.turnCream),
       ),
       Positioned(
+        key: const ValueKey('eleven-center-line'),
         top: 415,
-        left: 0,
-        width: 1194,
+        left: -bleed.left,
+        width: 1194 + bleed.horizontal,
         child: Container(height: 4, color: ElevenNoirColors.greyBeige),
       ),
       for (var round = 1; round <= elevenMaxRounds; round++)
@@ -523,7 +610,7 @@ class ElevenTabletBoardView extends StatelessWidget {
           _ring(pub.turnUid == a ? 0 : 1, pub.turnDeadlineAt!, motion),
           motion,
         ),
-      if (result && resultClock != null) _resultOverlay(resultClock!),
+      if (result && resultClock != null) _resultOverlay(resultClock!, bleed),
     ];
   }
 
@@ -894,6 +981,9 @@ class ElevenTabletBoardView extends StatelessWidget {
       height: 240,
       child: GameTurnCountdown(
         expiresAt: deadline,
+        // ELEVEN은 2인 대결이고 링이 누구 차례인지 보여 주므로 공용 화면에서도
+        // 마지막 5초 빨간 테두리 경고를 켭니다(#270).
+        warnsTimeUp: true,
         builder: (context, remaining) {
           final left = remaining ?? Duration.zero;
           final fraction =
@@ -916,7 +1006,7 @@ class ElevenTabletBoardView extends StatelessWidget {
   /// 라운드 결과 '카드 모으기'(T07/T08/T10/T11-N-D). 딤 → 두 제출 카드가 들려 A는 x 330,
   /// B는 x 864로 모임 → 문구 팝 → 문구 퇴장 → 카드 복귀 → 언딤. 게임 끝이면 이어서
   /// 딤 0.4 → 0.86과 '게임 조기 종료'/'게임 종료'. 값은 모두 [resultClock] 하나에서 계산한다.
-  Widget _resultOverlay(Animation<double> clock) {
+  Widget _resultOverlay(Animation<double> clock, EdgeInsets bleed) {
     final pub = game.public;
     final result = game.currentRoundResult;
     final winner =
@@ -955,11 +1045,12 @@ class ElevenTabletBoardView extends StatelessWidget {
             );
             final bannerScale = ElevenV2ResultTimeline.bannerScale(ms);
             return Stack(
+              clipBehavior: Clip.none,
               children: [
-                Positioned.fill(
-                  child: ColoredBox(
-                    color: ElevenV2Colors.dim.withValues(alpha: dim),
-                  ),
+                _bleedFill(
+                  bleed,
+                  ColoredBox(color: ElevenV2Colors.dim.withValues(alpha: dim)),
+                  key: const ValueKey('eleven-result-dim'),
                 ),
                 // 두 제출 카드는 큰 칸 자리에서 딤 위로 들려 모이는 자리로 간다(`.lift` z 6).
                 if (cardOpacity > 0)
@@ -1102,11 +1193,15 @@ class ElevenTabletBoardView extends StatelessWidget {
     );
   }
 
-  List<Widget> _finalSurface() {
+  List<Widget> _finalSurface(EdgeInsets bleed) {
     final pub = game.public;
     // T13-N·T13-D-N: 줄무늬 바탕, 가운데 점선, 마주 앉은 두 묶음.
     return [
-      const Positioned.fill(child: ElevenNoirStage()),
+      _bleedFill(
+        bleed,
+        const ElevenNoirStage(),
+        key: const ValueKey('eleven-final-stage'),
+      ),
       const Positioned(
         top: 416,
         left: 24,

@@ -215,7 +215,7 @@ const phoneCases = <PhoneCase>[
     'G2',
     {'phase': 'drawPick', 'draw': _drawPick},
     uid: 'b',
-    text: 'A가 먼저 뽑고 있어요',
+    text: '상대가 먼저 뽑고 있어요',
   ),
   PhoneCase('G3', {
     'phase': 'drawPick',
@@ -234,7 +234,7 @@ const phoneCases = <PhoneCase>[
     'G5',
     {'phase': 'drawReveal', 'draw': _drawReveal},
     uid: 'b',
-    text: '3 vs 7 · A가 더 큰 숫자를 뽑았어요',
+    text: '3 vs 7 · 상대가 더 큰 숫자를 뽑았어요',
   ),
   PhoneCase('G6', {
     'phase': 'roundResult',

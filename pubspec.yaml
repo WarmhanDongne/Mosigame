@@ -121,6 +121,7 @@ flutter:
     - assets/lobby_cinematic/liars/
     - assets/lobby_cinematic/final_call/
     - assets/lobby_cinematic/russian_roulette/
+    - assets/lobby_cinematic/eleven/
     - assets/l10n/
     - assets/sounds/
     - shorebird.yaml

@@ -75,10 +75,9 @@ class ElevenPhoneNoirView extends StatelessWidget {
       orElse: () => '',
     );
     final mySeat = pub.players[uid]?.seatIndex ?? 0;
-    final opponent = pub.nicknameOf(opponentUid);
     final myScore = pub.scores[uid] ?? 0;
     final theirScore = pub.scores[opponentUid] ?? 0;
-    final status = _status(opponent);
+    final status = _status();
     final isEnd =
         screen == ElevenPhoneScreen.p08Winner ||
         screen == ElevenPhoneScreen.p09Loser ||
@@ -131,12 +130,9 @@ class ElevenPhoneNoirView extends StatelessWidget {
                         MediaQuery.disableAnimationsOf(context),
                       )
                     else if (_isGuide)
-                      _guide(opponent, myScore, theirScore)
+                      _guide(myScore, theirScore)
                     else
-                      ..._playArea(
-                        opponent,
-                        MediaQuery.disableAnimationsOf(context),
-                      ),
+                      ..._playArea(MediaQuery.disableAnimationsOf(context)),
                   ],
                 ),
               ),
@@ -172,7 +168,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
     _ => false,
   };
 
-  (String, String) _status(String opponent) {
+  (String, String) _status() {
     final round = game.public.round;
     return switch (screen) {
       ElevenPhoneScreen.p01DrawWait || ElevenPhoneScreen.g1DrawMyTurn => (
@@ -181,11 +177,11 @@ class ElevenPhoneNoirView extends StatelessWidget {
       ),
       ElevenPhoneScreen.g2DrawOtherFirst => (
         ElevenScreenCopy.tagFirstDraw,
-        ElevenScreenCopy.drawOtherFirst(opponent),
+        ElevenScreenCopy.drawOtherFirst,
       ),
       ElevenPhoneScreen.g3DrawPicked => (
         ElevenScreenCopy.tagFirstDraw,
-        ElevenScreenCopy.drawPickedWaiting(opponent),
+        ElevenScreenCopy.drawPickedWaiting,
       ),
       ElevenPhoneScreen.g4DrawResultFirst => (
         ElevenScreenCopy.tagFirstDraw,
@@ -193,7 +189,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
       ),
       ElevenPhoneScreen.g5DrawResultSecond => (
         ElevenScreenCopy.tagFirstDraw,
-        ElevenScreenCopy.drawOtherIsFirst(opponent),
+        ElevenScreenCopy.drawOtherIsFirst,
       ),
       ElevenPhoneScreen.p02FirstChoosing => (
         ElevenScreenCopy.tagFirst(round),
@@ -339,6 +335,8 @@ class ElevenPhoneNoirView extends StatelessWidget {
               if (stage.canSubmit && game.public.turnDeadlineAt != null)
                 GameTurnCountdown(
                   expiresAt: game.public.turnDeadlineAt,
+                  // 내가 낼 차례(canSubmit)에만 그려지므로 남의 차례에는 켜지지 않습니다.
+                  warnsTimeUp: true,
                   builder: (context, remaining) {
                     final seconds = math.max(
                       0,
@@ -427,7 +425,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
     ),
   );
 
-  List<Widget> _playArea(String opponent, bool reducedMotion) {
+  List<Widget> _playArea(bool reducedMotion) {
     final pub = game.public;
     final submission = game.private.submissionFor(pub.round);
     final locked = !stage.canSelect || submitting;
@@ -457,13 +455,13 @@ class ElevenPhoneNoirView extends StatelessWidget {
         height: 286,
         child: _card(
           radius: ElevenNoirRadius.phonePanel,
-          child: _panel(chosen, opponent, reducedMotion),
+          child: _panel(chosen, reducedMotion),
         ),
       ),
     ];
   }
 
-  Widget _panel(int? chosen, String opponent, bool reducedMotion) {
+  Widget _panel(int? chosen, bool reducedMotion) {
     final isPreselect = screen == ElevenPhoneScreen.p03SecondPreselect;
     final isChoosing =
         screen == ElevenPhoneScreen.p02FirstChoosing ||
@@ -615,7 +613,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
               bottom: 0,
               child: Text(
                 isPreselect
-                    ? ElevenScreenCopy.myTurnAfter(opponent)
+                    ? ElevenScreenCopy.myTurnAfter
                     : ElevenScreenCopy.submitIsFinal,
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -674,7 +672,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
 
   Widget _dashed(String label) => ElevenNoirDashedBox(label: label);
 
-  Widget _guide(String opponent, int mine, int theirs) {
+  Widget _guide(int mine, int theirs) {
     final draw = game.public.draw;
     final myDraw = draw?.revealed[uid];
     final otherUid = game.public.players.keys.firstWhere(
@@ -686,32 +684,24 @@ class ElevenPhoneNoirView extends StatelessWidget {
     final resultSecond = screen == ElevenPhoneScreen.g5DrawResultSecond;
     final result = resultFirst || resultSecond;
     final title = switch (screen) {
-      ElevenPhoneScreen.g2DrawOtherFirst => ElevenScreenCopy.drawOtherFirst(
-        opponent,
-      ),
+      ElevenPhoneScreen.g2DrawOtherFirst => ElevenScreenCopy.drawOtherFirst,
       ElevenPhoneScreen.g3DrawPicked => ElevenScreenCopy.drawPicked,
       ElevenPhoneScreen.g4DrawResultFirst => ElevenScreenCopy.drawIAmFirst,
-      ElevenPhoneScreen.g5DrawResultSecond => ElevenScreenCopy.drawOtherIsFirst(
-        opponent,
-      ),
+      ElevenPhoneScreen.g5DrawResultSecond => ElevenScreenCopy.drawOtherIsFirst,
       ElevenPhoneScreen.g6RoundResultWait =>
         ElevenScreenCopy.checkResultOnTablet,
       ElevenPhoneScreen.g7EarlyEnd => ElevenScreenCopy.earlyEndTitle,
       _ => ElevenScreenCopy.drawOnTablet,
     };
     final body = switch (screen) {
-      ElevenPhoneScreen.g2DrawOtherFirst => ElevenScreenCopy.drawAfterOther(
-        opponent,
-      ),
-      ElevenPhoneScreen.g3DrawPicked => ElevenScreenCopy.drawRevealTogether(
-        opponent,
-      ),
+      ElevenPhoneScreen.g2DrawOtherFirst => ElevenScreenCopy.drawAfterOther,
+      ElevenPhoneScreen.g3DrawPicked => ElevenScreenCopy.drawRevealTogether,
       ElevenPhoneScreen.g4DrawResultFirst
           when myDraw != null && otherDraw != null =>
         ElevenScreenCopy.drawIWon(myDraw, otherDraw),
       ElevenPhoneScreen.g5DrawResultSecond
           when myDraw != null && otherDraw != null =>
-        ElevenScreenCopy.drawOtherWon(myDraw, otherDraw, opponent),
+        ElevenScreenCopy.drawOtherWon(myDraw, otherDraw),
       ElevenPhoneScreen.g6RoundResultWait =>
         ElevenScreenCopy.resultShownOnTablet,
       ElevenPhoneScreen.g7EarlyEnd => ElevenScreenCopy.earlyEndReason,
@@ -720,9 +710,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
     final sub = switch (screen) {
       ElevenPhoneScreen.g3DrawPicked => ElevenScreenCopy.resultOnTablet,
       ElevenPhoneScreen.g4DrawResultFirst => ElevenScreenCopy.drawIPlayFirst,
-      ElevenPhoneScreen.g5DrawResultSecond => ElevenScreenCopy.drawIPlayAfter(
-        opponent,
-      ),
+      ElevenPhoneScreen.g5DrawResultSecond => ElevenScreenCopy.drawIPlayAfter,
       ElevenPhoneScreen.g6RoundResultWait => ElevenScreenCopy.winnerGoesFirst,
       ElevenPhoneScreen.g7EarlyEnd => ElevenScreenCopy.earlyEndSoon,
       _ => ElevenScreenCopy.drawRuleFirst,
@@ -914,7 +902,12 @@ class ElevenPhoneNoirView extends StatelessWidget {
             SizedBox(
               width: 400,
               child: Text(
-                winner?.nickname ?? '',
+                // 휴대폰은 상대 닉네임을 표시하지 않아요.
+                winner == null
+                    ? ''
+                    : winnerUid == uid
+                    ? winner.nickname
+                    : ElevenScreenCopy.opponentLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -1145,7 +1138,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
             side(
               other?.seatIndex == 1 ? 'B' : 'A',
               other?.characterId ?? '',
-              other?.nickname ?? '',
+              ElevenScreenCopy.opponentLabel,
             ),
           ],
         ),

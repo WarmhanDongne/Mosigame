@@ -16,6 +16,11 @@ Future<void> _loadFonts() async {
       'packages/game_kit/assets/fonts/IBMPlexSansKR-Bold.ttf',
     ],
     'SpaceGrotesk': ['packages/game_kit/assets/fonts/SpaceGrotesk-Bold.ttf'],
+    // ELEVEN 본문 글꼴(Noto Sans KR)은 번들되지 않아 테스트에서는 같은 한글 글꼴로 대신합니다.
+    'Noto Sans KR': [
+      'packages/game_kit/assets/fonts/IBMPlexSansKR-Regular.ttf',
+      'packages/game_kit/assets/fonts/IBMPlexSansKR-Bold.ttf',
+    ],
     'DoHyeon': ['packages/game_kit/assets/fonts/DoHyeon-Regular.ttf'],
   };
   for (final entry in files.entries) {
@@ -32,6 +37,14 @@ Future<void> _loadFonts() async {
       await loader.load();
     }
   }
+  // ELEVEN 숫자 글꼴입니다.
+  final stencil = File('assets/fonts/StardosStencil-Bold.ttf');
+  if (stencil.existsSync()) {
+    await (FontLoader('StardosStencil')..addFont(
+          Future.value(ByteData.view(stencil.readAsBytesSync().buffer)),
+        ))
+        .load();
+  }
   final bodoni = File('assets/fonts/BodoniModa-Variable.ttf');
   if (bodoni.existsSync()) {
     await (FontLoader('BodoniModa')..addFont(
@@ -47,6 +60,8 @@ void main() {
     'liars_poker': [1, 5, 9, 13, 16.5, 19],
     'final_call': [1, 5, 9, 14, 20, 28],
     'russian_roulette': [1, 6, 12, 16, 18.5, 26],
+    // ELEVEN 스토리보드 장면 1–9.
+    'eleven': [1, 4.2, 6.6, 8.1, 11.8, 14.2, 17.8, 21, 26, 30],
   };
   for (final MapEntry(key: id, value: times) in cases.entries) {
     testWidgets('$id 연출', (tester) async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/shared/widgets/time_up_warning.dart';
 import 'package:game_eleven/phone/noir_view.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
@@ -285,6 +286,50 @@ void main() {
     expect(find.text('4'), findsWidgets);
   });
 
+  // 휴대폰은 상대 플레이어를 닉네임 대신 “상대”·“상대방”으로 표시합니다.
+  for (final fixture in phoneCases) {
+    testWidgets('${fixture.id} never shows the opponent nickname', (
+      tester,
+    ) async {
+      final opponentUid = fixture.uid == 'a' ? 'b' : 'a';
+      final named = PhoneCase(
+        fixture.id,
+        {
+          ...fixture.public,
+          'players': {
+            fixture.uid: {
+              'uid': fixture.uid,
+              'nickname': '내닉네임',
+              'seatIndex': fixture.uid == 'a' ? 0 : 1,
+            },
+            opponentUid: {
+              'uid': opponentUid,
+              'nickname': '라이벌닉',
+              'seatIndex': opponentUid == 'a' ? 0 : 1,
+            },
+          },
+        },
+        uid: fixture.uid,
+        private: fixture.private,
+        selected: fixture.selected,
+        countdownSeconds: fixture.countdownSeconds,
+        autoHoldElapsed: fixture.autoHoldElapsed,
+        endRevealed: fixture.endRevealed,
+        text: fixture.text,
+        canSubmit: fixture.canSubmit,
+      );
+      await render(tester, named);
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('라이벌닉'), findsNothing);
+      if (fixture.id == 'P08') {
+        expect(find.text('내닉네임'), findsOneWidget);
+      }
+      if (fixture.id == 'P09' || fixture.id == 'P10') {
+        expect(find.text('상대방'), findsOneWidget);
+      }
+    });
+  }
+
   testWidgets('667×375 and long nicknames do not overflow', (tester) async {
     final base = phoneCases.firstWhere((item) => item.id == 'P03');
     final fixture = PhoneCase(
@@ -302,5 +347,35 @@ void main() {
     );
     await render(tester, fixture, size: const Size(667, 375));
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('last 5 seconds flash red only on my submit turn', (
+    tester,
+  ) async {
+    PhoneCase nearDeadline(String id) {
+      final base = phoneCases.firstWhere((item) => item.id == id);
+      return PhoneCase(
+        base.id,
+        base.public,
+        uid: base.uid,
+        private: base.private,
+        selected: base.selected,
+        countdownSeconds: 3,
+        text: base.text,
+        canSubmit: base.canSubmit,
+      );
+    }
+
+    final flash = find.byWidgetPredicate(
+      (widget) =>
+          widget is ColoredBox && widget.color == MosiTimeUpWarning.flash,
+    );
+    // P02: 내 차례 3초 전 → 경고가 깔립니다(오버레이는 다음 프레임에 붙습니다).
+    await render(tester, nearDeadline('P02'));
+    await tester.pump();
+    expect(flash, findsOneWidget);
+    // P03: 상대 차례는 마감이 가까워도 깜빡이지 않습니다.
+    await render(tester, nearDeadline('P03'));
+    await tester.pump();
+    expect(flash, findsNothing);
   });
 }

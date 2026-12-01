@@ -28,6 +28,12 @@ const double defaultPlayerRingRadiusX = 0.34;
 const double defaultPlayerRingRadiusY = 0.34;
 const double defaultPlayerOrbitRadiusFactor = 0.395;
 
+/// 자리 배치 화면의 가운데 테이블 지름입니다(콘텐츠 판의 짧은 변 기준).
+///
+/// 자리 배치 편집기가 테이블을 그리는 크기와 같습니다. 게임별 좌석 좌표
+/// ([SeatingCardPositionsBuilder])가 테이블과의 간격을 맞출 때 씁니다.
+double seatingTableDiameter(Size boardSize) => boardSize.shortestSide * 0.46;
+
 double _startAngleForPlayerCount(int playerCount) {
   return switch (playerCount) {
     2 => math.pi,

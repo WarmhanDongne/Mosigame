@@ -24,8 +24,9 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 /// 넘기면, 타이머가 앱 최상위 [Overlay]에 이 연출을 꽂았다 뺍니다. 그래서
 /// 게임마다 화면 구조가 달라도 **화면 전체**에 똑같이 깔립니다.
 ///
-/// 조작은 막지 않습니다([IgnorePointer]). 남의 차례를 구경하는 동안에는
-/// 켜지지 않습니다(내 차례 타이머에만 붙이기 때문입니다).
+/// 조작은 막지 않습니다([IgnorePointer]). 휴대폰에서는 남의 차례를 구경하는
+/// 동안 켜지지 않습니다(내 차례 타이머에만 붙이기 때문입니다). 태블릿은
+/// 차례인 사람이 분명히 구분되는 게임(ELEVEN)만 예외로 켭니다.
 abstract final class MosiTimeUpWarning {
   /// 이 시간 이하로 남으면 경고가 켜집니다.
   static const Duration threshold = Duration(seconds: 5);
