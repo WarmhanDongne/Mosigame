@@ -5,11 +5,14 @@
 //
 // 파이널콜·러시안 룰렛의 휴대폰·태블릿 화면은 실제 게임 위젯을 테스트에서 돌려
 // 찍은 프레임(game_cinematic_frames.dart)을 재생합니다. 라이어스는 실제 카드·버튼
-// 위젯을 그대로 써서 그립니다. 연출 시안(로비 1인칭 연출)과 같은 수치입니다.
+// 위젯을 그대로 써서 그립니다. ELEVEN은 휴대폰만 찍은 정지 화면이고, 태블릿은
+// 패키지의 연출 보드(ElevenCinematicTablet)를 시간에 맞춰 그립니다.
+// 연출 시안(로비 1인칭 연출)과 같은 수치입니다.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:game_eleven/ui.dart' as eleven;
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_liars_poker/phone/widgets/my_profile_plate.dart';
@@ -24,6 +27,7 @@ Widget? buildGameCinematic(String gameId) {
     'liars_poker' => const _LiarsCinematic(),
     'final_call' => _FrameCinematic(script: _finalCallScript()),
     'russian_roulette' => _FrameCinematic(script: _rouletteScript()),
+    'eleven' => _FrameCinematic(script: _elevenScript()),
     _ => null,
   };
   if (scene == null) return null;
@@ -430,11 +434,16 @@ class _Script {
     required this.tablet,
     required this.touches,
     required this.subs,
+    this.tabletLive,
   });
 
   final double duration;
   final bool landscape;
   final _Palette palette;
+
+  /// 태블릿 화면을 프레임 대신 위젯으로 그릴 때 씁니다(초 → 화면).
+  /// 있으면 [tablet] 목록은 쓰지 않습니다.
+  final Widget Function(double t)? tabletLive;
 
   /// (초, 휴대폰을 들었는지 1/0)입니다. 0.6초 동안 부드럽게 오갑니다.
   final List<(double, int)> camera;
@@ -604,7 +613,16 @@ class _FrameCinematicState extends State<_FrameCinematic> {
                   scale: tabletScale,
                   child: _Tablet(
                     tilt: 44,
-                    screen: _screen(context, script.tablet, t),
+                    screen: switch (script.tabletLive) {
+                      // 실제 태블릿 논리 크기 그대로 그린 뒤 화면 칸을 채우게
+                      // 줄입니다. 남는 세로는 위아래로 똑같이 잘립니다.
+                      final live? => FittedBox(
+                        fit: BoxFit.cover,
+                        clipBehavior: Clip.hardEdge,
+                        child: live(t),
+                      ),
+                      null => _screen(context, script.tablet, t),
+                    },
                   ),
                 ),
               ),
@@ -921,6 +939,162 @@ _Script _rouletteScript() => _Script(
         'No shield next turn — time to think ahead again.',
         '下回合不能用护盾，得再算一步。',
         '下回合不能用護盾，得再算一步。',
+      ),
+    ),
+  ],
+);
+
+//=======================ELEVEN 대본==============================
+// 시안 "ELEVEN 로비 1인칭 연출 · 프로토타입 (32초 반복)". 나는 A(아래쪽).
+// 휴대폰 정지 화면은 packages/game_eleven/test/lobby_shots_test.dart 로 찍습니다.
+const _elevenPhoneDraw = 'assets/lobby_cinematic/eleven/phone_1_g1.webp';
+const _elevenPhoneFirst = 'assets/lobby_cinematic/eleven/phone_2_g4.webp';
+const _elevenPhonePick = 'assets/lobby_cinematic/eleven/phone_3_p02.webp';
+const _elevenPhoneSubmitted = 'assets/lobby_cinematic/eleven/phone_4_p04.webp';
+const _elevenPhoneWinner = 'assets/lobby_cinematic/eleven/phone_5_p08.webp';
+
+/// ELEVEN 연출에 쓰는 휴대폰 정지 화면 목록입니다(테스트가 등록 여부를 확인).
+@visibleForTesting
+const elevenCinematicPhoneAssets = [
+  _elevenPhoneDraw,
+  _elevenPhoneFirst,
+  _elevenPhonePick,
+  _elevenPhoneSubmitted,
+  _elevenPhoneWinner,
+];
+
+_Script _elevenScript() => _Script(
+  duration: eleven.elevenCinematicLoop,
+  landscape: true,
+  palette: const _Palette(
+    [Color(0xFF4A3A30), Color(0xFF2A211C), Color(0xFF120E0C)],
+    [Color(0xFF1A1411), Color(0xFF120E0C), Color(0xFF0C0A09)],
+  ),
+  camera: const [(0, 1), (2.6, 0), (5.6, 1), (10.4, 0), (28.4, 1)],
+  phone: const [
+    _Still(0, _elevenPhoneDraw),
+    _Still(5.6, _elevenPhoneFirst),
+    _Still(7.4, _elevenPhonePick),
+    _Still(10.0, _elevenPhoneSubmitted),
+    _Still(28.4, _elevenPhoneWinner),
+  ],
+  tablet: const [],
+  tabletLive: (t) => eleven.ElevenCinematicTablet(t: t),
+  // 흑 6 탭, 제출 탭(시안 손가락 위치를 화면 비율로 옮김).
+  touches: const [
+    (8.0, .377, .421, _TouchKind.tap),
+    (9.6, .820, .762, _TouchKind.tap),
+  ],
+  subs: [
+    (
+      .2,
+      2.4,
+      _t(
+        '선공 뽑기. 태블릿의 카드 11장 중 하나를 골라야 해.',
+        'Draw for first. Pick one of the 11 cards on the tablet.',
+        '抽先手。从平板上的11张牌中选一张。',
+        '抽先手。從平板上的11張牌中選一張。',
+      ),
+    ),
+    (
+      2.8,
+      5.4,
+      _t(
+        '나 한 장, 상대 한 장…',
+        'One for me, one for them…',
+        '我一张，对手一张…',
+        '我一張，對手一張…',
+      ),
+    ),
+    (
+      5.8,
+      7.3,
+      _t(
+        '7 대 3! 큰 수를 뽑은 내가 선공.',
+        '7 vs 3! Higher draw — I go first.',
+        '7 比 3！抽到大数的我先手。',
+        '7 比 3！抽到大數的我先手。',
+      ),
+    ),
+    (7.6, 9.4, _t('흑 6을 낸다.', 'I play a black 6.', '我出黑色6。', '我出黑色6。')),
+    (
+      9.8,
+      12.4,
+      _t(
+        '상대에겐 ‘검정’이라는 색만 보여.',
+        'They only see that it\'s black.',
+        '对手只能看到“黑色”。',
+        '對手只能看到「黑色」。',
+      ),
+    ),
+    (
+      12.8,
+      15.0,
+      _t(
+        '합이 10 이상이면 작은 수, 10 미만이면 큰 수가 이겨.',
+        'Sum 10+: lower wins. Under 10: higher wins.',
+        '和≥10小数赢，和<10大数赢。',
+        '和≥10小數贏，和<10大數贏。',
+      ),
+    ),
+    (
+      15.1,
+      16.4,
+      _t(
+        '이겼다! 상대 숫자는 끝까지 비밀.',
+        'I win! Their number stays secret.',
+        '赢了！对手的数字始终保密。',
+        '贏了！對手的數字始終保密。',
+      ),
+    ),
+    (
+      16.6,
+      19.2,
+      _t(
+        '이긴 사람이 다음 라운드 선공.',
+        'The winner leads the next round.',
+        '赢家下一回合先手。',
+        '贏家下一回合先手。',
+      ),
+    ),
+    (
+      19.6,
+      22.4,
+      _t(
+        '같은 숫자끼리 만나면 동점. 둘 다 점수 없음.',
+        'Same number is a tie. No points.',
+        '数字相同为平局，双方不得分。',
+        '數字相同為平局，雙方不得分。',
+      ),
+    ),
+    (
+      22.8,
+      25.4,
+      _t(
+        '점수는 각자 휴대폰에서만 확인해. 11라운드 끝까지!',
+        'Scores stay on your phone. All 11 rounds!',
+        '分数只在各自手机上查看。打满11回合！',
+        '分數只在各自手機上查看。打滿11回合！',
+      ),
+    ),
+    (
+      25.6,
+      28.2,
+      _t(
+        '더 많이 이긴 내가 최종 승리.',
+        'More wins — I take the game.',
+        '赢得更多的我最终获胜。',
+        '贏得更多的我最終獲勝。',
+      ),
+    ),
+    (
+      28.8,
+      31.8,
+      _t(
+        '타일 11장, 11라운드. 색만 보고 읽어라 — ELEVEN.',
+        '11 tiles, 11 rounds. Read the color — ELEVEN.',
+        '11张牌，11回合。只看颜色 — ELEVEN。',
+        '11張牌，11回合。只看顏色 — ELEVEN。',
       ),
     ),
   ],

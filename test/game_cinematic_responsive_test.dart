@@ -15,6 +15,7 @@ void main() {
     'liars_poker',
     'final_call',
     'russian_roulette',
+    'eleven',
   ]) {
     testWidgets('$gameId 연출 비네트가 모든 화면 비율에서 프레임 전체를 덮는다', (tester) async {
       tester.view.devicePixelRatio = 1;
