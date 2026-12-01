@@ -75,6 +75,8 @@ class PlayerLayoutEditor extends StatefulWidget {
     this.seatTheme = MosiSeatTheme.fallback,
     this.zoomHandoff = true,
     this.tabletMarkerQuarterTurns = 0,
+    this.showSeatLayoutTools = true,
+    this.edgeMargin,
     this.previousLayout,
     this.slotPositionsBuilder,
     this.tourViewerUid,
@@ -119,6 +121,21 @@ class PlayerLayoutEditor extends StatefulWidget {
 
   /// 가운데 '태블릿' 표시를 시계 방향으로 돌릴 횟수(90도 단위)입니다.
   final int tabletMarkerQuarterTurns;
+
+  /// 상단의 '섞기'·'모서리 자리' 버튼을 보일지입니다. 기본값은 보임입니다.
+  ///
+  /// false면 두 버튼을 숨기고 자리 방식도 바꿀 수 없으므로, 지난 게임에 저장된
+  /// 방식 대신 게임 기본 방식([slotPositionsBuilder]가 있으면 면 자리)으로
+  /// 고정합니다. 안내 알약은 대기실 버튼 폭만큼 양쪽을 똑같이 비워 화면
+  /// 가운데에 두고, 좁은 화면에서는 문구를 자르지 않고 글자를 줄입니다.
+  final bool showSeatLayoutTools;
+
+  /// 대기실 버튼(왼쪽)과 설정 완료 버튼(오른쪽·아래)의 화면 가장자리 여백입니다.
+  ///
+  /// null이면 기존 여백(대기실 16, 설정 완료 안전 영역 안쪽 28)을 씁니다.
+  /// 값을 주면 두 버튼 모두 화면 가장자리에서 이 값만큼 떨어지고, 시스템
+  /// 영역(홈 바 등)이 더 크면 그만큼 띄웁니다.
+  final double? edgeMargin;
 
   /// 설정 완료 연출에서 중앙 테이블에 쓰는 바탕색입니다. [tableBackgroundImage]가
   /// 없거나 아직 안 그려졌을 때를 대비한 입장할 게임의 배경 이미지와 같은 톤입니다.
@@ -179,6 +196,10 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
 
   /// 안내 문구 알약의 높이입니다(디자인 696x48).
   static const double _bannerHeight = 48;
+
+  /// 버튼을 숨긴 화면에서 대기실 버튼과 안내 알약 사이 최소 간격입니다
+  /// (시안: 버튼 끝 약 126 → 알약 영역 150).
+  static const double _hintGap = 24;
 
   /// 가운데 태블릿 자리 표시의 크기입니다(디자인 300x200).
   static const Size _tabletMarkerSize = Size(300, 200);
@@ -259,18 +280,27 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
 
   int get _playerCount => widget.initialLayout.playerCount;
 
+  /// 화면에 처음 보일 자리 방식입니다.
+  ///
+  /// 자리 방식 버튼을 숨긴 게임은 바꿀 방법이 없으므로, 지난 게임에 저장된
+  /// 방식과 관계없이 게임 기본 방식으로 고정합니다.
+  SeatLayoutMode _resolveSeatLayoutMode() {
+    final fallback = widget.slotPositionsBuilder == null
+        ? SeatLayoutMode.corners
+        : SeatLayoutMode.sides;
+    if (!widget.showSeatLayoutTools) return fallback;
+    return widget.previousLayout?.seatLayoutMode ??
+        widget.initialLayout.seatLayoutMode ??
+        fallback;
+  }
+
   @override
   void initState() {
     super.initState();
     _playerSlotIndexes = List<int>.from(
       _resolvePreviousSlots() ?? widget.initialLayout.seatIndexes,
     );
-    _seatLayoutMode =
-        widget.previousLayout?.seatLayoutMode ??
-        widget.initialLayout.seatLayoutMode ??
-        (widget.slotPositionsBuilder == null
-            ? SeatLayoutMode.corners
-            : SeatLayoutMode.sides);
+    _seatLayoutMode = _resolveSeatLayoutMode();
     _entranceController = AnimationController(
       vsync: this,
       // 테이블 뒤에 의자가 좌석 순서대로 충분한 시간차를 두고 들어옵니다.
@@ -303,12 +333,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       _playerSlotIndexes = List<int>.from(
         _resolvePreviousSlots() ?? widget.initialLayout.seatIndexes,
       );
-      _seatLayoutMode =
-          widget.previousLayout?.seatLayoutMode ??
-          widget.initialLayout.seatLayoutMode ??
-          (widget.slotPositionsBuilder == null
-              ? SeatLayoutMode.corners
-              : SeatLayoutMode.sides);
+      _seatLayoutMode = _resolveSeatLayoutMode();
       _draggingPositions.clear();
       _draggingPlayerIndex = null;
       _hoveredSlotIndex = null;
@@ -665,7 +690,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     );
   }
 
-  double _tableDiameter(Size boardSize) => boardSize.shortestSide * 0.46;
+  double _tableDiameter(Size boardSize) => seatingTableDiameter(boardSize);
 
   /// 테이블 원이 화면 대각선을 완전히 덮을 때까지 확대하는 데 필요한 배율입니다.
   /// boardSize는 안내 문구·세이프 영역을 뺀 콘텐츠 영역이라, 화면 전체를
@@ -769,58 +794,95 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
             zhHans: '请将姓名卡移到实际座位。',
             zhHant: '請將姓名卡移到實際座位。',
           );
+    final tools = widget.showSeatLayoutTools;
+    final pillText = Text(
+      hint,
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      overflow: tools ? TextOverflow.ellipsis : TextOverflow.visible,
+      style: MosiFonts.sans(
+        color: MosiColors.white,
+        size: 19,
+        weight: FontWeight.w400,
+      ),
+    );
+    // 시안: 최대 696 알약 안에 19px 안내 문구.
+    final pill = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 696),
+      child: AnimatedContainer(
+        key: const Key('seat-layout-hint-pill'),
+        duration: const Duration(milliseconds: 160),
+        height: _bannerHeight,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        decoration: BoxDecoration(
+          color: theme.pill,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: theme.pillLine, width: 2),
+        ),
+        // 버튼을 숨긴 화면은 좁은 태블릿에서도 문구를 자르지 않고 줄입니다.
+        child: tools
+            ? pillText
+            : FittedBox(fit: BoxFit.scaleDown, child: pillText),
+      ),
+    );
+    final backButton = MosiButton(
+      key: const Key('seat-layout-back'),
+      label: '대기실'.localized,
+      variant: MosiButtonVariant.outline,
+      foreground: MosiColors.white,
+      height: 44,
+      fontSize: 15,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      leading: const Icon(Icons.chevron_left_rounded),
+      // 복귀 route를 즉시 역재생하므로 회전 로딩으로 버튼 폭과
+      // 내용이 바뀌지 않게 하고, 중복 입력만 막습니다.
+      onPressed: _isCancelling ? null : () => unawaited(_cancel()),
+    );
+    // 이 줄은 SafeArea 안에 있으므로, 가장자리 여백을 줄 때는 안전 영역을 뺀
+    // 나머지만 채웁니다. 안전 영역이 더 크면 안전 영역을 그대로 씁니다.
+    final margin = widget.edgeMargin;
+    final safe = MediaQuery.paddingOf(context);
+    final rowPadding = margin == null
+        ? GameSetupBackButton.rowPadding
+        : GameSetupBackButton.rowPadding.copyWith(
+            left: math.max(0.0, margin - safe.left),
+            right: math.max(0.0, margin - safe.right),
+          );
+    if (!tools) {
+      // 화면 가운데와 이 줄 가운데의 차이입니다(좌우 안전 영역이 다를 때).
+      final leftEdge = safe.left + rowPadding.left;
+      final rightEdge = safe.right + rowPadding.right;
+      return Padding(
+        padding: rowPadding,
+        child: SizedBox(
+          height: GameSetupBackButton.rowHeight,
+          child: CustomMultiChildLayout(
+            delegate: _CenteredHintLayout(
+              gap: _hintGap,
+              centerShift: (rightEdge - leftEdge) / 2,
+            ),
+            children: [
+              LayoutId(id: _TopBarSlot.back, child: backButton),
+              LayoutId(id: _TopBarSlot.hint, child: pill),
+            ],
+          ),
+        ),
+      );
+    }
     return Padding(
-      padding: GameSetupBackButton.rowPadding,
+      padding: rowPadding,
       child: SizedBox(
         height: GameSetupBackButton.rowHeight,
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // 시안: 최대 696 알약 안에 19px 안내 문구. 좌우 버튼과 겹치지 않게
-            // 비워 둡니다.
+            // 좌우 버튼과 겹치지 않게 비워 둡니다.
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 120),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 696),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  height: _bannerHeight,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  decoration: BoxDecoration(
-                    color: theme.pill,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: theme.pillLine, width: 2),
-                  ),
-                  child: Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: MosiFonts.sans(
-                      color: MosiColors.white,
-                      size: 19,
-                      weight: FontWeight.w400,
-                    ),
-                  ),
-                ),
-              ),
+              child: pill,
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: MosiButton(
-                label: '대기실'.localized,
-                variant: MosiButtonVariant.outline,
-                foreground: MosiColors.white,
-                height: 44,
-                fontSize: 15,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                leading: const Icon(Icons.chevron_left_rounded),
-                // 복귀 route를 즉시 역재생하므로 회전 로딩으로 버튼 폭과
-                // 내용이 바뀌지 않게 하고, 중복 입력만 막습니다.
-                onPressed: _isCancelling ? null : () => unawaited(_cancel()),
-              ),
-            ),
+            Align(alignment: Alignment.centerLeft, child: backButton),
             Align(
               alignment: Alignment.centerRight,
               child: Row(
@@ -871,6 +933,17 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
           ],
         ),
       ),
+    );
+  }
+
+  /// 설정 완료 버튼의 판 오른쪽·아래 여백입니다.
+  Offset get _doneButtonInset {
+    final margin = widget.edgeMargin;
+    if (margin == null) return const Offset(28, 28);
+    final safe = MediaQuery.paddingOf(context);
+    return Offset(
+      math.max(0.0, margin - safe.right),
+      math.max(0.0, margin - safe.bottom),
     );
   }
 
@@ -981,14 +1054,16 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                 t: t,
               ),
             Positioned(
-              // 시안: 208x64, radius 12, 오른쪽·아래 28
-              right: 28,
-              bottom: 28,
+              // 시안: 208x64, radius 12, 오른쪽·아래 28. 가장자리 여백을 받으면
+              // 판(SafeArea 안쪽) 기준이 아니라 화면 가장자리 기준으로 맞춥니다.
+              right: _doneButtonInset.dx,
+              bottom: _doneButtonInset.dy,
               child: IgnorePointer(
                 ignoring: _isCompleting,
                 child: Opacity(
                   opacity: uiOpacity,
                   child: SizedBox(
+                    key: const Key('seat-layout-done'),
                     width: 208,
                     child: MosiButton(
                       label: '설정 완료'.localized,
@@ -1517,6 +1592,47 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       ),
     );
   }
+}
+
+enum _TopBarSlot { back, hint }
+
+/// 대기실 버튼을 왼쪽에 두고, 안내 알약을 화면 가운데에 둡니다.
+///
+/// 알약 양쪽에 대기실 버튼 폭 + [gap]을 똑같이 비워, 언어나 글자 크기로
+/// 버튼 폭이 바뀌어도 알약이 버튼과 겹치지 않고 가운데에 남습니다.
+class _CenteredHintLayout extends MultiChildLayoutDelegate {
+  _CenteredHintLayout({required this.gap, required this.centerShift});
+
+  final double gap;
+
+  /// 이 줄의 가운데에서 화면 가운데까지의 가로 거리입니다.
+  final double centerShift;
+
+  @override
+  void performLayout(Size size) {
+    final back = layoutChild(_TopBarSlot.back, BoxConstraints.loose(size));
+    positionChild(_TopBarSlot.back, Offset(0, (size.height - back.height) / 2));
+    final center = size.width / 2 + centerShift;
+    final half = math.max(
+      0.0,
+      math.min(
+        center - back.width - gap,
+        size.width - center - back.width - gap,
+      ),
+    );
+    final hint = layoutChild(
+      _TopBarSlot.hint,
+      BoxConstraints(maxWidth: half * 2, maxHeight: size.height),
+    );
+    positionChild(
+      _TopBarSlot.hint,
+      Offset(center - hint.width / 2, (size.height - hint.height) / 2),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_CenteredHintLayout oldDelegate) =>
+      oldDelegate.gap != gap || oldDelegate.centerShift != centerShift;
 }
 
 class _DotGridPainter extends CustomPainter {

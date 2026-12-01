@@ -642,6 +642,8 @@ class _TabletGameLauncher {
             zoomHandoff: !templateGame.usesDoorEntrance,
             tabletMarkerQuarterTurns:
                 templateGame.layoutTabletMarkerQuarterTurns,
+            showSeatLayoutTools: templateGame.layoutShowsSeatTools,
+            edgeMargin: templateGame.layoutEdgeMargin,
             tourViewerUid: FirebaseBackend.auth.currentUser?.uid,
             onCancel: cancel,
             onPrepare: prepare,
