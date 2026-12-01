@@ -547,7 +547,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
   }
 
   void _openRules() {
-    unawaited(showElevenTabletRules(context));
+    unawaited(showElevenTabletRules(context, provider: widget.provider));
   }
 
   @override

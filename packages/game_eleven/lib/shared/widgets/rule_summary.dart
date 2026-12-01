@@ -3,15 +3,17 @@
 // 뼈대는 game_kit의 [PhoneGameRuleSummary](휴대폰 가로 720×351)가 그리고, 이 파일은
 // 크기별 그림(실제 ELEVEN 타일)과 문구만 만듭니다. 태블릿은 [TabletGameRuleSummary]
 // (1040×680)로 같은 내용을 씁니다(tablet_board.dart의 showElevenTabletRules).
-// ELEVEN에는 게임 튜토리얼이 없어 태블릿도 '알겠어요' 하나만 둡니다.
+// 태블릿의 '게임 설명 다시 보기'는 방 전체가 함께 보는 첫 플레이 튜토리얼을 엽니다.
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
+import 'package:game_eleven/tutorial/eleven_tutorial.dart';
 
 // ============================================================
 
@@ -40,22 +42,36 @@ class ElevenPhoneRuleSummary extends StatelessWidget {
   );
 }
 
-/// 태블릿 규칙 요약판입니다. 튜토리얼이 없어 '게임 설명 다시 보기'는 두지 않습니다.
+/// 태블릿 규칙 요약판입니다.
+///
+/// [provider]가 있으면 '게임 설명 다시 보기'로 방 전체 첫 플레이 튜토리얼을 엽니다.
+/// 방 정보 없이 그리는 검수 화면에서는 버튼을 두지 않습니다.
 class ElevenTabletRuleSummary extends StatelessWidget {
-  const ElevenTabletRuleSummary({super.key});
+  const ElevenTabletRuleSummary({super.key, this.provider});
+
+  final GameRoomContext? provider;
 
   @override
-  Widget build(BuildContext context) => TabletGameRuleSummary(
-    palette: elevenRulePalette,
-    content: elevenRuleContent,
-  );
+  Widget build(BuildContext context) {
+    final provider = this.provider;
+    return TabletGameRuleSummary(
+      palette: elevenRulePalette,
+      content: elevenRuleContent,
+      onReplayTutorial: provider == null
+          ? null
+          : () => replayRoomGameTutorial(
+              context,
+              provider: provider,
+              tutorial: const ElevenFirstPlayTutorial(),
+            ),
+    );
+  }
 }
 
 GameRuleSummaryContent elevenRuleContent(GameRuleSize size) {
   final tablet = size == GameRuleSize.tablet;
   final portrait = size == GameRuleSize.phonePortrait;
-  double pick(double t, double p, double l) =>
-      tablet ? t : (portrait ? p : l);
+  double pick(double t, double p, double l) => tablet ? t : (portrait ? p : l);
   return GameRuleSummaryContent(
     start: GameRuleStep(
       art: _BackStack(tileHeight: pick(96, 50, 46)),
@@ -102,12 +118,7 @@ GameRuleSummaryContent elevenRuleContent(GameRuleSize size) {
       label: _t('둘 다 내면', 'When both have played', '双方都出牌后', '雙方都出牌後'),
       art: _SumRows(tileHeight: pick(40, 24, 22)),
       title: _t('이기면 +1점', 'Win: +1 point', '赢了 +1 分', '贏了 +1 分'),
-      body: _t(
-        '다음 라운드 선공',
-        'and go first next round',
-        '下一回合先出',
-        '下一回合先出',
-      ),
+      body: _t('다음 라운드 선공', 'and go first next round', '下一回合先出', '下一回合先出'),
     ),
     notes: [
       _MustKnowNote(size: size),
@@ -289,13 +300,23 @@ class _SumRows extends StatelessWidget {
             row(
               (3, 4),
               4,
-              _t('합 < 10 → 큰 수 승', 'Sum < 10 → higher wins', '和 < 10 → 大者胜', '和 < 10 → 大者勝'),
+              _t(
+                '합 < 10 → 큰 수 승',
+                'Sum < 10 → higher wins',
+                '和 < 10 → 大者胜',
+                '和 < 10 → 大者勝',
+              ),
             ),
             SizedBox(height: scope.isTablet ? 12 : 6),
             row(
               (6, 7),
               6,
-              _t('합 ≥ 10 → 작은 수 승', 'Sum ≥ 10 → lower wins', '和 ≥ 10 → 小者胜', '和 ≥ 10 → 小者勝'),
+              _t(
+                '합 ≥ 10 → 작은 수 승',
+                'Sum ≥ 10 → lower wins',
+                '和 ≥ 10 → 小者胜',
+                '和 ≥ 10 → 小者勝',
+              ),
             ),
           ],
         ),
@@ -324,7 +345,10 @@ class _MustKnowNote extends StatelessWidget {
       padding: EdgeInsets.only(top: tablet ? 12 : 5),
       child: Row(
         children: [
-          SizedBox(width: artWidth, child: Center(child: art)),
+          SizedBox(
+            width: artWidth,
+            child: Center(child: art),
+          ),
           SizedBox(width: tablet ? 12 : 8),
           Expanded(
             // 한 줄에 다 들어가지 않는 언어만 그 줄을 조금 줄입니다.
@@ -384,7 +408,12 @@ class _MustKnowNote extends StatelessWidget {
         ),
         line(
           pair(9, 11, winner: 11),
-          _t('합이 20이면 11 승리', 'Sum 20: 11 wins', '和为 20 时 11 胜', '和為 20 時 11 勝'),
+          _t(
+            '합이 20이면 11 승리',
+            'Sum 20: 11 wins',
+            '和为 20 时 11 胜',
+            '和為 20 時 11 勝',
+          ),
           _t(
             '9와 11이 만나면 11이 이겨요',
             '11 beats 9',
@@ -395,12 +424,7 @@ class _MustKnowNote extends StatelessWidget {
         line(
           pair(5, 5),
           _t('동점이면 둘 다 0점', 'Tie: no points', '平手双方 0 分', '平手雙方 0 分'),
-          _t(
-            '선공은 그대로',
-            'same player goes first',
-            '先手不变',
-            '先手不變',
-          ),
+          _t('선공은 그대로', 'same player goes first', '先手不变', '先手不變'),
         ),
         line(
           _TimerBadge(size: tile),

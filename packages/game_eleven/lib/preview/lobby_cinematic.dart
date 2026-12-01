@@ -75,9 +75,18 @@ Color _onCream(double cream) => Color.lerp(_paper, _ink, cream)!;
 //=======================공개 위젯==============================
 /// 로비 1인칭 연출의 태블릿 화면입니다. [t]초(0–32) 장면을 그립니다.
 class ElevenCinematicTablet extends StatelessWidget {
-  const ElevenCinematicTablet({super.key, required this.t});
+  const ElevenCinematicTablet({
+    super.key,
+    required this.t,
+    this.upright = true,
+  });
 
   final double t;
+
+  /// 바닥에 눕힌 태블릿(로비 1인칭 연출)이면 true입니다. 판 위 칸·카드·글자를
+  /// 세로로 늘려 판 눌림을 되돌립니다(시안 방식 ③). 튜토리얼처럼 화면을 똑바로
+  /// 보여 줄 때는 false로 두어 원래 시안 크기 그대로 그립니다.
+  final bool upright;
 
   /// 레이어별 보이는 정도(시안 `z1`–`z5`, 0.2초 교차)입니다.
   static double layerOpacity(int index, double t) => switch (index) {
@@ -98,22 +107,25 @@ class ElevenCinematicTablet extends StatelessWidget {
       () => _TieLayer(t: t),
       () => const _FinalLayer(),
     ];
-    return SizedBox.fromSize(
-      size: elevenCinematicTabletSize,
-      child: ClipRect(
-        child: Stack(
-          children: [
-            const Positioned.fill(child: ColoredBox(color: _turnInk)),
-            for (var i = 0; i < layers.length; i++)
-              if (layerOpacity(i, t) > 0)
-                Positioned.fill(
-                  key: elevenCinematicLayerKeys[i],
-                  child: Opacity(
-                    opacity: layerOpacity(i, t),
-                    child: layers[i](),
+    return _UprightScope(
+      enabled: upright,
+      child: SizedBox.fromSize(
+        size: elevenCinematicTabletSize,
+        child: ClipRect(
+          child: Stack(
+            children: [
+              const Positioned.fill(child: ColoredBox(color: _turnInk)),
+              for (var i = 0; i < layers.length; i++)
+                if (layerOpacity(i, t) > 0)
+                  Positioned.fill(
+                    key: elevenCinematicLayerKeys[i],
+                    child: Opacity(
+                      opacity: layerOpacity(i, t),
+                      child: layers[i](),
+                    ),
                   ),
-                ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -130,11 +142,29 @@ class _Upright extends StatelessWidget {
   final double sy;
 
   @override
-  Widget build(BuildContext context) => Transform(
-    alignment: Alignment.center,
-    transform: Matrix4.diagonal3Values(sx, sy, 1),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    if (!_UprightScope.enabledOf(context)) return child;
+    return Transform(
+      alignment: Alignment.center,
+      transform: Matrix4.diagonal3Values(sx, sy, 1),
+      child: child,
+    );
+  }
+}
+
+/// 판 눌림 보정([_Upright])을 켤지 알려 줍니다.
+class _UprightScope extends InheritedWidget {
+  const _UprightScope({required this.enabled, required super.child});
+
+  final bool enabled;
+
+  static bool enabledOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_UprightScope>()?.enabled ??
+      true;
+
+  @override
+  bool updateShouldNotify(_UprightScope oldWidget) =>
+      oldWidget.enabled != enabled;
 }
 
 /// 가운데 좌표([cx], [cy])에 [size] 상자를 둡니다.
