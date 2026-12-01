@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
@@ -113,44 +114,85 @@ class ElevenTabletBoardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final motion =
         animate && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
-    return FittedBox(
-      fit: BoxFit.contain,
-      child: SizedBox(
-        width: 1194,
-        height: 834,
-        child: Stack(
-          clipBehavior: Clip.none,
+    // 1194×834 고정 시안을 FittedBox로 통째로 줄이고 늘린다. 기기 '텍스트 크기'
+    // 배율까지 곱하면 글자 높이에 딱 맞춘 칸(예: 150px '선공')에서 아래가 잘린다.
+    return MediaQuery.withNoTextScaling(
+      child: LayoutBuilder(
+        builder: (context, constraints) => Stack(
+          fit: StackFit.expand,
           children: [
-            if (_isDraw)
-              ..._drawSurface(motion)
-            else if (_isFinal)
-              ..._finalSurface()
-            else
-              ..._gameSurface(motion),
-            if (drawTransitionStep >= 0) ..._drawToGameSurface(motion),
-            if (screen == ElevenTabletScreen.closing)
-              Center(
-                child: Text(
-                  ElevenScreenCopy.toastGameOver,
-                  style: ElevenNoirText.toast(),
+            FittedBox(
+              fit: BoxFit.contain,
+              child: SizedBox(
+                width: _designWidth,
+                height: _designHeight,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (_isDraw)
+                      ..._drawSurface(motion)
+                    else if (_isFinal)
+                      ..._finalSurface()
+                    else
+                      ..._gameSurface(motion),
+                    if (drawTransitionStep >= 0) ..._drawToGameSurface(motion),
+                    if (screen == ElevenTabletScreen.closing)
+                      Center(
+                        child: Text(
+                          ElevenScreenCopy.toastGameOver,
+                          style: ElevenNoirText.toast(),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-            Positioned(
-              top: 24,
-              right: 24,
-              child: Row(
-                children: [
-                  _menuButton(true, ElevenScreenCopy.menuRules, onRules),
-                  const SizedBox(width: 10),
-                  _menuButton(false, ElevenScreenCopy.menuSettings, onSettings),
-                ],
-              ),
             ),
+            _screenMenu(_designScale(constraints)),
           ],
         ),
       ),
     );
   }
+
+  static const double _designWidth = 1194;
+  static const double _designHeight = 834;
+
+  /// 고정 시안이 화면에 맞춰 줄거나 늘어난 배율입니다. 버튼 크기를 판과 같게 맞춥니다.
+  static double _designScale(BoxConstraints constraints) {
+    final scale = math.min(
+      constraints.maxWidth / _designWidth,
+      constraints.maxHeight / _designHeight,
+    );
+    return scale.isFinite && scale > 0 ? scale : 1;
+  }
+
+  /// 룰북·설정 버튼은 고정 시안이 아니라 실제 화면의 오른쪽 위에 붙입니다.
+  /// 기기 화면 비율이 1194:834와 다르면 시안 둘레에 여백이 생기는데, 시안 안에
+  /// 두면 버튼이 그 여백만큼 안쪽으로 밀려 보입니다.
+  Widget _screenMenu(double scale) => SafeArea(
+    child: Align(
+      alignment: Alignment.topRight,
+      child: Padding(
+        padding: EdgeInsets.all(24 * scale),
+        child: SizedBox(
+          key: const ValueKey('eleven-tablet-menu'),
+          width: 130 * scale,
+          height: 60 * scale,
+          child: FittedBox(
+            fit: BoxFit.contain,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _menuButton(true, ElevenScreenCopy.menuRules, onRules),
+                const SizedBox(width: 10),
+                _menuButton(false, ElevenScreenCopy.menuSettings, onSettings),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
   List<Widget> _drawToGameSurface(bool motion) {
     final step = drawTransitionStep;
@@ -894,6 +936,9 @@ class ElevenTabletBoardView extends StatelessWidget {
       height: 240,
       child: GameTurnCountdown(
         expiresAt: deadline,
+        // ELEVEN은 2인 대결이고 링이 누구 차례인지 보여 주므로 공용 화면에서도
+        // 마지막 5초 빨간 테두리 경고를 켭니다(#270).
+        warnsTimeUp: true,
         builder: (context, remaining) {
           final left = remaining ?? Duration.zero;
           final fraction =

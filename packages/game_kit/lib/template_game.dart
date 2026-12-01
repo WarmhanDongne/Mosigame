@@ -116,6 +116,10 @@ abstract class TemplateGame implements GameGateway {
   /// 게임 화면을 공개합니다(윷놀이 디자인의 입장 연출).
   bool get usesDoorEntrance => false;
 
+  /// 자리 배치 화면 가운데 '태블릿' 표시를 시계 방향으로 돌릴 횟수(90도 단위)입니다.
+  /// 실제 태블릿을 놓는 방향에 맞춥니다. 0이면 가로로 둔 기본 모양입니다.
+  int get layoutTabletMarkerQuarterTurns => 0;
+
   //[의자이미지]
   ImageProvider? get layoutChairImage => null;
 

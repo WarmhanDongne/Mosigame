@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
+import 'package:game_kit/shared/widgets/time_up_warning.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
@@ -456,5 +457,34 @@ void main() {
           .duration,
       Duration.zero,
     );
+  });
+  testWidgets('deadline ring flashes the shared red warning in the last 5s', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final flash = find.byWidgetPredicate(
+      (widget) =>
+          widget is ColoredBox && widget.color == MosiTimeUpWarning.flash,
+    );
+    const screen = ElevenTabletScreen.t04FirstChoosing;
+    // 48초 남음: 경고 없음.
+    await tester.pumpWidget(_host(screen));
+    await tester.pump();
+    expect(
+      tester
+          .widget<GameTurnCountdown>(find.byType(GameTurnCountdown))
+          .warnsTimeUp,
+      isTrue,
+    );
+    expect(flash, findsNothing);
+    // 3초 남음: 공용 화면에도 빨간 테두리 경고가 깔립니다.
+    await tester.pumpWidget(
+      _host(screen, game: tabletFixture(screen, elapsedMs: 57000)),
+    );
+    await tester.pump();
+    expect(flash, findsOneWidget);
   });
 }
