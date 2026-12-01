@@ -3,6 +3,12 @@
 library;
 
 export 'package:game_eleven/game_theme.dart' show ElevenColors;
+export 'package:game_eleven/preview/lobby_cinematic.dart'
+    show
+        ElevenCinematicTablet,
+        elevenCinematicLayerKeys,
+        elevenCinematicLoop,
+        elevenCinematicTabletSize;
 export 'package:game_eleven/preview/lobby_preview.dart'
     show
         ElevenDrawDeckArt,
