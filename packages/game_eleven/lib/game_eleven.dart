@@ -11,11 +11,13 @@ import 'package:game_kit/core/layout/app_orientation.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
+import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/recovery/widgets/critical_network_guard.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/phone/phone_board.dart';
 import 'package:game_eleven/preview/seat_layout.dart';
+import 'package:game_eleven/preview/seat_positions.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/services/command_service.dart';
 import 'package:game_eleven/shared/services/game_service.dart';
@@ -52,9 +54,24 @@ class ElevenGame extends TemplateGame {
   @override
   ImageProvider? get tableBackgroundImage => null;
 
-  /// 자리 배치 화면 가운데 태블릿 표시를 오른쪽으로 90도 돌려 보여 줍니다.
+  /// 자리 배치 화면 가운데 태블릿 표시를 기본 가로 모양(회전 없음)으로 둡니다.
+  /// 시안 SeatEleven: 두 사람이 태블릿의 긴 변을 사이에 두고 위·아래로 앉습니다.
+  /// 회전하지 않으므로 '태블릿'·'테이블 중앙' 글자도 똑바로 읽힙니다.
   @override
-  int get layoutTabletMarkerQuarterTurns => 1;
+  int get layoutTabletMarkerQuarterTurns => 0;
+
+  /// 2인 고정 게임이라 섞기·모서리 자리 전환이 필요 없습니다(시안 SeatEleven).
+  @override
+  bool get layoutShowsSeatTools => false;
+
+  /// 시안: 대기실·설정 완료 버튼 모두 화면 가장자리에서 24.
+  @override
+  double? get layoutEdgeMargin => 24;
+
+  /// 시안: 이름 카드를 테이블 위·아래에 같은 간격(44)으로 둡니다.
+  @override
+  SeatingCardPositionsBuilder? get layoutSeatPositionsBuilder =>
+      elevenSeatingCardTopLeftPositions;
 
   /// 자리 배치 완료 연출: 흑·백 사선 원탁과 가운데 물음표 카드.
   @override

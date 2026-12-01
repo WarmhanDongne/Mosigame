@@ -112,6 +112,14 @@ abstract class TemplateGame implements GameGateway {
   /// 실제 태블릿을 놓는 방향에 맞춥니다. 0이면 가로로 둔 기본 모양입니다.
   int get layoutTabletMarkerQuarterTurns => 0;
 
+  /// 자리 배치 화면 상단의 '섞기'·'모서리 자리' 버튼을 보일지입니다.
+  /// false면 버튼을 숨기고 자리 방식을 게임 기본 방식으로 고정합니다.
+  bool get layoutShowsSeatTools => true;
+
+  /// 자리 배치 화면의 대기실·설정 완료 버튼이 화면 가장자리에서 떨어질 여백입니다.
+  /// null이면 공용 기본 여백을 씁니다.
+  double? get layoutEdgeMargin => null;
+
   //[의자이미지]
   ImageProvider? get layoutChairImage => null;
 
