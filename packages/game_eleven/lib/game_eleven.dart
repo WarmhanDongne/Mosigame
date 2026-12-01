@@ -14,6 +14,7 @@ import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/recovery/widgets/critical_network_guard.dart';
 import 'package:game_kit/template_game.dart';
+import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/phone/phone_board.dart';
 import 'package:game_eleven/preview/seat_layout.dart';
@@ -22,6 +23,7 @@ import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/services/command_service.dart';
 import 'package:game_eleven/shared/services/game_service.dart';
 import 'package:game_eleven/tablet/tablet_board.dart';
+import 'package:game_eleven/tutorial/eleven_tutorial.dart';
 
 // ============================================================
 
@@ -40,6 +42,15 @@ class ElevenGame extends TemplateGame {
 
   @override
   String get leaveFunctionName => ElevenFunctions.leaveGame;
+
+  /// 로비 상세 '게임 설명 전체 보기'에서 여는 1분 요약(자동 진행)입니다.
+  @override
+  GameTutorial get tutorial => const ElevenQuickTutorial();
+
+  /// 게임 시작 전 자동 진행과 게임 안 룰북 '게임 설명 다시 보기'에서 여는
+  /// 첫 플레이 튜토리얼입니다(안내·연습). 완료 기록은 1분 요약과 따로 남깁니다.
+  @override
+  GameTutorial get firstPlayTutorial => const ElevenFirstPlayTutorial();
 
   /// 노션 개발 계획: 휴대폰은 시안의 가로 플레이 화면(목업 비율 약 2:1).
   /// 플랫폼 대기 화면이 이 값으로 [AppOrientation.applyPhoneGame]을 호출합니다.

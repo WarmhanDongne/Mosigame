@@ -421,6 +421,10 @@ class _TabletHomeState extends State<TabletHome>
       _selectedGameId = game.id;
       _isDetailOpen = true;
     });
+    // 게임을 고르면 휴대폰이 그 게임의 튜토리얼 문을 엽니다. 태블릿 재시작 등으로
+    // 진행자 없이 남은 튜토리얼이 있으면 휴대폰이 그 안으로 들어가므로 먼저 닫습니다.
+    final roomCode = roomProvider.roomCode;
+    if (roomCode != null) unawaited(closeStaleRoomTutorial(roomCode));
     _selection.show(game);
   }
 

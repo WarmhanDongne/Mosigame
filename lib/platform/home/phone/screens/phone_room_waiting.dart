@@ -386,7 +386,8 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       provider: widget.provider,
       onExitRoom: () => widget.provider.leaveGame(game.id),
     );
-    final tutorial = game.tutorial;
+    // 게임 안에서는 태블릿 룰북이 첫 플레이 튜토리얼을 엽니다.
+    final tutorial = game.firstPlayTutorial;
     final uid = FirebaseBackend.auth.currentUser?.uid;
     final gameWithTutorial = tutorial == null || uid == null
         ? gameScreen
@@ -395,6 +396,7 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
             roomCode: roomCode,
             uid: uid,
             tutorial: tutorial,
+            extraTutorials: [?game.tutorial],
             startsGameAfterTutorial: false,
             inactiveOrientation: game.phoneOrientation,
             players: [
@@ -533,9 +535,12 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
     bool startsGameAfterTutorial = true,
     PhoneGameOrientation? inactiveOrientation,
   }) {
-    final tutorial = gameId == null
+    final game = gameId == null
         ? null
-        : widget.provider.gameCatalog.find(gameId)?.tutorial;
+        : widget.provider.gameCatalog.find(gameId);
+    // 기본은 게임 시작 전 자동 진행(첫 플레이) 튜토리얼이고, 로비 상세에서
+    // 태블릿이 여는 요약 튜토리얼도 함께 알아봅니다.
+    final tutorial = game?.firstPlayTutorial;
     final uid = FirebaseBackend.auth.currentUser?.uid;
     final roomCode = widget.provider.roomCode;
     if (!enabled || tutorial == null || uid == null || roomCode == null) {
@@ -546,6 +551,7 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       roomCode: roomCode,
       uid: uid,
       tutorial: tutorial,
+      extraTutorials: [?game?.tutorial],
       startsGameAfterTutorial: startsGameAfterTutorial,
       inactiveOrientation: inactiveOrientation,
       header: header,

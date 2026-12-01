@@ -146,6 +146,13 @@ abstract class TemplateGame implements GameGateway {
   // 참가자 중 한 명이라도 이 게임 튜토리얼을 안 봤으면 태블릿·휴대폰에 함께 띄웁니다.
   GameTutorial? get tutorial => null;
 
+  /// 게임 시작 전 자동 진행과 게임 안 룰북 '게임 설명 다시 보기'에 쓰는 튜토리얼입니다.
+  ///
+  /// 기본값은 [tutorial]입니다. 로비 상세의 짧은 요약([tutorial])과 게임 안의
+  /// 첫 플레이 튜토리얼을 따로 두는 게임만 덮어씁니다. 두 튜토리얼의
+  /// [GameTutorial.progressId]는 서로 달라야 합니다.
+  GameTutorial? get firstPlayTutorial => tutorial;
+
   /// 등록된 튜토리얼을 자리 배치 직후 자동으로 실행할지입니다.
   ///
   /// false여도 게임 상세와 게임 내부에서 수동으로 여는 설명은 유지됩니다.
