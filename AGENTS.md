@@ -14,31 +14,28 @@
 2. branch, HEAD, upstream, staged, unstaged, untracked 상태를 기록한다.
 3. 기존 변경을 reset, restore, stash, 삭제, 자동 stage 또는 commit하지 않는다.
 4. `origin/develop`과 원격 브랜치 목록을 fetch한다.
-5. 이번 운영 규칙에서는 개발자 브랜치를 `jinsung`으로 고정한다. 새 기능 브랜치를
-   만들거나 기존 작업을 기능 브랜치로 옮기지 않고, 현재 `jinsung`의 작업 트리에서
-   직접 진행한다. 기존 변경과 겹치거나 충돌하면 중단한다.
+5. 확인된 담당자의 개발자 브랜치(`hajun` 또는 `jinsung`)에서 직접 진행한다. 별도 기능
+   브랜치를 만들거나 기존 작업을 다른 브랜치로 옮기지 않는다. 현재 브랜치가 담당자
+   브랜치가 아니거나 기존 변경과 겹치면 파일을 수정하기 전에 중단하고 보고한다.
 6. 작업 범위와 완료 조건을 적은 GitHub Issue를 먼저 만들고 이슈 번호를 확인한다.
-7. 새 `<개발자>_<기능명>_<이슈번호>` 브랜치 생성 절차는 보류한다. 이슈 번호는 기록·추적에
-   사용하되 브랜치 이름으로 만들지 않는다.
+7. 이슈 번호는 커밋·PR·완료 보고의 기록과 추적에 사용하고 브랜치 이름에는 넣지 않는다.
 8. GitHub Issue를 만들 도구나 인증이 없으면 보류 사유를 보고하고 새 작업의 파일 편집을
    시작하지 않는다. 임의 API 호출이나 임시 이슈 번호를 사용하지 않는다.
 
 이 순서는 새 작업에 적용한다. 이미 진행 중인 브랜치와 미커밋 변경은 임의로 이름을 바꾸거나
-옮기지 않는다. 새 작업은 별도 기능 브랜치를 만들지 않고 `jinsung`에서 계속한다.
+옮기지 않는다. 새 작업은 별도 기능 브랜치 없이 확인된 `hajun` 또는 `jinsung`에서 계속한다.
 
 예시:
 
 ```text
-jinsung (방퇴장오류수정 #123)
+hajun (방퇴장오류수정 #123)
 jinsung (로그인안내개선 #124)
 ```
 
 ## 2. 브랜치 역할과 병합 흐름
 
 ```text
-개발자_기능A_이슈번호 ─┐
-개발자_기능B_이슈번호 ─┼→ 개발자 → TEST 검증 → develop → 스토어 배포 → main
-개발자_기능C_이슈번호 ─┘
+hajun 또는 jinsung → TEST 검증 → develop → 스토어 배포 → main
 ```
 
 | 브랜치 | 역할 | Firebase | 삭제 |
@@ -46,14 +43,13 @@ jinsung (로그인안내개선 #124)
 | `main` | App Store·Google Play에 실제 배포가 끝난 버전 | 운영 | 금지 |
 | `develop` | 검증을 마치고 다음 스토어 등록을 기다리는 버전 | 운영 설정 | 금지 |
 | `TEST` | 최신 develop 후보의 테스트 서버·실기기 검증 | TEST | 금지 |
-| `hajun`, `jinsung` | 개발자별 기능 통합 | TEST로 실행 | 금지 |
-| `<개발자>_<기능>_<이슈번호>` | 사용 보류 중인 기존 기능 작업 공간 | TEST로 실행 | 새로 만들지 않음 |
+| `hajun`, `jinsung` | 이슈 단위 작업과 개발자별 기능 통합 | TEST로 실행 | 금지 |
 
-- 새 기능 브랜치와 기능 브랜치→개발자 PR 흐름은 보류한다.
-- `jinsung`에서 작업 범위와 함께 [`MOSIGAME_SYSTEM_MAP.html`](docs/engineering/MOSIGAME_SYSTEM_MAP.html)을
+- 새 기능 브랜치는 만들지 않는다. 이슈를 만든 뒤 담당 개발자 브랜치에서 바로 작업한다.
+- 담당 개발자 브랜치에서 작업 범위와 함께 [`MOSIGAME_SYSTEM_MAP.html`](docs/engineering/MOSIGAME_SYSTEM_MAP.html)을
   현재 코드에 맞게 갱신한다. 변경된 화면·기능 흐름·파일 위치·Functions·Firebase 데이터
   경계와 확인일을 반영한다.
-- `jinsung`에서 여러 기능을 통합한 뒤 `TEST`에서 테스트 Firebase와 실기기를 검증한다.
+- 담당 개발자 브랜치에서 여러 기능을 통합한 뒤 `TEST`에서 테스트 Firebase와 실기기를 검증한다.
 - `TEST` 전용 설정을 `develop`에 가져오지 않는다. 검증 완료 후 같은 기능 커밋을 개발자
   브랜치에서 `develop`로 병합하는 방식을 우선한다.
 - 사용자 컨펌 전에는 `develop` 병합, 이슈 Close, 운영 배포를 하지 않는다.
@@ -70,8 +66,8 @@ Issue 제목:
 ```
 
 Issue 본문에는 작업 이유, 현재 문제, 변경 범위, 제외 범위, 완료 조건, 필요한 테스트,
-Cloud Functions 변경 여부와 작업 브랜치를 적는다. 현재 작업 브랜치는 `jinsung`으로
-고정하며 새 기능 브랜치 이름을 만들지 않는다. 완료된 Issue는 삭제하지 않고 Close한다.
+Cloud Functions 변경 여부와 담당 개발자 브랜치(`hajun` 또는 `jinsung`)를 적는다. 새 기능
+브랜치 이름은 만들지 않는다. 완료된 Issue는 삭제하지 않고 Close한다.
 
 커밋 제목은 쉬운 한국어로 작성한다.
 
@@ -104,9 +100,9 @@ Cloud Functions 변경 여부와 작업 브랜치를 적는다. 현재 작업 �
 - #번호
 ```
 
-PR은 `jinsung`→`TEST` 검증, 검증 완료 `jinsung`→`develop` 순서로 관리한다.
+PR은 담당 개발자 브랜치→`TEST` 검증, 검증 완료 담당 개발자 브랜치→`develop` 순서로 관리한다.
 PR 본문에는 관련 이슈, 핵심 변화, 사용자 기능, Firebase 변경, 운영 Map HTML 갱신 내용,
-검증 결과와 미확인 사항을 적는다. 기능 브랜치 PR은 보류한다.
+검증 결과와 미확인 사항을 적는다.
 
 ## 4. Firebase 환경과 배포 안전
 
@@ -153,6 +149,29 @@ production RTDB 조회·서버 로그는 각각
 기능 구현·버그 수정 완료 작업에는
 [`Mosigame Implement and Validate`](.agents/skills/mosigame-implement-and-validate/SKILL.md)
 Skill을 사용한다. 질문, 조사, 계획, 독립 검토, 문서 전용·Git 전용 작업에는 사용하지 않는다.
+
+### UI Preview 계약
+
+UI를 추가하거나 시각·동작을 변경하는 작업은 변경한 UI마다 앱 전체와 독립적으로 실행 가능한
+Preview entrypoint를 함께 제공한다.
+
+- 저장소 루트의 `lib/preview/<기능명>.dart`에 두고 각 파일에 `main()`을 포함한다.
+- 실제 앱과 같은 widget·디자인 값·애니메이션·인터랙션을 재사용한다. Preview용으로 UI를
+  복제해 실제 화면과 달라지게 만들지 않는다.
+- Firebase, Provider, repository, platform channel 등 외부 의존성은 Preview 안의 Mock·fixture·
+  adapter로 대체한다. Preview 코드는 운영 앱 진입점과 서비스 로직에서 import하지 않는다.
+- 기본·로딩·빈 값·오류·활성·비활성처럼 작업 범위에 필요한 상태와 탭·버튼·전환 등 주요
+  인터랙션을 화면에서 바꿔 확인할 수 있게 한다.
+- 여러 UI를 작업했으면 한 파일에 모으지 않고 UI별 Preview 파일을 각각 만든다.
+- 완료 보고에는 Preview 파일의 클릭 가능한 로컬 링크(지원하지 않으면 정확한 경로)와 실행
+  명령을 UI별로 빠짐없이 각각 나열한다.
+
+```bash
+flutter run -t lib/preview/<기능명>.dart
+```
+
+Preview를 만들 수 없거나 실제 UI와 같은 결과를 유지할 수 없으면 완료로 숨기지 말고 원인과
+대체 확인 방법을 보고한다. UI 변경이 없는 작업에는 Preview 파일을 억지로 추가하지 않는다.
 
 ## 6. 검증
 

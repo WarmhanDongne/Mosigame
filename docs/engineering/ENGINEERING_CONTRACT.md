@@ -63,6 +63,21 @@ Targeted suite는 빠른 피드백 수단이며 FULL validation을 대체하지 
 공통 exit code는 성공 `0`, 검증/테스트 실패 `1`, 잘못된 입력 `2`, 환경 부족
 `BLOCKED` `3`, CLI 내부 오류 `4`다.
 
+## UI Preview contract
+
+UI 추가·변경 작업은 변경한 UI마다 `lib/preview/` 아래에 `main()`을 가진 독립 실행 파일을
+함께 둔다. Preview는 실제 widget과 디자인·애니메이션·인터랙션을 재사용하고 Firebase,
+Provider, repository와 platform 연동만 Mock 데이터나 adapter로 대체한다. Preview 코드가
+운영 앱의 진입점이나 서비스 로직에 영향을 주어서는 안 된다.
+
+작업 범위의 주요 상태와 인터랙션을 Preview 안에서 전환할 수 있어야 한다. 여러 UI를 바꾸면
+UI마다 Preview 파일을 분리한다. 완료 보고에는 각 파일의 클릭 가능한 로컬 링크(지원하지
+않으면 정확한 경로)와 다음 형식의 명령을 모두 나열한다.
+
+```bash
+flutter run -t lib/preview/<파일명>.dart
+```
+
 ## Definition of Done
 
 다음을 모두 만족해야 완료로 보고할 수 있다.

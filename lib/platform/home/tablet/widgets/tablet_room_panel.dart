@@ -1319,35 +1319,23 @@ class _PlayerTileState extends State<_PlayerTile> {
                 ring: true,
               ),
               SizedBox(width: compact ? 8 : 12),
+              // 닉네임(최대 5글자)은 말줄임 없이 전부 보여 줍니다. 칸보다 길면
+              // 잘라 내지 않고 글자를 조금 줄입니다.
               Expanded(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        player.nickname,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: MosiFonts.sans(
-                          locale: Localizations.maybeLocaleOf(context),
-                          size: compact ? 14 : 16,
-                          weight: FontWeight.w700,
-                          color: MosiColors.navy,
-                        ),
-                      ),
+                child: FittedBox(
+                  key: ValueKey('player-nickname-${player.uid}'),
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    player.nickname,
+                    maxLines: 1,
+                    style: MosiFonts.sans(
+                      locale: Localizations.maybeLocaleOf(context),
+                      size: compact ? 14 : 16,
+                      weight: FontWeight.w700,
+                      color: MosiColors.navy,
                     ),
-                    if (_isNew && !compact) ...[
-                      const SizedBox(width: 8),
-                      Text(
-                        'NEW',
-                        style: MosiFonts.grotesk(
-                          locale: Localizations.maybeLocaleOf(context),
-                          size: 11,
-                          color: MosiColors.red,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ),
               // 상태 알약이 생겼다 사라져도 닉네임과 X 단추가 움직이지 않도록
@@ -1360,10 +1348,30 @@ class _PlayerTileState extends State<_PlayerTile> {
                   duration: const Duration(milliseconds: 140),
                   switchInCurve: Curves.easeOut,
                   switchOutCurve: Curves.easeIn,
+                  // NEW는 닉네임 옆이 아니라 이 상태 칸에 둡니다. 연결이 끊기면
+                  // 같은 칸을 연결 끊김 알약이 대신 씁니다.
                   child: player.isConnected
-                      ? const SizedBox(
-                          key: ValueKey('connected-player-status-placeholder'),
-                        )
+                      ? _isNew
+                            ? Align(
+                                key: ValueKey('player-new-${player.uid}'),
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  'NEW',
+                                  style: MosiFonts.grotesk(
+                                    locale: Localizations.maybeLocaleOf(
+                                      context,
+                                    ),
+                                    size: 11,
+                                    color: MosiColors.red,
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                              )
+                            : const SizedBox(
+                                key: ValueKey(
+                                  'connected-player-status-placeholder',
+                                ),
+                              )
                       : FittedBox(
                           key: ValueKey(
                             'disconnected-player-${player.uid}-fit',

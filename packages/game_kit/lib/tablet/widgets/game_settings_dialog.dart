@@ -121,10 +121,9 @@ class TabletGameSettingsDialog extends StatelessWidget {
                   ),
                 ),
               ],
+              // 닫기는 아래 '계속하기'와 판 바깥 누르기로 합니다. 오른쪽 위 X는
+              // 두지 않습니다.
               const Spacer(),
-              MosiSquareCloseButton(
-                onPressed: () => Navigator.of(context).pop(),
-              ),
             ],
           ),
           const SizedBox(height: 22),

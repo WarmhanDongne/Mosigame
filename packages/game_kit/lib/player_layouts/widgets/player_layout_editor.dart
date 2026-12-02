@@ -77,6 +77,8 @@ class PlayerLayoutEditor extends StatefulWidget {
     this.previousLayout,
     this.slotPositionsBuilder,
     this.tourViewerUid,
+    this.showShuffleButton = true,
+    this.showSeatLayoutModeButton = true,
   }) : assert(
          initialLayout.playerCount >= 2 && initialLayout.playerCount <= 12,
          '지원하는 플레이어 수는 2~12명입니다.',
@@ -95,6 +97,17 @@ class PlayerLayoutEditor extends StatefulWidget {
   /// 자리 바꾸기 안내를 본 진행자를 구분하는 UID입니다. 없으면 안내를 띄우지
   /// 않습니다.
   final String? tourViewerUid;
+
+  /// 자리 배치 상단의 `섞기` 버튼을 표시할지입니다.
+  ///
+  /// 게임별 자리 규칙에서 임의 섞기를 허용하지 않을 때 false로 끕니다.
+  final bool showShuffleButton;
+
+  /// 자리 배치 상단의 `모서리 자리 / 면 자리` 전환 버튼을 표시할지입니다.
+  ///
+  /// false여도 전달받은 초기 [PlayerLayoutModel.seatLayoutMode]는 유지됩니다.
+  final bool showSeatLayoutModeButton;
+
   final PlayerLayoutPrepared onPrepare;
   final PlayerLayoutCompleted onComplete;
   final PlayerLayoutCancelled onCancel;
@@ -219,9 +232,6 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
   late List<int> _playerSlotIndexes;
   late SeatLayoutMode _seatLayoutMode;
 
-  /// 자리를 바꿀 때마다 올라가는 카드별 도착 번호입니다. 번호가 바뀐 카드는
-  /// 새 자리에 닿는 순간 테두리가 한 번 반짝입니다(로비 연출 7번).
-  final Map<int, int> _arrivals = {};
   List<Offset> _slotPositions = const [];
   final Map<int, Offset> _draggingPositions = {};
   late final AnimationController _entranceController;
@@ -350,26 +360,19 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     if (mounted) setState(() {});
   }
 
-  /// 안내에서 카드가 잠깐 가 있는 자리와 불빛 세기입니다.
+  /// 안내에서 카드가 잠깐 가 있는 위치입니다.
   ///
-  /// 모든 값은 그리기에만 씁니다. 실제 좌석 번호는 바뀌지 않습니다.
-  ({Offset shift, double lift, double scale, double glow, double land})
-  _seatTourPose(int slotIndex, Size boardSize) {
-    const none = (
-      shift: Offset.zero,
-      lift: 0.0,
-      scale: 1.0,
-      glow: 0.0,
-      land: 0.0,
-    );
+  /// 카드의 색·크기·그림자는 바꾸지 않고 그리기 위치만 옮깁니다. 실제 좌석
+  /// 번호도 바뀌지 않습니다.
+  Offset _seatTourShift(int slotIndex, Size boardSize) {
     final t = _tour.value;
-    if (t == 0 || _slotPositions.length <= _tourSlotB) return none;
+    if (t == 0 || _slotPositions.length <= _tourSlotB) return Offset.zero;
     final partner = switch (slotIndex) {
       _tourSlotA => _tourSlotB,
       _tourSlotB => _tourSlotA,
       _ => null,
     };
-    if (partner == null) return none;
+    if (partner == null) return Offset.zero;
 
     double span(double from, double to) =>
         ((t - from) / (to - from)).clamp(0.0, 1.0);
@@ -380,23 +383,10 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       (to.dx - from.dx) * boardSize.width,
       (to.dy - from.dy) * boardSize.height,
     );
-    // 들었다가 → 상대 자리로 → 내려놓고 → 제자리로 돌아옵니다.
+    // 상대 자리로 갔다가 제자리로 돌아옵니다.
     final move = Curves.easeInOutCubic.transform(span(.26, .52));
     final back = Curves.easeInOutCubic.transform(span(.90, 1));
-    final hold =
-        Curves.easeOut.transform(span(.14, .20)) -
-        Curves.easeIn.transform(span(.52, .58));
-    final landT = span(.56, .64);
-    return (
-      shift: delta * (move - move * back),
-      lift: 10 * hold.clamp(0.0, 1.0),
-      scale: 1 + .06 * hold.clamp(0.0, 1.0),
-      glow:
-          (Curves.easeOut.transform(span(.06, .12)) -
-                  Curves.easeIn.transform(span(.86, .94)))
-              .clamp(0.0, 1.0),
-      land: landT == 0 || landT == 1 ? 0 : math.sin(landT * math.pi),
-    );
+    return delta * (move - move * back);
   }
 
   void _startDragging(int playerIndex) {
@@ -578,10 +568,8 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     setState(() {
       if (targetPlayerIndex != -1 && targetPlayerIndex != playerIndex) {
         _playerSlotIndexes[targetPlayerIndex] = currentSlotIndex;
-        _arrivals.update(targetPlayerIndex, (n) => n + 1, ifAbsent: () => 1);
       }
       _playerSlotIndexes[playerIndex] = targetSlotIndex;
-      _arrivals.update(playerIndex, (n) => n + 1, ifAbsent: () => 1);
     });
   }
 
@@ -834,40 +822,45 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  MosiButton(
-                    label: '섞기'.localized,
-                    variant: MosiButtonVariant.outline,
-                    foreground: MosiColors.white,
-                    height: 44,
-                    fontSize: 15,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    leading: const Icon(Icons.shuffle_rounded),
-                    onPressed: _layoutModeController.isAnimating
-                        ? null
-                        : _shuffle,
-                  ),
-                  const SizedBox(width: 10),
-                  MosiButton(
-                    key: const Key('seat-layout-mode-toggle'),
-                    label:
-                        (_seatLayoutMode == SeatLayoutMode.corners
-                                ? '면 자리'
-                                : '모서리 자리')
-                            .localized,
-                    variant: MosiButtonVariant.outline,
-                    foreground: MosiColors.white,
-                    height: 44,
-                    fontSize: 15,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    leading: Icon(
-                      _seatLayoutMode == SeatLayoutMode.corners
-                          ? Icons.splitscreen_rounded
-                          : Icons.crop_free_rounded,
+                  if (widget.showShuffleButton)
+                    MosiButton(
+                      key: const Key('seat-layout-shuffle'),
+                      label: '섞기'.localized,
+                      variant: MosiButtonVariant.outline,
+                      foreground: MosiColors.white,
+                      height: 44,
+                      fontSize: 15,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      leading: const Icon(Icons.shuffle_rounded),
+                      onPressed: _layoutModeController.isAnimating
+                          ? null
+                          : _shuffle,
                     ),
-                    onPressed: _layoutModeController.isAnimating
-                        ? null
-                        : _toggleSeatLayoutMode,
-                  ),
+                  if (widget.showShuffleButton &&
+                      widget.showSeatLayoutModeButton)
+                    const SizedBox(width: 10),
+                  if (widget.showSeatLayoutModeButton)
+                    MosiButton(
+                      key: const Key('seat-layout-mode-toggle'),
+                      label:
+                          (_seatLayoutMode == SeatLayoutMode.corners
+                                  ? '면 자리'
+                                  : '모서리 자리')
+                              .localized,
+                      variant: MosiButtonVariant.outline,
+                      foreground: MosiColors.white,
+                      height: 44,
+                      fontSize: 15,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      leading: Icon(
+                        _seatLayoutMode == SeatLayoutMode.corners
+                            ? Icons.splitscreen_rounded
+                            : Icons.crop_free_rounded,
+                      ),
+                      onPressed: _layoutModeController.isAnimating
+                          ? null
+                          : _toggleSeatLayoutMode,
+                    ),
                 ],
               ),
             ),
@@ -1190,10 +1183,8 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
   }) {
     final player = widget.initialLayout.players[playerIndex];
     final slotIndex = _playerSlotIndexes[playerIndex];
-    // 자리 바꾸기 안내가 이 카드를 들어 올린 동안에는 실제로 끄는 중일 때와
-    // 같은 모습(크림 바탕·고리·1.06배)을 그대로 빌려 씁니다.
-    final pose = _seatTourPose(slotIndex, boardSize);
-    final isDragging = _draggingPlayerIndex == playerIndex || pose.lift > 5;
+    final tourShift = _seatTourShift(slotIndex, boardSize);
+    final isDragging = _draggingPlayerIndex == playerIndex;
     final teams = widget.seatTheme.teams;
     final teamSide = teams != null && _playerCount == 4
         ? (slotIndex.isEven ? teams.left : teams.right)
@@ -1223,7 +1214,6 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
         theme: widget.seatTheme,
         isDragging: isDragging,
         isSelected: _selectedSlotIndex == slotIndex,
-        arrival: _arrivals[playerIndex] ?? 0,
       ),
     );
 
@@ -1262,38 +1252,18 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       );
     }
 
-    // 안내 중에는 그리기 위치만 옮기고 불빛을 카드에 붙여, 카드가 떠난
-    // 자리에 빛이 남지 않게 합니다. 좌석 번호는 그대로입니다.
-    final posed = pose.glow == 0 && pose.shift == Offset.zero
+    // 안내 중에는 색·크기·그림자를 건드리지 않고 그리기 위치만 옮깁니다.
+    final posed = tourShift == Offset.zero
         ? child
-        : Transform.translate(
-            offset: pose.shift - Offset(0, pose.lift),
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(metrics.radius + 2),
-                boxShadow: [
-                  if (pose.glow > 0)
-                    BoxShadow(
-                      color: widget.seatTheme.ring.withValues(alpha: pose.glow),
-                      spreadRadius: 4 * pose.glow,
-                    ),
-                  if (pose.land > 0)
-                    BoxShadow(
-                      color: MosiColors.lime.withValues(alpha: pose.land),
-                      spreadRadius: 6 * pose.land,
-                    ),
-                ],
-              ),
-              child: child,
-            ),
-          );
+        : Transform.translate(offset: tourShift, child: child);
 
     return AnimatedPositioned(
       key: ValueKey(player.uid),
       duration: _draggingPlayerIndex == playerIndex
           ? Duration.zero
-          : const Duration(milliseconds: 450),
+          // 자리를 바꾸면 반짝임 없이 이동만 합니다. 이름이 오래 가려지지
+          // 않도록 조금 빠르게 옮깁니다.
+          : const Duration(milliseconds: 340),
       curve: const Cubic(0.3, 1.3, 0.5, 1),
       left: position.dx * boardSize.width,
       top: position.dy * boardSize.height,
@@ -1648,11 +1618,7 @@ class _SeatCard extends StatefulWidget {
     required this.theme,
     required this.isDragging,
     required this.isSelected,
-    this.arrival = 0,
   });
-
-  /// 자리를 옮길 때마다 바뀌는 번호입니다. 바뀌면 도착 반짝임을 한 번 냅니다.
-  final int arrival;
 
   final PlayerLayoutPlayer player;
   final int seatNumber;
@@ -1673,13 +1639,6 @@ class _SeatCardState extends State<_SeatCard> with TickerProviderStateMixin {
     duration: const Duration(milliseconds: 500),
   );
 
-  /// 새 자리에 닿을 때 한 번 퍼지는 라임 테두리입니다.
-  late final AnimationController _land = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 520),
-  );
-  Timer? _landDelay;
-
   @override
   void initState() {
     super.initState();
@@ -1689,13 +1648,6 @@ class _SeatCardState extends State<_SeatCard> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(covariant _SeatCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.arrival != oldWidget.arrival) {
-      // 카드가 이동(0.45초)을 거의 마친 뒤에 반짝입니다.
-      _landDelay?.cancel();
-      _landDelay = Timer(const Duration(milliseconds: 380), () {
-        if (mounted) _land.forward(from: 0);
-      });
-    }
     if (widget.isSelected && !_wiggle.isAnimating) {
       _wiggle.repeat();
     } else if (!widget.isSelected && _wiggle.isAnimating) {
@@ -1707,8 +1659,6 @@ class _SeatCardState extends State<_SeatCard> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    _landDelay?.cancel();
-    _land.dispose();
     _wiggle.dispose();
     super.dispose();
   }
@@ -1748,124 +1698,100 @@ class _SeatCardState extends State<_SeatCard> with TickerProviderStateMixin {
                 : 0,
             child: child,
           ),
-          child: AnimatedBuilder(
-            animation: _land,
-            builder: (context, child) {
-              final t = _land.value;
-              final glow = t == 0 ? 0.0 : math.sin(t * math.pi);
-              return DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(metrics.radius + 2),
-                  boxShadow: glow == 0
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: MosiColors.lime.withValues(alpha: glow),
-                            spreadRadius: 6 * glow,
-                          ),
-                        ],
-                ),
-                child: child,
-              );
-            },
-            child: AnimatedScale(
-              scale: widget.isDragging ? 1.06 : 1,
-              duration: const Duration(milliseconds: 120),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: metrics.size.width,
-                    height: metrics.size.height,
-                    padding: EdgeInsets.symmetric(horizontal: metrics.padding),
-                    decoration: BoxDecoration(
-                      color: highlighted ? theme.selected : MosiColors.white,
-                      borderRadius: BorderRadius.circular(metrics.radius),
-                      border: Border.all(color: MosiColors.ink, width: 3),
-                      boxShadow: [
-                        if (highlighted)
-                          BoxShadow(color: theme.ring, spreadRadius: 5),
-                        BoxShadow(
-                          color: theme.deep,
-                          offset: const Offset(6, 6),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        MosiFace(
-                          characterId: widget.player.characterId,
-                          size: metrics.avatar,
-                        ),
-                        SizedBox(width: metrics.gap),
-                        Expanded(
-                          child: FittedBox(
-                            alignment: Alignment.centerLeft,
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              _seatCardNickname(widget.player.nickname),
-                              maxLines: 1,
-                              textScaler: TextScaler.noScaling,
-                              style: MosiFonts.sans(
-                                color: MosiColors.navy,
-                                size: metrics.nicknameSize,
-                                weight: FontWeight.w700,
-                                letterSpacing: -0.5,
-                              ),
+          child: AnimatedScale(
+            scale: widget.isDragging ? 1.06 : 1,
+            duration: const Duration(milliseconds: 120),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  key: ValueKey('seat-card-${widget.player.uid}'),
+                  width: metrics.size.width,
+                  height: metrics.size.height,
+                  padding: EdgeInsets.symmetric(horizontal: metrics.padding),
+                  decoration: BoxDecoration(
+                    color: highlighted ? theme.selected : MosiColors.white,
+                    borderRadius: BorderRadius.circular(metrics.radius),
+                    border: Border.all(color: MosiColors.ink, width: 3),
+                    boxShadow: [
+                      if (highlighted)
+                        BoxShadow(color: theme.ring, spreadRadius: 5),
+                      BoxShadow(color: theme.deep, offset: const Offset(6, 6)),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      MosiFace(
+                        characterId: widget.player.characterId,
+                        size: metrics.avatar,
+                      ),
+                      SizedBox(width: metrics.gap),
+                      Expanded(
+                        child: FittedBox(
+                          alignment: Alignment.centerLeft,
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            _seatCardNickname(widget.player.nickname),
+                            maxLines: 1,
+                            textScaler: TextScaler.noScaling,
+                            style: MosiFonts.sans(
+                              color: MosiColors.navy,
+                              size: metrics.nicknameSize,
+                              weight: FontWeight.w700,
+                              letterSpacing: -0.5,
                             ),
                           ),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (teamSide != null) ...[
+                  Positioned(
+                    left: 4,
+                    right: 4,
+                    bottom: 3,
+                    height: 5,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: teamSide.badge,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
                     ),
                   ),
-                  if (teamSide != null) ...[
-                    Positioned(
-                      left: 4,
-                      right: 4,
-                      bottom: 3,
-                      height: 5,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: teamSide.badge,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: -10,
-                      left: 18,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: teamSide.badge,
-                          border: Border.all(color: MosiColors.ink, width: 2),
-                          borderRadius: BorderRadius.circular(6),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: MosiColors.ink,
-                              offset: Offset(3, 3),
-                            ),
-                          ],
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
+                  Positioned(
+                    top: -10,
+                    left: 18,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: teamSide.badge,
+                        border: Border.all(color: MosiColors.ink, width: 2),
+                        borderRadius: BorderRadius.circular(6),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: MosiColors.ink,
+                            offset: Offset(3, 3),
                           ),
-                          child: Text(
-                            '${teamSide.mark} · ${widget.teamSeatNumber}',
-                            style: MosiFonts.sans(
-                              color: teamSide.badgeFg,
-                              size: 11,
-                              weight: FontWeight.w800,
-                            ),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          '${teamSide.mark} · ${widget.teamSeatNumber}',
+                          style: MosiFonts.sans(
+                            color: teamSide.badgeFg,
+                            size: 11,
+                            weight: FontWeight.w800,
                           ),
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         ),

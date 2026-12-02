@@ -14,6 +14,21 @@ List<String> _mainCopy(GameRuleSummaryContent content) => [
   content.result.body,
 ];
 
+void _expectTabletOnlyStepHeadings(
+  GameRuleSummaryContent tablet,
+  GameRuleSummaryContent portrait,
+  GameRuleSummaryContent landscape,
+) {
+  expect(tablet.start.label, isNotEmpty);
+  expect(tablet.turn.label, isNotEmpty);
+  expect(tablet.result.label, isNotEmpty);
+  for (final phone in [portrait, landscape]) {
+    expect(phone.start.label, isNull);
+    expect(phone.turn.label, isEmpty);
+    expect(phone.result.label, isNull);
+  }
+}
+
 void main() {
   setUp(() => GameLocale.current = const Locale('ko'));
 
@@ -34,6 +49,13 @@ void main() {
     expect(tabletSurvival.below, isNull);
   });
 
+  test('파이널콜은 휴대폰에서만 세 단계 보조 머리글을 숨긴다', () {
+    final tablet = finalCallRuleContent(GameRuleSize.tablet);
+    final portrait = finalCallRuleContent(GameRuleSize.phonePortrait);
+    final landscape = finalCallRuleContent(GameRuleSize.phoneLandscape);
+    _expectTabletOnlyStepHeadings(tablet, portrait, landscape);
+  });
+
   test('라이어스 룰북 문장은 강제 줄바꿈 없이 기기별로 동일하다', () {
     final tablet = liarsPokerRuleContent(GameRuleSize.tablet);
     final portrait = liarsPokerRuleContent(GameRuleSize.phonePortrait);
@@ -42,6 +64,7 @@ void main() {
     expect(_mainCopy(portrait), _mainCopy(tablet));
     expect(_mainCopy(landscape), _mainCopy(tablet));
     expect(_mainCopy(tablet).every((text) => !text.contains('\n')), isTrue);
+    _expectTabletOnlyStepHeadings(tablet, portrait, landscape);
   });
 
   test('러시안 룰렛 핵심 문장은 강제 줄바꿈 없이 기기별로 동일하다', () {
@@ -52,6 +75,7 @@ void main() {
     expect(_mainCopy(portrait), _mainCopy(tablet));
     expect(_mainCopy(landscape), _mainCopy(tablet));
     expect(_mainCopy(tablet).every((text) => !text.contains('\n')), isTrue);
+    _expectTabletOnlyStepHeadings(tablet, portrait, landscape);
   });
 
   testWidgets('러시안 룰렛 승리 설명도 휴대폰과 태블릿에 모두 표시한다', (tester) async {

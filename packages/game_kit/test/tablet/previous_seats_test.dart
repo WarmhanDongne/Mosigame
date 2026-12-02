@@ -192,6 +192,8 @@ void main() {
     Future<List<PlayerLayoutModel>> pumpEditor(
       WidgetTester tester, {
       PlayerLayoutModel? previousLayout,
+      bool showShuffleButton = true,
+      bool showSeatLayoutModeButton = true,
     }) async {
       tester.view.physicalSize = const Size(1180, 820);
       tester.view.devicePixelRatio = 1;
@@ -202,6 +204,8 @@ void main() {
           home: PlayerLayoutEditor(
             initialLayout: initial,
             previousLayout: previousLayout,
+            showShuffleButton: showShuffleButton,
+            showSeatLayoutModeButton: showSeatLayoutModeButton,
             tableColor: Colors.green,
             onPrepare: (layout) async {
               prepared.add(layout);
@@ -215,6 +219,29 @@ void main() {
       await tester.pump();
       return prepared;
     }
+
+    testWidgets('섞기와 면·모서리 버튼은 각각 표시 여부를 설정한다', (tester) async {
+      await pumpEditor(tester, showShuffleButton: false);
+      expect(find.byKey(const Key('seat-layout-shuffle')), findsNothing);
+      expect(find.byKey(const Key('seat-layout-mode-toggle')), findsOneWidget);
+
+      await pumpEditor(
+        tester,
+        showShuffleButton: true,
+        showSeatLayoutModeButton: false,
+      );
+      expect(find.byKey(const Key('seat-layout-shuffle')), findsOneWidget);
+      expect(find.byKey(const Key('seat-layout-mode-toggle')), findsNothing);
+
+      await pumpEditor(
+        tester,
+        showShuffleButton: false,
+        showSeatLayoutModeButton: false,
+      );
+      expect(find.byKey(const Key('seat-layout-shuffle')), findsNothing);
+      expect(find.byKey(const Key('seat-layout-mode-toggle')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('이전 자리가 유효하면 버튼 없이 지난 배치가 기본값이다', (tester) async {
       final prepared = await pumpEditor(tester, previousLayout: previous);
