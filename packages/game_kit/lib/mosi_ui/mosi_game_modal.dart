@@ -162,6 +162,7 @@ class MosiGameModalFrame extends StatelessWidget {
     this.borderColor,
     this.shadowColor,
     this.textColor,
+    this.fullscreen = false,
   });
 
   static const Size designSize = Size(1040, 680);
@@ -177,6 +178,12 @@ class MosiGameModalFrame extends StatelessWidget {
   final Color? shadowColor;
   final Color? textColor;
 
+  /// 게임 내부 룰북처럼 판 배경을 화면 전체에 채울 때 사용합니다.
+  ///
+  /// 내용은 기존 1040×680 디자인 좌표를 그대로 유지해 비율·간격·글자 크기가
+  /// 달라지지 않고, 바깥 판만 현재 화면과 안전 영역 전체를 사용합니다.
+  final bool fullscreen;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -188,6 +195,53 @@ class MosiGameModalFrame extends StatelessWidget {
         final height = constraints.maxHeight.isFinite
             ? constraints.maxHeight
             : media.height;
+        if (fullscreen) {
+          final safe = MediaQuery.paddingOf(context);
+          return Semantics(
+            scopesRoute: true,
+            namesRoute: semanticLabel != null,
+            label: semanticLabel,
+            explicitChildNodes: true,
+            child: SizedBox.expand(
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: background ?? theme.surface,
+                  border: Border.all(
+                    color: borderColor ?? MosiColors.ink,
+                    width: theme.surfaceStripes ? 4 : 3,
+                  ),
+                ),
+                child: CustomPaint(
+                  painter: theme.surfaceStripes
+                      ? const _ModalStripePainter()
+                      : null,
+                  child: Padding(
+                    padding: safe,
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: SizedBox.fromSize(
+                        size: designSize,
+                        child: Padding(
+                          padding: padding,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: DefaultTextStyle(
+                              style: MosiFonts.sans(
+                                color: textColor ?? theme.onSurface,
+                              ),
+                              child: child,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
         // 1194×834 화면에서 시안과 같은 비율(약 87%·82%)이 되도록 맞춥니다.
         final scale = math.min(
           math.min(

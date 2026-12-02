@@ -104,6 +104,14 @@ abstract class TemplateGame implements GameGateway {
   /// 게임별 자리 배치 좌표입니다. null이면 공용 원형 좌표를 사용합니다.
   SeatingCardPositionsBuilder? get layoutSeatPositionsBuilder => null;
 
+  /// 공용 자리 배치 화면에서 `섞기` 버튼을 표시할지입니다.
+  /// 게임별로 false를 재정의하면 해당 기능만 숨깁니다.
+  bool get showSeatShuffleButton => true;
+
+  /// 공용 자리 배치 화면에서 `모서리 자리 / 면 자리` 전환 버튼을 표시할지입니다.
+  /// 게임별로 false를 재정의해 고정 배치만 사용할 수 있습니다.
+  bool get showSeatLayoutModeButton => true;
+
   /// true면 자리 배치 뒤 테이블 확대 대신 한지 창호문이 닫혔다 열리며
   /// 게임 화면을 공개합니다(윷놀이 디자인의 입장 연출).
   bool get usesDoorEntrance => false;

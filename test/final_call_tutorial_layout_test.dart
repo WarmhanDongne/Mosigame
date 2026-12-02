@@ -14,6 +14,62 @@ Size _tabletStage(Size screen) {
 }
 
 void main() {
+  testWidgets('파이널콜 8/15에서 현재 교체 중인 카드는 직전 카드 위에 그려진다', (tester) async {
+    const tutorial = FinalCallTutorial();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SizedBox.fromSize(
+          size: tutorial.tabletDesignSize,
+          child: Builder(
+            builder: (context) => tutorial.buildTablet(
+              context,
+              const TutorialTabletView(
+                size: Size(796, 536),
+                players: [],
+                step: 7,
+                phase: 0,
+                round: 1,
+                entries: {},
+                ended: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1750));
+
+    int indexOf(Key key) => tester.allElements
+        .toList(growable: false)
+        .indexOf(find.byKey(key).evaluate().single);
+
+    final redOne = indexOf(
+      const ValueKey('final-call-tutorial-swap-front-red-1'),
+    );
+    expect(
+      redOne,
+      greaterThan(indexOf(const ValueKey('final-call-tutorial-swap-deck'))),
+    );
+    for (final back in const [
+      ValueKey('final-call-tutorial-swap-back-red-1'),
+      ValueKey('final-call-tutorial-swap-back-yellow-4'),
+      ValueKey('final-call-tutorial-swap-back-blue-2'),
+    ]) {
+      expect(redOne, greaterThan(indexOf(back)), reason: '$back');
+    }
+
+    // 마지막 교체가 시작되는 순간에는 새 뒷면 카드가 직전에 돌아온 노란 4
+    // 카드보다 위 레이어로 지나가야 합니다.
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(
+      indexOf(const ValueKey('final-call-tutorial-swap-back-blue-2')),
+      greaterThan(
+        indexOf(const ValueKey('final-call-tutorial-swap-front-yellow-4')),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('파이널콜 먼저 CALL 장면의 포카드 배지는 태블릿에서 잘리지 않는다', (tester) async {
     await loadSweepFonts(tester);
     addTearDown(tester.view.reset);

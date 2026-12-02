@@ -300,8 +300,10 @@ class _DotsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = FinalCallColors.night);
     final dot = Paint()..color = _white.withValues(alpha: .08);
-    for (var y = 0.0; y < size.height; y += 28) {
-      for (var x = 0.0; x < size.width; x += 28) {
+    // 점을 가장자리(0)에서 시작하면 반쪽 점이 화면 끝에 줄지어 연한 테두리처럼
+    // 보이므로, 반 칸(14) 안쪽에서 시작합니다.
+    for (var y = 14.0; y < size.height; y += 28) {
+      for (var x = 14.0; x < size.width; x += 28) {
         canvas.drawCircle(Offset(x, y), 2.25, dot);
       }
     }
@@ -718,8 +720,8 @@ class _FcTablet extends StatelessWidget {
       Offset(250, 0),
     ];
     const turns = [0.0, 90.0, 180.0, -90.0];
+    // 가운데 큰 덱 없이, 나눠 주는 작은 카드 더미만 보여 줍니다.
     return [
-      _atCenter(-36, -50, _back(72)),
       for (var i = 0; i < 16; i++)
         () {
           final k = Curves.easeOutCubic.transform(_at(t, .3 + i * .09, .45));
@@ -894,7 +896,8 @@ class _FcTablet extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 card,
-                const SizedBox(height: 4),
+                // 점선 테두리(카드 아래 8)가 이름을 가로지르지 않도록 띄웁니다.
+                const SizedBox(height: 14),
                 Text(label, style: finalCallPopText(15, color: _sub)),
               ],
             ),
@@ -902,7 +905,7 @@ class _FcTablet extends StatelessWidget {
               left: -10,
               right: -10,
               top: -10,
-              height: _cardH(88) + 20,
+              height: _cardH(88) + 18,
               child: Opacity(
                 opacity: ring.clamp(0.0, 1.0),
                 child: const _Dashed(radius: 18, width: 4),
@@ -944,14 +947,20 @@ class _FcTablet extends StatelessWidget {
 
   //=======================5 · 카드 바꾸기==============================
   List<Widget> _swapOne(double t) {
-    // 시안 fcTake: 공개 카드가 손패 자리로 갑니다.
+    // 움직이는 카드는 항상 다른 카드 위로 지나갑니다.
+    // 1) 공개 카드가 바꿀 카드(2) 바로 위 빈 곳까지 옵니다(겹치지 않음).
+    // 2) 버리는 카드(2)가 그 위로 지나 공개 자리로 갑니다.
+    // 3) 공개 카드가 빈 손패 자리로 내려앉습니다.
+    const hover = Offset(86, 24);
+    const slot = Offset(72, 160);
     final take = Curves.easeOutCubic.transform(_at(t, 1.0, 1.0));
+    final drop = Curves.easeInOutCubic.transform(_at(t, 3.6, .5));
     final takeOffset = take < .35
         ? Offset(0, -18 * (take / .35))
         : Offset.lerp(
-            const Offset(0, -18),
-            const Offset(72, 160),
-            (take - .35) / .65,
+            Offset.lerp(const Offset(0, -18), hover, (take - .35) / .65)!,
+            slot,
+            drop,
           )!;
     // 시안 fcGive: 버린 카드가 공개 자리로 갑니다.
     final give = Curves.easeOutCubic.transform(_at(t, 2.6, 1.0));
@@ -1001,6 +1010,8 @@ class _FcTablet extends StatelessWidget {
           ),
         ),
       ),
+      // 그리는 순서: 그대로 있는 손패 → 가져오는 공개 카드 → 버리는 카드.
+      for (final k in const [0, 1, 2]) _handCard(t, hand, k, giveOffset, give),
       _atCenter(
         20,
         -150,
@@ -1012,21 +1023,7 @@ class _FcTablet extends StatelessWidget {
           child: _card('green', 7, 80),
         ),
       ),
-      for (var k = 0; k < hand.length; k++)
-        () {
-          final (o, dy) = _rise(t, .2 + k * .1);
-          final give4 = k == 3;
-          return _atCenter(
-            -190 + k * 94,
-            10,
-            _fx(
-              opacity: o,
-              offset: give4 ? giveOffset + Offset(0, dy) : Offset(0, dy),
-              angle: give4 && give > .4 ? _rad(6 * (1 - (give - .4) / .6)) : 0,
-              child: _card(hand[k].$1, hand[k].$2, 80),
-            ),
-          );
-        }(),
+      _handCard(t, hand, 3, giveOffset, give),
       _atCenter(
         118,
         -104,
@@ -1053,6 +1050,28 @@ class _FcTablet extends StatelessWidget {
     ];
   }
 
+  /// 5단계 손패 한 장입니다. 마지막 장(2)은 공개 자리로 버려집니다.
+  Widget _handCard(
+    double t,
+    List<(String, int)> hand,
+    int k,
+    Offset giveOffset,
+    double give,
+  ) {
+    final (o, dy) = _rise(t, .2 + k * .1);
+    final give4 = k == 3;
+    return _atCenter(
+      -190 + k * 94,
+      10,
+      _fx(
+        opacity: o,
+        offset: give4 ? giveOffset + Offset(0, dy) : Offset(0, dy),
+        angle: give4 && give > .4 ? _rad(6 * (1 - (give - .4) / .6)) : 0,
+        child: _card(hand[k].$1, hand[k].$2, 80),
+      ),
+    );
+  }
+
   //=======================6 · CALL==============================
   List<Widget> _call(double t) {
     final (o, s) = _pop(t, 2.0, .5);
@@ -1076,6 +1095,58 @@ class _FcTablet extends StatelessWidget {
       (1.7, Offset(44, -157), 180.0, ('yellow', 4), Offset(-44, -157)),
       (2.9, Offset(264, 0), -90.0, ('blue', 2), Offset(176, 0)),
     ];
+    Widget incomingBack((double, Offset, double, (String, int), Offset) swap) {
+      final (start, to, turn, (color, value), _) = swap;
+      final k = Curves.easeOutCubic.transform(_at(t, start, .6));
+      return _atCenter(
+        -76,
+        -44,
+        KeyedSubtree(
+          key: ValueKey('final-call-tutorial-swap-back-$color-$value'),
+          child: _fx(
+            opacity: _out(t, start + .9, .2),
+            offset: to * k,
+            angle: _rad(turn * k),
+            child: _back(64),
+          ),
+        ),
+      );
+    }
+
+    Widget outgoingFront((double, Offset, double, (String, int), Offset) swap) {
+      final (start, _, turn, (color, value), back) = swap;
+      final k = Curves.easeOutCubic.transform(_at(t, start + .7, .6));
+      return _atCenter(
+        12,
+        -44,
+        KeyedSubtree(
+          key: ValueKey('final-call-tutorial-swap-front-$color-$value'),
+          child: _fx(
+            opacity: t < start + .7 ? 0 : 1,
+            offset: Offset.lerp(back, Offset.zero, k)!,
+            angle: _rad(turn * (1 - k)),
+            child: _card(color, value, 64),
+          ),
+        ),
+      );
+    }
+
+    final movingCards = <Widget>[];
+    final redOneInFlight = t >= 1.2 && t < 1.8;
+    if (redOneInFlight) {
+      // 빨간 1이 중앙으로 돌아오는 짧은 겹침 구간에는 다음 뒷면보다 위에 둡니다.
+      movingCards.addAll(swaps.map(incomingBack));
+      movingCards.addAll(swaps.skip(1).map(outgoingFront));
+      movingCards.add(outgoingFront(swaps.first));
+    } else {
+      // 각 교체가 끝난 뒤에는 다음 뒷면을 직전 앞면보다 위에 쌓습니다.
+      // 따라서 마지막 뒷면 카드가 노란 4 아래로 지나가지 않습니다.
+      for (final swap in swaps) {
+        movingCards
+          ..add(incomingBack(swap))
+          ..add(outgoingFront(swap));
+      }
+    }
     final (revealO, revealS) = _pop(t, 4.2, .45);
     return [
       _centered(
@@ -1085,36 +1156,16 @@ class _FcTablet extends StatelessWidget {
           background: _red,
         ),
       ),
-      _atCenter(-76, -44, _back(64)),
+      _atCenter(
+        -76,
+        -44,
+        KeyedSubtree(
+          key: const ValueKey('final-call-tutorial-swap-deck'),
+          child: _back(64),
+        ),
+      ),
       _atCenter(12, -44, _card('yellow', 2, 64)),
-      for (final (start, to, turn, (color, value), back) in swaps) ...[
-        () {
-          final k = Curves.easeOutCubic.transform(_at(t, start, .6));
-          return _atCenter(
-            -76,
-            -44,
-            _fx(
-              opacity: _out(t, start + .9, .2),
-              offset: to * k,
-              angle: _rad(turn * k),
-              child: _back(64),
-            ),
-          );
-        }(),
-        () {
-          final k = Curves.easeOutCubic.transform(_at(t, start + .7, .6));
-          return _atCenter(
-            12,
-            -44,
-            _fx(
-              opacity: t < start + .7 ? 0 : 1,
-              offset: Offset.lerp(back, Offset.zero, k)!,
-              angle: _rad(turn * (1 - k)),
-              child: _card(color, value, 64),
-            ),
-          );
-        }(),
-      ],
+      ...movingCards,
       _centered(
         top: .30,
         child: _fx(

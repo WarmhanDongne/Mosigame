@@ -876,10 +876,21 @@ class _QTablet extends StatelessWidget {
 
   final int step;
 
+  // 장면은 시안 크기(796×536) 좌표로 그립니다. 화면 비율에 맞춰 늘어난 그림
+  // 영역의 왼쪽 위에 붙으면 한쪽으로 쏠리므로, 시안 크기 판을 가운데에 둡니다.
   @override
-  Widget build(BuildContext context) => Stack(
-    clipBehavior: Clip.none,
-    children: [for (var i = 0; i < _qSeats.length; i++) _seat(i), ..._scene()],
+  Widget build(BuildContext context) => Center(
+    child: SizedBox(
+      width: 796,
+      height: 536,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (var i = 0; i < _qSeats.length; i++) _seat(i),
+          ..._scene(),
+        ],
+      ),
+    ),
   );
 
   /// 자리 하나입니다. 자리는 3단계에서만 사라집니다.

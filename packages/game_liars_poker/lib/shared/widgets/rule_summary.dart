@@ -70,7 +70,7 @@ GameRuleSummaryContent liarsPokerRuleContent(GameRuleSize size) {
         overlap: tablet ? 26 : 18,
         tilt: 5,
       ),
-      label: GameRuleCopy.start,
+      label: tablet ? GameRuleCopy.start : null,
       title: _t('5장씩 받기', 'Get 5 cards', '各拿 5 张', '各拿 5 張'),
       body: _t(
         '진실·거짓이 섞인 덱에서 나눠 받습니다',
@@ -80,12 +80,9 @@ GameRuleSummaryContent liarsPokerRuleContent(GameRuleSize size) {
       ),
     ),
     turn: GameRuleChoice(
-      label: _t(
-        '내 차례에는 둘 중 하나',
-        'On your turn, pick one',
-        '轮到你时二选一',
-        '輪到你時二選一',
-      ),
+      label: tablet
+          ? _t('내 차례에는 둘 중 하나', 'On your turn, pick one', '轮到你时二选一', '輪到你時二選一')
+          : '',
       // 휴대폰 세로는 Liar 버튼을 크게 그려 글자가 붙어 보이지 않게 합니다.
       artHeight: portrait ? 86 : null,
       options: [
@@ -112,7 +109,9 @@ GameRuleSummaryContent liarsPokerRuleContent(GameRuleSize size) {
       ],
     ),
     result: GameRuleStep(
-      label: _t('LIAR가 나오면', 'When LIAR is called', '有人喊 LIAR 时', '有人喊 LIAR 時'),
+      label: tablet
+          ? _t('LIAR가 나오면', 'When LIAR is called', '有人喊 LIAR 时', '有人喊 LIAR 時')
+          : null,
       art: _JudgeRows(cardWidth: tablet ? 22 : (landscape ? 16 : 20)),
       title: _t('판정', 'Reveal', '判定', '判定'),
       body: _t(
