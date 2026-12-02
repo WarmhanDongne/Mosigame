@@ -3035,9 +3035,12 @@ class _TutorialLookAtTabletState extends State<TutorialLookAtTablet>
               ),
             ),
             SizedBox(height: widget.titleGap),
-            Text(
+            // 좁은 휴대폰에서 "끝,났어요"처럼 단어 중간에서 끊기지 않도록 띄어쓰기
+            // 단위로만 줄을 나눕니다.
+            MosiBalancedText(
               widget.title ??
                   _t('태블릿을 봐 주세요!', 'Look at the tablet!', '请看平板！', '請看平板！'),
+              maxLines: 3,
               textAlign: TextAlign.center,
               style:
                   widget.titleStyle ??

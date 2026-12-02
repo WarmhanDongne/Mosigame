@@ -9,7 +9,7 @@
 //
 // - 단계마다 머리글이 있습니다(① 게임 시작 · ② 내 차례에는 … · ③ 결과).
 // - 번호 동그라미와 '게임 설명 다시 보기'는 태블릿에만 둡니다. 휴대폰은
-//   머리글만 남기고, 아래에는 '알겠어요' 하나를 판 너비로 둡니다.
+//   머리글만 남기고, 아래에는 '알겠어요' 하나를 고정 폭으로 오른쪽에 둡니다.
 // - 설명 글씨는 본문에 가깝게 진하고(투명도 .94) 크게 씁니다.
 // - 칸은 상자로 감싸지 않고 가는 선으로만 나눕니다.
 // - 색은 로비의 게임 색(MosiGameArt.detailTheme)에서 가져옵니다.
@@ -329,7 +329,9 @@ class TabletGameRuleSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = content(GameRuleSize.tablet);
     return MosiGameModalFrame(
+      key: const Key('tablet-rule-summary-fullscreen'),
       theme: MosiGameModalTheme.fallback,
+      fullscreen: true,
       padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
       semanticLabel: GameRuleCopy.title,
       background: palette.ground,
@@ -420,7 +422,7 @@ class TabletGameRuleSummary extends StatelessWidget {
 }
 
 // ===========================================================================
-// 휴대폰 요약판 (세로 366×726 · 가로 720×351, 화면에 맞춰 줄임)
+// 휴대폰 요약판 (전체 화면 · 안쪽 내용은 세로 366×726/가로 720×351 비율 유지)
 // ===========================================================================
 class PhoneGameRuleSummary extends StatelessWidget {
   const PhoneGameRuleSummary({
@@ -446,71 +448,73 @@ class PhoneGameRuleSummary extends StatelessWidget {
         ? GameRuleSize.phoneLandscape
         : GameRuleSize.phonePortrait;
     final data = content(size);
-    // 가로는 화면 높이의 90%, 세로는 86%까지 씁니다. 넘김·스크롤 없이 한 판에 들어갑니다.
-    final scale = math.min(
-      math.min(
-        (screen.width - 24) / design.width,
-        screen.height * (landscape ? .9 : .86) / design.height,
-      ),
-      1.15,
+    final safe = MediaQuery.paddingOf(context);
+    final buttonHeight = landscape ? 40.0 : 48.0;
+    const buttonWidth = 136.0;
+    const buttonGap = 14.0;
+    final designContentSize = Size(
+      design.width - 28,
+      // 기존 판에서 본문이 쓰던 기준 높이는 그대로 둡니다. 실제 화면에서는
+      // FittedBox가 아래 고정 버튼과의 간격까지 포함해 알맞게 줄입니다.
+      design.height - 24 - buttonHeight,
     );
 
-    final sheet = Container(
-      width: design.width,
-      height: design.height,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: palette.ground,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: palette.line, width: 3),
-        boxShadow: [
-          BoxShadow(color: palette.shadow, offset: const Offset(0, 6)),
-        ],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: GameRuleScope(
-          palette: palette,
-          size: size,
-          child: landscape
-              ? _PhoneLandscapeBody(
-                  data: data,
-                  onReplayTutorial: onReplayTutorial,
-                )
-              : _PhonePortraitBody(
-                  data: data,
-                  onReplayTutorial: onReplayTutorial,
-                ),
+    return Semantics(
+      scopesRoute: true,
+      namesRoute: true,
+      label: GameRuleCopy.title,
+      explicitChildNodes: true,
+      child: Container(
+        key: const Key('phone-rule-summary-fullscreen'),
+        width: screen.width,
+        height: screen.height,
+        padding: EdgeInsets.fromLTRB(
+          14 + safe.left,
+          12 + safe.top,
+          14 + safe.right,
+          12 + safe.bottom,
         ),
-      ),
-    );
-
-    return SizedBox.expand(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => Navigator.of(context).pop(),
-        child: Center(
-          // 판 안쪽을 눌렀을 때는 닫히지 않게 막습니다.
-          child: GestureDetector(
-            onTap: () {},
-            child: Semantics(
-              scopesRoute: true,
-              namesRoute: true,
-              label: GameRuleCopy.title,
-              explicitChildNodes: true,
-              child: SizedBox(
-                width: design.width * scale,
-                height: (design.height + 6) * scale,
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  alignment: Alignment.topCenter,
-                  child: SizedBox(
-                    width: design.width,
-                    height: design.height + 6,
-                    child: Align(alignment: Alignment.topCenter, child: sheet),
-                  ),
-                ),
-              ),
+        decoration: BoxDecoration(
+          color: palette.ground,
+          border: Border.all(color: palette.line, width: 3),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: GameRuleScope(
+            palette: palette,
+            size: size,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final replayWidth = math.min(300.0, constraints.maxWidth);
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      bottom: buttonHeight + buttonGap,
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox.fromSize(
+                          size: designContentSize,
+                          child: landscape
+                              ? _PhoneLandscapeBody(data: data)
+                              : _PhonePortraitBody(data: data),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      width: onReplayTutorial == null
+                          ? buttonWidth
+                          : replayWidth,
+                      child: _PhoneButtons(
+                        height: buttonHeight,
+                        onReplayTutorial: onReplayTutorial,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -520,10 +524,9 @@ class PhoneGameRuleSummary extends StatelessWidget {
 }
 
 class _PhonePortraitBody extends StatelessWidget {
-  const _PhonePortraitBody({required this.data, this.onReplayTutorial});
+  const _PhonePortraitBody({required this.data});
 
   final GameRuleSummaryContent data;
-  final VoidCallback? onReplayTutorial;
 
   @override
   Widget build(BuildContext context) {
@@ -553,17 +556,15 @@ class _PhonePortraitBody extends StatelessWidget {
           ),
         ],
         const Spacer(),
-        _PhoneButtons(height: 48, onReplayTutorial: onReplayTutorial),
       ],
     );
   }
 }
 
 class _PhoneLandscapeBody extends StatelessWidget {
-  const _PhoneLandscapeBody({required this.data, this.onReplayTutorial});
+  const _PhoneLandscapeBody({required this.data});
 
   final GameRuleSummaryContent data;
-  final VoidCallback? onReplayTutorial;
 
   @override
   Widget build(BuildContext context) {
@@ -618,13 +619,12 @@ class _PhoneLandscapeBody extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           ),
         ),
-        _PhoneButtons(height: 40, onReplayTutorial: onReplayTutorial),
       ],
     );
   }
 }
 
-/// 휴대폰 아래 버튼 줄입니다. 기본은 '알겠어요' 하나를 판 너비로 둡니다.
+/// 휴대폰 오른쪽 아래 고정 버튼입니다.
 class _PhoneButtons extends StatelessWidget {
   const _PhoneButtons({required this.height, this.onReplayTutorial});
 
@@ -902,6 +902,7 @@ class _ChoiceBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = GameRuleScope.of(context);
     final artHeight = choice.artHeight ?? this.artHeight;
+    final hasHeading = badgeSize != null || choice.label.isNotEmpty;
     // 선택지가 셋이면 '또는'을 조금 줄여 칸 폭을 지킵니다.
     final orb = choice.options.length > 2 ? orbSize * .72 : orbSize;
     final cells = <Widget>[];
@@ -949,13 +950,15 @@ class _ChoiceBlock extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StepHeading(
-            number: 2,
-            label: choice.label,
-            size: labelSize,
-            badgeSize: badgeSize,
-          ),
-          const SizedBox(height: 6),
+          if (hasHeading) ...[
+            _StepHeading(
+              number: 2,
+              label: choice.label.isEmpty ? null : choice.label,
+              size: labelSize,
+              badgeSize: badgeSize,
+            ),
+            const SizedBox(height: 6),
+          ],
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: cells),
         ],
       ),

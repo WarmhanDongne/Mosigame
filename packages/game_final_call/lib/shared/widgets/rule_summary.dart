@@ -68,7 +68,7 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
         cards: const [('red', 7), ('blue', 3), ('green', 9), ('yellow', 2)],
         width: card,
       ),
-      label: GameRuleCopy.start,
+      label: tablet ? GameRuleCopy.start : null,
       title: _t('4장씩 받기', 'Get 4 cards', '各拿 4 张', '各拿 4 張'),
       body: _t(
         '하트 3개로 시작하고 마주 앉은 사람이 내 팀입니다',
@@ -78,12 +78,9 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
       ),
     ),
     turn: GameRuleChoice(
-      label: _t(
-        '내 차례에는 둘 중 하나',
-        'On your turn, pick one',
-        '轮到你时二选一',
-        '輪到你時二選一',
-      ),
+      label: tablet
+          ? _t('내 차례에는 둘 중 하나', 'On your turn, pick one', '轮到你时二选一', '輪到你時二選一')
+          : '',
       options: [
         GameRuleStep(
           art: _DrawSource(width: card),
@@ -112,7 +109,7 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
       ],
     ),
     result: GameRuleStep(
-      label: _t('라운드 끝', 'Round end', '回合结束', '回合結束'),
+      label: tablet ? _t('라운드 끝', 'Round end', '回合结束', '回合結束') : null,
       art: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

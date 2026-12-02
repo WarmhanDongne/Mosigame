@@ -746,7 +746,9 @@ void main() {
     await tester.tap(find.text('모두 음소거'));
     await tester.pump();
     expect(sound.masterVolume, 0);
-    await tester.tap(find.byType(MosiSquareCloseButton));
+    // 공용 설정판에는 오른쪽 위 X가 없고 '계속하기'로 닫습니다.
+    expect(find.byType(MosiSquareCloseButton), findsNothing);
+    await tester.tap(find.text('계속하기'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('설정 열기'));
     await tester.pumpAndSettle();

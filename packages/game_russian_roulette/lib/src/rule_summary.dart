@@ -77,7 +77,7 @@ GameRuleSummaryContent russianRouletteRuleContent(GameRuleSize size) {
       : (portrait ? const Size(64, 54) : const Size(60, 54));
   return GameRuleSummaryContent(
     start: GameRuleStep(
-      label: GameRuleCopy.start,
+      label: tablet ? GameRuleCopy.start : null,
       art: _SeatRing(size: ring, face: face, target: 0),
       title: _t('첫 대상은 무작위', 'Random first target', '首个目标随机', '首個目標隨機'),
       body: _t(
@@ -88,12 +88,14 @@ GameRuleSummaryContent russianRouletteRuleContent(GameRuleSize size) {
       ),
     ),
     turn: GameRuleChoice(
-      label: _t(
-        '매 턴, 30초 안에 몰래 셋 중 하나',
-        'Each turn, secretly pick one in 30s',
-        '每回合 30 秒内秘密三选一',
-        '每回合 30 秒內秘密三選一',
-      ),
+      label: tablet
+          ? _t(
+              '매 턴, 30초 안에 몰래 셋 중 하나',
+              'Each turn, secretly pick one in 30s',
+              '每回合 30 秒内秘密三选一',
+              '每回合 30 秒內秘密三選一',
+            )
+          : '',
       options: [
         GameRuleStep(
           art: _ChoiceTile(kind: _Tile.spin, size: tile),
@@ -113,7 +115,9 @@ GameRuleSummaryContent russianRouletteRuleContent(GameRuleSize size) {
       ],
     ),
     result: GameRuleStep(
-      label: _t('모두 고르면', 'Once everyone picks', '所有人选完后', '所有人選完後'),
+      label: tablet
+          ? _t('모두 고르면', 'Once everyone picks', '所有人选完后', '所有人選完後')
+          : null,
       art: _SeatRing(size: ring, face: face, target: 0, stop: 2),
       title: _t('멈춘 자리가 맞아요', 'Where it stops is shot', '停下的人中弹', '停下的人中彈'),
       body: _t(

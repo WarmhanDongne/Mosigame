@@ -636,6 +636,8 @@ class _TabletGameLauncher {
             tableBuilder: templateGame.buildLayoutTable,
             chairBuilder: templateGame.buildLayoutChair,
             slotPositionsBuilder: templateGame.layoutSeatPositionsBuilder,
+            showShuffleButton: templateGame.showSeatShuffleButton,
+            showSeatLayoutModeButton: templateGame.showSeatLayoutModeButton,
             seatTheme: MosiSeatTheme.of(templateGame.id),
             zoomHandoff: !templateGame.usesDoorEntrance,
             tabletMarkerQuarterTurns:
