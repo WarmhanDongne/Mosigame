@@ -74,12 +74,32 @@ void main() {
     });
   }
 
-  testWidgets('player chip shows the chosen character face', (tester) async {
+  testWidgets('score chip shows both chosen character faces', (tester) async {
     final p02 = phoneCases.firstWhere((fixture) => fixture.id == 'P02');
     await render(tester, p02);
-    // 픽스처의 내 캐릭터는 'bear'다. 좌석 글자 대신 캐릭터 얼굴을 그린다.
-    expect(find.byType(MosiFace), findsOneWidget);
-    expect(tester.widget<MosiFace>(find.byType(MosiFace)).characterId, 'bear');
+    // 픽스처의 내 캐릭터는 'bear', 상대는 'bee'다. 좌석 글자 대신 두 얼굴을 그린다.
+    MosiFace faceIn(String key) => tester.widget<MosiFace>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(MosiFace),
+      ),
+    );
+    expect(find.byType(MosiFace), findsNWidgets(2));
+    expect(faceIn('eleven-phone-avatar-me').characterId, 'bear');
+    expect(faceIn('eleven-phone-avatar-opponent').characterId, 'bee');
+    // “나” 글자는 빼고 [내 아바타] [2 : 1] [상대 아바타] 순서다.
+    expect(find.text('나'), findsNothing);
+    final me = tester.getCenter(
+      find.byKey(const ValueKey('eleven-phone-avatar-me')),
+    );
+    final score = tester.getCenter(find.text('2 : 1'));
+    final opponent = tester.getCenter(
+      find.byKey(const ValueKey('eleven-phone-avatar-opponent')),
+    );
+    expect(me.dx < score.dx && score.dx < opponent.dx, isTrue);
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('점수 나 2, 상대 1'), findsOneWidget);
+    semantics.dispose();
 
     final noCharacter = PhoneCase(
       'P02',
@@ -96,9 +116,48 @@ void main() {
       canSubmit: p02.canSubmit,
     );
     await render(tester, noCharacter);
-    // 캐릭터 값이 없으면 좌석 글자로 돌아간다.
+    // 캐릭터 값이 없으면 좌석 글자로 돌아간다(내 좌석 A, 상대 좌석 B).
     expect(find.byType(MosiFace), findsNothing);
-    expect(find.text('A'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('eleven-phone-avatar-me')),
+        matching: find.text('A'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('eleven-phone-avatar-opponent')),
+        matching: find.text('B'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('top bar follows P05-W: score, status flex, ?, exit, gap 14', (
+    tester,
+  ) async {
+    await render(tester, phoneCases.firstWhere((item) => item.id == 'P05'));
+    final score = tester.getRect(
+      find.byKey(const ValueKey('eleven-phone-score-chip')),
+    );
+    final status = tester.getRect(find.byType(ElevenPhoneStatusChip));
+    final rules = tester.getRect(
+      find.byKey(const ValueKey('eleven-phone-rules')),
+    );
+    final exit = tester.getRect(
+      find.byKey(const ValueKey('eleven-phone-exit')),
+    );
+    expect(score.left, 20);
+    expect(score.height, 52);
+    expect(status.height, 52);
+    expect(rules.size, const Size(52, 52));
+    expect(exit.size, const Size(52, 52));
+    expect(exit.right, 844 - 20);
+    expect(status.left - score.right, 14);
+    expect(rules.left - status.right, 14);
+    expect(exit.left - rules.right, 14);
+    expect(score.center.dy, 16 + 28);
   });
 
   testWidgets('P03 empty panel has no pre-select prompt or dash', (

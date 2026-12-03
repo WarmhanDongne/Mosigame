@@ -106,19 +106,14 @@ class ElevenPhoneNoirView extends StatelessWidget {
                   children: [
                     if (isTurnStage && !isEnd)
                       Positioned.fill(child: ColoredBox(color: turnBackground)),
-                    _playerChip(
-                      mySeat,
-                      myScore,
-                      theirScore,
-                      pub.players[uid]?.characterId ?? '',
+                    _topBar(
+                      mySeat: mySeat,
+                      opponentUid: opponentUid,
+                      myScore: myScore,
+                      theirScore: theirScore,
+                      status: isEnd ? null : status,
+                      reducedMotion: MediaQuery.disableAnimationsOf(context),
                     ),
-                    if (!isEnd)
-                      _statusChip(
-                        status,
-                        MediaQuery.disableAnimationsOf(context),
-                      ),
-                    _menuButton(706, true, ElevenScreenCopy.rules, onRules),
-                    _menuButton(772, false, ElevenCopy.toLobby, onExit),
                     if (screen == ElevenPhoneScreen.p10Draw) ...[
                       ..._drawConfetti(),
                       _drawEnd(myScore, theirScore, opponentUid),
@@ -260,10 +255,72 @@ class ElevenPhoneNoirView extends StatelessWidget {
           ),
         );
 
-  Widget _playerChip(int seat, int mine, int theirs, String characterId) =>
-      Positioned(
-        left: 20,
-        top: 18,
+  /// 상단 줄(시안 P05-W): [점수 칩] [상태 칩 flex:1] [?] [나가기], 간격 14.
+  /// 결과 화면(P08–P10)은 상태 칩 자리를 비운다.
+  Widget _topBar({
+    required int mySeat,
+    required String opponentUid,
+    required int myScore,
+    required int theirScore,
+    required (String, String)? status,
+    required bool reducedMotion,
+  }) {
+    final players = game.public.players;
+    final opponentSeat = players[opponentUid]?.seatIndex ?? 1 - mySeat;
+    return Positioned(
+      left: ElevenNoirSpacing.topBarInset.left,
+      right: ElevenNoirSpacing.topBarInset.right,
+      top: ElevenNoirSpacing.topBarInset.top,
+      height: ElevenNoirSpacing.topBarHeight,
+      child: Row(
+        children: [
+          _scoreChip(
+            mine: myScore,
+            theirs: theirScore,
+            myCharacterId: players[uid]?.characterId ?? '',
+            mySeat: mySeat,
+            opponentCharacterId: players[opponentUid]?.characterId ?? '',
+            opponentSeat: opponentSeat,
+          ),
+          const SizedBox(width: ElevenNoirSpacing.topBarGap),
+          if (status == null)
+            const Spacer()
+          else
+            Expanded(
+              child: Transform.translate(
+                offset: Offset(reducedMotion ? 0 : _shakeX, 0),
+                child: ElevenPhoneStatusChip(
+                  tag: status.$1,
+                  message: status.$2,
+                  color: _turnColor,
+                  textColor: _turnTextColor,
+                  timer: _timerChip(),
+                ),
+              ),
+            ),
+          const SizedBox(width: ElevenNoirSpacing.topBarGap),
+          _menuButton(true, ElevenScreenCopy.rules, onRules),
+          const SizedBox(width: ElevenNoirSpacing.topBarGap),
+          _menuButton(false, ElevenCopy.toLobby, onExit),
+        ],
+      ),
+    );
+  }
+
+  /// 점수 칩: [내 아바타] [내점수 : 상대점수] [상대 아바타]. “나” 글자는 쓰지 않는다.
+  Widget _scoreChip({
+    required int mine,
+    required int theirs,
+    required String myCharacterId,
+    required int mySeat,
+    required String opponentCharacterId,
+    required int opponentSeat,
+  }) => Semantics(
+    key: const ValueKey('eleven-phone-score-chip'),
+    container: true,
+    label: ElevenScreenCopy.scoreLabel(mine, theirs),
+    child: ExcludeSemantics(
+      child: SizedBox(
         height: ElevenNoirSpacing.chipHeight,
         child: _card(
           radius: ElevenNoirRadius.chip,
@@ -272,102 +329,85 @@ class ElevenPhoneNoirView extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: ElevenNoirColors.avatarCream,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: ElevenNoirColors.ink,
-                      width: ElevenNoirBorder.thin,
-                    ),
-                  ),
-                  child: _avatarFace(
-                    characterId,
-                    seat == 0 ? 'A' : 'B',
-                    34,
-                    ElevenNoirText.avatar(),
-                  ),
+                _scoreAvatar(
+                  key: const ValueKey('eleven-phone-avatar-me'),
+                  characterId: myCharacterId,
+                  seat: mySeat,
+                  background: ElevenNoirColors.avatarCream,
+                  letterColor: ElevenNoirColors.ink,
                 ),
-                const SizedBox(width: ElevenNoirSpacing.playerChipGap),
-                Text(ElevenScreenCopy.me, style: ElevenNoirText.topBar()),
                 const SizedBox(width: ElevenNoirSpacing.playerChipGap),
                 Text('$mine : $theirs', style: ElevenNoirText.topBarScore()),
+                const SizedBox(width: ElevenNoirSpacing.playerChipGap),
+                _scoreAvatar(
+                  key: const ValueKey('eleven-phone-avatar-opponent'),
+                  characterId: opponentCharacterId,
+                  seat: opponentSeat,
+                  background: ElevenNoirColors.opponentAvatar,
+                  letterColor: ElevenNoirColors.cream,
+                ),
               ],
             ),
-          ),
-        ),
-      );
-
-  Widget _statusChip((String, String) status, bool reducedMotion) => Positioned(
-    left: 174,
-    right: 152,
-    top: 18,
-    height: ElevenNoirSpacing.chipHeight,
-    child: Transform.translate(
-      offset: Offset(reducedMotion ? 0 : _shakeX, 0),
-      child: _card(
-        radius: ElevenNoirRadius.chip,
-        color: _turnColor,
-        child: Padding(
-          padding: ElevenNoirSpacing.statusChipPadding,
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: ElevenNoirColors.ink,
-                  borderRadius: BorderRadius.circular(ElevenNoirRadius.tag),
-                ),
-                child: Text(status.$1, style: ElevenNoirText.tag()),
-              ),
-              const SizedBox(width: ElevenNoirSpacing.statusChipGap),
-              Expanded(
-                child: Text(
-                  status.$2,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ElevenNoirText.topBar(color: _turnTextColor),
-                ),
-              ),
-              if (stage.canSubmit && game.public.turnDeadlineAt != null)
-                GameTurnCountdown(
-                  expiresAt: game.public.turnDeadlineAt,
-                  // 내가 낼 차례(canSubmit)에만 그려지므로 남의 차례에는 켜지지 않습니다.
-                  warnsTimeUp: true,
-                  builder: (context, remaining) {
-                    final seconds = math.max(
-                      0,
-                      ((remaining?.inMilliseconds ?? 0) + 999) ~/ 1000,
-                    );
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ElevenNoirColors.ink,
-                        borderRadius: BorderRadius.circular(
-                          ElevenNoirRadius.timer,
-                        ),
-                      ),
-                      child: Text(
-                        '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
-                        style: ElevenNoirText.topBar(
-                          color: ElevenNoirColors.cream,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-            ],
           ),
         ),
       ),
     ),
   );
+
+  Widget _scoreAvatar({
+    required Key key,
+    required String characterId,
+    required int seat,
+    required Color background,
+    required Color letterColor,
+  }) => Container(
+    key: key,
+    width: ElevenNoirSpacing.avatarSize,
+    height: ElevenNoirSpacing.avatarSize,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: background,
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: ElevenNoirColors.ink,
+        width: ElevenNoirBorder.thin,
+      ),
+    ),
+    child: _avatarFace(
+      characterId,
+      seat == 0 ? 'A' : 'B',
+      ElevenNoirSpacing.avatarFaceSize,
+      ElevenNoirText.avatar().copyWith(color: letterColor),
+    ),
+  );
+
+  /// 상태 칩 오른쪽 타이머 칩. 통합 단계에서 타이머 위젯(#291)으로 이 메서드 안만 바꾼다.
+  /// 내가 낼 차례(canSubmit)이고 마감 시각이 있을 때만 그린다.
+  Widget? _timerChip() {
+    if (!(stage.canSubmit && game.public.turnDeadlineAt != null)) return null;
+    return GameTurnCountdown(
+      expiresAt: game.public.turnDeadlineAt,
+      // 내가 낼 차례(canSubmit)에만 그려지므로 남의 차례에는 켜지지 않습니다.
+      warnsTimeUp: true,
+      builder: (context, remaining) {
+        final seconds = math.max(
+          0,
+          ((remaining?.inMilliseconds ?? 0) + 999) ~/ 1000,
+        );
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: ElevenNoirColors.ink,
+            borderRadius: BorderRadius.circular(ElevenNoirRadius.timer),
+          ),
+          child: Text(
+            '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+            style: ElevenNoirText.topBar(color: ElevenNoirColors.cream),
+          ),
+        );
+      },
+    );
+  }
 
   double get _turnColorFraction {
     if (!_myTurn) return 0;
@@ -395,35 +435,30 @@ class ElevenPhoneNoirView extends StatelessWidget {
     return 0;
   }
 
-  Widget _menuButton(
-    double x,
-    bool rules,
-    String label,
-    VoidCallback callback,
-  ) => Positioned(
-    left: x,
-    top: 18,
-    width: 52,
-    height: 52,
-    child: Semantics(
-      label: label,
-      button: true,
-      child: GestureDetector(
-        onTap: callback,
-        child: _card(
-          radius: ElevenNoirRadius.phoneButton,
-          child: Center(
-            child: rules
-                ? Text(
-                    '?',
-                    style: ElevenNoirText.body(22, weight: FontWeight.w900),
-                  )
-                : const ElevenNoirIcon(ElevenNoirIconKind.exit),
+  Widget _menuButton(bool rules, String label, VoidCallback callback) =>
+      SizedBox(
+        key: ValueKey(rules ? 'eleven-phone-rules' : 'eleven-phone-exit'),
+        width: ElevenNoirSpacing.menuButtonSize,
+        height: ElevenNoirSpacing.menuButtonSize,
+        child: Semantics(
+          label: label,
+          button: true,
+          child: GestureDetector(
+            onTap: callback,
+            child: _card(
+              radius: ElevenNoirRadius.phoneButton,
+              child: Center(
+                child: rules
+                    ? Text(
+                        '?',
+                        style: ElevenNoirText.body(22, weight: FontWeight.w900),
+                      )
+                    : const ElevenNoirIcon(ElevenNoirIconKind.exit),
+              ),
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 
   List<Widget> _playArea(bool reducedMotion) {
     final pub = game.public;
@@ -1145,4 +1180,153 @@ class ElevenPhoneNoirView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 휴대폰 상단 상태 칩: [태그] [상태 문구] [타이머]. 문구는 말줄임 없이
+/// [ElevenPhoneStatusText]로 크기를 줄이거나 2줄로 맞춘다. 칩 높이 52는 고정이다.
+class ElevenPhoneStatusChip extends StatelessWidget {
+  const ElevenPhoneStatusChip({
+    super.key,
+    required this.tag,
+    required this.message,
+    this.color = ElevenNoirColors.cream,
+    this.textColor = ElevenNoirColors.ink,
+    this.timer,
+  });
+
+  final String tag;
+  final String message;
+  final Color color;
+  final Color textColor;
+
+  /// 오른쪽 타이머 칩. 없으면 문구가 그 자리까지 쓴다.
+  final Widget? timer;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: ElevenNoirSpacing.chipHeight,
+    decoration: BoxDecoration(
+      color: color,
+      border: Border.all(
+        color: ElevenNoirColors.ink,
+        width: ElevenNoirBorder.regular,
+      ),
+      borderRadius: BorderRadius.circular(ElevenNoirRadius.chip),
+      boxShadow: ElevenNoirShadow.regular,
+    ),
+    child: Padding(
+      padding: ElevenNoirSpacing.statusChipPadding,
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: ElevenNoirColors.ink,
+              borderRadius: BorderRadius.circular(ElevenNoirRadius.tag),
+            ),
+            child: Text(tag, style: ElevenNoirText.tag()),
+          ),
+          const SizedBox(width: ElevenNoirSpacing.statusChipGap),
+          Expanded(
+            child: ElevenPhoneStatusText(message: message, color: textColor),
+          ),
+          if (timer case final timer?) ...[
+            const SizedBox(width: ElevenNoirSpacing.statusChipGap),
+            timer,
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// 상태 문구 맞춤 규칙:
+/// 1. 17에서 [ElevenNoirSpacing.statusMinFontSize]까지 줄이며 한 줄에 맞춘다.
+/// 2. 최소 크기에서도 넘치면 2줄을 허용하고, 2줄이 칩 안에 들어가는 가장 큰 크기를
+///    고른다(하한 [ElevenNoirSpacing.statusTwoLineMinFontSize]).
+/// 말줄임(…)은 쓰지 않는다.
+class ElevenPhoneStatusText extends StatelessWidget {
+  const ElevenPhoneStatusText({
+    super.key,
+    required this.message,
+    this.color = ElevenNoirColors.ink,
+  });
+
+  static const textKey = ValueKey('eleven-phone-status-message');
+
+  final String message;
+  final Color color;
+
+  /// 크기·줄 수에 맞춘 문구 글자 모양(2줄은 줄 간격을 조금 좁힌다).
+  static TextStyle style(
+    double size,
+    int lines, {
+    Color color = ElevenNoirColors.ink,
+  }) => ElevenNoirText.topBar(
+    color: color,
+  ).copyWith(fontSize: size, height: lines > 1 ? 1.15 : null);
+
+  /// 주어진 칸에서 쓸 (글자 크기, 줄 수). 테스트도 이 계산을 그대로 쓴다.
+  static (double, int) fit(
+    String message,
+    BoxConstraints constraints, {
+    TextScaler textScaler = TextScaler.noScaling,
+    TextDirection textDirection = TextDirection.ltr,
+  }) {
+    final maxWidth = constraints.maxWidth;
+    final maxHeight = constraints.maxHeight;
+    bool fits(double size, int lines) {
+      final painter = TextPainter(
+        text: TextSpan(text: message, style: style(size, lines)),
+        maxLines: lines,
+        textDirection: textDirection,
+        textScaler: textScaler,
+      )..layout(maxWidth: maxWidth);
+      final ok =
+          !painter.didExceedMaxLines &&
+          painter.width <= maxWidth + .01 &&
+          painter.height <= maxHeight + .01;
+      painter.dispose();
+      return ok;
+    }
+
+    const step = ElevenNoirSpacing.statusFontStep;
+    for (
+      var size = ElevenNoirSpacing.statusFontSize;
+      size >= ElevenNoirSpacing.statusMinFontSize;
+      size -= step
+    ) {
+      if (fits(size, 1)) return (size, 1);
+    }
+    for (
+      var size = ElevenNoirSpacing.statusMinFontSize;
+      size >= ElevenNoirSpacing.statusTwoLineMinFontSize;
+      size -= step
+    ) {
+      if (fits(size, 2)) return (size, 2);
+    }
+    return (ElevenNoirSpacing.statusTwoLineMinFontSize, 2);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final (size, lines) = fit(
+        message,
+        constraints,
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: Directionality.of(context),
+      );
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          message,
+          key: textKey,
+          maxLines: lines,
+          softWrap: lines > 1,
+          style: style(size, lines, color: color),
+        ),
+      );
+    },
+  );
 }
