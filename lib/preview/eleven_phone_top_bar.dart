@@ -2,6 +2,7 @@
 // 실제 게임 화면 위젯(ElevenPhoneNoirView)을 Firebase 없이 고정 snapshot으로 그립니다.
 // 캐릭터 있음/없음, 점수(나:상대) 0:0·5:3·3:5, 내 차례/상대 차례, 4개 언어,
 // P02~P07·G6·G7 상태를 바꿔 가며 점수 칩 두 프로필과 상태 문구 맞춤을 확인합니다.
+// 남은 시간(42/10/5초)을 바꿔 타이머 칩(#291)의 10초 경고가 상단 줄 안에 맞는지도 봅니다.
 //
 // 실행: flutter run -t lib/preview/eleven_phone_top_bar.dart
 import 'package:flutter/material.dart';
@@ -70,6 +71,7 @@ class _TopBarPreviewState extends State<_TopBarPreview> {
   bool _myTurn = true;
   int _locale = 0;
   int? _selected = 7;
+  int _remainingSeconds = 42;
 
   String get _viewer => _myTurn
       ? _scenario.defaultViewer
@@ -78,7 +80,7 @@ class _TopBarPreviewState extends State<_TopBarPreview> {
   ElevenGameState get _game {
     final viewer = _viewer;
     final other = viewer == 'a' ? 'b' : 'a';
-    final deadline = ServerClock.nowMillis() + 42 * 1000;
+    final deadline = ServerClock.nowMillis() + _remainingSeconds * 1000;
     final public = <String, Object?>{
       'status': 'playing',
       'round': 5,
@@ -224,6 +226,16 @@ class _TopBarPreviewState extends State<_TopBarPreview> {
                     onSelectionChanged: (value) =>
                         _set(() => _score = value.single),
                   ),
+                  SegmentedButton<int>(
+                    segments: const [
+                      ButtonSegment(value: 42, label: Text('42초')),
+                      ButtonSegment(value: 10, label: Text('10초')),
+                      ButtonSegment(value: 5, label: Text('5초')),
+                    ],
+                    selected: {_remainingSeconds},
+                    onSelectionChanged: (value) =>
+                        _set(() => _remainingSeconds = value.single),
+                  ),
                   FilterChip(
                     label: const Text('캐릭터 얼굴'),
                     selected: _characters,
@@ -244,7 +256,9 @@ class _TopBarPreviewState extends State<_TopBarPreview> {
           ),
           Expanded(
             child: ElevenPhoneNoirView(
-              key: ValueKey('$_scenario-$viewer-$_score-$_characters-$_locale'),
+              key: ValueKey(
+                '$_scenario-$viewer-$_score-$_characters-$_locale-$_remainingSeconds',
+              ),
               game: game,
               uid: viewer,
               screen: screen,
