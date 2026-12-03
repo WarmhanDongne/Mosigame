@@ -85,6 +85,7 @@ class _TabletHomeState extends State<TabletHome>
   bool _isDetailOpen = false;
   bool _isStarting = false;
   int _insufficientPlayersFeedback = 0;
+  int _tooManyPlayersFeedback = 0;
   late final TabletLobbySelection _selection = TabletLobbySelection(
     roomProvider,
   );
@@ -420,6 +421,10 @@ class _TabletHomeState extends State<TabletHome>
       _selectedGameId = game.id;
       _isDetailOpen = true;
     });
+    // 게임을 고르면 휴대폰이 그 게임의 튜토리얼 문을 엽니다. 태블릿 재시작 등으로
+    // 진행자 없이 남은 튜토리얼이 있으면 휴대폰이 그 안으로 들어가므로 먼저 닫습니다.
+    final roomCode = roomProvider.roomCode;
+    if (roomCode != null) unawaited(closeStaleRoomTutorial(roomCode));
     _selection.show(game);
   }
 
@@ -504,6 +509,11 @@ class _TabletHomeState extends State<TabletHome>
         onInsufficientPlayers: () {
           if (mounted) {
             setState(() => _insufficientPlayersFeedback += 1);
+          }
+        },
+        onTooManyPlayers: () {
+          if (mounted) {
+            setState(() => _tooManyPlayersFeedback += 1);
           }
         },
         // 선반에서 시작했다면 그 책이 열리며 자리 배치로 넘어갑니다.
@@ -727,6 +737,7 @@ class _TabletHomeState extends State<TabletHome>
                         startLoading: _isStarting,
                         insufficientPlayersFeedback:
                             _insufficientPlayersFeedback,
+                        tooManyPlayersFeedback: _tooManyPlayersFeedback,
                         onStart: () => unawaited(_startSelectedGame()),
                       ),
                     ),

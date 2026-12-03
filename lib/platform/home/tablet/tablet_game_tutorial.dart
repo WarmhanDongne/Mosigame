@@ -25,7 +25,7 @@ Future<bool> runTabletTutorialIfNeeded({
   required String roomCode,
   required PlayerLayoutModel layout,
 }) async {
-  final tutorial = game.tutorial;
+  final tutorial = game.firstPlayTutorial;
   if (tutorial == null ||
       !game.runsTutorialBeforeGameStart ||
       layout.players.isEmpty) {
@@ -36,7 +36,7 @@ Future<bool> runTabletTutorialIfNeeded({
 
   final bool needed;
   try {
-    needed = await _needsTutorial(service, tutorial.gameId, uids);
+    needed = await _needsTutorial(service, tutorial.progressId, uids);
   } catch (error) {
     // 튜토리얼 상태를 읽지 못해도 게임 시작은 막지 않습니다.
     debugPrint('튜토리얼 상태를 읽지 못해 건너뜁니다: $error');
@@ -46,7 +46,7 @@ Future<bool> runTabletTutorialIfNeeded({
   if (!context.mounted) return false;
 
   try {
-    await service.open(gameId: tutorial.gameId, players: uids);
+    await service.open(gameId: tutorial.progressId, players: uids);
   } catch (error) {
     debugPrint('튜토리얼을 열지 못해 건너뜁니다: $error');
     return true;

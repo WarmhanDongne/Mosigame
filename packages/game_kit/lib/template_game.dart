@@ -116,6 +116,18 @@ abstract class TemplateGame implements GameGateway {
   /// 게임 화면을 공개합니다(윷놀이 디자인의 입장 연출).
   bool get usesDoorEntrance => false;
 
+  /// 자리 배치 화면 가운데 '태블릿' 표시를 시계 방향으로 돌릴 횟수(90도 단위)입니다.
+  /// 실제 태블릿을 놓는 방향에 맞춥니다. 0이면 가로로 둔 기본 모양입니다.
+  int get layoutTabletMarkerQuarterTurns => 0;
+
+  /// 자리 배치 화면 상단의 '섞기'·'모서리 자리' 버튼을 보일지입니다.
+  /// false면 버튼을 숨기고 자리 방식을 게임 기본 방식으로 고정합니다.
+  bool get layoutShowsSeatTools => true;
+
+  /// 자리 배치 화면의 대기실·설정 완료 버튼이 화면 가장자리에서 떨어질 여백입니다.
+  /// null이면 공용 기본 여백을 씁니다.
+  double? get layoutEdgeMargin => null;
+
   //[의자이미지]
   ImageProvider? get layoutChairImage => null;
 
@@ -133,6 +145,13 @@ abstract class TemplateGame implements GameGateway {
   // 없으면 null => 바로 게임 시작
   // 참가자 중 한 명이라도 이 게임 튜토리얼을 안 봤으면 태블릿·휴대폰에 함께 띄웁니다.
   GameTutorial? get tutorial => null;
+
+  /// 게임 시작 전 자동 진행과 게임 안 룰북 '게임 설명 다시 보기'에 쓰는 튜토리얼입니다.
+  ///
+  /// 기본값은 [tutorial]입니다. 로비 상세의 짧은 요약([tutorial])과 게임 안의
+  /// 첫 플레이 튜토리얼을 따로 두는 게임만 덮어씁니다. 두 튜토리얼의
+  /// [GameTutorial.progressId]는 서로 달라야 합니다.
+  GameTutorial? get firstPlayTutorial => tutorial;
 
   /// 등록된 튜토리얼을 자리 배치 직후 자동으로 실행할지입니다.
   ///

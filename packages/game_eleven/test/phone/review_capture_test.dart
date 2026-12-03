@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/phone/noir_view.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
+import 'package:game_eleven/shared/widgets/rule_summary.dart';
 
 import '../support/eleven_test_support.dart';
+import 'rule_summary_support.dart';
 import 'screen_fixtures.dart';
 
 void main() {
-  setUpAll(loadElevenTestFonts);
+  setUpAll(() async {
+    await loadElevenTestFonts();
+    await loadRuleSummaryFont();
+  });
 
   Future<void> capture(
     WidgetTester tester,
@@ -15,6 +20,7 @@ void main() {
     String name, {
     Size size = const Size(844, 390),
     double turnProgress = 1,
+    bool rules = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -24,7 +30,10 @@ void main() {
       MaterialApp(
         home: Scaffold(
           backgroundColor: ElevenNoirColors.table,
-          body: ElevenPhoneNoirView(
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: ElevenPhoneNoirView(
             game: fixture.game,
             uid: fixture.uid,
             screen: fixture.screen,
@@ -36,6 +45,16 @@ void main() {
             onExit: () {},
             onRules: () {},
             turnProgress: turnProgress,
+                ),
+              ),
+              // 규칙(?) 버튼으로 연 상태: 딤 .86 위 가운데 요약판입니다.
+              if (rules) ...[
+                const Positioned.fill(
+                  child: ColoredBox(color: elevenRuleBarrier),
+                ),
+                const Positioned.fill(child: ElevenPhoneRuleSummary()),
+              ],
+            ],
           ),
         ),
       ),
@@ -43,7 +62,7 @@ void main() {
     await tester.pump();
     await captureElevenReview(
       tester,
-      find.byType(ElevenPhoneNoirView),
+      rules ? find.byType(Scaffold) : find.byType(ElevenPhoneNoirView),
       lane: 'v2-lane-a',
       name: name,
     );
@@ -88,6 +107,18 @@ void main() {
         fixture,
         'P-Turn-${ms.toString().padLeft(5, '0')}',
         turnProgress: (ms / 500).clamp(0, 1),
+      );
+    }, skip: !elevenReviewEnabled);
+  }
+
+  // 휴대폰 규칙 요약판(룰북 B안)을 게임 화면 844×390 위에 연 상태입니다.
+  for (final (id, name) in [('P02', 'P-Rules-my-turn'), ('P04', 'P-Rules-their-turn')]) {
+    testWidgets('$name review', (tester) async {
+      await capture(
+        tester,
+        phoneCases.firstWhere((item) => item.id == id),
+        name,
+        rules: true,
       );
     }, skip: !elevenReviewEnabled);
   }

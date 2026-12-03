@@ -552,6 +552,102 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('시작 인원이 최대 인원을 넘으면 오류 메시지 대신 버튼 피드백을 요청한다', (tester) async {
+    final service = _RoomService();
+    final provider = _RoomProvider(service)
+      ..roomCode = 'FIRST'
+      ..players = [
+        for (var index = 0; index < 7; index++)
+          RoomPlayer(
+            uid: 'player-$index',
+            nickname: '친구$index',
+            characterId: 'burger',
+            seatIndex: index,
+            isConnected: true,
+            role: 'player',
+            status: 'active',
+            penaltyAttemptCount: 0,
+          ),
+      ];
+    var insufficientFeedback = 0;
+    var tooManyFeedback = 0;
+    addTearDown(provider.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => unawaited(
+                launchTabletGame(
+                  context: context,
+                  game: _game,
+                  provider: provider,
+                  ensureSelection: () async => true,
+                  isCurrent: () => context.mounted,
+                  onLaunched: () {},
+                  onInsufficientPlayers: () => insufficientFeedback += 1,
+                  onTooManyPlayers: () => tooManyFeedback += 1,
+                ),
+              ),
+              child: const Text('시작'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('시작'));
+    await tester.pump();
+
+    expect(tooManyFeedback, 1);
+    expect(insufficientFeedback, 0);
+    expect(service.commands, isEmpty);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('인원 초과 피드백은 버튼에서 부드럽게 나타났다가 원래 상태로 돌아온다', (tester) async {
+    final provider = _RoomProvider(_RoomService())
+      ..roomCode = 'ABCDE'
+      ..players = _players;
+    var feedback = 0;
+    addTearDown(provider.dispose);
+    Future<void> pumpPanel() => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 372,
+            child: TabletRoomPanel(
+              provider: provider,
+              tooManyPlayersFeedback: feedback,
+              onStart: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await pumpPanel();
+    final button = find.byKey(const Key('room-start-button'));
+    final position = tester.getTopLeft(button);
+    feedback += 1;
+    await pumpPanel();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(
+      find.byKey(const Key('room-start-too-many-gradient')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('room-start-too-many-label')), findsOneWidget);
+    expect(find.text('인원 초과'), findsOneWidget);
+    expect(find.text('인원 부족'), findsNothing);
+    expect(tester.getTopLeft(button), position);
+
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(find.byKey(const Key('room-start-too-many-gradient')), findsNothing);
+    expect(find.byKey(const Key('room-start-too-many-label')), findsNothing);
+    expect(tester.getTopLeft(button), position);
+  });
+
   testWidgets('인원 부족 피드백은 버튼에서 부드럽게 나타났다가 원래 상태로 돌아온다', (tester) async {
     final provider = _RoomProvider(_RoomService())
       ..roomCode = 'ABCDE'

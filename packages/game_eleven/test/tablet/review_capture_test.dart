@@ -180,7 +180,6 @@ Future<void> _captureDialog(
   WidgetTester tester, {
   required String name,
   required bool rules,
-  String? page,
 }) async {
   final room = _ReviewRoom();
   final sound = SoundProvider(
@@ -227,10 +226,6 @@ Future<void> _captureDialog(
     ),
   );
   await tester.pumpAndSettle();
-  if (page != null && page != '게임 방법') {
-    await tester.tap(find.text(page).first);
-    await tester.pumpAndSettle();
-  }
   expect(tester.takeException(), isNull, reason: name);
   await captureElevenReview(
     tester,
@@ -318,14 +313,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    for (final (name, page) in [
-      ('RulesWindow-01', '게임 방법'),
-      ('RulesWindow-03', '승패 판정'),
-      ('RulesWindow-04', '선공 뽑기'),
-      ('RulesWindow-05', '게임 종료'),
-    ]) {
-      await _captureDialog(tester, name: name, rules: true, page: page);
-    }
+    // 규칙 창은 휴대폰과 같은 한 화면 요약판(룰북 B안)이라 넘길 쪽이 없습니다.
+    await _captureDialog(tester, name: 'RulesSummary', rules: true);
     await _captureDialog(tester, name: 'Settings', rules: false);
   }, skip: !elevenReviewEnabled);
 

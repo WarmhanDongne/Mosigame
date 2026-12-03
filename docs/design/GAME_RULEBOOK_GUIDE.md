@@ -6,7 +6,8 @@
 
 - 공용 코드: `packages/game_kit/lib/rulebook/game_rule_summary.dart`
 - 게임별 내용 예시: `game_liars_poker/lib/shared/widgets/rule_summary.dart`,
-  `game_final_call/lib/shared/widgets/rule_summary.dart`, `game_russian_roulette/lib/src/rule_summary.dart`
+  `game_final_call/lib/shared/widgets/rule_summary.dart`, `game_russian_roulette/lib/src/rule_summary.dart`,
+  `game_eleven/lib/shared/widgets/rule_summary.dart`(튜토리얼이 없어 태블릿도 '알겠어요' 하나)
 - 디자인 원본(Claude Design 캔버스): "모시겜 룰북 · 태블릿과 휴대폰" — B안 보드 6장
 
 ---

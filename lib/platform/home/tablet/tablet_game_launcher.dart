@@ -41,6 +41,7 @@ Future<void> launchTabletGame({
   VoidCallback? onTransitionStarted,
   VoidCallback? onTransitionReturning,
   VoidCallback? onInsufficientPlayers,
+  VoidCallback? onTooManyPlayers,
 }) => _TabletGameLauncher(
   context,
   game,
@@ -52,6 +53,7 @@ Future<void> launchTabletGame({
   onTransitionStarted,
   onTransitionReturning,
   onInsufficientPlayers,
+  onTooManyPlayers,
 ).start();
 
 class _TabletGameLauncher {
@@ -66,6 +68,7 @@ class _TabletGameLauncher {
     this.onTransitionStarted,
     this.onTransitionReturning,
     this.onInsufficientPlayers,
+    this.onTooManyPlayers,
   );
   final BuildContext context;
   final GameInfo game;
@@ -76,6 +79,7 @@ class _TabletGameLauncher {
   final VoidCallback? onTransitionStarted;
   final VoidCallback? onTransitionReturning;
   final VoidCallback? onInsufficientPlayers;
+  final VoidCallback? onTooManyPlayers;
 
   /// 화면에서 고른 책의 자리입니다. 있으면 그 책이 열리며 자리 배치로 넘어갑니다.
   final Rect? Function()? originRect;
@@ -93,6 +97,15 @@ class _TabletGameLauncher {
 
   void _showInsufficientPlayers(String fallbackMessage) {
     final feedback = onInsufficientPlayers;
+    if (feedback != null) {
+      feedback();
+      return;
+    }
+    _showMessage(context, fallbackMessage);
+  }
+
+  void _showTooManyPlayers(String fallbackMessage) {
+    final feedback = onTooManyPlayers;
     if (feedback != null) {
       feedback();
       return;
@@ -165,7 +178,7 @@ class _TabletGameLauncher {
       if (_isTooFewPlayers(currentPlayerCount, supportedCounts)) {
         _showInsufficientPlayers(message);
       } else {
-        _showMessage(context, message);
+        _showTooManyPlayers(message);
       }
       return;
     }
@@ -183,8 +196,7 @@ class _TabletGameLauncher {
     }
 
     if (supportedCounts == null && currentPlayerCount > maxPlayers) {
-      _showMessage(
-        context,
+      _showTooManyPlayers(
         GameLocale.select(
           ko: '이 게임은 최대 $maxPlayers명까지 함께할 수 있어요. 현재 $currentPlayerCount명이 참여 중입니다.',
           en: 'This game supports up to $maxPlayers players. $currentPlayerCount are here now.',
@@ -628,6 +640,10 @@ class _TabletGameLauncher {
             showSeatLayoutModeButton: templateGame.showSeatLayoutModeButton,
             seatTheme: MosiSeatTheme.of(templateGame.id),
             zoomHandoff: !templateGame.usesDoorEntrance,
+            tabletMarkerQuarterTurns:
+                templateGame.layoutTabletMarkerQuarterTurns,
+            showSeatLayoutTools: templateGame.layoutShowsSeatTools,
+            edgeMargin: templateGame.layoutEdgeMargin,
             tourViewerUid: FirebaseBackend.auth.currentUser?.uid,
             onCancel: cancel,
             onPrepare: prepare,
