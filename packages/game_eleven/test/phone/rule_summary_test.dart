@@ -104,9 +104,7 @@ void main() {
     for (final size in _sizes) {
       final w = size.width.toInt();
       final h = size.height.toInt();
-      testWidgets('요약판은 $locale $w×$h에서 넘치지 않고 화면 안에 들어간다', (
-        tester,
-      ) async {
+      testWidgets('요약판은 $locale $w×$h에서 넘치지 않고 화면 안에 들어간다', (tester) async {
         GameLocale.current = locale;
         await _pump(tester, size);
         expect(tester.takeException(), isNull);
@@ -122,17 +120,25 @@ void main() {
     }
   }
 
-  testWidgets('판은 화면 크기와 상관없이 720:351 비율을 지킨다', (tester) async {
+  testWidgets('판은 화면 전체를 쓰고 안쪽 내용은 720:351 기준 비율을 지킨다', (tester) async {
     final ratios = <double>[];
     for (final size in _sizes.where((s) => s.width > s.height)) {
       await _pump(tester, size);
+      // 판 배경은 화면 전체를 덮습니다(game_kit #281).
+      expect(
+        tester.getRect(find.byKey(const Key('phone-rule-summary-fullscreen'))),
+        Offset.zero & size,
+      );
+      // FittedBox는 버튼 위 남은 영역 전체를 차지하므로, 비율은 그 안에서
+      // 줄어드는 실제 내용(기준 크기 SizedBox)으로 잽니다.
+      final fitted = find
+          .descendant(
+            of: find.byType(PhoneGameRuleSummary),
+            matching: find.byType(FittedBox),
+          )
+          .first;
       final sheet = tester.getRect(
-        find
-            .descendant(
-              of: find.byType(PhoneGameRuleSummary),
-              matching: find.byType(FittedBox),
-            )
-            .first,
+        find.descendant(of: fitted, matching: find.byType(SizedBox)).first,
       );
       expect(sheet.left, greaterThanOrEqualTo(0));
       expect(sheet.right, lessThanOrEqualTo(size.width));
@@ -140,8 +146,10 @@ void main() {
       expect(sheet.bottom, lessThanOrEqualTo(size.height));
       ratios.add(sheet.width / sheet.height);
     }
+    // 가로 기준 720×351에서 좌우 여백 28, 상하 여백 24, 버튼 높이 40을 뺀 본문.
+    const designContent = Size(720 - 28, 351 - 24 - 40);
     for (final ratio in ratios) {
-      expect(ratio, closeTo(ratios.first, .01));
+      expect(ratio, closeTo(designContent.width / designContent.height, .01));
     }
   });
 
