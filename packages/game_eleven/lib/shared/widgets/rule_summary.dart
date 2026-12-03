@@ -122,8 +122,7 @@ GameRuleSummaryContent elevenRuleContent(GameRuleSize size) {
     ),
     notes: [
       _MustKnowNote(size: size),
-      GameRuleNote(
-        art: _GoalBadge(size: pick(56, 40, 36)),
+      _GoalNote(
         title: _t(
           '11라운드 동안 더 많이 이기세요',
           'Win more of the 11 rounds',
@@ -148,7 +147,26 @@ String _t(String ko, String en, String zhHans, String zhHant) =>
 // 그림
 // ---------------------------------------------------------------------------
 
-/// 실제 타일(안내 카드 50×66)을 [height]에 맞춰 같은 비율로 줄인 그림입니다.
+/// 룰북 그림 타일: 안내 카드(50×66)와 같고 좌상단 작은 숫자만 뺍니다.
+/// 그림이 작아 숫자가 두 개 보이면 헷갈리므로 가운데 숫자 하나만 둡니다.
+final ElevenTileSpec elevenRuleTileSpec = _withoutCornerNumber(
+  ElevenTileSpec.phoneGuide,
+);
+
+ElevenTileSpec _withoutCornerNumber(ElevenTileSpec s) => ElevenTileSpec(
+  size: s.size,
+  radius: s.radius,
+  numberSize: s.numberSize,
+  border: s.border,
+  shadow: s.shadow,
+  innerInset: s.innerInset,
+  innerRadius: s.innerRadius,
+  dotRadius: s.dotRadius,
+  dotAnchor: s.dotAnchor,
+  inHistoryRow: s.inHistoryRow,
+);
+
+/// 실제 타일(룰북 [elevenRuleTileSpec])을 [height]에 맞춰 같은 비율로 줄인 그림입니다.
 class _Tile extends StatelessWidget {
   const _Tile({
     required this.height,
@@ -162,7 +180,7 @@ class _Tile extends StatelessWidget {
   final bool back;
   final ElevenTileState state;
 
-  static const _spec = ElevenTileSpec.phoneGuide;
+  static final _spec = elevenRuleTileSpec;
 
   @override
   Widget build(BuildContext context) {
@@ -473,34 +491,33 @@ class _TimerBadge extends StatelessWidget {
   }
 }
 
-/// 목표 칸의 '11' 동그라미입니다(11라운드).
-class _GoalBadge extends StatelessWidget {
-  const _GoalBadge({required this.size});
+/// 목표 칸입니다. 그림 없이 제목과 설명만 두고 글자는 [GameRuleNote]와 같게 씁니다.
+class _GoalNote extends StatelessWidget {
+  const _GoalNote({required this.title, required this.body});
 
-  final double size;
+  final String title;
+  final String body;
 
   @override
   Widget build(BuildContext context) {
-    final palette = GameRuleScope.of(context).palette;
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: palette.accent,
-          border: Border.all(color: palette.line, width: 2),
+    final scope = GameRuleScope.of(context);
+    final big = scope.isTablet;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MosiBalancedText(
+          title,
+          maxLines: 2,
+          style: scope.title(size: big ? 21 : scope.titleSize + .5),
         ),
-        child: Text(
-          '11',
-          style: MosiFonts.sans(
-            size: size * .42,
-            weight: FontWeight.w700,
-            color: palette.line,
-          ),
+        const SizedBox(height: 3),
+        MosiBalancedText(
+          body,
+          maxLines: 4,
+          style: scope.body(size: big ? 16 : scope.bodySize),
         ),
-      ),
+      ],
     );
   }
 }
