@@ -1313,10 +1313,12 @@ class _PlayerTileState extends State<_PlayerTile> {
           final itemGap = compact ? 4.0 : 6.0;
           return Row(
             children: [
-              MosiFace(
-                characterId: player.characterId,
+              // NEW와 연결 끊김은 이름 옆 칸이 아니라 얼굴 위에 얹습니다.
+              // 둘 다 줄에서 폭을 쓰지 않아 닉네임 자리가 두 배로 넓어집니다.
+              _PlayerFace(
+                player: player,
                 size: compact ? 32 : 38,
-                ring: true,
+                isNew: _isNew,
               ),
               SizedBox(width: compact ? 8 : 12),
               // 닉네임(최대 5글자)은 말줄임 없이 전부 보여 줍니다. 칸보다 길면
@@ -1333,61 +1335,11 @@ class _PlayerTileState extends State<_PlayerTile> {
                       locale: Localizations.maybeLocaleOf(context),
                       size: compact ? 14 : 16,
                       weight: FontWeight.w700,
-                      color: MosiColors.navy,
+                      color: player.isConnected
+                          ? MosiColors.navy
+                          : MosiColors.navyDim,
                     ),
                   ),
-                ),
-              ),
-              // 상태 알약이 생겼다 사라져도 닉네임과 X 단추가 움직이지 않도록
-              // 오른쪽 상태 영역을 항상 같은 폭으로 예약합니다. 좁은 분할
-              // 화면에서는 행 전체가 넘치지 않는 작은 예약 폭을 사용합니다.
-              SizedBox(width: itemGap),
-              SizedBox(
-                width: compact ? 46 : 82,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 140),
-                  switchInCurve: Curves.easeOut,
-                  switchOutCurve: Curves.easeIn,
-                  // NEW는 닉네임 옆이 아니라 이 상태 칸에 둡니다. 연결이 끊기면
-                  // 같은 칸을 연결 끊김 알약이 대신 씁니다.
-                  child: player.isConnected
-                      ? _isNew
-                            ? Align(
-                                key: ValueKey('player-new-${player.uid}'),
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  'NEW',
-                                  style: MosiFonts.grotesk(
-                                    locale: Localizations.maybeLocaleOf(
-                                      context,
-                                    ),
-                                    size: 11,
-                                    color: MosiColors.red,
-                                    letterSpacing: 1,
-                                  ),
-                                ),
-                              )
-                            : const SizedBox(
-                                key: ValueKey(
-                                  'connected-player-status-placeholder',
-                                ),
-                              )
-                      : FittedBox(
-                          key: ValueKey(
-                            'disconnected-player-${player.uid}-fit',
-                          ),
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: MosiPill(
-                            key: ValueKey('disconnected-player-${player.uid}'),
-                            label: context.l10n.connectionLost,
-                            color: MosiColors.red,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                          ),
-                        ),
                 ),
               ),
               SizedBox(width: itemGap),
@@ -1418,6 +1370,106 @@ class _PlayerTileState extends State<_PlayerTile> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// 참가자 얼굴입니다. 상태를 이름 옆이 아니라 얼굴 위에 담습니다.
+///
+/// 방금 들어온 사람은 오른쪽 위에 빨간 점이 붙고, 연결이 끊긴 사람은 얼굴이
+/// 흐려지며 테두리가 빨갛게 바뀝니다. 둘 다 줄에서 가로 폭을 쓰지 않으므로
+/// 닉네임이 줄 안쪽을 거의 다 쓸 수 있습니다.
+/// 디자인: Claude Design '참가자 목록 NEW 표시 3안' A안.
+class _PlayerFace extends StatelessWidget {
+  const _PlayerFace({
+    required this.player,
+    required this.size,
+    required this.isNew,
+  });
+
+  final RoomPlayer player;
+  final double size;
+  final bool isNew;
+
+  /// 얼굴을 흑백으로 만들면서 한 번에 흐리게 합니다. Opacity 위젯과 달리
+  /// 화면 밖 버퍼를 만들지 않아 상태가 바뀌는 프레임이 깜빡이지 않습니다.
+  static const _disconnectedFilter = ColorFilter.matrix(<double>[
+    .2126, .7152, .0722, 0, 0, //
+    .2126, .7152, .0722, 0, 0, //
+    .2126, .7152, .0722, 0, 0, //
+    0, 0, 0, .55, 0, //
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final connected = player.isConnected;
+    final borderWidth = connected ? 2.5 : 3.0;
+    final showDot = connected && isNew;
+    // 점은 눈으로만 알 수 있으므로 상태를 읽어 주는 문구도 함께 답니다.
+    final status = connected
+        ? (isNew
+              ? GameLocale.select(
+                  ko: '방금 들어옴',
+                  en: 'Just joined',
+                  zhHans: '刚加入',
+                  zhHant: '剛加入',
+                )
+              : null)
+        : context.l10n.connectionLost;
+    Widget face = MosiFace(
+      characterId: player.characterId,
+      size: size - borderWidth * 2,
+    );
+    if (!connected) {
+      face = ColorFiltered(colorFilter: _disconnectedFilter, child: face);
+    }
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Semantics(
+            key: ValueKey('player-face-${player.uid}'),
+            container: true,
+            label: status,
+            // 얼굴 이미지의 캐릭터 이름과 상태가 합쳐지지 않게 상태를
+            // 독립 라벨로 읽습니다. 참가자 이름은 같은 행에서 따로 읽힙니다.
+            excludeSemantics: true,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: MosiColors.white,
+                border: Border.all(
+                  color: connected ? MosiColors.ink : MosiColors.red,
+                  width: borderWidth,
+                ),
+              ),
+              child: ClipOval(child: face),
+            ),
+          ),
+          // 들어온 지 얼마 안 된 사람만 점이 붙고, 시간이 지나면 줄어들며 사라집니다.
+          Positioned(
+            right: -2,
+            top: -2,
+            child: AnimatedScale(
+              key: ValueKey('player-new-${player.uid}'),
+              scale: showDot ? 1 : 0,
+              duration: const Duration(milliseconds: 220),
+              curve: showDot ? Curves.easeOutBack : Curves.easeIn,
+              child: Container(
+                width: size * .37,
+                height: size * .37,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: MosiColors.red,
+                  border: Border.all(color: MosiColors.ink, width: 2),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

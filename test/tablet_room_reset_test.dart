@@ -204,21 +204,53 @@ void main() {
           ),
         ];
 
+      final semantics = tester.ensureSemantics();
       await _pumpPanel(tester, provider);
 
       expect(find.text('학부생'), findsOneWidget);
-      expect(find.text('연결 끊김'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('disconnected-player-offline-player')),
-        findsOneWidget,
-      );
-      // 정상 연결 참가자에게는 준비 완료 같은 상태 알약을 붙이지 않습니다.
+      // 상태는 이름 옆 알약이 아니라 얼굴에 담깁니다. 글자가 없으므로
+      // 화면을 읽어 주는 문구로 확인합니다.
+      expect(find.bySemanticsLabel('연결 끊김'), findsOneWidget);
+      expect(find.text('연결 끊김'), findsNothing);
+      // 정상 연결 참가자에게는 아무 상태도 붙이지 않습니다.
       expect(find.text('대학원생'), findsOneWidget);
       expect(find.text('준비 완료'), findsNothing);
+      expect(find.bySemanticsLabel('방금 들어옴'), findsNothing);
+      semantics.dispose();
+      provider.dispose();
+    });
+
+    testWidgets('방금 들어온 참가자는 얼굴에만 표시하고 이름 자리를 줄이지 않는다', (tester) async {
+      final provider = _provider(_FakeRoomService())
+        ..roomCode = 'ABCDE'
+        ..players = [
+          RoomPlayer(
+            uid: 'new-player',
+            nickname: '김진성최고',
+            characterId: 'frog',
+            isConnected: true,
+            seatIndex: 0,
+            role: 'player',
+            status: 'active',
+            joinedAt: DateTime.now(),
+            penaltyAttemptCount: 0,
+          ),
+        ];
+      final semantics = tester.ensureSemantics();
+      await _pumpPanel(tester, provider);
+      await tester.pumpAndSettle();
+
+      // NEW 글자 대신 얼굴 표시와 읽어 주는 문구만 남습니다.
+      expect(find.text('NEW'), findsNothing);
+      expect(find.bySemanticsLabel('방금 들어옴'), findsOneWidget);
+      // 상태 칸(82px)이 없어져 이름이 줄 안쪽을 거의 다 씁니다.
       expect(
-        find.byKey(const ValueKey('disconnected-player-online-player')),
-        findsNothing,
+        tester
+            .getSize(find.byKey(const ValueKey('player-nickname-new-player')))
+            .width,
+        greaterThan(150),
       );
+      semantics.dispose();
       provider.dispose();
     });
 
@@ -236,6 +268,7 @@ void main() {
       final provider = _provider(_FakeRoomService())
         ..roomCode = 'ABCDE'
         ..players = [player(true)];
+      final semantics = tester.ensureSemantics();
       await _pumpPanel(tester, provider);
       await tester.pumpAndSettle();
       final close = find.byTooltip('내보내기');
@@ -246,17 +279,18 @@ void main() {
       provider
         ..players = [player(false)]
         ..notifyListeners();
-      await tester.pump();
-      expect(find.text('연결 끊김'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('연결 끊김'), findsOneWidget);
       expect(tester.getRect(close), closeRect);
       expect(tester.getRect(name).left, nameLeft);
 
       provider
         ..players = [player(true)]
         ..notifyListeners();
-      await tester.pump();
-      expect(find.text('연결 끊김'), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('연결 끊김'), findsNothing);
       expect(tester.getRect(close), closeRect);
+      semantics.dispose();
       provider.dispose();
     });
 
