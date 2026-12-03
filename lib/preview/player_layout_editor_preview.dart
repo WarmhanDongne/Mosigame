@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/player_layouts/player_layout_editor.dart';
@@ -14,10 +15,44 @@ void main() {
   runApp(buildPlayerLayoutEditorPreview());
 }
 
-Widget buildPlayerLayoutEditorPreview() => const MosigamePreviewApp(
-  title: '자리 배치 Preview',
-  home: _PlayerLayoutEditorPreview(),
+const playerLayoutEditorPreviewTimeDilation = .5;
+
+Widget buildPlayerLayoutEditorPreview() => const _PreviewAnimationSpeed(
+  child: MosigamePreviewApp(
+    title: '자리 배치 Preview',
+    home: _PlayerLayoutEditorPreview(),
+  ),
 );
+
+/// 실제 앱의 애니메이션 시간은 유지하고 이 독립 Preview만 2배속으로 재생합니다.
+class _PreviewAnimationSpeed extends StatefulWidget {
+  const _PreviewAnimationSpeed({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_PreviewAnimationSpeed> createState() => _PreviewAnimationSpeedState();
+}
+
+class _PreviewAnimationSpeedState extends State<_PreviewAnimationSpeed> {
+  late final double _previousTimeDilation;
+
+  @override
+  void initState() {
+    super.initState();
+    _previousTimeDilation = timeDilation;
+    timeDilation = playerLayoutEditorPreviewTimeDilation;
+  }
+
+  @override
+  void dispose() {
+    timeDilation = _previousTimeDilation;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 class _PlayerLayoutEditorPreview extends StatefulWidget {
   const _PlayerLayoutEditorPreview();

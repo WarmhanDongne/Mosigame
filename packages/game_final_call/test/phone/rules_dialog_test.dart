@@ -25,6 +25,131 @@ Future<void> _open(WidgetTester tester) async {
 }
 
 void main() {
+  for (final (:screen, :textScale) in [
+    (screen: const Size(320, 568), textScale: 1.0),
+    (screen: const Size(360, 640), textScale: 1.0),
+    (screen: const Size(375, 812), textScale: 1.0),
+    (screen: const Size(390, 844), textScale: 1.0),
+    (screen: const Size(430, 932), textScale: 1.0),
+    (screen: const Size(568, 320), textScale: 1.0),
+    (screen: const Size(640, 360), textScale: 1.0),
+    (screen: const Size(812, 375), textScale: 1.0),
+    (screen: const Size(844, 390), textScale: 1.0),
+    (screen: const Size(932, 430), textScale: 1.0),
+    (screen: const Size(320, 568), textScale: 1.15),
+    (screen: const Size(568, 320), textScale: 1.15),
+  ]) {
+    testWidgets('파이널콜 긴 설명 3개는 $screen $textScale배 글자에서도 두 줄로 표시한다', (
+      tester,
+    ) async {
+      final cardCopy = screen.width > screen.height
+          ? '덱이나 공개 카드에서 1장을\n가져와 내 카드와 바꾸거나 버리기'
+          : '덱이나 공개 카드에서 1장을 가져와\n내 카드와 바꾸거나 버리기';
+      final phoneCopies = [
+        '하트 3개로 시작하고\n마주 앉은 사람이 내 팀입니다',
+        cardCopy,
+        '나머지는 한 번 더 바꾼 뒤\n점수가 가장 낮으면 하트를 잃어요',
+      ];
+      tester.view.physicalSize = screen;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: const FinalCallPhoneRuleSummary(),
+        ),
+      );
+      await tester.pump();
+
+      for (final phoneCopy in phoneCopies) {
+        final visibleCopy = phoneCopy.replaceAll('\n', ' ');
+        final body = find.byWidgetPredicate(
+          (widget) => widget is Text && widget.semanticsLabel == visibleCopy,
+        );
+        expect(body, findsOneWidget);
+        final rendered = tester.widget<Text>(body);
+        expect(rendered.data!.replaceAll('\u2060', ''), phoneCopy);
+        expect(rendered.data, contains('\u2060'));
+        if (phoneCopy.contains('가져와')) {
+          expect(rendered.data, contains('가\u2060져\u2060와'));
+        }
+        final availableWidth = tester.getSize(body).width;
+        final painter = TextPainter(
+          text: TextSpan(text: rendered.data, style: rendered.style),
+          textDirection: TextDirection.ltr,
+          textScaler: MediaQuery.textScalerOf(tester.element(body)),
+          locale: Localizations.maybeLocaleOf(tester.element(body)),
+          maxLines: rendered.maxLines,
+        )..layout(maxWidth: availableWidth);
+        final lineWidths = phoneCopy.split('\n').map((line) {
+          final linePainter = TextPainter(
+            text: TextSpan(text: line, style: rendered.style),
+            textDirection: TextDirection.ltr,
+            textScaler: MediaQuery.textScalerOf(tester.element(body)),
+            locale: Localizations.maybeLocaleOf(tester.element(body)),
+          )..layout();
+          return linePainter.width;
+        }).toList();
+        expect(rendered.maxLines, 2);
+        expect(
+          painter.didExceedMaxLines,
+          isFalse,
+          reason: '$phoneCopy: available=$availableWidth, lines=$lineWidths',
+        );
+        expect(painter.computeLineMetrics().length, 2);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('태블릿에서도 파이널콜 긴 설명 3개를 지정된 두 줄로 모두 표시한다', (tester) async {
+    const copies = [
+      '하트 3개로 시작하고\n마주 앉은 사람이 내 팀입니다',
+      '덱이나 공개 카드에서 1장을 가져와\n내 카드와 바꾸거나 버리기',
+      '나머지는 한 번 더 바꾼 뒤\n점수가 가장 낮으면 하트를 잃어요',
+    ];
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TabletGameRuleSummary(
+          palette: finalCallRulePalette,
+          content: finalCallRuleContent,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    for (final copy in copies) {
+      final body = find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            widget.semanticsLabel == copy.replaceAll('\n', ' '),
+      );
+      expect(body, findsOneWidget);
+      final rendered = tester.widget<Text>(body);
+      final painter = TextPainter(
+        text: TextSpan(text: rendered.data, style: rendered.style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(tester.element(body)),
+        locale: Localizations.maybeLocaleOf(tester.element(body)),
+        maxLines: rendered.maxLines,
+      )..layout(maxWidth: tester.getSize(body).width);
+      expect(rendered.data!.replaceAll('\u2060', ''), copy);
+      expect(painter.didExceedMaxLines, isFalse);
+      expect(painter.computeLineMetrics().length, 2);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('휴대폰 규칙 요약판은 한 화면에 세 단계와 아래 칸을 모두 보여 준다', (tester) async {
     await _open(tester);
     expect(find.byType(FinalCallPhoneRuleSummary), findsOneWidget);

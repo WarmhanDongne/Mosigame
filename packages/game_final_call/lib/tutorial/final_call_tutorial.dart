@@ -1429,8 +1429,8 @@ class _FcTablet extends StatelessWidget {
           ),
         ),
       ),
-      _focusRing(1, _blue, t, 1.9),
-      _focusRing(3, _blue, t, 1.9),
+      // 화면 양끝 자리의 추가 원형 테두리는 잘린 선처럼 보여 생략합니다.
+      // 상대 팀 두 명을 밝히는 스포트라이트와 기본 팀 색 테두리는 유지합니다.
     ];
   }
 

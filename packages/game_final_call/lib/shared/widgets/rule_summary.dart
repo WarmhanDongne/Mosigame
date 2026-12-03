@@ -62,6 +62,23 @@ class FinalCallPhoneRuleSummary extends StatelessWidget {
 GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
   final tablet = size == GameRuleSize.tablet;
   final card = tablet ? 46.0 : 30.0;
+  final resultArt = Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _HeartLoss(
+        count: 1,
+        label: _t('점수 최하위', 'Lowest score', '分数最低', '分數最低'),
+        big: tablet,
+      ),
+      SizedBox(height: tablet ? 12 : 8),
+      _HeartLoss(
+        count: 2,
+        label: _t('CALL했는데 최하위', 'Caller is lowest', '宣布者最低', '宣布者最低'),
+        big: tablet,
+      ),
+    ],
+  );
   return GameRuleSummaryContent(
     start: GameRuleStep(
       art: _CardFan(
@@ -71,7 +88,7 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
       label: tablet ? GameRuleCopy.start : null,
       title: _t('4장씩 받기', 'Get 4 cards', '各拿 4 张', '各拿 4 張'),
       body: _t(
-        '하트 3개로 시작하고 마주 앉은 사람이 내 팀입니다',
+        '하트 3개로 시작하고\n마주 앉은 사람이 내 팀입니다',
         'Start with 3 hearts and team up with the player opposite you',
         '以 3 颗爱心开始，对面的人是你的队友',
         '以 3 顆愛心開始，對面的人是你的隊友',
@@ -86,7 +103,9 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
           art: _DrawSource(width: card),
           title: _t('한 장 가져오기', 'Draw a card', '拿一张牌', '拿一張牌'),
           body: _t(
-            '덱이나 공개 카드에서 1장을 가져와 내 카드와 바꾸거나 버리기',
+            size == GameRuleSize.phoneLandscape
+                ? '덱이나 공개 카드에서 1장을\n가져와 내 카드와 바꾸거나 버리기'
+                : '덱이나 공개 카드에서 1장을 가져와\n내 카드와 바꾸거나 버리기',
             'Take 1 card from the deck or open card, then swap or discard it',
             '从牌堆或公开牌拿 1 张，与手牌交换或弃掉',
             '從牌堆或公開牌拿 1 張，與手牌交換或棄掉',
@@ -110,26 +129,14 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
     ),
     result: GameRuleStep(
       label: tablet ? _t('라운드 끝', 'Round end', '回合结束', '回合結束') : null,
-      art: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _HeartLoss(
-            count: 1,
-            label: _t('점수 최하위', 'Lowest score', '分数最低', '分數最低'),
-            big: tablet,
-          ),
-          SizedBox(height: tablet ? 12 : 8),
-          _HeartLoss(
-            count: 2,
-            label: _t('CALL했는데 최하위', 'Caller is lowest', '宣布者最低', '宣布者最低'),
-            big: tablet,
-          ),
-        ],
-      ),
+      // 휴대폰 세로에서는 긴 결과 라벨의 intrinsic width가 본문 칸을
+      // 97px까지 밀어내지 않도록 그림 폭을 고정합니다. 각 _HeartLoss가
+      // FittedBox로 축소되므로 내용은 잘리지 않고 본문은 지정한 두 줄을
+      // 확보합니다.
+      art: tablet ? resultArt : SizedBox(width: 96, child: resultArt),
       title: _t('CALL하면 공개', 'CALL reveals all', 'CALL 后公开', 'CALL 後公開'),
       body: _t(
-        '나머지는 한 번 더 바꾼 뒤 점수가 가장 낮으면 하트를 잃어요',
+        '나머지는 한 번 더 바꾼 뒤\n점수가 가장 낮으면 하트를 잃어요',
         'Others swap once more, then the lowest score loses hearts',
         '其他人再换一次后，分数最低者失去爱心',
         '其他人再換一次後，分數最低者失去愛心',
@@ -251,33 +258,40 @@ class _CallBadge extends StatelessWidget {
         BoxShadow(color: FinalCallColors.ink, offset: Offset(0, 5)),
       ],
     ),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          'CALL!',
-          style:
-              MosiFonts.sans(
-                size: height * .4,
-                weight: FontWeight.w700,
-                color: MosiColors.white,
-                height: 1.05,
-              ).copyWith(
-                shadows: const [
-                  Shadow(color: FinalCallColors.ink, offset: Offset(2, 2)),
-                ],
-              ),
-        ),
-        if (label)
-          Text(
-            _t('꾹 눌러서 선언', 'Hold to call', '长按宣布', '長按宣布'),
-            style: MosiFonts.sans(
-              size: 11,
-              weight: FontWeight.w700,
-              color: MosiColors.white,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'CALL!',
+              style:
+                  MosiFonts.sans(
+                    size: height * .4,
+                    weight: FontWeight.w700,
+                    color: MosiColors.white,
+                    height: 1.05,
+                  ).copyWith(
+                    shadows: const [
+                      Shadow(color: FinalCallColors.ink, offset: Offset(2, 2)),
+                    ],
+                  ),
             ),
-          ),
-      ],
+            if (label)
+              Text(
+                _t('꾹 눌러서 선언', 'Hold to call', '长按宣布', '長按宣布'),
+                style: MosiFonts.sans(
+                  size: 11,
+                  weight: FontWeight.w700,
+                  color: MosiColors.white,
+                ),
+              ),
+          ],
+        ),
+      ),
     ),
   );
 }

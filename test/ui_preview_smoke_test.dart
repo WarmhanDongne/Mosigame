@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/preview/final_call_tutorial_preview.dart';
+import 'package:project00/preview/game_cinematic_preview.dart';
 import 'package:project00/preview/game_settings_dialog_preview.dart';
 import 'package:project00/preview/game_tutorial_preview.dart';
 import 'package:project00/preview/game_rule_summary_preview.dart';
@@ -20,6 +21,7 @@ void main() {
     '공용 튜토리얼': buildGameTutorialPreview,
     '라이어스 튜토리얼': buildLiarsQuickTutorialPreview,
     '파이널콜 튜토리얼': buildFinalCallTutorialPreview,
+    '게임 상세 연출': buildGameCinematicPreview,
   };
 
   for (final MapEntry(key: name, value: build) in previews.entries) {
@@ -58,7 +60,9 @@ void main() {
 
     await tester.pumpWidget(buildPlayerLayoutEditorPreview());
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 2600));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.byKey(const Key('seat-layout-tour-shade')), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 6500));
     await tester.pump();
 
@@ -72,7 +76,9 @@ void main() {
 
     await tester.tap(replay);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 2600));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.byKey(const Key('seat-layout-tour-shade')), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 6500));
     await tester.pump();
 
@@ -96,8 +102,7 @@ void main() {
     final initialDecoration =
         tester.widget<Container>(card).decoration! as BoxDecoration;
 
-    await tester.pump(const Duration(milliseconds: 2600));
-    await tester.pump(const Duration(milliseconds: 2560));
+    await tester.pump(const Duration(milliseconds: 1760));
 
     final movingDecoration =
         tester.widget<Container>(card).decoration! as BoxDecoration;
