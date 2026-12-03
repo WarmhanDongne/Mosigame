@@ -361,7 +361,15 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 2600));
+
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(
+        find.byKey(const Key('seat-layout-tour-shade')),
+        findsOneWidget,
+        reason: '자리 배치 안내는 별도 대기 없이 화면 진입 직후 보여야 한다.',
+      );
+
       await tester.pump(const Duration(milliseconds: 6500));
       await tester.pump();
 

@@ -162,7 +162,6 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     vsync: this,
     duration: const Duration(milliseconds: 6400),
   );
-  Timer? _tourTimer;
   bool _tourAsked = false;
   String? _tourViewerUid;
 
@@ -315,7 +314,6 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
 
   @override
   void dispose() {
-    _tourTimer?.cancel();
     _tour.dispose();
     _entranceController.dispose();
     _zoomController.dispose();
@@ -329,7 +327,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
   }
 
   //=======================자리 바꾸기 안내==============================
-  /// 화면이 열리고 잠시 뒤, 아직 안 본 진행자에게만 안내를 돌립니다.
+  /// 화면이 열리면 아직 안 본 진행자에게 안내를 바로 돌립니다.
   Future<void> _maybeStartSeatTour() async {
     if (_tourAsked) return;
     _tourAsked = true;
@@ -339,17 +337,12 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     _tourViewerUid = uid;
     if (await GameTourSeenStore.isSeen(uid, _tourKey)) return;
     if (!mounted) return;
-    // 의자와 카드가 들어오는 등장 연출(1.6초)이 끝난 뒤에 시작합니다.
-    _tourTimer = Timer(const Duration(milliseconds: 2600), () {
-      if (!mounted || _isCompleting || _draggingPlayerIndex != null) return;
-      _tour.forward(from: 0).whenComplete(_stopSeatTour);
-    });
+    if (_isCompleting || _draggingPlayerIndex != null) return;
+    _tour.forward(from: 0).whenComplete(_stopSeatTour);
   }
 
   /// 카드에 손이 닿거나 안내가 다 돌면 멈추고 본 것으로 남깁니다.
   void _stopSeatTour() {
-    _tourTimer?.cancel();
-    _tourTimer = null;
     if (!_tourAsked) return;
     final wasOn = _tour.isAnimating || _tour.value > 0;
     _tour.stop();
@@ -949,6 +942,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
             // 불빛이 그 위에서 함께 움직이고 떠난 자리에는 빛이 남지 않습니다.
             if (_tourShade > 0)
               Positioned(
+                key: const Key('seat-layout-tour-shade'),
                 left: 0,
                 top: 0,
                 width: boardSize.width,

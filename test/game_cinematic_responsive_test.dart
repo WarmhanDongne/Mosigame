@@ -11,6 +11,41 @@ const _viewportSizes = [
 ];
 
 void main() {
+  testWidgets('라이어스에서 들어 올린 휴대폰은 러시안 룰렛처럼 전체 외곽이 보인다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    for (final size in _viewportSizes) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: buildGameCinematic('liars_poker')!)),
+      );
+      await tester.pump(const Duration(seconds: 4));
+
+      final frame = tester.getRect(find.byKey(gameCinematicFrameKey));
+      final phone = tester.getRect(find.byKey(liarsCinematicPhoneKey));
+      expect(
+        phone.left,
+        greaterThanOrEqualTo(frame.left),
+        reason: '$size left',
+      );
+      expect(phone.top, greaterThanOrEqualTo(frame.top), reason: '$size top');
+      expect(
+        phone.right,
+        lessThanOrEqualTo(frame.right),
+        reason: '$size right',
+      );
+      expect(
+        phone.bottom,
+        lessThanOrEqualTo(frame.bottom),
+        reason: '$size bottom',
+      );
+      expect(tester.takeException(), isNull, reason: '$size');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
   for (final gameId in const [
     'liars_poker',
     'final_call',

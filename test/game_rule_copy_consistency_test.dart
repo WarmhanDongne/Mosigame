@@ -32,14 +32,27 @@ void _expectTabletOnlyStepHeadings(
 void main() {
   setUp(() => GameLocale.current = const Locale('ko'));
 
-  test('파이널콜은 휴대폰과 태블릿에서 같은 전체 문장을 사용한다', () {
+  test('파이널콜 긴 설명 3개는 모든 기기에서 지정된 두 줄을 사용한다', () {
     final tablet = finalCallRuleContent(GameRuleSize.tablet);
     final portrait = finalCallRuleContent(GameRuleSize.phonePortrait);
     final landscape = finalCallRuleContent(GameRuleSize.phoneLandscape);
 
-    expect(_mainCopy(portrait), _mainCopy(tablet));
-    expect(_mainCopy(landscape), _mainCopy(tablet));
-    expect(_mainCopy(tablet).every((text) => !text.contains('\n')), isTrue);
+    expect(portrait.start.body, '하트 3개로 시작하고\n마주 앉은 사람이 내 팀입니다');
+    expect(
+      portrait.turn.options.first.body,
+      '덱이나 공개 카드에서 1장을 가져와\n내 카드와 바꾸거나 버리기',
+    );
+    expect(portrait.result.body, '나머지는 한 번 더 바꾼 뒤\n점수가 가장 낮으면 하트를 잃어요');
+    expect(_mainCopy(tablet), _mainCopy(portrait));
+    expect(
+      landscape.turn.options.first.body,
+      '덱이나 공개 카드에서 1장을\n가져와 내 카드와 바꾸거나 버리기',
+    );
+    expect(
+      _mainCopy(landscape).map((text) => text.replaceAll('\n', ' ')).toList(),
+      _mainCopy(portrait).map((text) => text.replaceAll('\n', ' ')).toList(),
+    );
+    expect(_mainCopy(tablet).where((text) => text.contains('\n')).length, 3);
 
     final tabletSurvival = tablet.notes.last as GameRuleNote;
     final phoneSurvival = portrait.notes.last as GameRuleNote;
