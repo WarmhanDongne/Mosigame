@@ -14,7 +14,8 @@
 // 실제 게임 시간이 아니므로 연출 자체의 길이만 옮긴다(README 한계).
 
 // ========================[ import ]==========================
-import 'package:flutter/animation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:game_eleven/shared/noir/noir_tokens.dart';
 
 // ============================================================
 
@@ -156,6 +157,182 @@ abstract final class ElevenV2RingMotion {
   static const blinkSlowCount = 3;
   static const blinkFast = Duration(milliseconds: 120);
   static const blinkFastCount = 3;
+}
+
+/// P05-W · 10초 남음 경고(NoirPhoneTimeWarn). 태블릿 링, 화면 번쩍임, 휴대폰 타이머 칩이
+/// 모두 [ElevenV2RingMotion.warnFrom] 한 값으로 같은 초에 켜진다(#291).
+///
+/// 남은 초가 바뀔 때마다 1회(1초 주기) 재생한다. 동작 줄이기 설정이면 움직이지 않고
+/// 정적으로 보여 준다.
+abstract final class ElevenV2TimeWarnMotion {
+  /// 한 번의 번쩍임·맥박 길이(CSS `1s`).
+  static const period = Duration(seconds: 1);
+
+  /// 경고 구간인지입니다. 링·화면 번쩍임·휴대폰 칩이 모두 이 값만 봅니다.
+  ///
+  /// 화면에 보이는 초(올림)가 1–10일 때 켜집니다. 0:00(시간 초과, P06 자동 제출)에는
+  /// 끕니다.
+  static bool isWarning(Duration? remaining) {
+    if (remaining == null || remaining <= Duration.zero) return false;
+    return remaining <= ElevenV2RingMotion.warnFrom;
+  }
+
+  // ---- 화면 번쩍임 `.redFlash` · `rfP` (linear) ----
+  /// 불투명도 0 → (8%) 1 → (42%) 0.
+  static const flashPeakAt = 0.08;
+  static const flashEndAt = 0.42;
+
+  /// 채움 rgba(226,58,58,.16).
+  static const flashFillAlpha = 0.16;
+
+  /// 안쪽 테두리 8px #e23a3a.
+  static const flashBorderWidth = 8.0;
+
+  /// 안쪽 글로우 `inset 0 0 120px 30px rgba(226,58,58,.7)`.
+  static const flashGlowBlur = 120.0;
+  static const flashGlowSpread = 30.0;
+  static const flashGlowAlpha = 0.7;
+
+  /// 동작 줄이기 설정에서 고정으로 보여 주는 불투명도(시안은 정적 값을 정하지 않음).
+  static const flashReducedOpacity = 0.5;
+
+  // ---- 타이머 칩 `.tLeft` · `tPulse` (ease-out) ----
+  /// 0%: 빨강 바탕·잉크 글자·1.12배 → 35% 이후: 잉크 바탕·크림 글자·1배.
+  static const chipSettleAt = 0.35;
+  static const chipPeakScale = 1.12;
+  static const chipCurve = ElevenCurves.easeOut;
+  static double flashOpacity(double t) {
+    if (t <= 0 || t >= flashEndAt) return 0;
+    if (t < flashPeakAt) return t / flashPeakAt;
+    return 1 - (t - flashPeakAt) / (flashEndAt - flashPeakAt);
+  }
+}
+
+/// P05-W 화면 번쩍임. [GameTurnCountdown.warningBuilder]에 넘기면 공용 오버레이가
+/// 초마다 새로 붙여 정확히 한 번씩 번쩍입니다. 조작은 막지 않습니다.
+class ElevenTimeWarningFlash extends StatefulWidget {
+  const ElevenTimeWarningFlash({super.key});
+
+  /// `GameTurnCountdown(warningBuilder: ElevenTimeWarningFlash.builder)` 용입니다.
+  static Widget builder(BuildContext context, int secondsLeft) =>
+      const ElevenTimeWarningFlash();
+
+  @override
+  State<ElevenTimeWarningFlash> createState() => _ElevenTimeWarningFlashState();
+}
+
+class _ElevenTimeWarningFlashState extends State<ElevenTimeWarningFlash>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: ElevenV2TimeWarnMotion.period,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    const layers = _ElevenTimeWarningLayers();
+    if (reduceMotion) {
+      if (_controller.isAnimating) _controller.stop();
+      return const IgnorePointer(
+        child: Opacity(
+          opacity: ElevenV2TimeWarnMotion.flashReducedOpacity,
+          child: layers,
+        ),
+      );
+    }
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) => Opacity(
+          opacity: ElevenV2TimeWarnMotion.flashOpacity(_controller.value),
+          child: child,
+        ),
+        child: layers,
+      ),
+    );
+  }
+}
+
+class _ElevenTimeWarningLayers extends StatelessWidget {
+  const _ElevenTimeWarningLayers();
+
+  @override
+  Widget build(BuildContext context) => SizedBox.expand(
+    child: CustomPaint(painter: const _ElevenTimeWarningPainter()),
+  );
+}
+
+/// CSS `background` + `inset` box-shadow 두 겹을 그립니다. Flutter에는 안쪽 그림자가
+/// 없어서, 화면 밖을 크게 둘러싼 고리를 흐리게 칠한 뒤 화면 안으로 잘라 냅니다.
+class _ElevenTimeWarningPainter extends CustomPainter {
+  const _ElevenTimeWarningPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas.save();
+    canvas.clipRect(bounds);
+    // 채움.
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..color = ElevenNoirColors.accentRed.withValues(
+          alpha: ElevenV2TimeWarnMotion.flashFillAlpha,
+        ),
+    );
+    // 안쪽 글로우: spread만큼 줄인 구멍 바깥을 blur로 칠합니다(blur 반지름 = 2σ).
+    const blur = ElevenV2TimeWarnMotion.flashGlowBlur;
+    final hole = bounds.deflate(ElevenV2TimeWarnMotion.flashGlowSpread);
+    if (!hole.isEmpty) {
+      final ring = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(bounds.inflate(blur * 2))
+        ..addRect(hole);
+      canvas.drawPath(
+        ring,
+        Paint()
+          ..color = ElevenNoirColors.accentRed.withValues(
+            alpha: ElevenV2TimeWarnMotion.flashGlowAlpha,
+          )
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, blur / 2),
+      );
+    } else {
+      canvas.drawRect(
+        bounds,
+        Paint()
+          ..color = ElevenNoirColors.accentRed.withValues(
+            alpha: ElevenV2TimeWarnMotion.flashGlowAlpha,
+          ),
+      );
+    }
+    // 안쪽 테두리 8px.
+    const border = ElevenV2TimeWarnMotion.flashBorderWidth;
+    canvas.drawRect(
+      bounds.deflate(border / 2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = border
+        ..color = ElevenNoirColors.accentRed,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// 03 시간 초과 자동 제출.

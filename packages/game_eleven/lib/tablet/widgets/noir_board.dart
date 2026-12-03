@@ -982,8 +982,10 @@ class ElevenTabletBoardView extends StatelessWidget {
       child: GameTurnCountdown(
         expiresAt: deadline,
         // ELEVEN은 2인 대결이고 링이 누구 차례인지 보여 주므로 공용 화면에서도
-        // 마지막 5초 빨간 테두리 경고를 켭니다(#270).
+        // 화면 경고를 켭니다(#270). 링 경고와 같은 10초에 P05-W 번쩍임으로 켭니다(#291).
         warnsTimeUp: true,
+        warnThreshold: ElevenV2RingMotion.warnFrom,
+        warningBuilder: ElevenTimeWarningFlash.builder,
         builder: (context, remaining) {
           final left = remaining ?? Duration.zero;
           final fraction =
@@ -994,7 +996,7 @@ class ElevenTabletBoardView extends StatelessWidget {
             label: ElevenScreenCopy.remainingSeconds(left.inSeconds),
             child: _RingPulse(
               fraction: fraction,
-              warning: left <= ElevenV2RingMotion.warnFrom,
+              warning: ElevenV2TimeWarnMotion.isWarning(left),
               animate: motion,
             ),
           );

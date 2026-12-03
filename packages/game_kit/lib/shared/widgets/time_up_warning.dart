@@ -43,6 +43,14 @@ abstract final class MosiTimeUpWarning {
   static const Color vignette = Color(0xFFA81B2C);
 }
 
+/// 경고 연출을 직접 그릴 때 쓰는 모양입니다.
+///
+/// [secondsLeft]는 화면에 보이는 남은 초(올림)입니다. 초가 바뀔 때마다 새
+/// 위젯으로 다시 붙으므로, 돌려준 위젯의 애니메이션은 `initState`에서 한 번만
+/// 시작하면 초마다 정확히 한 번 재생됩니다.
+typedef TimeUpWarningBuilder =
+    Widget Function(BuildContext context, int secondsLeft);
+
 //=======================오버레이 관리==============================
 /// 타이머가 들고 있는 경고 연출 손잡이입니다.
 ///
@@ -56,12 +64,17 @@ class TimeUpWarningOverlay {
   bool _secondsUpdateScheduled = false;
   bool _disposed = false;
   int _insertGeneration = 0;
+  TimeUpWarningBuilder? _builder;
 
   /// 켜져 있는지입니다.
   bool get isShowing => _entry != null;
 
-  /// 남은 시간을 반영합니다. [enabled]가 꺼져 있거나 5초보다 많이 남았으면
-  /// 연출을 뺍니다.
+  /// 남은 시간을 반영합니다. [enabled]가 꺼져 있거나 [threshold]보다 많이
+  /// 남았으면 연출을 뺍니다.
+  ///
+  /// [threshold]의 기본값은 [MosiTimeUpWarning.threshold](5초)입니다. 게임
+  /// 디자인이 다른 시점을 정한 경우에만 바꿉니다(예: ELEVEN 10초).
+  /// [builder]를 넘기면 공용 연출 대신 그 위젯을 그립니다.
   ///
   /// **빌드 도중 불러도 됩니다.** 오버레이를 건드리는 일은 이 프레임 뒤로
   /// 미룹니다.
@@ -69,8 +82,11 @@ class TimeUpWarningOverlay {
     BuildContext context,
     Duration? remaining, {
     required bool enabled,
+    Duration threshold = MosiTimeUpWarning.threshold,
+    TimeUpWarningBuilder? builder,
   }) {
     if (_disposed) return;
+    _builder = builder;
     final seconds = remaining == null
         ? null
         : (remaining.inMilliseconds / 1000).ceil();
@@ -78,7 +94,7 @@ class TimeUpWarningOverlay {
         enabled &&
         seconds != null &&
         seconds >= 1 &&
-        seconds <= MosiTimeUpWarning.threshold.inSeconds;
+        seconds <= threshold.inSeconds;
     if (!active) {
       _desiredActive = false;
       _insertGeneration += 1;
@@ -105,7 +121,15 @@ class TimeUpWarningOverlay {
       final entry = OverlayEntry(
         builder: (_) => ValueListenableBuilder<int>(
           valueListenable: _secondsLeft,
-          builder: (_, seconds, _) => _TimeUpFlash(key: ValueKey(seconds)),
+          builder: (context, seconds, _) {
+            final custom = _builder;
+            if (custom == null) return _TimeUpFlash(key: ValueKey(seconds));
+            // 초마다 새 위젯으로 붙여 연출이 정확히 한 번 다시 시작되게 합니다.
+            return KeyedSubtree(
+              key: ValueKey(seconds),
+              child: IgnorePointer(child: custom(context, seconds)),
+            );
+          },
         ),
       );
       _entry = entry;
