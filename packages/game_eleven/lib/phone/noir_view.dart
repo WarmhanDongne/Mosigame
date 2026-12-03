@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/phone/providers/game_stage.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
+import 'package:game_eleven/phone/widgets/turn_timer_chip.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
 import 'package:game_eleven/shared/models/tiles.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
@@ -380,31 +380,13 @@ class ElevenPhoneNoirView extends StatelessWidget {
     ),
   );
 
-  /// 상태 칩 오른쪽 타이머 칩. 통합 단계에서 타이머 위젯(#291)으로 이 메서드 안만 바꾼다.
-  /// 내가 낼 차례(canSubmit)이고 마감 시각이 있을 때만 그린다.
+  /// 상태 칩 오른쪽 타이머 칩(#291). 내가 낼 차례(canSubmit)이고 마감 시각이 있을 때만
+  /// 그린다. 남은 10초부터 칩 맥박과 P05-W 화면 번쩍임이 태블릿 링과 같은 초에 켜진다.
   Widget? _timerChip() {
     if (!(stage.canSubmit && game.public.turnDeadlineAt != null)) return null;
-    return GameTurnCountdown(
-      expiresAt: game.public.turnDeadlineAt,
-      // 내가 낼 차례(canSubmit)에만 그려지므로 남의 차례에는 켜지지 않습니다.
-      warnsTimeUp: true,
-      builder: (context, remaining) {
-        final seconds = math.max(
-          0,
-          ((remaining?.inMilliseconds ?? 0) + 999) ~/ 1000,
-        );
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: ElevenNoirColors.ink,
-            borderRadius: BorderRadius.circular(ElevenNoirRadius.timer),
-          ),
-          child: Text(
-            '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
-            style: ElevenNoirText.topBar(color: ElevenNoirColors.cream),
-          ),
-        );
-      },
+    return ElevenPhoneTurnTimerChip(
+      turnDeadlineAt: game.public.turnDeadlineAt,
+      visible: true,
     );
   }
 

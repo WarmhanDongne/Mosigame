@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/shared/widgets/time_up_warning.dart';
 import 'package:game_eleven/phone/noir_view.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
+import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/widgets/noir_crown.dart';
 import 'package:game_eleven/shared/widgets/noir_stage.dart';
@@ -407,10 +407,10 @@ void main() {
     await render(tester, fixture, size: const Size(667, 375));
     expect(tester.takeException(), isNull);
   });
-  testWidgets('last 5 seconds flash red only on my submit turn', (
+  testWidgets('P05-W warning starts at 10 seconds only on my submit turn', (
     tester,
   ) async {
-    PhoneCase nearDeadline(String id) {
+    PhoneCase nearDeadline(String id, int seconds) {
       final base = phoneCases.firstWhere((item) => item.id == id);
       return PhoneCase(
         base.id,
@@ -418,22 +418,24 @@ void main() {
         uid: base.uid,
         private: base.private,
         selected: base.selected,
-        countdownSeconds: 3,
+        countdownSeconds: seconds,
         text: base.text,
         canSubmit: base.canSubmit,
       );
     }
 
-    final flash = find.byWidgetPredicate(
-      (widget) =>
-          widget is ColoredBox && widget.color == MosiTimeUpWarning.flash,
-    );
-    // P02: 내 차례 3초 전 → 경고가 깔립니다(오버레이는 다음 프레임에 붙습니다).
-    await render(tester, nearDeadline('P02'));
+    final flash = find.byType(ElevenTimeWarningFlash);
+    // P02: 내 차례 12초 전 → 아직 경고 없음.
+    await render(tester, nearDeadline('P02', 12));
+    await tester.pump();
+    expect(flash, findsNothing);
+    // P02: 9초 전 → 태블릿 링과 같은 10초 구간이라 P05-W 번쩍임이 깔립니다
+    // (오버레이는 다음 프레임에 붙습니다).
+    await render(tester, nearDeadline('P02', 9));
     await tester.pump();
     expect(flash, findsOneWidget);
     // P03: 상대 차례는 마감이 가까워도 깜빡이지 않습니다.
-    await render(tester, nearDeadline('P03'));
+    await render(tester, nearDeadline('P03', 9));
     await tester.pump();
     expect(flash, findsNothing);
   });
