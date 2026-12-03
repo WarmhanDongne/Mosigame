@@ -51,6 +51,9 @@ const gameCinematicFloorKey = ValueKey('game-cinematic-floor');
 /// 별도 검은 배경 띠 없이 글자만 표시하는 자막 영역의 키입니다.
 const gameCinematicSubtitlesKey = ValueKey('game-cinematic-subtitles');
 
+/// 라이어스 연출에서 손에 든 휴대폰 전체 외곽입니다.
+const liarsCinematicPhoneKey = ValueKey('liars-cinematic-phone');
+
 //=======================공통 무대==============================
 /// 시안의 무대(1인칭 화면) 논리 크기입니다. 상자에 맞춰 통째로 줄입니다.
 const _povSize = Size(726, 480);
@@ -202,6 +205,7 @@ class _Tablet extends StatelessWidget {
 /// 손에 든 휴대폰입니다.
 class _Phone extends StatelessWidget {
   const _Phone({
+    super.key,
     required this.size,
     required this.radius,
     required this.screen,
@@ -1142,6 +1146,7 @@ class _LiarsCinematicState extends State<_LiarsCinematic> {
   static const _camCurve = Cubic(.4, .1, .25, 1);
   static const _phoneCurve = Cubic(.3, .85, .3, 1);
   static const _flyCurve = Cubic(.16, .84, .3, 1);
+  static const _phoneSize = Size(214, 462);
 
   @override
   Widget build(BuildContext context) {
@@ -1206,12 +1211,12 @@ class _LiarsCinematicState extends State<_LiarsCinematic> {
             (1, .88),
           ], _camCurve);
           final phoneY = _key(p, const [
-            (0, 680),
-            (.14, 680),
-            (.19, 170),
-            (.36, 170),
-            (.41, 680),
-            (1, 680),
+            (0, 520),
+            (.14, 520),
+            (.19, -6),
+            (.36, -6),
+            (.41, 520),
+            (1, 520),
           ], _phoneCurve);
           final phoneRot = _key(p, const [
             (0, -6),
@@ -1257,17 +1262,19 @@ class _LiarsCinematicState extends State<_LiarsCinematic> {
                 ),
               ),
               // 내려 둔 휴대폰은 화면 밖이라 그리지 않습니다.
-              if (phoneY < 628)
+              if (_povSize.height - _phoneSize.height + phoneY <
+                  _povSize.height)
                 Positioned(
-                  left: (_povSize.width - 290) / 2,
-                  top: _povSize.height - 628 + phoneY,
+                  left: (_povSize.width - _phoneSize.width) / 2,
+                  top: _povSize.height - _phoneSize.height + phoneY,
                   child: Transform.rotate(
                     angle: phoneRot * math.pi / 180,
                     child: _Phone(
-                      size: const Size(290, 628),
-                      radius: 38,
+                      key: liarsCinematicPhoneKey,
+                      size: _phoneSize,
+                      radius: 30,
                       screen: FittedBox(
-                        fit: BoxFit.cover,
+                        fit: BoxFit.contain,
                         alignment: Alignment.topCenter,
                         child: SizedBox(
                           width: 390,

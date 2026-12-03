@@ -14,6 +14,51 @@ Size _tabletStage(Size screen) {
 }
 
 void main() {
+  testWidgets('파이널콜 11/15는 화면 양끝의 추가 파란 테두리를 그리지 않는다', (tester) async {
+    const tutorial = FinalCallTutorial();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SizedBox.fromSize(
+          size: tutorial.tabletDesignSize,
+          child: Builder(
+            builder: (context) => tutorial.buildTablet(
+              context,
+              const TutorialTabletView(
+                size: Size(796, 536),
+                players: [],
+                step: 10,
+                phase: 0,
+                round: 1,
+                entries: {},
+                ended: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 3000));
+    expect(
+      find.byKey(const ValueKey('final-call-tutorial-focus-1')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('final-call-tutorial-focus-3')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('final-call-tutorial-profile-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('final-call-tutorial-profile-3')),
+      findsOneWidget,
+    );
+    expect(find.text('포카드 CALL!'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('파이널콜 8/15에서 현재 교체 중인 카드는 직전 카드 위에 그려진다', (tester) async {
     const tutorial = FinalCallTutorial();
     await tester.pumpWidget(
