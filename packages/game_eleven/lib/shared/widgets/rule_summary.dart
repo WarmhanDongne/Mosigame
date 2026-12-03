@@ -147,26 +147,7 @@ String _t(String ko, String en, String zhHans, String zhHant) =>
 // 그림
 // ---------------------------------------------------------------------------
 
-/// 룰북 그림 타일: 안내 카드(50×66)와 같고 좌상단 작은 숫자만 뺍니다.
-/// 그림이 작아 숫자가 두 개 보이면 헷갈리므로 가운데 숫자 하나만 둡니다.
-final ElevenTileSpec elevenRuleTileSpec = _withoutCornerNumber(
-  ElevenTileSpec.phoneGuide,
-);
-
-ElevenTileSpec _withoutCornerNumber(ElevenTileSpec s) => ElevenTileSpec(
-  size: s.size,
-  radius: s.radius,
-  numberSize: s.numberSize,
-  border: s.border,
-  shadow: s.shadow,
-  innerInset: s.innerInset,
-  innerRadius: s.innerRadius,
-  dotRadius: s.dotRadius,
-  dotAnchor: s.dotAnchor,
-  inHistoryRow: s.inHistoryRow,
-);
-
-/// 실제 타일(룰북 [elevenRuleTileSpec])을 [height]에 맞춰 같은 비율로 줄인 그림입니다.
+/// 실제 타일(안내 카드 50×66)을 [height]에 맞춰 같은 비율로 줄인 그림입니다.
 class _Tile extends StatelessWidget {
   const _Tile({
     required this.height,
@@ -180,7 +161,7 @@ class _Tile extends StatelessWidget {
   final bool back;
   final ElevenTileState state;
 
-  static final _spec = elevenRuleTileSpec;
+  static const _spec = ElevenTileSpec.phoneGuide;
 
   @override
   Widget build(BuildContext context) {

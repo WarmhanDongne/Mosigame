@@ -156,8 +156,8 @@ void main() {
           size: const Size(400, 220),
         ),
       );
-      // 손패는 가운데 숫자 + 모서리 숫자.
-      expect(find.text('6'), findsNWidgets(2));
+      // 숫자는 가운데에 하나만 그린다(모서리 숫자 없음, #290).
+      expect(find.text('6'), findsOneWidget);
       // 뒷면은 값을 받아도 그리지 않는다.
       expect(find.text('7'), findsNothing);
       expect(
@@ -212,34 +212,35 @@ void main() {
       expect(find.text('5'), findsNothing);
     });
 
-    testWidgets('guide tile shows a corner number, summary mini tile none', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _stage(
-          const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ElevenNoirTile(
-                face: ElevenTileFace.white,
-                spec: ElevenTileSpec.phoneGuide,
-                value: 7,
-                state: ElevenTileState.guideWin,
-              ),
-              ElevenNoirTile(
-                face: ElevenTileFace.black,
-                spec: ElevenTileSpec.phoneSummaryMini,
-              ),
-            ],
+    testWidgets(
+      'guide tile shows one centered number, summary mini tile none',
+      (tester) async {
+        await tester.pumpWidget(
+          _stage(
+            const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ElevenNoirTile(
+                  face: ElevenTileFace.white,
+                  spec: ElevenTileSpec.phoneGuide,
+                  value: 7,
+                  state: ElevenTileState.guideWin,
+                ),
+                ElevenNoirTile(
+                  face: ElevenTileFace.black,
+                  spec: ElevenTileSpec.phoneSummaryMini,
+                ),
+              ],
+            ),
           ),
-        ),
-      );
-      expect(find.text('7'), findsNWidgets(2));
-      expect(
-        tester.getSize(find.byType(ElevenNoirTile).last),
-        const Size(22, 30),
-      );
-    });
+        );
+        expect(find.text('7'), findsOneWidget);
+        expect(
+          tester.getSize(find.byType(ElevenNoirTile).last),
+          const Size(22, 30),
+        );
+      },
+    );
 
     testWidgets('selected tile shows the badge label', (tester) async {
       await tester.pumpWidget(

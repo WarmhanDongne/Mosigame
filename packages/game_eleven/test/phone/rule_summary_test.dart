@@ -171,9 +171,6 @@ void main() {
       find.byType(ElevenNoirTile),
     );
     expect(tiles, isNotEmpty);
-    for (final tile in tiles) {
-      expect(tile.spec.cornerNumberSize, isNull);
-    }
     // 앞면 타일 하나당 숫자 글자는 하나뿐입니다.
     for (final tile in tiles.where((t) => t.value != null)) {
       final texts = find.descendant(

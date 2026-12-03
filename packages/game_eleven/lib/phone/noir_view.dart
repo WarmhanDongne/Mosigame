@@ -26,7 +26,6 @@ class ElevenPhoneNoirView extends StatelessWidget {
     numberSize: 56,
     innerInset: 5,
     innerRadius: ElevenNoirRadius.tileInner,
-    cornerNumberSize: 11,
     dotRadius: 1.5,
     dotAnchor: Offset(8, 12),
   );
