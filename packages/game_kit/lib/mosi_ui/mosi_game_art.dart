@@ -187,12 +187,25 @@ class MosiGameArt {
     accent: Color(0xFFECE3D0),
   );
 
-  /// ELEVEN 시안 A(느와르 카드룸): 먹색 테이블, 크림 글자, 빨강 버튼.
+  /// ELEVEN 선반은 12/3 시안(크림 바탕 · 검정 버튼)이고, 설명보기 상세와
+  /// 룰북은 시안 A(느와르 카드룸: 먹색 테이블, 크림 글자, 빨강 버튼)를 유지합니다.
   static const eleven = MosiGameArt(
     id: 'eleven',
     koreanName: '일레븐',
     englishName: 'ELEVEN',
     shelfTheme: MosiShelfTheme(
+      ground: Color(0xFFEFE6D6),
+      fg: Color(0xFF141414),
+      fgDim: Color(0xFF3D3832),
+      deep: Color(0xFF141414),
+      btnBg: Color(0xFF141414),
+      btnFg: Color(0xFFF7F0E4),
+      accA: Color(0xFF141414),
+      accB: Color(0xFFC9242A),
+      btnShadow: Color(0xFF8F8576),
+      panel: Color(0xFFF7F0E4),
+    ),
+    detailShelfTheme: MosiShelfTheme(
       ground: Color(0xFF262524),
       fg: Color(0xFFF7F0E4),
       fgDim: Color(0xB3F7F0E4),
