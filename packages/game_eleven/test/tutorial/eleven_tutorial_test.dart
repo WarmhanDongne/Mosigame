@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/game_eleven.dart';
-import 'package:game_eleven/tutorial/eleven_tutorial.dart';
+import 'package:game_eleven/tutorial/tutorial.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 

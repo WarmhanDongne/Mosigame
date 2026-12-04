@@ -1,4 +1,4 @@
-// [eleven_tutorial.dart] 는 ELEVEN 튜토리얼 두 개(1분 요약·첫 플레이)와 공용 부품을 담는 파일이다.
+// [tutorial.dart] 는 ELEVEN 튜토리얼 두 개(1분 요약·첫 플레이)와 공용 부품을 담는 파일이다.
 //
 // - [Package] : ELEVEN
 // - [Tutorial] : ElevenQuickTutorial(자동 진행, 로비 '게임 설명 전체 보기')
@@ -23,8 +23,8 @@ import 'package:game_eleven/shared/widgets/noir_stage.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 
-part 'eleven_quick_tutorial.dart';
-part 'eleven_first_play_tutorial.dart';
+part 'quick_tutorial.dart';
+part 'first_play_tutorial.dart';
 
 // ============================================================
 

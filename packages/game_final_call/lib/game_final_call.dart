@@ -14,7 +14,7 @@ import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/gen/assets.gen.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
-import 'package:game_final_call/tutorial/final_call_tutorial.dart';
+import 'package:game_final_call/tutorial/quick_tutorial.dart';
 import 'package:game_final_call/phone/phone_board.dart';
 import 'package:game_final_call/tablet/tablet_board.dart';
 import 'package:game_final_call/tablet/screens/seat_geometry.dart';
