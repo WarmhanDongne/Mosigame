@@ -831,7 +831,7 @@ class _StepColumn extends StatelessWidget {
             style: scope.title(),
           ),
           const SizedBox(height: 4),
-          MosiBalancedText(
+          _RuleBodyText(
             step.body,
             textAlign: TextAlign.center,
             maxLines: 2,
@@ -868,7 +868,7 @@ class _StepRow extends StatelessWidget {
               children: [
                 MosiBalancedText(step.title, maxLines: 2, style: scope.title()),
                 const SizedBox(height: 2),
-                MosiBalancedText(step.body, maxLines: 2, style: scope.body()),
+                _RuleBodyText(step.body, maxLines: 2, style: scope.body()),
               ],
             ),
           ),
@@ -877,6 +877,98 @@ class _StepRow extends StatelessWidget {
     );
   }
 }
+
+/// 작성자가 줄바꿈을 지정한 짧은 설명은 각 줄을 그대로 유지하면서 현재
+/// 칸에 들어가는 만큼만 글자 크기를 줄입니다. 나머지 문장은 기존
+/// [MosiBalancedText]의 공백 단위 자동 배치를 사용합니다.
+class _RuleBodyText extends StatelessWidget {
+  const _RuleBodyText(
+    this.data, {
+    required this.maxLines,
+    required this.style,
+    this.textAlign,
+  });
+
+  final String data;
+  final int maxLines;
+  final TextStyle style;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!data.contains('\n')) {
+      return MosiBalancedText(
+        data,
+        textAlign: textAlign,
+        maxLines: maxLines,
+        style: style,
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final protectedData = _keepRuleWordsTogether(data);
+        final fontSize = style.fontSize;
+        var fittedStyle = style;
+        if (fontSize != null &&
+            fontSize > 0 &&
+            constraints.maxWidth.isFinite &&
+            constraints.maxWidth > 0) {
+          final textScaler = MediaQuery.textScalerOf(context);
+          final locale = Localizations.maybeLocaleOf(context);
+          final targetWidth = math.max(0.0, constraints.maxWidth - .5);
+
+          bool fits(double candidate) {
+            final candidateStyle = style.copyWith(fontSize: candidate);
+            for (final line in protectedData.split('\n')) {
+              final painter = TextPainter(
+                text: TextSpan(text: line, style: candidateStyle),
+                textDirection: Directionality.of(context),
+                textScaler: textScaler,
+                locale: locale,
+                maxLines: 1,
+              )..layout();
+              if (painter.width > targetWidth) return false;
+            }
+            return true;
+          }
+
+          if (!fits(fontSize)) {
+            // 플랫폼 글꼴과 비선형 글자 확대에서도 실제 측정 폭이 들어갈
+            // 때까지 찾습니다. 단순 비율 계산은 일부 기기에서 끝 글자가
+            // 1px 안팎으로 잘릴 수 있어 이분 탐색으로 안전 여백을 둡니다.
+            var lower = .1;
+            var upper = fontSize;
+            for (var i = 0; i < 14; i++) {
+              final candidate = (lower + upper) / 2;
+              if (fits(candidate)) {
+                lower = candidate;
+              } else {
+                upper = candidate;
+              }
+            }
+            fittedStyle = style.copyWith(fontSize: lower);
+          }
+        }
+        return Text(
+          protectedData,
+          style: fittedStyle,
+          textAlign: textAlign,
+          maxLines: maxLines,
+          overflow: TextOverflow.clip,
+          semanticsLabel: data.replaceAll('\n', ' '),
+        );
+      },
+    );
+  }
+}
+
+/// 지정 줄 안의 단어를 Flutter가 다시 음절 단위로 나누지 못하게 합니다.
+/// 공백과 줄바꿈은 그대로 두므로 작성자가 고른 줄 경계만 유지됩니다.
+String _keepRuleWordsTogether(String value) => value.splitMapJoin(
+  RegExp(r'\S+'),
+  onMatch: (match) =>
+      match.group(0)!.runes.map(String.fromCharCode).join('\u2060'),
+);
 
 /// ② — '내 차례에는 둘 중 하나' + 선택지 사이 '또는'.
 class _ChoiceBlock extends StatelessWidget {
@@ -933,7 +1025,7 @@ class _ChoiceBlock extends StatelessWidget {
                 style: scope.title(),
               ),
               const SizedBox(height: 3),
-              MosiBalancedText(
+              _RuleBodyText(
                 option.body,
                 textAlign: TextAlign.center,
                 maxLines: 2,
