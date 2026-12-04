@@ -13,7 +13,7 @@ import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
-import 'package:game_eleven/tutorial/eleven_tutorial.dart';
+import 'package:game_eleven/tutorial/tutorial.dart';
 
 // ============================================================
 
