@@ -37,6 +37,8 @@ class GameTurnCountdown extends StatefulWidget {
     this.onTimeout,
     this.nowMillis,
     this.warnsTimeUp = false,
+    this.warnThreshold = MosiTimeUpWarning.threshold,
+    this.warningBuilder,
   });
 
   /// 마감 시각(서버 기준 밀리초)입니다. null이면 남은 시간도 null입니다.
@@ -58,7 +60,8 @@ class GameTurnCountdown extends StatefulWidget {
   /// 모습을 확인할 수 없습니다.
   final int Function()? nowMillis;
 
-  /// 남은 시간이 5초 이하일 때 화면 전체에 빨간 경고를 깔지입니다.
+  /// 남은 시간이 [warnThreshold](기본 5초) 이하일 때 화면 전체에 빨간 경고를
+  /// 깔지입니다.
   ///
   /// **휴대폰에서는 내 차례 타이머에만 켭니다.** 남의 차례를 구경하는 동안
   /// 깜빡이면 자기 차례인 줄 알게 됩니다.
@@ -66,6 +69,15 @@ class GameTurnCountdown extends StatefulWidget {
   /// 태블릿(공용 화면)은 기본적으로 켜지 않습니다. 차례인 사람이 화면에서
   /// 분명히 구분되는 게임(예: ELEVEN 2인 대결의 차례 링)만 예외로 켭니다.
   final bool warnsTimeUp;
+
+  /// [warnsTimeUp] 경고가 켜지는 남은 시간입니다. 기본값은 공용 5초입니다.
+  ///
+  /// 게임 디자인이 다른 시점을 정한 경우에만 바꿉니다(예: ELEVEN 10초).
+  final Duration warnThreshold;
+
+  /// [warnsTimeUp] 경고를 공용 연출 대신 이 위젯으로 그립니다. null이면
+  /// 공용 연출을 씁니다. 조작은 막지 않도록 [IgnorePointer]로 감싸 붙입니다.
+  final TimeUpWarningBuilder? warningBuilder;
 
   @override
   State<GameTurnCountdown> createState() => _GameTurnCountdownState();
@@ -154,7 +166,13 @@ class _GameTurnCountdownState extends State<GameTurnCountdown> {
   @override
   Widget build(BuildContext context) {
     // 남은 시간이 바뀔 때마다 경고를 켜고 끕니다(오버레이 조작은 다음 프레임).
-    _warning.update(context, _remaining, enabled: widget.warnsTimeUp);
+    _warning.update(
+      context,
+      _remaining,
+      enabled: widget.warnsTimeUp,
+      threshold: widget.warnThreshold,
+      builder: widget.warningBuilder,
+    );
     return widget.builder(context, _remaining);
   }
 }

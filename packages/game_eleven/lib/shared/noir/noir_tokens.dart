@@ -41,6 +41,9 @@ abstract final class ElevenNoirColors {
   /// 흑 타일/슬롯/전적칸 바탕.
   static const blackTile = Color(0xFF1B1B1B);
 
+  /// 휴대폰 상단 점수 칩의 상대 아바타 원 바탕(시안 P05-W `#1b1b1b`, 흑 타일과 같은 값).
+  static const opponentAvatar = blackTile;
+
   /// 백 타일 바탕(크림과 같은 값).
   static const whiteTile = cream;
 
@@ -283,9 +286,28 @@ abstract final class ElevenNoirIconSpec {
 /// screens.md 1-5 간격과 부품 고정 크기(px).
 abstract final class ElevenNoirSpacing {
   // 휴대폰 stage
-  static const playerChipPadding = EdgeInsets.fromLTRB(6, 6, 14, 6);
+  /// 상단 줄(시안 P05-W): 화면 padding 16/20, 줄 높이 56, 부품 간격 14.
+  static const topBarInset = EdgeInsets.fromLTRB(20, 16, 20, 0);
+  static const topBarHeight = 56.0;
+  static const topBarGap = 14.0;
+
+  /// 점수 칩: [내 아바타] [내점수 : 상대점수] [상대 아바타], padding 6, 간격 10.
+  static const playerChipPadding = EdgeInsets.all(6);
   static const playerChipGap = 10.0;
+  static const avatarSize = 38.0;
+  static const avatarFaceSize = 34.0;
   static const chipHeight = 52.0;
+
+  /// 휴대폰 메뉴 버튼(?·나가기) 52×52.
+  static const menuButtonSize = 52.0;
+
+  /// 상태 문구는 17에서 이 크기까지 줄여 한 줄에 맞추고, 그래도 넘치면 2줄을 허용한다.
+  static const statusFontSize = 17.0;
+  static const statusMinFontSize = 13.0;
+
+  /// 2줄에서도 넘칠 때만 쓰는 마지막 하한(칩 높이 52 유지).
+  static const statusTwoLineMinFontSize = 11.0;
+  static const statusFontStep = .5;
   static const statusChipPadding = EdgeInsets.fromLTRB(16, 0, 8, 0);
   static const statusChipGap = 12.0;
   static const handRowGap = 22.0;

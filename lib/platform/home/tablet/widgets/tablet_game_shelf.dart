@@ -851,6 +851,7 @@ class _ShelfBody extends StatelessWidget {
                           onPressed: () => onOpenDetail(selected),
                           background: theme.btnBg,
                           foreground: theme.btnFg,
+                          shadowColor: theme.btnShadow ?? MosiColors.ink,
                           height: buttonHeight,
                           fontSize: buttonSize,
                           radius: 6,

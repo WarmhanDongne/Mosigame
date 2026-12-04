@@ -1,6 +1,4 @@
 import 'package:project00/platform/localization/lobby_connection_band.dart';
-import 'package:project00/platform/localization/platform_localizations.dart';
-import 'package:project00/platform/localization/locale_settings_button.dart';
 import 'dart:async';
 import 'package:project00/platform/home/store/store_motion.dart';
 
@@ -32,9 +30,9 @@ import 'package:project00/platform/home/tablet/widgets/tablet_lobby_content_tran
 import 'package:project00/platform/home/tablet/tablet_lobby_selection.dart';
 import 'package:project00/platform/home/tablet/tablet_game_launcher.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_room_panel.dart';
+import 'package:project00/platform/home/tablet/widgets/tablet_home_header.dart';
 import 'package:project00/platform/home/phone/widgets/session_return_prompt.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
-import 'package:project00/platform/profile/widgets/tablet_profile.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
 
 //=======================태블릿 플랫폼 홈==============================
@@ -662,7 +660,7 @@ class _TabletHomeState extends State<TabletHome>
                     offset: const Offset(0, -0.55),
                     child: IgnorePointer(
                       ignoring: _isStarting,
-                      child: _HomeHeader(
+                      child: TabletHomeHeader(
                         theme: theme,
                         onOpenStore: _openStore,
                         onBack: detail == null
@@ -724,12 +722,11 @@ class _TabletHomeState extends State<TabletHome>
                         key: const ValueKey('lobby-room-panel'),
                         provider: roomProvider,
                         deep: theme.deep,
-                        // 흰 덮개 위 마름모는 게임 색입니다(바탕이 어두운 게임은 버튼 색).
-                        coverGemColor: theme.ground == MosiColors.navy
-                            ? theme.btnBg
-                            : theme.ground,
+                        coverGemColor: tabletRoomCoverGemColor(art.id, theme),
                         startBackground: theme.btnBg,
                         startForeground: theme.btnFg,
+                        cardColor: theme.panel ?? MosiColors.white,
+                        buttonShadow: theme.btnShadow,
                         maxSlots: detail == null ? null : _maxSlots(detail),
                         // 시작 요청 중에는 버튼만 눌린 채 "게임 준비 중"을 보입니다.
                         // 버튼 크기·위치는 그대로라 책 전환의 출발점이 흔들리지
@@ -783,71 +780,4 @@ class _LobbyGameExit extends StatelessWidget {
       );
     },
   );
-}
-
-class _HomeHeader extends StatelessWidget {
-  // 상점 공개 전까지 로비의 진입 버튼을 숨깁니다.
-  static const _showGameStore = false;
-
-  const _HomeHeader({
-    required this.theme,
-    required this.onOpenStore,
-    this.onBack,
-  });
-
-  final MosiShelfTheme theme;
-  final VoidCallback onOpenStore;
-  final VoidCallback? onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48,
-      child: Row(
-        children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Visibility(
-                visible: _showGameStore || onBack != null,
-                child: MosiButton(
-                  label: onBack == null
-                      ? context.l10n.gameStore
-                      : context.l10n.shelf,
-                  variant: MosiButtonVariant.outline,
-                  foreground: theme.fg,
-                  height: 44,
-                  fontSize: 15,
-                  radius: 6,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  leading: Icon(
-                    onBack == null
-                        ? Icons.shopping_bag_outlined
-                        : Icons.chevron_left_rounded,
-                  ),
-                  onPressed: onBack ?? onOpenStore,
-                ),
-              ),
-            ),
-          ),
-          MosiLogo(color: theme.fg),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  LocaleSettingsButton(
-                    darkBackground: theme.fg == MosiColors.white,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(child: Profile(foreground: theme.fg)),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
