@@ -29,7 +29,7 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
   @override
   Widget build(BuildContext context) {
     final art = MosiGameArt.of(widget.game.id, fallbackName: widget.game.name);
-    final theme = art.detailTheme;
+    final theme = art.lobbyDetailTheme;
     final title = widget.game.localizedName(Localizations.localeOf(context));
     final locale = Localizations.localeOf(context);
     final englishName = widget.game.englishName;
@@ -80,7 +80,11 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
             MosiBalancedText(
               description,
               maxLines: 3,
-              style: MosiFonts.sans(size: 15, color: theme.fg),
+              style: MosiFonts.sans(
+                size: 15,
+                // ELEVEN 크림 시안은 설명을 한 단계 옅은 글자로 칠합니다.
+                color: widget.game.id == 'eleven' ? theme.fgDim : theme.fg,
+              ),
             ),
           ],
           const SizedBox(height: 14),

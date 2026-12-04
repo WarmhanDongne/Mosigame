@@ -20,7 +20,7 @@ import 'package:project00/preview/support/preview_chrome.dart';
 /// ELEVEN이 선택된 태블릿 로비(크림 바탕 · 검정 버튼) Preview입니다.
 ///
 /// 실제 로비와 같은 헤더·선반·상세·방 패널 위젯을 쓰고, 색 연결도
-/// tablet_home.dart와 같은 규칙(선반은 shelfTheme, 상세는 detailTheme)을 씁니다.
+/// tablet_home.dart와 같은 규칙(선반은 shelfTheme, 상세는 lobbyDetailTheme)을 씁니다.
 /// Firebase 대신 가짜 방·게임 목록을 넣고, 프로필만 Firebase 로그인 없이
 /// 같은 모양의 알약으로 대신합니다.
 void main() => runApp(buildElevenTabletLobbyPreview());
@@ -108,7 +108,7 @@ class _ElevenTabletLobbyPreviewState extends State<_ElevenTabletLobbyPreview> {
   Widget build(BuildContext context) {
     final art = MosiGameArt.of(_selectedGameId);
     // tablet_home.dart와 같은 규칙입니다.
-    final theme = _detailOpen ? art.detailTheme : art.shelfTheme;
+    final theme = _detailOpen ? art.lobbyDetailTheme : art.shelfTheme;
     return Scaffold(
       body: Column(
         children: [

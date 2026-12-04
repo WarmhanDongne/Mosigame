@@ -32,6 +32,7 @@ class MosiGameArt {
     required this.spineText,
     required this.accent,
     this.detailShelfTheme,
+    this.lobbyDetailShelfTheme,
   });
 
   final String id;
@@ -42,6 +43,12 @@ class MosiGameArt {
   /// 설명보기(상세)를 열었을 때만 쓰는 테마입니다. 없으면 [shelfTheme]과 같습니다.
   final MosiShelfTheme? detailShelfTheme;
   MosiShelfTheme get detailTheme => detailShelfTheme ?? shelfTheme;
+
+  /// 태블릿 로비에서 설명보기(상세)를 열었을 때 쓰는 테마입니다.
+  /// 룰북은 [detailTheme]을 그대로 쓰고, 로비 상세만 다른 색이 필요한 게임은
+  /// [lobbyDetailShelfTheme]을 둡니다. 없으면 [detailTheme]과 같습니다.
+  final MosiShelfTheme? lobbyDetailShelfTheme;
+  MosiShelfTheme get lobbyDetailTheme => lobbyDetailShelfTheme ?? detailTheme;
   final Color spineColor;
   final Color spineText;
 
@@ -187,24 +194,28 @@ class MosiGameArt {
     accent: Color(0xFFECE3D0),
   );
 
-  /// ELEVEN 선반은 12/3 시안(크림 바탕 · 검정 버튼)이고, 설명보기 상세와
-  /// 룰북은 시안 A(느와르 카드룸: 먹색 테이블, 크림 글자, 빨강 버튼)를 유지합니다.
+  /// ELEVEN 선반과 태블릿 로비 상세는 12/3 시안(크림 바탕 · 검정 버튼)입니다.
+  static const _elevenCream = MosiShelfTheme(
+    ground: Color(0xFFEFE6D6),
+    fg: Color(0xFF141414),
+    fgDim: Color(0xFF3D3832),
+    deep: Color(0xFF141414),
+    btnBg: Color(0xFF141414),
+    btnFg: Color(0xFFF7F0E4),
+    accA: Color(0xFF141414),
+    accB: Color(0xFFC9242A),
+    btnShadow: Color(0xFF8F8576),
+    panel: Color(0xFFF7F0E4),
+  );
+
+  /// ELEVEN 선반과 로비 상세는 크림 시안을 쓰고, 룰북([detailTheme])은
+  /// 시안 A(느와르 카드룸: 먹색 테이블, 크림 글자, 빨강 버튼)를 유지합니다.
   static const eleven = MosiGameArt(
     id: 'eleven',
     koreanName: '일레븐',
     englishName: 'ELEVEN',
-    shelfTheme: MosiShelfTheme(
-      ground: Color(0xFFEFE6D6),
-      fg: Color(0xFF141414),
-      fgDim: Color(0xFF3D3832),
-      deep: Color(0xFF141414),
-      btnBg: Color(0xFF141414),
-      btnFg: Color(0xFFF7F0E4),
-      accA: Color(0xFF141414),
-      accB: Color(0xFFC9242A),
-      btnShadow: Color(0xFF8F8576),
-      panel: Color(0xFFF7F0E4),
-    ),
+    shelfTheme: _elevenCream,
+    lobbyDetailShelfTheme: _elevenCream,
     detailShelfTheme: MosiShelfTheme(
       ground: Color(0xFF262524),
       fg: Color(0xFFF7F0E4),
