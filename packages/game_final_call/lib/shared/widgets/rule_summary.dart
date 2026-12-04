@@ -11,7 +11,7 @@ import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/widgets/card_view.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
-import 'package:game_final_call/tutorial/final_call_tutorial.dart';
+import 'package:game_final_call/tutorial/quick_tutorial.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';

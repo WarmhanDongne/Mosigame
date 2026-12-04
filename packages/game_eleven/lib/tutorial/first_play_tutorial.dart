@@ -1,4 +1,4 @@
-// [eleven_first_play_tutorial.dart] 는 ELEVEN '첫 플레이' 튜토리얼(안내·연습)이다.
+// [first_play_tutorial.dart] 는 ELEVEN '첫 플레이' 튜토리얼(안내·연습)이다.
 //
 // 시안 ElevenTutorialFullProto(11단계): 안내 단계는 두 휴대폰 모두 '이해했어요'를
 // 눌러야 넘어가고, 연습 단계(선공 뽑기·타일 내기)는 직접 해 봐야 넘어간다.
@@ -11,7 +11,7 @@
 // 확인·건너뛰기·끝(게임 시작/다시 보기) 버튼은 공용 휴대폰 게이트가 그린다.
 // 쓰는 곳: 태블릿 인게임 안(룰북 '게임 설명 다시 보기'), 게임 시작 전 자동 진행.
 
-part of 'eleven_tutorial.dart';
+part of 'tutorial.dart';
 
 /// 첫 플레이 단계 번호입니다(시안 cfg 순서).
 abstract final class _Step {

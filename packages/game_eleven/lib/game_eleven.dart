@@ -23,7 +23,7 @@ import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/services/command_service.dart';
 import 'package:game_eleven/shared/services/game_service.dart';
 import 'package:game_eleven/tablet/tablet_board.dart';
-import 'package:game_eleven/tutorial/eleven_tutorial.dart';
+import 'package:game_eleven/tutorial/tutorial.dart';
 
 // ============================================================
 

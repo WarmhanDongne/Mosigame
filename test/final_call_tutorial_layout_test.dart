@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_final_call/tutorial/final_call_tutorial.dart';
+import 'package:game_final_call/tutorial/quick_tutorial.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 
 import '../packages/game_kit/test/support/overflow_sweep.dart';

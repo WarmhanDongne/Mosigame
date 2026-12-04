@@ -1,11 +1,11 @@
-// [eleven_quick_tutorial.dart] 는 ELEVEN '1분 요약' 튜토리얼(자동 진행)이다.
+// [quick_tutorial.dart] 는 ELEVEN '1분 요약' 튜토리얼(자동 진행)이다.
 //
 // 시안 ElevenTutorialQuickProto: 단계마다 [cap]초 동안 태블릿에 딤 + 문구를 띄운 뒤
 // 딤을 걷고 게임 보드를 [play] 구간만큼 재생한다. 휴대폰은 단계 길이의 비율([frames])
 // 에 맞춰 실제 화면 그림을 바꾸며 부분 딤·문구·화살표·터치로 짚어 준다.
 // 쓰는 곳: 인게임 밖(로비 상세 '게임 설명 전체 보기').
 
-part of 'eleven_tutorial.dart';
+part of 'tutorial.dart';
 
 /// 1분 요약 한 단계입니다.
 class _QuickStep {
