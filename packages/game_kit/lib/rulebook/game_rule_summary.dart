@@ -532,31 +532,41 @@ class _PhonePortraitBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = GameRuleScope.of(context);
     final line = GameRuleLine.horizontal(color: scope.palette.hairline);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Header(fontSize: 24, closeSize: 36),
-        const SizedBox(height: 6),
-        _StepRow(step: data.start),
-        line,
-        _ChoiceBlock(
-          choice: data.turn,
-          artHeight: 70,
-          orbSize: 42,
-          labelSize: 15,
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.topCenter,
+      child: SizedBox(
+        width: PhoneGameRuleSummary.portraitSize.width - 28,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Header(fontSize: 24, closeSize: 36),
+            const SizedBox(height: 6),
+            _StepRow(step: data.start),
+            line,
+            _ChoiceBlock(
+              choice: data.turn,
+              artHeight: 70,
+              orbSize: 42,
+              labelSize: 15,
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            ),
+            line,
+            _StepRow(step: data.result),
+            for (final note in data.notes) ...[
+              line,
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: note,
+              ),
+            ],
+          ],
         ),
-        line,
-        _StepRow(step: data.result),
-        for (final note in data.notes) ...[
-          line,
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: note,
-          ),
-        ],
-        const Spacer(),
-      ],
+      ),
     );
   }
 }
@@ -878,9 +888,8 @@ class _StepRow extends StatelessWidget {
   }
 }
 
-/// 작성자가 줄바꿈을 지정한 짧은 설명은 각 줄을 그대로 유지하면서 현재
-/// 칸에 들어가는 만큼만 글자 크기를 줄입니다. 나머지 문장은 기존
-/// [MosiBalancedText]의 공백 단위 자동 배치를 사용합니다.
+/// 명시한 줄바꿈과 단어를 보존하며 실제 표시 폰트로 전체 문장을 측정합니다.
+/// 지정 줄 수를 넘으면 크기를 줄여 마지막 문장이 잘리지 않게 합니다.
 class _RuleBodyText extends StatelessWidget {
   const _RuleBodyText(
     this.data, {
@@ -896,19 +905,17 @@ class _RuleBodyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!data.contains('\n')) {
-      return MosiBalancedText(
-        data,
-        textAlign: textAlign,
-        maxLines: maxLines,
-        style: style,
-      );
-    }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final protectedData = _keepRuleWordsTogether(data);
-        final fontSize = style.fontSize;
-        var fittedStyle = style;
+        final protectedData =
+            Localizations.maybeLocaleOf(context)?.languageCode == 'zh'
+            ? data
+            : _keepRuleWordsTogether(data);
+        final effectiveStyle = DefaultTextStyle.of(
+          context,
+        ).style.merge(style).copyWith(inherit: false);
+        final fontSize = effectiveStyle.fontSize;
+        var fittedStyle = effectiveStyle;
         if (fontSize != null &&
             fontSize > 0 &&
             constraints.maxWidth.isFinite &&
@@ -918,18 +925,23 @@ class _RuleBodyText extends StatelessWidget {
           final targetWidth = math.max(0.0, constraints.maxWidth - .5);
 
           bool fits(double candidate) {
-            final candidateStyle = style.copyWith(fontSize: candidate);
-            for (final line in protectedData.split('\n')) {
-              final painter = TextPainter(
-                text: TextSpan(text: line, style: candidateStyle),
-                textDirection: Directionality.of(context),
-                textScaler: textScaler,
-                locale: locale,
-                maxLines: 1,
-              )..layout();
-              if (painter.width > targetWidth) return false;
-            }
-            return true;
+            final candidateStyle = effectiveStyle.copyWith(fontSize: candidate);
+            final painter = TextPainter(
+              text: TextSpan(text: protectedData, style: candidateStyle),
+              textDirection: Directionality.of(context),
+              textScaler: textScaler,
+              locale: locale,
+              maxLines: maxLines,
+            )..layout(maxWidth: targetWidth);
+            final fits =
+                !painter.didExceedMaxLines &&
+                painter.computeLineMetrics().every(
+                  (line) => line.width <= targetWidth,
+                ) &&
+                (!constraints.maxHeight.isFinite ||
+                    painter.height <= constraints.maxHeight);
+            painter.dispose();
+            return fits;
           }
 
           if (!fits(fontSize)) {
@@ -946,7 +958,7 @@ class _RuleBodyText extends StatelessWidget {
                 upper = candidate;
               }
             }
-            fittedStyle = style.copyWith(fontSize: lower);
+            fittedStyle = effectiveStyle.copyWith(fontSize: lower);
           }
         }
         return Text(
@@ -1180,7 +1192,7 @@ class GameRuleNote extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              MosiBalancedText(
+              _RuleBodyText(
                 body,
                 maxLines: 4,
                 style: scope.body(
@@ -1227,7 +1239,7 @@ class GameRuleTip extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Expanded(
-          child: MosiBalancedText(
+          child: _RuleBodyText(
             text,
             maxLines: 4,
             style: scope.body(size: size),

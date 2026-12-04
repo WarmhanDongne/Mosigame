@@ -181,7 +181,8 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
   /// 디자인: Claude Design '모시겜 조작 안내 모션 · 화면이 스스로'.
   late final AnimationController _tour = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 6400),
+    // 자리 이동 안내가 너무 급하게 지나가지 않도록 전체 2초로 재생합니다.
+    duration: const Duration(milliseconds: 2000),
   );
   bool _tourAsked = false;
   String? _tourViewerUid;
@@ -738,8 +739,11 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                       rect: boardRect,
                       child: Transform.scale(
                         scale: _zoomScaleFor(boardRect.size),
-                        child: CustomPaint(
-                          painter: _DotGridPainter(theme.dots),
+                        child: IgnorePointer(
+                          ignoring: true,
+                          child: CustomPaint(
+                            painter: _DotGridPainter(theme.dots),
+                          ),
                         ),
                       ),
                     ),
@@ -903,8 +907,8 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                       key: const Key('seat-layout-mode-toggle'),
                       label:
                           (_seatLayoutMode == SeatLayoutMode.corners
-                                  ? '면 자리'
-                                  : '모서리 자리')
+                                  ? (_playerCount == 2 ? '가로배치' : '면 자리')
+                                  : (_playerCount == 2 ? '세로배치' : '모서리 자리'))
                               .localized,
                       variant: MosiButtonVariant.outline,
                       foreground: MosiColors.white,
@@ -1032,6 +1036,11 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                   ),
                 ),
               ),
+            _buildSeatTourArrow(
+              boardSize: boardSize,
+              cardSize: metrics.size,
+              color: theme.button,
+            ),
             for (var seatIndex = 0; seatIndex < _playerCount; seatIndex++)
               _buildChair(
                 seatIndex: seatIndex,
@@ -1089,6 +1098,54 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     return (Curves.easeOut.transform((t / .06).clamp(0.0, 1.0)) -
             Curves.easeIn.transform(((t - .92) / .08).clamp(0.0, 1.0)))
         .clamp(0.0, 1.0);
+  }
+
+  /// 자리 안내에서 두 이름 카드를 연결하는 바깥쪽 곡선 화살표입니다.
+  /// 카드와 이름을 가리지 않도록 카드 위쪽 여백에 그리며, 방향은 태블릿
+  /// 중앙에서 더 멀어지는 쪽을 자동으로 선택합니다.
+  Widget _buildSeatTourArrow({
+    required Size boardSize,
+    required Size cardSize,
+    required Color color,
+  }) {
+    final t = _tour.value;
+    final visible = t >= .14 && t <= .86 && _slotPositions.length > _tourSlotB;
+    final from = visible
+        ? Offset(
+            _slotPositions[_tourSlotA].dx * boardSize.width +
+                cardSize.width / 2,
+            _slotPositions[_tourSlotA].dy * boardSize.height +
+                cardSize.height / 2,
+          )
+        : Offset.zero;
+    final to = visible
+        ? Offset(
+            _slotPositions[_tourSlotB].dx * boardSize.width +
+                cardSize.width / 2,
+            _slotPositions[_tourSlotB].dy * boardSize.height +
+                cardSize.height / 2,
+          )
+        : Offset.zero;
+    return Positioned.fill(
+      child: IgnorePointer(
+        ignoring: true,
+        child: Opacity(
+          opacity: visible ? 1 : 0,
+          child: CustomPaint(
+            key: const Key('seat-layout-tour-arrow'),
+            painter: visible
+                ? _SeatTourArrowPainter(
+                    from: from,
+                    to: to,
+                    boardSize: boardSize,
+                    cardSize: cardSize,
+                    color: color,
+                  )
+                : null,
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildTeamBackground(Rect boardRect, MosiSeatTeams teams) {
@@ -1974,4 +2031,70 @@ class _DashedRoundedRectPainter extends CustomPainter {
   @override
   bool shouldRepaint(_DashedRoundedRectPainter oldDelegate) =>
       oldDelegate.color != color || oldDelegate.radius != radius;
+}
+
+class _SeatTourArrowPainter extends CustomPainter {
+  const _SeatTourArrowPainter({
+    required this.from,
+    required this.to,
+    required this.boardSize,
+    required this.cardSize,
+    required this.color,
+  });
+
+  final Offset from;
+  final Offset to;
+  final Size boardSize;
+  final Size cardSize;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final delta = to - from;
+    if (delta.distance < 1) return;
+    final unit = delta / delta.distance;
+    final normal = Offset(-unit.dy, unit.dx);
+    final halfCard = math.max(cardSize.width, cardSize.height) * .58;
+    final start = from + unit * halfCard;
+    final end = to - unit * halfCard;
+    final midpoint = (start + end) / 2;
+    final bend = math.max(cardSize.height * 1.15, 80.0);
+    final inside = midpoint + normal * bend;
+    final outside = midpoint - normal * bend;
+    final center = boardSize.center(Offset.zero);
+    final control = (outside - center).distance >= (inside - center).distance
+        ? outside
+        : inside;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(start.dx, start.dy)
+        ..quadraticBezierTo(control.dx, control.dy, end.dx, end.dy),
+      paint,
+    );
+    final tangent = (end - control) / (end - control).distance;
+    final side = Offset(-tangent.dy, tangent.dx);
+    final left = end - tangent * 18 + side * 10;
+    final right = end - tangent * 18 - side * 10;
+    canvas.drawPath(
+      Path()
+        ..moveTo(left.dx, left.dy)
+        ..lineTo(end.dx, end.dy)
+        ..lineTo(right.dx, right.dy),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SeatTourArrowPainter oldDelegate) =>
+      oldDelegate.from != from ||
+      oldDelegate.to != to ||
+      oldDelegate.boardSize != boardSize ||
+      oldDelegate.cardSize != cardSize ||
+      oldDelegate.color != color;
 }

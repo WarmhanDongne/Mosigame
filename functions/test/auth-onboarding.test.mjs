@@ -79,6 +79,39 @@ test("verified password accounts complete signup and keep consent validation", a
   assert.equal(writes.find((entry) => entry.collection === "userOnboarding").status, "complete");
 });
 
+for (const version of ["2026-10-12", SIGNUP_TERMS_VERSION]) {
+  for (const provider of ["legacyPassword", "google", "apple"]) {
+    test(`${provider} signup accepts ${version} and stores the actual consent version`, async (t) => {
+      const writes = stubOnboarding(t, {verified: true, existing: {
+        status: "settingProfile", provider,
+      }});
+      const result = await completeOnboardingProfile.run({
+        auth: {uid: "test"}, data: {nickname: "테스트", consents: {
+          version, age14: true, terms: true, privacy: true,
+        }},
+      });
+      assert.equal(result.status, "complete");
+      assert.equal(writes.find((entry) => entry.collection === "users").consents.version, version);
+      const onboarding = writes.find((entry) => entry.collection === "userOnboarding");
+      assert.equal(onboarding.consentVersion, version);
+      assert.equal(resolveProtectedAccess({status: onboarding.status,
+        hasOnboardingDocument: true, hasValidLegacyNickname: false}), "allow");
+    });
+  }
+
+  test(`consent compatibility at ${version} does not bypass email verification`, async (t) => {
+    const writes = stubOnboarding(t, {existing: {
+      status: "settingProfile", provider: "legacyPassword",
+    }});
+    await assert.rejects(completeOnboardingProfile.run({
+      auth: {uid: "test"}, data: {nickname: "테스트", consents: {
+        version, age14: true, terms: true, privacy: true,
+      }},
+    }), (error) => error.code === "failed-precondition");
+    assert.equal(writes.length, 0);
+  });
+}
+
 test("existing email-link verification still requires verification and a password step", async (t) => {
   stubOnboarding(t);
   await assert.rejects(beginOnboarding.run({auth: {uid: "test"}, data: {}}),
@@ -293,4 +326,18 @@ test("signup consents require every mandatory agreement at the current version",
   assert.equal(parseSignupConsents({...base, version: "2000-01-01"}), undefined);
   assert.equal(parseSignupConsents(undefined), undefined);
   assert.equal(parseSignupConsents("agree"), undefined);
+});
+
+test("store app consent compatibility preserves its version and mandatory checks", () => {
+  const old = {version: "2026-10-12", age14: true, terms: true, privacy: true};
+  assert.deepEqual(parseSignupConsents(old), old);
+  assert.notEqual(parseSignupConsents(old).version, SIGNUP_TERMS_VERSION);
+  for (const field of ["age14", "terms", "privacy"]) {
+    for (const value of [false, undefined, null, "true", 1]) {
+      assert.equal(parseSignupConsents({...old, [field]: value}), undefined);
+    }
+  }
+  for (const version of [undefined, null, "old", "2026-10-11", "2026-11-20", "2027-01-01"]) {
+    assert.equal(parseSignupConsents({...old, version}), undefined);
+  }
 });

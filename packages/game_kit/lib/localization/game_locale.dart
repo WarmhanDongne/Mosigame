@@ -504,6 +504,8 @@ const _commonUiCopy = <String, (String, String, String)>{
   '이전 자리': ('Last seats', '上次座位', '上次座位'),
   '면 자리': ('Side seats', '边侧座位', '邊側座位'),
   '모서리 자리': ('Corner seats', '角落座位', '角落座位'),
+  '가로배치': ('Horizontal', '横向排列', '橫向排列'),
+  '세로배치': ('Vertical', '纵向排列', '縱向排列'),
   '설정 완료': ('Finish setup', '完成设置', '完成設定'),
   '곧 나올 게임': ('Coming soon', '即将推出', '即將推出'),
   '새 게임 소식은 상점에서 확인해 주세요. 알림 신청은 준비 중이에요.': (

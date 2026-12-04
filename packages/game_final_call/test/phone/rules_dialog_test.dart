@@ -48,6 +48,7 @@ void main() {
       final phoneCopies = [
         '하트 3개로 시작하고\n마주 앉은 사람이 내 팀입니다',
         cardCopy,
+        '내 패에 자신 있으면\nCALL 선언',
         '나머지는 한 번 더 바꾼 뒤\n점수가 가장 낮으면 하트를 잃어요',
       ];
       tester.view.physicalSize = screen;
@@ -112,6 +113,7 @@ void main() {
     const copies = [
       '하트 3개로 시작하고\n마주 앉은 사람이 내 팀입니다',
       '덱이나 공개 카드에서 1장을 가져와\n내 카드와 바꾸거나 버리기',
+      '내 패에 자신 있으면\nCALL 선언',
       '나머지는 한 번 더 바꾼 뒤\n점수가 가장 낮으면 하트를 잃어요',
     ];
     tester.view.physicalSize = const Size(1194, 834);

@@ -79,7 +79,7 @@ class _PhoneTestGame extends Fake implements TemplateGame {
   GameTutorial? get tutorial => null;
 
   @override
-  GameTutorial? get firstPlayTutorial => null;
+  GameTutorial? get firstPlayTutorial => tutorial;
 
   @override
   PhoneGameOrientation get phoneOrientation =>
