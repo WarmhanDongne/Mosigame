@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/shared/widgets/time_up_warning.dart';
 import 'package:game_eleven/phone/noir_view.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
+import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/widgets/noir_crown.dart';
 import 'package:game_eleven/shared/widgets/noir_stage.dart';
@@ -74,12 +74,32 @@ void main() {
     });
   }
 
-  testWidgets('player chip shows the chosen character face', (tester) async {
+  testWidgets('score chip shows both chosen character faces', (tester) async {
     final p02 = phoneCases.firstWhere((fixture) => fixture.id == 'P02');
     await render(tester, p02);
-    // 픽스처의 내 캐릭터는 'bear'다. 좌석 글자 대신 캐릭터 얼굴을 그린다.
-    expect(find.byType(MosiFace), findsOneWidget);
-    expect(tester.widget<MosiFace>(find.byType(MosiFace)).characterId, 'bear');
+    // 픽스처의 내 캐릭터는 'bear', 상대는 'bee'다. 좌석 글자 대신 두 얼굴을 그린다.
+    MosiFace faceIn(String key) => tester.widget<MosiFace>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(MosiFace),
+      ),
+    );
+    expect(find.byType(MosiFace), findsNWidgets(2));
+    expect(faceIn('eleven-phone-avatar-me').characterId, 'bear');
+    expect(faceIn('eleven-phone-avatar-opponent').characterId, 'bee');
+    // “나” 글자는 빼고 [내 아바타] [2 : 1] [상대 아바타] 순서다.
+    expect(find.text('나'), findsNothing);
+    final me = tester.getCenter(
+      find.byKey(const ValueKey('eleven-phone-avatar-me')),
+    );
+    final score = tester.getCenter(find.text('2 : 1'));
+    final opponent = tester.getCenter(
+      find.byKey(const ValueKey('eleven-phone-avatar-opponent')),
+    );
+    expect(me.dx < score.dx && score.dx < opponent.dx, isTrue);
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('점수 나 2, 상대 1'), findsOneWidget);
+    semantics.dispose();
 
     final noCharacter = PhoneCase(
       'P02',
@@ -96,9 +116,48 @@ void main() {
       canSubmit: p02.canSubmit,
     );
     await render(tester, noCharacter);
-    // 캐릭터 값이 없으면 좌석 글자로 돌아간다.
+    // 캐릭터 값이 없으면 좌석 글자로 돌아간다(내 좌석 A, 상대 좌석 B).
     expect(find.byType(MosiFace), findsNothing);
-    expect(find.text('A'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('eleven-phone-avatar-me')),
+        matching: find.text('A'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('eleven-phone-avatar-opponent')),
+        matching: find.text('B'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('top bar follows P05-W: score, status flex, ?, exit, gap 14', (
+    tester,
+  ) async {
+    await render(tester, phoneCases.firstWhere((item) => item.id == 'P05'));
+    final score = tester.getRect(
+      find.byKey(const ValueKey('eleven-phone-score-chip')),
+    );
+    final status = tester.getRect(find.byType(ElevenPhoneStatusChip));
+    final rules = tester.getRect(
+      find.byKey(const ValueKey('eleven-phone-rules')),
+    );
+    final exit = tester.getRect(
+      find.byKey(const ValueKey('eleven-phone-exit')),
+    );
+    expect(score.left, 20);
+    expect(score.height, 52);
+    expect(status.height, 52);
+    expect(rules.size, const Size(52, 52));
+    expect(exit.size, const Size(52, 52));
+    expect(exit.right, 844 - 20);
+    expect(status.left - score.right, 14);
+    expect(rules.left - status.right, 14);
+    expect(exit.left - rules.right, 14);
+    expect(score.center.dy, 16 + 28);
   });
 
   testWidgets('P03 empty panel has no pre-select prompt or dash', (
@@ -348,10 +407,10 @@ void main() {
     await render(tester, fixture, size: const Size(667, 375));
     expect(tester.takeException(), isNull);
   });
-  testWidgets('last 5 seconds flash red only on my submit turn', (
+  testWidgets('P05-W warning starts at 10 seconds only on my submit turn', (
     tester,
   ) async {
-    PhoneCase nearDeadline(String id) {
+    PhoneCase nearDeadline(String id, int seconds) {
       final base = phoneCases.firstWhere((item) => item.id == id);
       return PhoneCase(
         base.id,
@@ -359,22 +418,24 @@ void main() {
         uid: base.uid,
         private: base.private,
         selected: base.selected,
-        countdownSeconds: 3,
+        countdownSeconds: seconds,
         text: base.text,
         canSubmit: base.canSubmit,
       );
     }
 
-    final flash = find.byWidgetPredicate(
-      (widget) =>
-          widget is ColoredBox && widget.color == MosiTimeUpWarning.flash,
-    );
-    // P02: 내 차례 3초 전 → 경고가 깔립니다(오버레이는 다음 프레임에 붙습니다).
-    await render(tester, nearDeadline('P02'));
+    final flash = find.byType(ElevenTimeWarningFlash);
+    // P02: 내 차례 12초 전 → 아직 경고 없음.
+    await render(tester, nearDeadline('P02', 12));
+    await tester.pump();
+    expect(flash, findsNothing);
+    // P02: 9초 전 → 태블릿 링과 같은 10초 구간이라 P05-W 번쩍임이 깔립니다
+    // (오버레이는 다음 프레임에 붙습니다).
+    await render(tester, nearDeadline('P02', 9));
     await tester.pump();
     expect(flash, findsOneWidget);
     // P03: 상대 차례는 마감이 가까워도 깜빡이지 않습니다.
-    await render(tester, nearDeadline('P03'));
+    await render(tester, nearDeadline('P03', 9));
     await tester.pump();
     expect(flash, findsNothing);
   });

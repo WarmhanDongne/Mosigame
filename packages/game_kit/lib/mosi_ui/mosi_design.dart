@@ -164,6 +164,8 @@ class MosiShelfTheme {
     required this.btnFg,
     required this.accA,
     required this.accB,
+    this.btnShadow,
+    this.panel,
   });
 
   final Color ground;
@@ -174,6 +176,13 @@ class MosiShelfTheme {
   final Color btnFg;
   final Color accA;
   final Color accB;
+
+  /// 선반·방 패널 버튼 아래 그림자 색입니다. null이면 각 버튼의 기존 그림자 색
+  /// (선반 버튼은 먹색, 방 패널 버튼은 [deep])을 그대로 씁니다.
+  final Color? btnShadow;
+
+  /// 로비 방 패널 카드의 바탕색입니다. null이면 기존 흰 카드입니다.
+  final Color? panel;
 
   static const violet = MosiShelfTheme(
     ground: MosiColors.violet,
@@ -240,7 +249,13 @@ class MosiShelfTheme {
         btnFg: Color.lerp(a.btnFg, b.btnFg, t)!,
         accA: Color.lerp(a.accA, b.accA, t)!,
         accB: Color.lerp(a.accB, b.accB, t)!,
+        btnShadow: _lerpOptional(a.btnShadow, b.btnShadow, t),
+        panel: _lerpOptional(a.panel, b.panel, t),
       );
+
+  // 한쪽만 값이 있으면 투명으로 번지지 않게 가까운 쪽 값을 그대로 씁니다.
+  static Color? _lerpOptional(Color? a, Color? b, double t) =>
+      a == null || b == null ? (t < .5 ? a : b) : Color.lerp(a, b, t);
 }
 
 //=======================굵은 테두리 + 오프셋 그림자 상자==============================
