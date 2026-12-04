@@ -59,6 +59,37 @@ test("guest preparation requires current mandatory consent without granting acce
   assert.equal(writes.length, 0);
 });
 
+for (const version of ["2026-10-12", SIGNUP_TERMS_VERSION]) {
+  test(`guest signup with ${version} keeps its consent version and unlocks room guards`, async (t) => {
+    const {docs} = stub(t);
+    assert.deepEqual(await completeGuestOnboarding.run({
+      auth, data: {consents: {...consents, version}},
+    }), {status: "complete"});
+    assert.equal(docs.get("users").consents.version, version);
+    assert.equal(docs.get("userOnboarding").consentVersion, version);
+    assert.equal(docs.get("userOnboarding").status, "complete");
+    for (const fn of roomFunctions) {
+      await assert.rejects(fn.run({auth, data: {presenceProtocol: 2}}),
+        (e) => e.code === "invalid-argument");
+    }
+  });
+}
+
+test("store guest version cannot bypass mandatory consent or overwrite incompatible records", async (t) => {
+  const {docs, writes} = stub(t);
+  const old = {...consents, version: "2026-10-12"};
+  for (const field of ["age14", "terms", "privacy"]) {
+    await assert.rejects(completeGuestOnboarding.run({
+      auth, data: {consents: {...old, [field]: false}},
+    }), (e) => e.code === "failed-precondition");
+  }
+  assert.equal(writes.length, 0);
+  docs.set("userOnboarding", {provider: "legacyPassword", status: "settingProfile"});
+  await assert.rejects(completeGuestOnboarding.run({auth, data: {consents: old}}),
+    (e) => e.code === "failed-precondition");
+  assert.equal(writes.length, 0);
+});
+
 test("a retry preserves guest nickname, purchases and original consent", async (t) => {
   const {docs, writes} = stub(t);
   await completeGuestOnboarding.run({auth, data: {consents}});

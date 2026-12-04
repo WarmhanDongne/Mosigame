@@ -370,6 +370,13 @@ void main() {
         reason: '자리 배치 안내는 별도 대기 없이 화면 진입 직후 보여야 한다.',
       );
 
+      await tester.pump(const Duration(milliseconds: 180));
+      expect(
+        find.byKey(const Key('seat-layout-tour-arrow')),
+        findsOneWidget,
+        reason: '자리 이동 안내 중에는 버튼 색상의 바깥쪽 곡선 화살표를 표시한다.',
+      );
+
       await tester.pump(const Duration(milliseconds: 6500));
       await tester.pump();
 

@@ -383,17 +383,6 @@ class _FcTablet extends StatelessWidget {
 
   Offset _seatCenter(int i) => Offset(_seatAt[i].$1 * _w, _seatAt[i].$2 * _h);
 
-  /// 좌석 전체(프로필 + 하트) 중심에서 실제 프로필 중심으로 옮긴 좌표입니다.
-  Offset _profileCenter(int i) {
-    final angle = _rad(_seatAt[i].$3);
-    const profileOffset = 12.0;
-    return _seatCenter(i) +
-        Offset(
-          profileOffset * math.sin(angle),
-          -profileOffset * math.cos(angle),
-        );
-  }
-
   /// 자리에 남은 하트 수입니다(시안 heartsOf).
   int _lives(int i) {
     if (step == 10) return i.isOdd ? 2 : 3;
@@ -413,32 +402,69 @@ class _FcTablet extends StatelessWidget {
   // 장면은 시안 크기(796×536) 좌표로 그립니다. 화면 비율에 맞춰 늘어난 그림
   // 영역의 왼쪽 위에 붙으면 한쪽으로 쏠리므로, 시안 크기 판을 가운데에 둡니다.
   @override
-  Widget build(BuildContext context) => Center(
-    child: SizedBox(width: _w, height: _h, child: _buildScene()),
-  );
-
-  Widget _buildScene() => _Scene(
-    builder: (t) => Stack(
-      clipBehavior: Clip.none,
-      children: [
-        // 둥근 테이블
-        Positioned(
-          left: _center.dx - 180,
-          top: _center.dy - 180,
-          width: 360,
-          height: 360,
-          child: const DecoratedBox(
-            decoration: BoxDecoration(
-              color: _lilac,
-              shape: BoxShape.circle,
-              border: Border.fromBorderSide(BorderSide(color: _ink, width: 5)),
-              boxShadow: [BoxShadow(color: _ink, offset: Offset(0, 10))],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _Scene(
+      builder: (t) => Stack(
+        children: [
+          Center(
+            child: SizedBox(
+              width: _w,
+              height: _h,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // 둥근 테이블
+                  Positioned(
+                    left: _center.dx - 180,
+                    top: _center.dy - 180,
+                    width: 360,
+                    height: 360,
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: _lilac,
+                        shape: BoxShape.circle,
+                        border: Border.fromBorderSide(
+                          BorderSide(color: _ink, width: 5),
+                        ),
+                        boxShadow: [
+                          BoxShadow(color: _ink, offset: Offset(0, 10)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  for (var i = 0; i < 4; i++) _seat(i, t),
+                  ..._scene(t),
+                ],
+              ),
             ),
           ),
-        ),
-        for (var i = 0; i < 4; i++) _seat(i, t),
-        ..._scene(t),
-      ],
+          // 조명은 고정 796×536 무대가 아닌 전체 표시 영역을 덮습니다.
+          // 넓은 태블릿 양끝에 어둡지 않은 띠가 남지 않도록 구멍만 평행 이동합니다.
+          if (step == 10)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: _at(t, 1.8, .4),
+                  child: CustomPaint(
+                    key: const ValueKey('final-call-tutorial-full-stage-shade'),
+                    painter: _SpotlightPainter(
+                      holes: [
+                        for (final i in [1, 3])
+                          _seatCenter(i) +
+                              Offset(
+                                (constraints.maxWidth - _w) / 2,
+                                (constraints.maxHeight - _h) / 2,
+                              ),
+                      ],
+                      radius: 74,
+                      feather: 96,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     ),
   );
 
@@ -534,32 +560,6 @@ class _FcTablet extends StatelessWidget {
       opacity: 1 - .75 * kk,
       scale: scale,
       child: FinalCallPopHeart(color: Color.lerp(ring, _dead, kk)!, size: 20),
-    );
-  }
-
-  //=======================자리 강조==============================
-  /// 활성 좌석의 프로필 바깥만 두르는 링입니다.
-  ///
-  /// 이전의 색 그림자는 프로필보다 위에 그려져 투명한 중심까지 빨강·파랑으로
-  /// 칠했습니다. 얼굴 원본 색은 유지하고 10px 바깥의 선만 나타나게 합니다.
-  Widget _focusRing(int i, Color color, double t, double on, [double? off]) {
-    final center = _profileCenter(i);
-    final opacity = _at(t, on, .3) * _out(t, off, .3);
-    return Positioned(
-      left: center.dx - 48,
-      top: center.dy - 48,
-      width: 96,
-      height: 96,
-      child: Opacity(
-        opacity: opacity.clamp(0.0, 1.0),
-        child: Container(
-          key: ValueKey('final-call-tutorial-focus-$i'),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: color, width: 5),
-          ),
-        ),
-      ),
     );
   }
 
@@ -682,8 +682,6 @@ class _FcTablet extends StatelessWidget {
 
   //=======================1 · 팀==============================
   List<Widget> _teams(double t) => [
-    _focusRing(0, _red, t, .3, 2.3),
-    _focusRing(2, _red, t, .3, 2.3),
     _mid(
       _t(
         '빨강 팀 · 택배 + 후드',
@@ -696,8 +694,6 @@ class _FcTablet extends StatelessWidget {
       .4,
       2.2,
     ),
-    _focusRing(1, _blue, t, 2.4),
-    _focusRing(3, _blue, t, 2.4),
     _mid(
       _t(
         '파랑 팀 · 냄비 + 수박',
@@ -1414,21 +1410,6 @@ class _FcTablet extends StatelessWidget {
           ],
         ),
       ),
-      // 상대 팀 두 자리만 남기고 어둡게 덮습니다.
-      Positioned.fill(
-        child: IgnorePointer(
-          child: Opacity(
-            opacity: _at(t, 1.8, .4),
-            child: CustomPaint(
-              painter: _SpotlightPainter(
-                holes: [_seatCenter(1), _seatCenter(3)],
-                radius: 74,
-                feather: 96,
-              ),
-            ),
-          ),
-        ),
-      ),
       // 화면 양끝 자리의 추가 원형 테두리는 잘린 선처럼 보여 생략합니다.
       // 상대 팀 두 명을 밝히는 스포트라이트와 기본 팀 색 테두리는 유지합니다.
     ];
@@ -1605,8 +1586,6 @@ class _FcTablet extends StatelessWidget {
 
   //=======================14 · 당부==============================
   List<Widget> _remember(double t) => [
-    _focusRing(0, _red, t, .3),
-    _focusRing(2, _red, t, .3),
     _mid(
       _t(
         '내 점수 + 팀원 하트',
@@ -1803,7 +1782,12 @@ class _SpotlightPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SpotlightPainter oldDelegate) =>
-      oldDelegate.radius != radius || oldDelegate.feather != feather;
+      oldDelegate.radius != radius ||
+      oldDelegate.feather != feather ||
+      oldDelegate.holes.length != holes.length ||
+      Iterable<int>.generate(
+        holes.length,
+      ).any((i) => oldDelegate.holes[i] != holes[i]);
 }
 
 //======================================================================

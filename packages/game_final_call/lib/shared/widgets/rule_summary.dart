@@ -119,7 +119,7 @@ GameRuleSummaryContent finalCallRuleContent(GameRuleSize size) {
           ),
           title: 'CALL!',
           body: _t(
-            '내 패에 자신 있으면 선언',
+            '내 패에 자신 있으면\nCALL 선언',
             'Declare when you trust your hand',
             '对手牌有信心就宣布',
             '對手牌有信心就宣布',
@@ -408,7 +408,11 @@ class _ScoreNote extends StatelessWidget {
         children: [
           SizedBox(
             width: label * 4.4,
-            child: Text(kind, style: scope.body(size: label)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(kind, maxLines: 1, style: scope.body(size: label)),
+            ),
           ),
           Text(
             formula,
