@@ -11,6 +11,7 @@ import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/preview/seat_layout.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/widgets/noir_stage.dart';
+import 'package:game_eleven/tablet/src/draw_to_game_clock.dart';
 import 'package:game_eleven/tablet/tablet_board.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
@@ -123,7 +124,11 @@ Future<void> _capture(
   bool boardOpen = true,
   double? transitionFlyProgress,
   double? transitionFlattenProgress,
+  bool transitionReturned = true,
+  Set<int>? flownSlots,
+  Set<int>? flattenedSlots,
   double? drawFirstScale,
+  bool drawFirstOut = false,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -155,7 +160,11 @@ Future<void> _capture(
                 : null,
             transitionFlyProgress: transitionFlyProgress,
             transitionFlattenProgress: transitionFlattenProgress,
+            transitionReturned: transitionReturned,
+            flownSlots: flownSlots,
+            flattenedSlots: flattenedSlots,
             drawFirstScale: drawFirstScale,
+            drawFirstOut: drawFirstOut,
             onPick: (_) {},
             onRules: () {},
             onSettings: () {},
@@ -335,22 +344,32 @@ void main() {
         drawFirstScale: ms == 330 ? 1.04 : 1,
       );
     }
-    for (final ms in [0, 1440, 2640, 4560, 6240]) {
+    // 언딤 끝 장면(1.83초 직전) — 다음 연결의 0초 장면과 같아야 한다.
+    await _capture(
+      tester,
+      ElevenTabletScreen.t03DrawFirst,
+      'T03-F4-D-01830',
+      drawFirstScale: 1,
+      drawFirstOut: true,
+    );
+    // 픽스처의 뽑힌 덱 자리(a 4번, b 10번). 시계로 정지 프레임을 만들고, 날기·납작
+    // 시작 순간은 진행도 0으로 고정한다.
+    final clock = ElevenDrawToGameClock();
+    addTearDown(clock.dispose);
+    for (final ms in [0, 1440, 1920, 2520, 2640, 2880, 4560, 6240]) {
+      clock.seek(const {4, 10}, Duration(milliseconds: ms));
       await _capture(
         tester,
         ElevenTabletScreen.t04FirstChoosing,
         'DrawToGameV2-${ms.toString().padLeft(5, '0')}',
-        transitionStep: switch (ms) {
-          0 => 0,
-          1440 => 0,
-          2640 => 2,
-          4560 => 3,
-          _ => -1,
-        },
-        transitionFlyProgress: ms == 2640 ? 0 : 1,
+        transitionStep: clock.step,
+        transitionReturned: clock.returned,
+        flownSlots: clock.flownSlots,
+        flattenedSlots: clock.flattenedSlots,
+        transitionFlyProgress: ms == 2640 || ms == 2880 ? 0 : 1,
         transitionFlattenProgress: ms == 4560 ? 0 : 1,
-        showRing: ms >= 6240,
-        boardOpen: ms >= 4800,
+        showRing: !clock.active,
+        boardOpen: clock.boardOpen,
       );
     }
     // 카드 모으기(T07/T08-N-D 4.0초, T10/T11-N-D 5.6초) 보드 keyframes 시점.

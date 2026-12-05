@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:project00/preview/eleven_draw_to_game.dart';
 import 'package:project00/preview/eleven_tablet_lobby.dart';
 import 'package:project00/preview/final_call_tutorial_preview.dart';
 import 'package:project00/preview/eleven_quick_tutorial_preview.dart';
@@ -18,6 +19,7 @@ void main() {
   final previews = <String, Widget Function()>{
     '태블릿 방 패널': buildTabletRoomPanelPreview,
     'ELEVEN 태블릿 로비': buildElevenTabletLobbyPreview,
+    'ELEVEN 선공 뽑기 → 본 게임 연결': buildElevenDrawToGamePreview,
     '자리 배치': buildPlayerLayoutEditorPreview,
     '게임 설정': buildGameSettingsDialogPreview,
     '게임 내부 룰북': buildGameRuleSummaryPreview,

@@ -46,11 +46,11 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
   (int?, int)? _playedResultRound;
   Timer? _drawFaceTimer;
   Timer? _drawFirstTimer;
-  final List<Timer> _drawTransitionTimers = [];
-  int _drawTransitionStep = -1;
-  int _flyingCount = 0;
-  bool _boardOpen = true;
-  bool _introFade = false;
+  Timer? _drawFirstOutTimer;
+
+  /// 선공 뽑기 → 본 게임 연결(DrawToGameV2) 시계입니다.
+  late final ElevenDrawToGameClock _drawToGame = ElevenDrawToGameClock()
+    ..addListener(_onDrawToGameTick);
   ElevenDrawView? _drawTransition;
   Object? _visualKey;
   bool _seenSnapshot = false;
@@ -58,6 +58,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
   bool _gameEndRevealed = true;
   bool _drawRevealed = true;
   bool _drawFirstVisible = false;
+  bool _drawFirstOut = false;
   bool _animateVisuals = false;
   bool _reduceMotion = false;
 
@@ -107,21 +108,16 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
       _resultTimeline = null;
       _drawFaceTimer?.cancel();
       _drawFirstTimer?.cancel();
-      for (final timer in _drawTransitionTimers) {
-        timer.cancel();
-      }
-      _drawTransitionTimers.clear();
+      _drawFirstOutTimer?.cancel();
+      _drawToGame.reset(notify: false);
       _introRound = null;
       _roundMoveReady = true;
       _creamReady = true;
-      _drawTransitionStep = -1;
-      _flyingCount = 0;
-      _boardOpen = true;
-      _introFade = false;
       _roundResultRevealed = true;
       _gameEndRevealed = true;
       _drawRevealed = true;
       _drawFirstVisible = false;
+      _drawFirstOut = false;
     }
     _reduceMotion = reduceMotion;
     // dispose에서는 context를 읽을 수 없으므로 미리 붙잡아 둡니다.
@@ -157,9 +153,10 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
     _resultClock.dispose();
     _drawFaceTimer?.cancel();
     _drawFirstTimer?.cancel();
-    for (final timer in _drawTransitionTimers) {
-      timer.cancel();
-    }
+    _drawFirstOutTimer?.cancel();
+    _drawToGame
+      ..removeListener(_onDrawToGameTick)
+      ..dispose();
     _phaseClock.dispose();
     _timeoutCommand.dispose();
     _subscription?.close();
@@ -365,14 +362,8 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
     _resultTimeline = null;
     _drawFaceTimer?.cancel();
     _drawFirstTimer?.cancel();
-    for (final timer in _drawTransitionTimers) {
-      timer.cancel();
-    }
-    _drawTransitionTimers.clear();
-    _drawTransitionStep = -1;
-    _flyingCount = 0;
-    _boardOpen = true;
-    _introFade = false;
+    _drawFirstOutTimer?.cancel();
+    _drawToGame.reset(notify: false);
     _drawTransition = null;
     _visualKey = key;
     // 처음 받은 상태는 보통 이미 진행 중인 판이라 연출을 건너뛴다. 단, 아직 아무도 뽑지
@@ -388,65 +379,10 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
         stage == ElevenTabletStage.firstSubmit &&
         pub.round == 1 &&
         _soundSnapshot?.phase == 'drawReveal') {
-      _drawTransition = _soundSnapshot?.draw;
-      _drawTransitionStep = 0;
-      _boardOpen = false;
-      void armTransition(Duration at, int step) {
-        _drawTransitionTimers.add(
-          Timer(at, () {
-            if (mounted && _visualKey == key) {
-              setState(() => _drawTransitionStep = step);
-            }
-          }),
-        );
-      }
-
-      armTransition(ElevenV2DrawToGameMotion.foldAt, 1);
-      armTransition(ElevenV2DrawToGameMotion.flyAt, 2);
-      _drawTransitionTimers.add(
-        Timer(ElevenV2DrawToGameMotion.flyAt, () {
-          if (mounted && _visualKey == key) setState(() => _flyingCount = 1);
-        }),
-      );
-      for (var slot = 1; slot < elevenDrawSlotCount; slot++) {
-        _drawTransitionTimers.add(
-          Timer(
-            ElevenV2DrawToGameMotion.flyAt +
-                ElevenV2DrawToGameMotion.flyStagger * slot,
-            () {
-              if (mounted && _visualKey == key) {
-                setState(() => _flyingCount = slot + 1);
-              }
-            },
-          ),
-        );
-      }
-      armTransition(ElevenV2DrawToGameMotion.flyEnd, 3);
-      _drawTransitionTimers.add(
-        Timer(ElevenV2DrawToGameMotion.openAt, () {
-          if (mounted && _visualKey == key) {
-            setState(() => _boardOpen = true);
-          }
-        }),
-      );
-      armTransition(ElevenV2DrawToGameMotion.openEnd, -1);
-      _drawTransitionTimers.add(
-        Timer(ElevenV2DrawToGameMotion.openEnd, () {
-          if (mounted && _visualKey == key) setState(() => _introFade = true);
-        }),
-      );
-      _drawTransitionTimers.add(
-        Timer(
-          ElevenV2DrawToGameMotion.openEnd +
-              ElevenV2DrawToGameMotion.extrasDelay +
-              ElevenV2DrawToGameMotion.extrasFade,
-          () {
-            if (mounted && _visualKey == key) {
-              setState(() => _introFade = false);
-            }
-          },
-        ),
-      );
+      final from = _soundSnapshot?.draw;
+      _drawTransition = from;
+      // 뽑힌 두 덱 자리는 점선으로 시작해 1.92초에 카드가 돌아온다(DrawToGameV2).
+      _drawToGame.start({...?from?.picks.values});
     }
     _roundResultRevealed =
         !animate ||
@@ -482,6 +418,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
     _gameEndRevealed = !animate || stage != ElevenTabletStage.result;
     _drawRevealed = !animate || !stage.isDrawReveal;
     _drawFirstVisible = false;
+    _drawFirstOut = false;
     if (!_roundResultRevealed) {
       _resultRevealTimer = Timer(ElevenV2AutoSubmitMotion.duration, () {
         if (mounted && _visualKey == key) {
@@ -518,7 +455,26 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
           }
         },
       );
+      // T03-F4-D 언딤: '선공'이 뜬 뒤 0.9초 머물고 0.2초 동안 딤과 함께 사라진다.
+      // 서버 phase 전환(ElevenTiming.drawReveal) 전에 끝나므로 연결은 언딤된 장면에서 시작한다.
+      _drawFirstOutTimer = Timer(
+        ElevenV2DrawMotion.flip +
+            ElevenV2DrawMotion.firstDimIn +
+            ElevenV2DrawMotion.firstPop +
+            ElevenV2DrawMotion.firstHold,
+        () {
+          if (mounted && _visualKey == key) {
+            setState(() => _drawFirstOut = true);
+          }
+        },
+      );
     }
+  }
+
+  void _onDrawToGameTick() {
+    if (!mounted) return;
+    if (!_drawToGame.active && _drawTransition != null) _drawTransition = null;
+    setState(() {});
   }
 
   void _retryProgress() {
@@ -613,12 +569,15 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
               ? game.public.round - 1
               : null,
           showCream: _introRound != game.public.round || _creamReady,
-          showRing: _introRound != game.public.round && _drawTransitionStep < 0,
-          drawTransitionStep: _drawTransitionStep,
+          showRing: _introRound != game.public.round && !_drawToGame.active,
+          drawFirstOut: _drawFirstOut,
+          drawTransitionStep: _drawToGame.step,
           drawTransition: _drawTransition,
-          flyingCount: _flyingCount,
-          boardOpen: _boardOpen,
-          introFade: _introFade,
+          transitionReturned: _drawToGame.returned,
+          flownSlots: _drawToGame.flownSlots,
+          flattenedSlots: _drawToGame.flattenedSlots,
+          boardOpen: _drawToGame.boardOpen,
+          introFade: _drawToGame.introFade,
           onPick: (slot) => unawaited(controller.pickDrawTile(slot)),
           onRules: _openRules,
           onSettings: () => unawaited(_openSettings()),

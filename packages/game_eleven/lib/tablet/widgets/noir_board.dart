@@ -48,10 +48,13 @@ class ElevenTabletBoardView extends StatelessWidget {
     this.drawTransition,
     this.transitionFlyProgress,
     this.transitionFlattenProgress,
-    this.flyingCount = elevenDrawSlotCount,
+    this.transitionReturned = true,
+    this.flownSlots,
+    this.flattenedSlots,
     this.introFade = false,
     this.boardOpen = true,
     this.drawFirstScale,
+    this.drawFirstOut = false,
   });
 
   final ElevenGameState game;
@@ -75,13 +78,25 @@ class ElevenTabletBoardView extends StatelessWidget {
   final ElevenDrawView? drawTransition;
   final double? transitionFlyProgress;
   final double? transitionFlattenProgress;
-  final int flyingCount;
+
+  /// 뽑힌 두 덱 자리에 카드 뒷면이 돌아왔는지(DrawToGameV2 `.c.ret`, 1.92초).
+  /// false면 그 자리는 점선 빈칸으로 남는다.
+  final bool transitionReturned;
+
+  /// 날기 시작한 덱 자리. null이면 [drawTransitionStep] 2 이상에서 모두 출발한 것으로 본다.
+  final Set<int>? flownSlots;
+
+  /// 납작해지기 시작한 덱 자리. null이면 [drawTransitionStep] 3에서 모두.
+  final Set<int>? flattenedSlots;
 
   /// 뽑기 → 본게임 전환 직후 남은 타일 표시·링이 0.24초 뒤 0.72초 동안 나타납니다
   /// (DrawToGameV2 `.rem,.ring` 54–60%).
   final bool introFade;
   final bool boardOpen;
   final double? drawFirstScale;
+
+  /// T03-F4-D 언딤: '선공' 문구와 딤이 [ElevenV2DrawMotion.firstOut] 동안 사라진다.
+  final bool drawFirstOut;
 
   bool get _isDraw => const {
     ElevenTabletScreen.t01DrawStart,
@@ -225,8 +240,7 @@ class ElevenTabletBoardView extends StatelessWidget {
 
   List<Widget> _drawToGameSurface(bool motion, EdgeInsets bleed) {
     final step = drawTransitionStep;
-    final fly = step < 2 ? 0.0 : transitionFlyProgress ?? 1.0;
-    final flatten = step < 3 ? 0.0 : transitionFlattenProgress ?? 1.0;
+    final draw = drawTransition;
     // DrawToGameV2: 크림 바탕은 카드가 납작해지는 동안(38–46%) 사라진다.
     return [
       _bleedFill(
@@ -240,13 +254,39 @@ class ElevenTabletBoardView extends StatelessWidget {
             child: const ColoredBox(color: ElevenV2Colors.turnCream),
           ),
         ),
+        key: const ValueKey('eleven-transition-cream'),
       ),
-      for (var slot = 0; slot < elevenDrawSlotCount; slot++)
-        _flyingCard(slot, slot < flyingCount ? fly : 0, flatten, step, motion),
-      if (step < 2 && drawTransition != null)
-        for (final seat in [1, 0])
-          if (_uid(seat) != null)
+      // 뽑힌 덱 자리의 점선은 카드가 돌아오는 동안(1.92–2.40초) 사라진다(`.c.gone`).
+      if (step < 2 && draw != null)
+        for (var slot = 0; slot < elevenDrawSlotCount; slot++)
+          if (draw.isTaken(slot))
             Positioned(
+              key: ValueKey('eleven-transition-gap-$slot'),
+              left: _deckLeft(slot),
+              top: _deckTop(slot),
+              width: 94,
+              height: 126,
+              child: AnimatedOpacity(
+                opacity: transitionReturned ? 0 : 1,
+                duration: motion
+                    ? ElevenV2DrawToGameMotion.returnGapFade
+                    : Duration.zero,
+                child: const CustomPaint(
+                  painter: ElevenDashedBorderPainter(
+                    radius: 10,
+                    width: 2,
+                    color: ElevenV2Colors.mutedOnDim,
+                  ),
+                ),
+              ),
+            ),
+      for (var slot = 0; slot < elevenDrawSlotCount; slot++)
+        _flyingCard(slot, draw?.isTaken(slot) ?? false, step, motion),
+      if (step < 2 && draw != null)
+        for (final seat in [1, 0])
+          if (_uid(seat) case final uid?)
+            Positioned(
+              key: ValueKey('eleven-transition-seat-$seat'),
               left: 522,
               top: seat == 1 ? 27 : 606,
               width: 150,
@@ -263,13 +303,15 @@ class ElevenTabletBoardView extends StatelessWidget {
                 ),
                 child: RotatedBox(
                   quarterTurns: seat == 1 ? 2 : 0,
-                  child: ElevenNoirTile(
-                    face: ElevenTileFace.ofValue(
-                      drawTransition!.revealed[_uid(seat)] ?? 0,
+                  // 시작 장면은 T03-F4-D 끝: 이긴 쪽 카드의 빨간 외곽선이 함께 접힌다.
+                  child: _withWinnerOutline(
+                    ElevenNoirTile(
+                      face: ElevenTileFace.ofValue(draw.revealed[uid] ?? 0),
+                      spec: ElevenTileSpec.tabletDrawSeat,
+                      value: draw.revealed[uid],
+                      creamEdge: true,
                     ),
-                    spec: ElevenTileSpec.tabletDrawSeat,
-                    value: drawTransition!.revealed[_uid(seat)],
-                    creamEdge: true,
+                    winner: draw.winnerUid == uid,
                   ),
                 ),
               ),
@@ -278,41 +320,39 @@ class ElevenTabletBoardView extends StatelessWidget {
   }
 
   /// 덱 카드 한 장. 자기 칸 가운데(y 417)로 날아가며 scale(.9,.3), 이어서 scaleY .05로
-  /// 납작해지며 사라진다(DrawToGameV2 `.fly`).
-  Widget _flyingCard(
-    int slot,
-    double fly,
-    double flatten,
-    int step,
-    bool motion,
-  ) {
+  /// 납작해지며 사라진다(DrawToGameV2 `.fly`). 뽑힌 자리([taken])는 점선으로 시작해
+  /// 1.92초에 scaleX 0→1로 돌아오고 2.88초에 출발한다(`.c.ret`). 모든 카드는
+  /// `4.56초 + 40ms·slot`에 도착한다.
+  Widget _flyingCard(int slot, bool taken, int step, bool motion) {
     const w = 94.0;
     const h = 126.0;
-    final round = slot + 1;
-    final current = (displayRound ?? game.public.round).clamp(
-      1,
-      elevenMaxRounds,
-    );
-    final colWidth = round == current ? _bigW : _smallW;
+    final flown = step >= 2 && (flownSlots?.contains(slot) ?? true);
+    final flattening = flown && (flattenedSlots?.contains(slot) ?? step >= 3);
+    final fly = flown ? transitionFlyProgress ?? 1.0 : 0.0;
+    final flatten = flattening ? transitionFlattenProgress ?? 1.0 : 0.0;
     final fromX = _deckLeft(slot) + w / 2;
     final fromY = _deckTop(slot) + h / 2;
-    final toX = _columnLeft(round) + colWidth / 2;
+    final toX = _flyTargetX(slot);
     const toY = 417.0;
     final cx = fromX + (toX - fromX) * fly;
     final cy = fromY + (toY - fromY) * fly;
     final sx = 1 - 0.1 * fly;
     final sy = (1 - 0.7 * fly) - (0.3 - 0.05) * flatten;
+    final flyTime =
+        ElevenV2DrawToGameMotion.flyEnd -
+        (taken
+            ? ElevenV2DrawToGameMotion.returnFlyAt
+            : ElevenV2DrawToGameMotion.flyAt);
+    final flattenTime =
+        ElevenV2DrawToGameMotion.flattenEnd - ElevenV2DrawToGameMotion.flyEnd;
+    final shown = !taken || transitionReturned;
     return AnimatedPositioned(
       key: ValueKey('eleven-flying-card-$slot'),
-      duration: motion && step >= 2
-          ? step >= 3
-                ? ElevenV2DrawToGameMotion.flattenEnd -
-                      ElevenV2DrawToGameMotion.flyEnd
-                : ElevenV2DrawToGameMotion.flyEnd -
-                      ElevenV2DrawToGameMotion.flyAt -
-                      ElevenV2DrawToGameMotion.flyStagger *
-                          (elevenDrawSlotCount - 1)
-          : Duration.zero,
+      duration: !motion || !flown
+          ? Duration.zero
+          : flattening
+          ? flattenTime
+          : flyTime,
       curve: ElevenV2Curves.fly,
       left: cx - w * sx / 2,
       top: cy - h * sy / 2,
@@ -320,21 +360,35 @@ class ElevenTabletBoardView extends StatelessWidget {
       height: h * sy,
       child: AnimatedOpacity(
         opacity: 1 - flatten,
-        duration: motion && step >= 3
-            ? ElevenV2DrawToGameMotion.flattenEnd -
-                  ElevenV2DrawToGameMotion.flyEnd
-            : Duration.zero,
-        child: const FittedBox(
-          fit: BoxFit.fill,
-          child: ElevenNoirTile(
-            face: ElevenTileFace.back,
-            spec: ElevenTileSpec.tabletDrawCard,
-            creamEdge: true,
+        duration: motion && flattening ? flattenTime : Duration.zero,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: shown ? 1 : 0, end: shown ? 1 : 0),
+          duration: motion
+              ? ElevenV2DrawToGameMotion.returnEnd -
+                    ElevenV2DrawToGameMotion.returnAt
+              : Duration.zero,
+          builder: (context, scaleX, child) => Opacity(
+            opacity: scaleX.clamp(0.0, 1.0),
+            child: Transform.scale(scaleX: scaleX, scaleY: 1, child: child),
+          ),
+          child: const FittedBox(
+            fit: BoxFit.fill,
+            child: ElevenNoirTile(
+              face: ElevenTileFace.back,
+              spec: ElevenTileSpec.tabletDrawCard,
+              creamEdge: true,
+            ),
           ),
         ),
       ),
     );
   }
+
+  /// 날아간 카드가 내려앉는 x. 11장은 94px(작은 칸 84 + 사이 10) 간격으로 한 줄로
+  /// 고르게 선다(DrawToGameV2: 177, 271 … 1117). 2–11라운드는 각 칸 가운데와 같고,
+  /// 1라운드 카드는 큰 칸 가운데가 아니라 2라운드 바로 왼쪽(177)에 선다.
+  double _flyTargetX(int slot) =>
+      _columnLeft(2) + _smallW / 2 + (_smallW + _colGap) * (slot - 1);
 
   double _deckLeft(int slot) =>
       (slot < 6 ? 267 + slot * 132 : 333 + (slot - 6) * 132) - 47.0;
@@ -390,7 +444,20 @@ class ElevenTabletBoardView extends StatelessWidget {
       if (b != null)
         _drawPlayerSlot(b, 1, draw?.picks.containsKey(b) ?? false, revealed),
       if (screen == ElevenTabletScreen.t03DrawFirst && draw?.winnerUid != null)
-        ..._drawFirstOverlay(draw!.winnerUid!, motion, bleed),
+        // T03-F4-D 언딤: 머문 뒤 딤·'선공'이 함께 사라져 연결 시작 장면(언딤)으로 이어진다.
+        Positioned.fill(
+          key: const ValueKey('eleven-draw-first'),
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: drawFirstOut ? 0 : 1,
+              duration: motion ? ElevenV2DrawMotion.firstOut : Duration.zero,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: _drawFirstOverlay(draw!.winnerUid!, motion, bleed),
+              ),
+            ),
+          ),
+        ),
     ];
   }
 
@@ -449,33 +516,37 @@ class ElevenTabletBoardView extends StatelessWidget {
       height: 201,
       child: RotatedBox(
         quarterTurns: seat == 0 ? 0 : 2,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(child: body),
-            if (winner)
-              Positioned(
-                left: -11,
-                top: -11,
-                right: -11,
-                bottom: -11,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: ElevenNoirColors.accentRed,
-                        width: 6,
-                      ),
-                      borderRadius: BorderRadius.circular(29),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        child: _withWinnerOutline(body, winner: winner),
       ),
     );
   }
+
+  /// 공개된 자리 카드. 이긴 쪽은 빨간 외곽선 6px·간격 5(DrawFace4T03 `.fa`).
+  static Widget _withWinnerOutline(Widget body, {required bool winner}) =>
+      Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(child: body),
+          if (winner)
+            Positioned(
+              left: -11,
+              top: -11,
+              right: -11,
+              bottom: -11,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: ElevenNoirColors.accentRed,
+                      width: 6,
+                    ),
+                    borderRadius: BorderRadius.circular(29),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
 
   /// T03-F4-D: 딤은 덱 위·자리 아래에 깔리고 공개된 두 카드는 딤 위에 남는다.
   /// '선공'은 화면 가운데(top 342, 높이 150)에 150px·자간 18로, 선공인 쪽을 향한다.
@@ -486,7 +557,11 @@ class ElevenTabletBoardView extends StatelessWidget {
   ) {
     final draw = game.public.draw;
     return [
-      _bleedFill(bleed, const ColoredBox(color: ElevenV2Colors.dim)),
+      _bleedFill(
+        bleed,
+        const ColoredBox(color: ElevenV2Colors.dim),
+        key: const ValueKey('eleven-draw-first-dim'),
+      ),
       for (final seat in [1, 0])
         if (_uid(seat) case final uid?)
           _drawPlayerSlot(
@@ -711,18 +786,40 @@ class ElevenTabletBoardView extends StatelessWidget {
           1,
           curve: ElevenV2Curves.open,
         ),
-        builder: (context, progress, child) => Opacity(
-          opacity: progress.clamp(0.0, 1.0),
-          child: Transform.scale(scaleY: 0.1 + 0.9 * progress, child: child),
-        ),
-        child: Stack(
+        builder: (context, progress, _) => Stack(
           clipBehavior: Clip.none,
           children: [
-            _roundTile(round, b, 1, big, entry, motion),
-            _roundTile(round, a, 0, big, entry, motion),
+            _opening(_roundTile(round, b, 1, big, entry, motion), 1, progress),
+            _opening(_roundTile(round, a, 0, big, entry, motion), 0, progress),
             if (!big && entry != null)
-              for (final seat in [1, 0]) _historyResult(round, seat, entry),
+              for (final seat in [1, 0])
+                _opening(_historyResult(round, seat, entry), seat, progress),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// DrawToGameV2 `.cl .b/.a`: 칸마다 가운데 선(y 417)에서 translateY(±208)·scaleY .1·
+  /// 투명으로 시작해 제자리로 펼쳐진다. [progress]가 1이면 그대로 둔다.
+  static Widget _opening(Widget tile, int seat, double progress) {
+    if (progress == 1 || tile is! Positioned) return tile;
+    return Positioned(
+      left: tile.left,
+      top: tile.top,
+      right: tile.right,
+      bottom: tile.bottom,
+      width: tile.width,
+      height: tile.height,
+      child: Opacity(
+        opacity: progress.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, (seat == 1 ? 208 : -208) * (1 - progress)),
+          child: Transform.scale(
+            scaleX: 1,
+            scaleY: 0.1 + 0.9 * progress,
+            child: tile.child,
+          ),
         ),
       ),
     );
