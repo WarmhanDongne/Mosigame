@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/game_eleven.dart';
+import 'package:game_eleven/shared/widgets/rule_summary.dart';
 import 'package:game_eleven/tutorial/tutorial.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
@@ -89,9 +90,12 @@ void main() {
   setUpAll(loadElevenTestFonts);
   tearDown(() => GameLocale.current = const Locale('ko'));
 
-  test('게임 등록: 로비는 1분 요약, 게임 안·시작 전은 첫 플레이', () {
+  test('게임 등록: 로비·게임 안 다시 보기는 1분 요약, 시작 전은 첫 플레이', () {
     const game = ElevenGame();
     expect(game.tutorial, isA<ElevenQuickTutorial>());
+    // 게임 안 태블릿 룰북 '게임 설명 다시 보기'도 '게임 설명 전체 보기'와 같은 1분 요약입니다.
+    expect(elevenRoomReplayTutorial, isA<ElevenQuickTutorial>());
+    expect(elevenRoomReplayTutorial.progressId, game.tutorial.progressId);
     expect(game.firstPlayTutorial, isA<ElevenFirstPlayTutorial>());
     expect(game.runsTutorialBeforeGameStart, isTrue);
     // 휴대폰이 두 튜토리얼을 구분하고 완료 기록도 따로 남깁니다(Rules: 40자 이하).
@@ -113,6 +117,20 @@ void main() {
         reason: '$i단계',
       );
     }
+  });
+
+  testWidgets('1분 요약 끝 문구는 시안대로 게임 설명 끝이다', (tester) async {
+    GameLocale.current = const Locale('ko');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) =>
+              const ElevenQuickTutorial().buildAutoEndSlogan(context),
+        ),
+      ),
+    );
+    expect(find.text('게임 설명 끝'), findsOneWidget);
+    expect(find.textContaining('1분'), findsNothing);
   });
 
   test('첫 플레이는 11단계, 선공 뽑기·타일 내기만 두 장면 연습이다', () {

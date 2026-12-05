@@ -61,7 +61,7 @@ class ElevenTabletGame extends ConsumerStatefulWidget {
 /// 실제 태블릿 메뉴와 검수 캡처가 같은 규칙 창을 엽니다.
 /// 휴대폰과 같은 규칙 요약판(룰북 B안)을 딤 .86 위 가운데에 엽니다. 예전 마크다운
 /// 룰북([ElevenScreenCopy.rulebookMarkdown]) 문구는 남겨 둡니다.
-/// [provider]를 주면 '게임 설명 다시 보기'(첫 플레이 튜토리얼)가 함께 보입니다.
+/// [provider]를 주면 '게임 설명 다시 보기'(1분 요약 튜토리얼)가 함께 보입니다.
 Future<void> showElevenTabletRules(
   BuildContext context, {
   GameRoomContext? provider,

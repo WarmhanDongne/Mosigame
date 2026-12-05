@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/preview/eleven_tablet_lobby.dart';
 import 'package:project00/preview/final_call_tutorial_preview.dart';
+import 'package:project00/preview/eleven_quick_tutorial_preview.dart';
 import 'package:project00/preview/game_cinematic_preview.dart';
 import 'package:project00/preview/game_settings_dialog_preview.dart';
 import 'package:project00/preview/game_tutorial_preview.dart';
@@ -22,6 +23,7 @@ void main() {
     '게임 내부 룰북': buildGameRuleSummaryPreview,
     '공용 튜토리얼': buildGameTutorialPreview,
     '라이어스 튜토리얼': buildLiarsQuickTutorialPreview,
+    '일레븐 게임 설명': buildElevenQuickTutorialPreview,
     '파이널콜 튜토리얼': buildFinalCallTutorialPreview,
     '게임 상세 연출': buildGameCinematicPreview,
   };
