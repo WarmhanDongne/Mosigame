@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
+import 'package:game_eleven/tablet/src/draw_to_game_clock.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
 import 'screen_fixtures.dart';
 
@@ -24,6 +25,8 @@ void main() {
     Size size,
     ElevenTabletScreen screen, {
     int? resultMs,
+    ElevenDrawToGameClock? transition,
+    bool drawFirstOut = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -35,6 +38,16 @@ void main() {
             game: tabletFixture(screen),
             screen: screen,
             animate: false,
+            drawFirstScale: 1,
+            drawFirstOut: drawFirstOut,
+            drawTransitionStep: transition?.step ?? -1,
+            drawTransition: transition == null
+                ? null
+                : tabletFixture(ElevenTabletScreen.t03DrawReveal).public.draw,
+            transitionReturned: transition?.returned ?? true,
+            flownSlots: transition?.flownSlots,
+            flattenedSlots: transition?.flattenedSlots,
+            boardOpen: transition?.boardOpen ?? true,
             onPick: (_) {},
             onRules: () {},
             onSettings: () {},
@@ -99,6 +112,45 @@ void main() {
       expectSpansWidth(tester, 'eleven-draw-cream-bottom', size);
       expect(top.top, lessThanOrEqualTo(0.5));
       expect(bottom.bottom, greaterThanOrEqualTo(size.height - 0.5));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('${entry.key}: 선공 딤과 연결 크림 바탕이 화면 끝까지 채워지고 카드 간격은 그대로다', (
+      tester,
+    ) async {
+      await pump(tester, size, ElevenTabletScreen.t03DrawFirst);
+      expectCovers(tester, 'eleven-draw-first-dim', size);
+
+      final clock = ElevenDrawToGameClock()
+        ..seek(const {4, 10}, const Duration(milliseconds: 4400));
+      addTearDown(clock.dispose);
+      await pump(
+        tester,
+        size,
+        ElevenTabletScreen.t04FirstChoosing,
+        transition: clock,
+      );
+      expectCovers(tester, 'eleven-transition-cream', size);
+      // 시안 비율(1194:834)을 지킨 채 줄거나 늘어나므로 11장 간격은 94 × 배율로 일정하다.
+      final scale = [
+        size.width / 1194,
+        size.height / 834,
+      ].reduce((a, b) => a < b ? a : b);
+      final centers = [
+        for (var slot = 0; slot < 11; slot++)
+          tester.getCenter(find.byKey(ValueKey('eleven-flying-card-$slot'))),
+      ];
+      for (var slot = 1; slot < 11; slot++) {
+        expect(
+          centers[slot].dx - centers[slot - 1].dx,
+          closeTo(94 * scale, 0.01),
+          reason: 'slot $slot',
+        );
+        expect(centers[slot].dy, closeTo(centers[0].dy, 0.01));
+      }
+      // 줄 전체가 화면 가운데에 놓인다(시안 x 177–1117의 가운데 647, 화면 가운데 597).
+      final mid = (centers.first.dx + centers.last.dx) / 2;
+      expect(mid, closeTo(size.width / 2 + (647 - 597) * scale, 0.01));
       expect(tester.takeException(), isNull);
     });
 
