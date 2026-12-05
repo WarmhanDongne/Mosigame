@@ -250,57 +250,64 @@ class MosiGameModalFrame extends StatelessWidget {
           ),
           1.4,
         );
-        return Semantics(
-          scopesRoute: true,
-          namesRoute: semanticLabel != null,
-          label: semanticLabel,
-          explicitChildNodes: true,
-          child: SizedBox(
-            width: (designSize.width + 12) * scale,
-            height: (designSize.height + 12) * scale,
-            child: FittedBox(
-              fit: BoxFit.contain,
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: designSize.width + 12,
-                height: designSize.height + 12,
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Container(
-                    width: designSize.width,
-                    height: designSize.height,
-                    padding: padding,
-                    clipBehavior: theme.surfaceStripes
-                        ? Clip.antiAlias
-                        : Clip.none,
-                    decoration: BoxDecoration(
-                      color: background ?? theme.surface,
-                      borderRadius: BorderRadius.circular(
-                        theme.surfaceStripes ? 28 : 20,
-                      ),
-                      border: Border.all(
-                        color: borderColor ?? MosiColors.ink,
-                        width: theme.surfaceStripes ? 4 : 3,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: shadowColor ?? theme.shadowColor,
-                          offset: theme.frameShadowOffset,
+        // showDialog에 바로 넘겨 화면 전체 크기를 강제로 받아도 왼쪽 위에 붙지 않고
+        // 가운데에 놓이게 합니다. 느슨한 제약(Align·Center 안)에서는 판 크기만 차지해
+        // 호출한 쪽의 정렬을 그대로 따릅니다.
+        return Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Semantics(
+            scopesRoute: true,
+            namesRoute: semanticLabel != null,
+            label: semanticLabel,
+            explicitChildNodes: true,
+            child: SizedBox(
+              width: (designSize.width + 12) * scale,
+              height: (designSize.height + 12) * scale,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: designSize.width + 12,
+                  height: designSize.height + 12,
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: Container(
+                      width: designSize.width,
+                      height: designSize.height,
+                      padding: padding,
+                      clipBehavior: theme.surfaceStripes
+                          ? Clip.antiAlias
+                          : Clip.none,
+                      decoration: BoxDecoration(
+                        color: background ?? theme.surface,
+                        borderRadius: BorderRadius.circular(
+                          theme.surfaceStripes ? 28 : 20,
                         ),
-                      ],
-                    ),
-                    // Slider·InkWell이 Material을 찾을 수 있게 한 겹 둡니다.
-                    child: CustomPaint(
-                      painter: theme.surfaceStripes
-                          ? const _ModalStripePainter()
-                          : null,
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: DefaultTextStyle(
-                          style: MosiFonts.sans(
-                            color: textColor ?? theme.onSurface,
+                        border: Border.all(
+                          color: borderColor ?? MosiColors.ink,
+                          width: theme.surfaceStripes ? 4 : 3,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: shadowColor ?? theme.shadowColor,
+                            offset: theme.frameShadowOffset,
                           ),
-                          child: child,
+                        ],
+                      ),
+                      // Slider·InkWell이 Material을 찾을 수 있게 한 겹 둡니다.
+                      child: CustomPaint(
+                        painter: theme.surfaceStripes
+                            ? const _ModalStripePainter()
+                            : null,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: DefaultTextStyle(
+                            style: MosiFonts.sans(
+                              color: textColor ?? theme.onSurface,
+                            ),
+                            child: child,
+                          ),
                         ),
                       ),
                     ),
