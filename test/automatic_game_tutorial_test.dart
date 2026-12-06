@@ -404,23 +404,13 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 700));
 
-    for (final seat in [0, 2]) {
+    // 팀 강조 링은 #301에서 없앴습니다. 프로필 위에 색 링·그림자가
+    // 다시 그려지지 않는지 확인합니다.
+    for (final seat in [0, 1, 2, 3]) {
       final profile = find.byKey(ValueKey('final-call-tutorial-profile-$seat'));
       final focus = find.byKey(ValueKey('final-call-tutorial-focus-$seat'));
       expect(profile, findsOneWidget);
-      expect(focus, findsOneWidget);
-
-      final decoration = tester.widget<Container>(focus).decoration;
-      expect(decoration, isA<BoxDecoration>());
-      final box = decoration! as BoxDecoration;
-      expect(box.color, isNull, reason: '강조 링 중심은 투명해야 함');
-      expect(box.boxShadow, isNull, reason: '색 그림자가 얼굴 안쪽을 덮지 않아야 함');
-      expect(box.border, isNotNull);
-
-      final profileRect = tester.getRect(profile);
-      final focusRect = tester.getRect(focus);
-      expect((focusRect.center - profileRect.center).distance, lessThan(1));
-      expect(focusRect.width - profileRect.width, greaterThanOrEqualTo(20));
+      expect(focus, findsNothing);
     }
     expect(tester.takeException(), isNull);
   });
