@@ -31,7 +31,8 @@ void main() {
       expect(theme.btnFg, const Color(0xFFF7F0E4));
       expect(theme.accB, const Color(0xFFC9242A));
       expect(theme.btnShadow, const Color(0xFF8F8576));
-      expect(theme.panel, const Color(0xFFF7F0E4));
+      // 방 패널(QR · 참여자)은 시안대로 기본 흰색입니다.
+      expect(theme.panel, isNull);
 
       expect(shelf.lobbyDetailTheme, same(theme));
 
@@ -95,6 +96,26 @@ void main() {
       expect(gem, const Color(0xFF141414));
       expect(_contrast(gem, Colors.white), greaterThan(7));
     });
+
+    test('꺼진 시작 버튼은 밝은 글자만 남색으로 바꾸고 어두운 글자는 그대로 둔다', () {
+      expect(
+        tabletRoomStartForeground(shelf.shelfTheme.btnFg, enabled: false),
+        MosiColors.navy,
+      );
+      expect(
+        tabletRoomStartForeground(shelf.shelfTheme.btnFg, enabled: true),
+        const Color(0xFFF7F0E4),
+      );
+      for (final id in [
+        'liars_poker',
+        'final_call',
+        'mafia',
+        'russian_roulette',
+      ]) {
+        final fg = MosiGameArt.of(id).shelfTheme.btnFg;
+        expect(tabletRoomStartForeground(fg, enabled: false), fg, reason: id);
+      }
+    });
   });
 
   testWidgets('Preview: 크림 선반 → 크림 상세 → 다른 게임으로 바탕이 바뀐다', (tester) async {
@@ -116,7 +137,7 @@ void main() {
         matching: find.byType(MosiBox),
       ),
     );
-    expect(card.color, const Color(0xFFF7F0E4));
+    expect(card.color, MosiColors.white);
     final start = tester.widget<MosiButton>(
       find.byKey(const Key('room-start-button')),
     );
@@ -126,6 +147,26 @@ void main() {
       find.byKey(const Key('room-reset-button')),
     );
     expect(reset.shadowColor, const Color(0xFF8F8576));
+    expect(start.foreground, const Color(0xFFF7F0E4));
+
+    // 인원이 없으면 꺼진 회색 버튼 위 '플레이어를 기다리는 중'을 다른 게임처럼
+    // 남색 글자로 보입니다(크림 글자는 회색 위에서 보이지 않음).
+    tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, '방 인원 0명'))
+        .onPressed!();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    final waiting = tester.widget<MosiButton>(
+      find.byKey(const Key('room-start-button')),
+    );
+    expect(waiting.onPressed, isNull);
+    expect(waiting.foreground, MosiColors.navy);
+
+    tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, '방 인원 2명'))
+        .onPressed!();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
     await tester.tap(find.text('설명 보기 상세 열기'));
     await tester.pump();
@@ -138,7 +179,7 @@ void main() {
         matching: find.byType(MosiBox),
       ),
     );
-    expect(detailCard.color, const Color(0xFFF7F0E4));
+    expect(detailCard.color, MosiColors.white);
     final title = tester.widget<Text>(
       find.descendant(
         of: find.byType(TabletGameDetailContent),

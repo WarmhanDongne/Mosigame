@@ -306,18 +306,22 @@ class _ChoiceTile extends StatelessWidget {
               size: big ? 30 : 18,
             ),
             SizedBox(height: big ? 6 : 3),
-            Text(
-              switch (kind) {
-                _Tile.spin => _t('돌리기', 'Spin', '转动', '轉動'),
-                _Tile.shield => _t('방패', 'Shield', '护盾', '護盾'),
-                _Tile.none => _t('안 하기', 'None', '不行动', '不行動'),
-              },
-              maxLines: 1,
-              style: MosiFonts.sans(
-                size: big ? 20 : 13,
-                weight: FontWeight.w700,
-                color: fg,
-                height: 1,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                switch (kind) {
+                  _Tile.spin => _t('돌리기', 'Spin', '转动', '轉動'),
+                  _Tile.shield => _t('방패', 'Shield', '护盾', '護盾'),
+                  _Tile.none => _t('안 하기', 'None', '不行动', '不行動'),
+                },
+                maxLines: 1,
+                style: MosiFonts.sans(
+                  size: big ? 20 : 13,
+                  weight: FontWeight.w700,
+                  color: fg,
+                  height: 1,
+                ),
               ),
             ),
           ],

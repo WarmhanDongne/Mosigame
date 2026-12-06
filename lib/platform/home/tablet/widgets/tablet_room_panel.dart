@@ -80,6 +80,14 @@ Color tabletRoomCoverGemColor(String gameId, MosiShelfTheme theme) =>
     ? theme.btnBg
     : theme.ground;
 
+/// 시작 버튼 글자색입니다. 꺼진 버튼은 회색 바탕(#E4E2EA) 위에 글자를 55%로
+/// 그리므로, ELEVEN 크림처럼 밝은 글자는 보이지 않습니다. 이때만 다른 게임과
+/// 같은 남색 글자를 쓰고, 어두운 글자를 쓰는 게임은 그대로 둡니다.
+Color tabletRoomStartForeground(Color foreground, {required bool enabled}) =>
+    !enabled && foreground.computeLuminance() > 0.5
+    ? MosiColors.navy
+    : foreground;
+
 class TabletRoomPanel extends StatefulWidget {
   const TabletRoomPanel({
     super.key,
@@ -305,7 +313,10 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
                     zhHant: '遊戲準備中',
                   ),
                   background: widget.startBackground,
-                  foreground: widget.startForeground,
+                  foreground: tabletRoomStartForeground(
+                    widget.startForeground,
+                    enabled: activeCount > 0,
+                  ),
                   shadowColor: widget.buttonShadow ?? widget.deep,
                 ),
               ),

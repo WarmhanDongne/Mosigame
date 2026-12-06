@@ -1,7 +1,9 @@
 // 로비 1인칭 규칙 연출(lobby cinematic)에 쓸 ELEVEN 휴대폰 실제 화면 PNG를 뜹니다.
 // 튜토리얼(1분 요약·첫 플레이) 휴대폰 화면도 같이 뜹니다.
+// 시스템 맵 단계별 휴대폰 캡처도 같이 뜹니다.
+// 타일·휴대폰 화면 모양이 바뀌면 이 테스트로 정지 이미지를 다시 만들어 자산을 교체해야 합니다.
 // 단언 없음. 실행: flutter test test/lobby_shots_test.dart
-// 결과: build/lobby_shots/*.png, build/tutorial_shots/*.png
+// 결과: build/lobby_shots/*.png, build/tutorial_shots/*.png, build/system_map_shots/*.png
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -17,6 +19,7 @@ import 'support/eleven_test_support.dart';
 
 const _out = 'build/lobby_shots';
 const _tutorialOut = 'build/tutorial_shots';
+const _systemMapOut = 'build/system_map_shots';
 const _size = Size(844, 390);
 
 PhoneCase _case(String id) => phoneCases.firstWhere((item) => item.id == id);
@@ -63,6 +66,19 @@ final _tutorialShots = <String, PhoneCase>{
   'phone_p07': _case('P07'),
 };
 
+/// 시스템 맵(docs/engineering/MOSIGAME_SYSTEM_MAP.html) 단계별 휴대폰 캡처입니다.
+/// 844×390 그대로 찍어 docs/engineering/screenshots/system-map/eleven_phone_*.jpg 로 옮깁니다.
+final _systemMapShots = <String, PhoneCase>{
+  'eleven_phone_draw': _case('G1'),
+  'eleven_phone_draw_reveal': _case('G4'),
+  'eleven_phone_first': _case('P02'),
+  'eleven_phone_second': _case('P05'),
+  'eleven_phone_result': _case('G6'),
+  'eleven_phone_early_end': _case('G7'),
+  'eleven_phone_final': _case('P08'),
+  'eleven_phone_game_draw': _case('P10'),
+};
+
 final _shotKey = GlobalKey();
 
 Future<void> _shot(
@@ -101,8 +117,9 @@ Future<void> _loadIconFont(WidgetTester tester) => tester.runAsync(() async {
 Future<void> _shootAll(
   WidgetTester tester,
   Map<String, PhoneCase> shots,
-  String out,
-) async {
+  String out, {
+  double ratio = 2,
+}) async {
   await tester.runAsync(loadElevenTestFonts);
   await _loadIconFont(tester);
   tester.view.physicalSize = _size;
@@ -151,7 +168,7 @@ Future<void> _shootAll(
       await tester.pump(const Duration(milliseconds: 100));
       continue;
     }
-    await _shot(tester, name, out: out);
+    await _shot(tester, name, out: out, ratio: ratio);
     await tester.pumpWidget(const SizedBox.shrink());
   }
 }
@@ -163,5 +180,9 @@ void main() {
 
   testWidgets('ELEVEN 튜토리얼 · 휴대폰(가로)', (tester) async {
     await _shootAll(tester, _tutorialShots, _tutorialOut);
+  });
+
+  testWidgets('ELEVEN 시스템 맵 · 휴대폰(가로)', (tester) async {
+    await _shootAll(tester, _systemMapShots, _systemMapOut, ratio: 1);
   });
 }

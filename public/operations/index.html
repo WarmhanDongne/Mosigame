@@ -243,6 +243,7 @@
         .dispatch-result { justify-self:start; }
       }
     </style>
+    <link rel="stylesheet" href="./usage.css">
   </head>
   <body class="is-locked">
     <main>
@@ -259,6 +260,7 @@
           </aside>
           <div class="editor-panel">
         <p id="status" class="console-status" role="status">로그인 후 공지와 점검 상태를 확인하고 설정할 수 있습니다.</p>
+        <article id="usage-editor" class="card editor-card" hidden></article>
         <article id="notice-editor" class="card editor-card">
           <p class="eyebrow">A · LATEST NOTICE</p>
           <h2>최근 공지</h2>
@@ -333,6 +335,7 @@
       </div>
     </main>
     <script type="module">
+      import {createUsagePanel} from './usage.js';
       import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
       import {GoogleAuthProvider, getAuth, getIdTokenResult, getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
       import {collection, doc, getFirestore, limit, onSnapshot, orderBy, query} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
@@ -358,6 +361,7 @@
       let selectedPanel = null; let manualPanelSelection = false;
       const $ = id => document.getElementById(id); const status = text => $('status').textContent = text;
       const environment = () => environments[activeEnvironmentKey];
+      const usagePanel = createUsagePanel($('usage-editor'),{load:async()=>({status:'not_configured',warnings:['Analytics 연결 준비 중입니다. 수집 및 서버 조회 기능을 연결하면 실제 이용 현황이 표시됩니다.']})});
       const isProduction = () => activeEnvironmentKey === 'production';
       const edit = kind => ({title:$(`${kind}-title`),body:$(`${kind}-body`),active:$(`${kind}-active`),period:$(`${kind}-period`),store:kind==='notice'?$('notice-store-button'):null});
       const copy = kind => state[kind].localized[selectedLocale[kind]];
@@ -420,6 +424,7 @@
           {kind:'notice', title:'공지', detail:state.notice.active?'앱 로비에 표시 중':'앱 로비에 표시 안 함', active:state.notice.active, toggle:true},
           {kind:'maintenance', title:'점검', detail:state.maintenance.active?'새 방 생성·참가 차단 중':'점검 모드 해제', active:state.maintenance.active, toggle:true},
           {kind:'alert', title:'알림', detail:dispatches.length?`최근 ${dispatches[0].success ?? 0}/${dispatches[0].total ?? 0}대 성공`:'발송 이력 없음', value:dispatches[0]?.status==='sending'?'발송 중':dispatches.length?'이력':'대기', pending:dispatches[0]?.status==='sending', active:dispatches[0]?.status==='completed'},
+          {kind:'usage', title:'이용 현황', detail:'게임·앱 이용 통계', value:'준비 중', active:false},
         ];
         const list = $('campaign-list');
         list.replaceChildren(...entries.map(entry => {
@@ -442,7 +447,8 @@
       }
       function renderEditor() {
         if (!selectedPanel) selectedPanel = preferredPanel();
-        ['notice','maintenance','alert'].forEach(kind => $(`${kind}-editor`).hidden = kind !== selectedPanel);
+        ['notice','maintenance','alert','usage'].forEach(kind => $(`${kind}-editor`).hidden = kind !== selectedPanel);
+        if(selectedPanel==='usage')usagePanel.ensureLoaded();
         renderCampaignList();
       }
       function render(kind) {
@@ -574,7 +580,7 @@
       async function handleAuthState(user,environmentKey){
         if(environmentKey!==activeEnvironmentKey)return;
         clearTimeout(authCheckTimer);authCheckTimer=null;
-        clearSubscriptions();pushStatus.phase='locked';pushStatus.data=null;renderPushStatus();$('sign-out').classList.toggle('hidden',!user);
+        clearSubscriptions();usagePanel.reset(environmentKey,false);pushStatus.phase='locked';pushStatus.data=null;renderPushStatus();$('sign-out').classList.toggle('hidden',!user);
         if(!user){$('auth-dot').classList.remove('ok');$('auth-status').textContent='로그인 필요';setLocked(true);renderLoginState(redirectFailure?'error':'signedOut',{message:redirectFailure});status(redirectFailure??`${environment().label} 운영 정보를 보려면 로그인해 주세요.`);return;}
         renderLoginState('checking',{user});
         try{
@@ -582,7 +588,7 @@
           if(environmentKey!==activeEnvironmentKey)return;
           $('auth-dot').classList.add('ok');$('auth-status').textContent='로그인됨';
           if(token.claims.operationsAdmin!==true){const message=`로그인은 완료됐지만 ${environment().label}의 operationsAdmin 권한이 없습니다.`;setLocked(true);renderLoginState('unauthorized',{user,message});status(message);return;}
-          manualPanelSelection=false;selectedPanel=null;setLocked(false);pushStatus.phase='loading';renderPushStatus();status(`${environment().label} 운영 정보를 불러오는 중입니다.`);
+          usagePanel.reset(environmentKey,true);manualPanelSelection=false;selectedPanel=null;setLocked(false);pushStatus.phase='loading';renderPushStatus();status(`${environment().label} 운영 정보를 불러오는 중입니다.`);
           const activeRuntime=runtimes[environmentKey];
           for(const kind of ['notice','maintenance'])unsubs.push(onSnapshot(doc(activeRuntime.db,'platformAnnouncements',kind),snapshot=>{if(environmentKey!==activeEnvironmentKey)return;if(snapshot.exists())state[kind]={...defaults[kind],...snapshot.data(),localized:{...defaults[kind].localized,...snapshot.data().localized}};if(!manualPanelSelection)selectedPanel=null;renderAll();status(`${environment().label}와 동기화되었습니다.`);},error=>status(`공지 데이터를 읽지 못했습니다: ${error.message??error}`)));
           unsubs.push(onSnapshot(doc(activeRuntime.db,'pushDeliveryStatus','current'),snapshot=>{if(environmentKey!==activeEnvironmentKey)return;pushStatus.data=snapshot.exists()?snapshot.data():null;pushStatus.phase=snapshot.exists()?'ready':'empty';renderPushStatus();},error=>{if(environmentKey!==activeEnvironmentKey)return;pushStatus.data=null;pushStatus.phase='error';renderPushStatus();status(`게임 알림 집계를 읽지 못했습니다: ${error.message??error}`);}));
@@ -608,7 +614,7 @@
       async function switchEnvironment(nextKey){
         if(nextKey===activeEnvironmentKey||!environments[nextKey])return;
         if(nextKey==='production'&&!window.confirm('모시겜 본 서버로 전환할까요? 전환만으로 데이터는 변경되지 않지만, 이후 저장과 알림 발송은 실제 사용자에게 반영됩니다.'))return;
-        clearSubscriptions();authUnsub?.();authUnsub=null;clearTimeout(authCheckTimer);authCheckTimer=null;activeEnvironmentKey=nextKey;localStorage.setItem('mosigameOperationsEnvironment',nextKey);runtime=runtimes[nextKey];state=structuredClone(defaults);dispatches=[];pushStatus.phase='locked';pushStatus.data=null;selectedPanel=null;manualPanelSelection=false;$('alert-confirm').checked=false;setLocked(true);renderLoginState('checking');renderAll();status(`${environment().label} 연결을 확인하는 중입니다.`);observeActiveEnvironment();
+        usagePanel.reset(nextKey,false);clearSubscriptions();authUnsub?.();authUnsub=null;clearTimeout(authCheckTimer);authCheckTimer=null;activeEnvironmentKey=nextKey;localStorage.setItem('mosigameOperationsEnvironment',nextKey);runtime=runtimes[nextKey];state=structuredClone(defaults);dispatches=[];pushStatus.phase='locked';pushStatus.data=null;selectedPanel=null;manualPanelSelection=false;$('alert-confirm').checked=false;setLocked(true);renderLoginState('checking');renderAll();status(`${environment().label} 연결을 확인하는 중입니다.`);observeActiveEnvironment();
       }
       document.querySelectorAll('[data-environment]').forEach(button=>button.addEventListener('click',()=>switchEnvironment(button.dataset.environment)));
       renderLoginState('checking');renderAll();

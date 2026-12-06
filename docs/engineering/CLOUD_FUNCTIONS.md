@@ -1,5 +1,47 @@
 # Cloud Functions 정리
 
+## 2026-12-04 — 공개 앱 1.0.2 가입 임시 호환 (#300)
+
+`completeGuestOnboarding`과 `completeOnboardingProfile`의 공용 약관 파서는
+현재 버전 `2026-11-21`에 더해 공개 앱 1.0.2가 보내는 `2026-10-12`만 허용합니다.
+필수 동의 3개, 인증, 이메일 인증, 가입 단계와 방 접근 가드를 유지합니다.
+`users/{uid}.consents.version`, `userOnboarding/{uid}.consentVersion`에 실제 입력 버전을
+기록하며, 최신 버전 동의로 대체하거나 기존 문서를 일괄 수정하지 않습니다.
+새 dependency, callable 이름, 데이터 필드, Rules와 앱 UI 변경은 없습니다.
+
+구버전 지원은 임시 조치이며 종료 시점과 새 약관 재동의 UI는 후속 작업입니다.
+TEST와 운영의 위 두 함수만 선택 배포했습니다. 실기기에서 공개 앱 로그인·방 생성·
+입장·게임 시작을 확인하기 전에는 실제 플레이 복구가 확인됐다고 보고하지 않습니다.
+
+검증·배포 근거(Node.js 22, 담당 브랜치 `jinsung`):
+
+- source HEAD `f0d0ec832e4cacaab36152ad510d979e1678cd4e` + #300 미커밋 패치.
+  변경 파서 SHA-256은 `0bdf3de6996e7f9a9b5c2c286ce6aa6afe7e986993ea3c3967232e5a2799fa6b`.
+- `node --test functions/test/auth-onboarding.test.mjs functions/test/guest-onboarding.test.mjs`:
+  35 PASS, exit 0. `npm --prefix functions run lint`: PASS, exit 0.
+- `dart run :mosigame test auth`: 5개 단계 PASS, exit 0.
+- 최초 `dart run :mosigame validate --full`: FAIL, exit 1. 기존 대기실 테스트의
+  Fake 게임에 `firstPlayTutorial` 기본 getter가 누락돼 3건 실패했습니다.
+  테스트 보조 객체에 실제 `TemplateGame`과 같은 기본값(`tutorial`)을 추가한 뒤
+  `flutter test --no-pub test/phone_waiting_players_test.dart`: 20 PASS, exit 0.
+- 최종 `dart run :mosigame validate --full`: 15개 단계 PASS, exit 0.
+  Functions 712개 중 711 PASS·기존 skip 1, fail 0. 검증 전후 작업 트리 동일.
+- TEST 선택 배포: `firebase deploy --config firebase.test.json --only functions:mosigame-test:completeGuestOnboarding,functions:mosigame-test:completeOnboardingProfile --project ban-pick-simulator --non-interactive`:
+  두 함수 업데이트 성공, exit 0.
+- TEST 실제 HTTP 검증: 패치 전 구버전 동의는 400 `FAILED_PRECONDITION` 재현.
+  패치 후 두 동의 버전의 게스트·프로필 완료, 본인 문서의 실제 버전 저장,
+  재시도 성공, 필수 동의 누락·알 수 없는 버전·미인증 거절을 확인했습니다.
+  TEST 임시 계정 4개와 해당 계정 문서는 검증 직후 모두 삭제됐습니다(exit 0).
+- 운영 선택 배포: `firebase deploy --config firebase.json --only functions:default:completeGuestOnboarding,functions:default:completeOnboardingProfile --project project0000-ec01e --non-interactive`:
+  두 함수 업데이트 성공, exit 0. Rules·Hosting·다른 함수 배포 없음.
+- 운영 업데이트 확인: 2026-12-04 19:34:53·19:34:55 KST, 두 함수 `ACTIVE`.
+  저장된 배포 소스의 파서 해시가 위 검증 후보와 같고, 컴파일 결과에도
+  `2026-10-12`와 `2026-11-21`이 모두 포함됨을 읽기 전용으로 확인했습니다.
+- 운영 두 함수에 로그인 없는 요청을 보내 각각 401 `UNAUTHENTICATED`를 확인했습니다
+  (exit 0). 이 경계 검사는 운영 계정·문서를 생성하지 않습니다.
+- 운영 계정 생성·데이터 변경을 동반한 시험과 스토어 앱 실기기 조작은 미실행.
+  기존 운영 페이지 작업은 보존했으며 커밋·푸시·브랜치 병합은 하지 않았습니다.
+
 ## 현재 source 기준 — 2026-11-18
 
 정확한 export 목록의 source of truth는 `functions/src/index.ts`다. 과거 배포 기록의

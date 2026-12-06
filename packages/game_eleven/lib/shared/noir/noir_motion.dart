@@ -563,6 +563,14 @@ abstract final class ElevenV2DrawMotion {
 abstract final class ElevenV2DrawToGameMotion {
   static const foldAt = Duration(milliseconds: 1440);
   static const foldEnd = Duration(milliseconds: 2400);
+
+  /// 뽑힌 두 덱 자리: 점선이 16–20%(1.92–2.40초)에 사라지고, 같은 때 뽑은 카드 뒷면이
+  /// scaleX 0→1로 돌아온다(16–21% → 2.52초). 돌아온 카드는 24%(2.88초)에 출발한다
+  /// (DrawToGameV2 `.c.gone`·`.c.ret`).
+  static const returnAt = Duration(milliseconds: 1920);
+  static const returnGapFade = Duration(milliseconds: 480);
+  static const returnEnd = Duration(milliseconds: 2520);
+  static const returnFlyAt = Duration(milliseconds: 2880);
   static const flyAt = Duration(milliseconds: 2640);
   static const flyEnd = Duration(milliseconds: 4560);
   static const flyStagger = Duration(milliseconds: 40);

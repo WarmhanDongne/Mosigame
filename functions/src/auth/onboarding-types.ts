@@ -28,6 +28,10 @@ export const INCOMPLETE_ACCOUNT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
  */
 export const SIGNUP_TERMS_VERSION = "2026-11-21";
 
+// 스토어 공개 앱 1.0.2의 임시 호환 버전입니다(#300).
+// 실제 동의 버전을 보존하며, 새 약관 재동의 흐름과 구버전 지원 종료 뒤 제거합니다.
+const LEGACY_SIGNUP_TERMS_VERSION = "2026-10-12";
+
 /** 회원가입 약관 동의 내용입니다. 모두 필수 항목입니다. */
 export type SignupConsents = {
   version: string;
@@ -38,7 +42,7 @@ export type SignupConsents = {
 
 /**
  * 앱이 보낸 약관 동의를 확인합니다. 필수 항목(만 14세 이상·이용약관·개인정보
- * 수집·이용)에 모두 동의했고 지금 약관 버전이면 동의 내용을, 아니면
+ * 수집·이용)에 모두 동의했고 지원하는 약관 버전이면 실제 동의 내용을, 아니면
  * undefined를 돌려줍니다.
  * @param {unknown} value Candidate consents from the client.
  * @return {SignupConsents|undefined} Parsed consents when valid.
@@ -47,12 +51,14 @@ export function parseSignupConsents(value: unknown):
   SignupConsents | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const raw = value as Record<string, unknown>;
-  if (raw.version !== SIGNUP_TERMS_VERSION) return undefined;
+  const version = raw.version;
+  if (version !== SIGNUP_TERMS_VERSION &&
+      version !== LEGACY_SIGNUP_TERMS_VERSION) return undefined;
   if (raw.age14 !== true || raw.terms !== true || raw.privacy !== true) {
     return undefined;
   }
   return {
-    version: SIGNUP_TERMS_VERSION,
+    version,
     age14: true,
     terms: true,
     privacy: true,

@@ -72,6 +72,12 @@ double _pulse(double t, double inA, double inB, double outA, double outB) =>
 /// 크림(1)과 잉크(0) 사이 색입니다. 시안의 `--ca`·`--cb` 섞기와 같습니다.
 Color _onCream(double cream) => Color.lerp(_paper, _ink, cream)!;
 
+/// 승리 장면(레이어 2)이 다 사라지는 시각(초)입니다. [ElevenCinematicTablet.layerOpacity]와 같습니다.
+const _resultHoldEnd = 19.6;
+
+/// 승리 장면의 정리된 판을 처음 값으로 돌리는 시각(초)입니다(시안 61.3%).
+const _resultResetAt = 19.616;
+
 //=======================공개 위젯==============================
 /// 로비 1인칭 연출의 태블릿 화면입니다. [t]초(0–32) 장면을 그립니다.
 class ElevenCinematicTablet extends StatelessWidget {
@@ -287,7 +293,7 @@ class _Tile extends StatelessWidget {
         ),
       );
     }
-    return Container(
+    final tile = Container(
       decoration: BoxDecoration(
         color: black ? ElevenNoirColors.blackTile : _paper,
         borderRadius: BorderRadius.circular(radius),
@@ -299,12 +305,6 @@ class _Tile extends StatelessWidget {
             const BoxShadow(color: ElevenNoirColors.winGlow, spreadRadius: 16),
         ],
       ),
-      foregroundDecoration: win
-          ? BoxDecoration(
-              borderRadius: BorderRadius.circular(radius + 9),
-              border: Border.all(color: ElevenNoirColors.accentRed, width: 5),
-            )
-          : null,
       child: big
           ? Padding(
               padding: const EdgeInsets.all(7),
@@ -320,6 +320,54 @@ class _Tile extends StatelessWidget {
               ),
             )
           : null,
+    );
+    if (!win) return tile;
+    // 시안 `.lift.win{outline:5px; outline-offset:4px}`: 카드 바깥 4px 띄워 5px 선.
+    return _WinOutline(radius: radius, offset: 4, width: 5, child: tile);
+  }
+}
+
+/// 승리 강조 빨간 테두리입니다. 시안 CSS `outline`처럼 카드 바깥에
+/// [offset]만큼 띄워 [width] 두께로 그리고, 모서리는 카드 반지름을 따라 둥급니다.
+class _WinOutline extends StatelessWidget {
+  const _WinOutline({
+    required this.radius,
+    required this.offset,
+    required this.width,
+    required this.child,
+  });
+
+  final double radius;
+  final double offset;
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final outset = offset + width;
+    return Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.expand,
+      children: [
+        child,
+        Positioned(
+          left: -outset,
+          top: -outset,
+          right: -outset,
+          bottom: -outset,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(radius + outset),
+                border: Border.all(
+                  color: ElevenNoirColors.accentRed,
+                  width: width,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -973,34 +1021,38 @@ class _DrawSlot extends StatelessWidget {
         child: mark(ElevenNoirColors.red, 66, '?'),
       ),
       2 => const _CardBack(radius: radius),
-      _ => Container(
-        decoration: BoxDecoration(
-          color: _paper,
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: _ink, width: 3),
-          boxShadow: const [
-            BoxShadow(color: Color(0x73000000), offset: Offset(0, 5)),
-          ],
-        ),
-        foregroundDecoration: win
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(radius + 11),
-                border: Border.all(color: ElevenNoirColors.accentRed, width: 6),
-              )
-            : null,
-        child: Padding(
-          padding: const EdgeInsets.all(7),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0x80141414), width: 1.5),
-            ),
-            child: Center(child: mark(_ink, 104, '$value')),
-          ),
-        ),
+      // 시안 `.slot.win{outline:6px; outline-offset:5px}`: 카드 바깥 5px 띄워 6px 선.
+      _ when win => _WinOutline(
+        radius: radius,
+        offset: 5,
+        width: 6,
+        child: _face(mark),
       ),
+      _ => _face(mark),
     };
   }
+
+  /// 숫자가 보이는 앞면입니다.
+  Widget _face(Text Function(Color, double, String) mark) => Container(
+    decoration: BoxDecoration(
+      color: _paper,
+      borderRadius: BorderRadius.circular(ElevenNoirRadius.slot),
+      border: Border.all(color: _ink, width: 3),
+      boxShadow: const [
+        BoxShadow(color: Color(0x73000000), offset: Offset(0, 5)),
+      ],
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(7),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0x80141414), width: 1.5),
+        ),
+        child: Center(child: mark(_ink, 104, '$value')),
+      ),
+    ),
+  );
 }
 
 //=======================장면 2 · 제출 → 상대 차례 (7.6–13초)==============================
@@ -1116,14 +1168,19 @@ class _ResultLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = this.t;
-    final ca = _track([(16.85, 0), (17.25, 1), (19.15, 1), (19.2, 0)], t);
-    final cb = _track([(16.55, 1), (16.79, 0), (19.15, 0), (19.2, 1)], t);
+    // 정리된 판은 이 장면이 다 사라지는 19.6초까지 유지하고, 안 보이게 된 뒤
+    // (19.616초) 처음 값으로 돌립니다(시안 61.25% → 61.3%). 더 일찍 돌리면 동점
+    // 장면과 겹쳐 보이는 0.4초 동안 5라운드 큰 칸이 되살아나 카드가 겹칩니다.
+    const hold = _resultHoldEnd;
+    const reset = _resultResetAt;
+    final ca = _track([(16.85, 0), (17.25, 1), (hold, 1), (reset, 0)], t);
+    final cb = _track([(16.55, 1), (16.79, 0), (hold, 0), (reset, 1)], t);
     final bShown =
-        1 - _track([(16.55, 0), (16.79, 1), (19.15, 1), (19.2, 0)], t);
-    final aShown = _track([(16.85, 0), (17.25, 1), (19.15, 1), (19.2, 0)], t);
+        1 - _track([(16.55, 0), (16.79, 1), (hold, 1), (reset, 0)], t);
+    final aShown = _track([(16.85, 0), (17.25, 1), (hold, 1), (reset, 0)], t);
 
     // 판 정리: 5라운드 칸이 작아지며 왼쪽으로, 6라운드 칸이 커집니다.
-    final shift = _track([(15.95, 0), (16.55, 1), (19.15, 1), (19.2, 0)], t);
+    final shift = _track([(15.95, 0), (16.55, 1), (hold, 1), (reset, 0)], t);
     final col5 = 503 - 50 * shift;
     final col6 = 647 - 50 * shift;
     final size5 = Size.lerp(_big, _small, shift)!;
@@ -1137,8 +1194,8 @@ class _ResultLayer extends StatelessWidget {
     final ringOpacity = _track([
       (17.25, 0),
       (17.55, 1),
-      (19.15, 1),
-      (19.2, 0),
+      (hold, 1),
+      (reset, 0),
     ], t);
     final ringLeft = 1 - _track([(17.55, 0), (19.2, .04)], t);
 

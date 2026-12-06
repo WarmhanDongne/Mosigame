@@ -1,8 +1,8 @@
 // [tutorial.dart] 는 ELEVEN 튜토리얼 두 개(1분 요약·첫 플레이)와 공용 부품을 담는 파일이다.
 //
 // - [Package] : ELEVEN
-// - [Tutorial] : ElevenQuickTutorial(자동 진행, 로비 '게임 설명 전체 보기')
-//                ElevenFirstPlayTutorial(안내·연습, 룰북 '게임 설명 다시 보기'·게임 시작 전)
+// - [Tutorial] : ElevenQuickTutorial(자동 진행, 로비 '게임 설명 전체 보기'·룰북 '게임 설명 다시 보기')
+//                ElevenFirstPlayTutorial(안내·연습, 게임 시작 전)
 //
 // 디자인 아티팩트 "ELEVEN · 화면 디자인"의 프로토타입 두 개(ElevenTutorialQuickProto,
 // ElevenTutorialFullProto)를 옮겼다. 태블릿은 로비 1인칭 연출과 같은 32초 게임

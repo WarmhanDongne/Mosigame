@@ -195,6 +195,7 @@ class MosiGameArt {
   );
 
   /// ELEVEN 선반과 태블릿 로비 상세는 12/3 시안(크림 바탕 · 검정 버튼)입니다.
+  /// 오른쪽 방 패널(QR · 참여자)은 12/5 시안대로 기본 흰색이라 [panel]을 두지 않습니다.
   static const _elevenCream = MosiShelfTheme(
     ground: Color(0xFFEFE6D6),
     fg: Color(0xFF141414),
@@ -205,7 +206,6 @@ class MosiGameArt {
     accA: Color(0xFF141414),
     accB: Color(0xFFC9242A),
     btnShadow: Color(0xFF8F8576),
-    panel: Color(0xFFF7F0E4),
   );
 
   /// ELEVEN 선반과 로비 상세는 크림 시안을 쓰고, 룰북([detailTheme])은
