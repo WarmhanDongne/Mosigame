@@ -24,7 +24,7 @@ void main() {
       final users = StreamController<User?>.broadcast(sync: true);
       final service = _PendingEmailLinkService();
       final link = Uri.parse(
-        'https://ban-pick-simulator.firebaseapp.com/__/auth/links?mode=signIn&oobCode=test',
+        'https://project0000-ec01e.firebaseapp.com/__/auth/links?mode=signIn&oobCode=test',
       );
       await tester.pumpWidget(
         MaterialApp(
@@ -97,7 +97,7 @@ void main() {
 
     emailLinks.add(
       Uri.parse(
-        'https://ban-pick-simulator.firebaseapp.com/__/auth/links'
+        'https://project0000-ec01e.firebaseapp.com/__/auth/links'
         '?mode=signIn&oobCode=test-code',
       ),
     );
