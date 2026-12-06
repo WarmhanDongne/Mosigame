@@ -8,6 +8,7 @@ import 'package:firebase_auth_platform_interface/firebase_auth_platform_interfac
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/core/layout/app_orientation.dart';
+import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/platform/home/phone/widgets/phone_room_participant_list.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/phone/widgets/rotate_hint.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/phone/screens/phone_room_waiting.dart';
@@ -77,6 +79,9 @@ class _PhoneTestGame extends Fake implements TemplateGame {
   GameTutorial? get tutorial => null;
 
   @override
+  GameTutorial? get firstPlayTutorial => null;
+
+  @override
   PhoneGameOrientation get phoneOrientation =>
       PhoneGameOrientation.portraitOnly;
 
@@ -86,6 +91,25 @@ class _PhoneTestGame extends Fake implements TemplateGame {
     required GameRoomContext provider,
     required Future<bool> Function() onExitRoom,
   }) => const Scaffold(body: Center(child: Text('게임 화면')));
+}
+
+class _FinalCallTestGame extends _PhoneTestGame {
+  @override
+  String get id => 'final_call';
+
+  @override
+  PhoneGameOrientation get phoneOrientation =>
+      PhoneGameOrientation.landscapeOnly;
+}
+
+class _FinalCallCatalog implements GameCatalog {
+  static final game = _FinalCallTestGame();
+
+  @override
+  Iterable<TemplateGame> get games => [game];
+
+  @override
+  TemplateGame? find(String id) => id == game.id ? game : null;
 }
 
 class _ForegroundProvider extends RoomProvider {
@@ -117,8 +141,12 @@ RoomPlayer _player(
   status: status,
   penaltyAttemptCount: 0,
 );
-RoomProvider _provider() =>
-    RoomProvider(service: _Rooms(), gameService: _Games())
+RoomProvider _provider({GameCatalog gameCatalog = const EmptyGameCatalog()}) =>
+    RoomProvider(
+        service: _Rooms(),
+        gameService: _Games(),
+        gameCatalog: gameCatalog,
+      )
       ..roomCode = 'ABCDE'
       ..roomStatus = 'waiting'
       ..selectedGameId = 'holdem'
@@ -399,10 +427,15 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final provider = _provider()
-        ..roomStatus = 'seating'
-        ..selectedGameId = gameId
-        ..selectedGame = GameInfo.fromJson({'id': gameId, 'name': gameId});
+      final provider =
+          _provider(
+              gameCatalog: gameId == 'final_call'
+                  ? _FinalCallCatalog()
+                  : const EmptyGameCatalog(),
+            )
+            ..roomStatus = 'seating'
+            ..selectedGameId = gameId
+            ..selectedGame = GameInfo.fromJson({'id': gameId, 'name': gameId});
       await tester.pumpWidget(
         MaterialApp(
           theme: PlatformTheme.light(),
@@ -410,6 +443,14 @@ void main() {
         ),
       );
       await tester.pump();
+      if (gameId == 'final_call') {
+        expect(find.byType(PhoneRotateLandscapeHint), findsOneWidget);
+        expect(
+          find.byKey(const Key('phone-seating-portrait-content')),
+          findsNothing,
+        );
+        await tester.pump(const Duration(milliseconds: 2400));
+      }
       expect(
         tester
             .widget<PhoneBackgroundWipe>(find.byType(PhoneBackgroundWipe))
@@ -424,12 +465,51 @@ void main() {
       expect(find.byType(PhoneProfile), findsNothing);
       expect(find.text('그룹 나가기'), findsOneWidget);
       expect(find.text('ABCDE'), findsOneWidget);
+      final roomCodeBadge = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('phone-room-code-badge')),
+      );
+      expect((roomCodeBadge.decoration! as BoxDecoration).boxShadow, isNull);
       expect(find.byType(MosiFace), findsOneWidget);
+      expect(find.textContaining('방장이 완료를 누르면 시작해요'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       provider.dispose();
     });
   }
+
+  testWidgets('파이널콜 자리 배치는 회전 안내 뒤 낮은 가로 화면에 모두 들어온다', (tester) async {
+    tester.view.physicalSize = const Size(568, 320);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final provider = _provider(gameCatalog: _FinalCallCatalog())
+      ..roomStatus = 'seating'
+      ..selectedGameId = 'final_call'
+      ..selectedGame = GameInfo.fromJson({'id': 'final_call', 'name': '파이널 콜'});
+    addTearDown(provider.dispose);
+
+    await tester.pumpWidget(_app(provider));
+    await tester.pump();
+
+    expect(find.byKey(const Key('phone-seating-rotate-hint')), findsOneWidget);
+    expect(find.byType(PhoneRotateLandscapeHint), findsOneWidget);
+    expect(
+      find.byKey(const Key('phone-seating-landscape-content')),
+      findsNothing,
+    );
+
+    await tester.pump(const Duration(milliseconds: 2400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final content = find.byKey(const Key('phone-seating-landscape-content'));
+    expect(content, findsOneWidget);
+    expect(find.byType(PhoneRotateLandscapeHint), findsNothing);
+    expect(find.bySemanticsLabel('태블릿에서 자리를 맞추고 있어요'), findsOneWidget);
+    expect(find.byType(MosiFace), findsOneWidget);
+    expect(tester.getTopLeft(content).dy, greaterThanOrEqualTo(0));
+    expect(tester.getBottomRight(content).dy, lessThanOrEqualTo(320));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('게임 소개에서 자리 배치로 갈 때 같은 배경 레이어가 테이블색을 대각선으로 덮는다', (tester) async {
     tester.view.physicalSize = const Size(320, 700);
@@ -525,13 +605,13 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('태블릿에서\n자리를 맞추고 있어요'), findsOneWidget);
+    expect(find.bySemanticsLabel('태블릿에서 자리를 맞추고 있어요'), findsOneWidget);
 
     provider
       ..roomStatus = 'playing'
       ..notifyListeners();
     await tester.pump();
-    expect(find.text('곧 게임이\n시작해요'), findsOneWidget);
+    expect(find.bySemanticsLabel('곧 게임이 시작해요'), findsOneWidget);
     expect(find.text('게임 규칙'), findsNothing);
     expect(find.text('그룹 나가기'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -713,6 +793,107 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     provider.dispose();
+  });
+
+  testWidgets('선택 게임 이름·시간·인원은 모든 언어와 휴대폰 폭에서 크게 한 줄로 보인다', (tester) async {
+    final previousLocale = GameLocale.current;
+    addTearDown(() => GameLocale.current = previousLocale);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const cases = [
+      (Locale('ko'), Size(320, 700)),
+      (Locale('en'), Size(390, 844)),
+      (
+        Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+        Size(320, 700),
+      ),
+      (
+        Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+        Size(390, 844),
+      ),
+    ];
+
+    for (final (locale, size) in cases) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      GameLocale.current = locale;
+      final provider = _provider()
+        ..selectedGameId = 'russian_roulette'
+        ..selectedGame = GameInfo.fromJson({
+          'id': 'russian_roulette',
+          'name': '러시안 룰렛',
+          'localizedNames': {
+            'en': 'Russian Roulette',
+            'zh-Hans': '俄罗斯轮盘生存游戏',
+            'zh-Hant': '俄羅斯輪盤生存遊戲',
+          },
+          'description': '총의 방향을 바꾸며 마지막 생존자를 가리는 게임입니다.',
+          'localizedDescriptions': {
+            'en': 'Change the direction and become the final survivor.',
+            'zh-Hans': '改变枪口方向，成为最后的生存者。',
+            'zh-Hant': '改變槍口方向，成為最後的生存者。',
+          },
+          'minPlayers': 2,
+          'maxPlayers': 8,
+          'playTime': 5,
+        });
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: locale,
+          theme: PlatformTheme.light(),
+          home: PhoneRoomWaiting(
+            provider: provider,
+            headerForTesting: const SizedBox(height: 72),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final summary = find.byKey(const ValueKey('selected-game-summary'));
+      final name = tester.widget<Text>(
+        find.byKey(const ValueKey('selected-game-name')),
+      );
+      final description = tester.widget<MosiBalancedText>(
+        find.byKey(const ValueKey('selected-game-description')),
+      );
+      expect(summary, findsOneWidget);
+      expect(name.maxLines, 1);
+      expect(name.softWrap, isFalse);
+      expect(name.style?.fontSize, 36);
+      expect(description.style?.fontSize, 22);
+      expect(description.style?.fontWeight, FontWeight.w500);
+      expect(description.maxLines, 3);
+      expect(
+        find.byKey(const ValueKey('phone-game-detail-tutorial')),
+        findsNothing,
+      );
+      for (final key in const [
+        ValueKey('selected-game-time'),
+        ValueKey('selected-game-player-count'),
+      ]) {
+        final metric = find.byKey(key);
+        expect(metric, findsOneWidget);
+        expect(
+          tester
+              .widget<Text>(
+                find.descendant(of: metric, matching: find.byType(Text)),
+              )
+              .style
+              ?.fontSize,
+          20,
+        );
+      }
+      expect(find.byIcon(Icons.access_time_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.group_rounded), findsOneWidget);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('selected-game-name'))).right,
+        lessThanOrEqualTo(tester.getRect(summary).right),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      provider.dispose();
+    }
   });
 
   testWidgets('동작 줄이기 설정에서는 선택 전환을 즉시 완료한다', (tester) async {

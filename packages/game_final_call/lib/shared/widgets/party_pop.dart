@@ -12,6 +12,7 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_kit/core/constants/room_character.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
 
 // ============================================================
 
@@ -58,7 +59,10 @@ class FinalCallBurstRays extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-    child: CustomPaint(size: Size.square(size), painter: _BurstRaysPainter(rays)),
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _BurstRaysPainter(rays),
+    ),
   );
 }
 
@@ -294,7 +298,8 @@ class _FinalCallPopButtonState extends State<FinalCallPopButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
-    final depth = _pressed ? 1.0 : widget.shadowDepth;
+    // 누르는 버튼 규칙: 오른쪽 아래 먹색 그림자. 못 누를 때는 내려앉은 모양입니다.
+    final depth = !enabled ? 0.0 : (_pressed ? 1.0 : widget.shadowDepth);
     return Semantics(
       button: true,
       enabled: enabled,
@@ -315,7 +320,9 @@ class _FinalCallPopButtonState extends State<FinalCallPopButton> {
             child: AnimatedPadding(
               duration: const Duration(milliseconds: 80),
               padding: EdgeInsets.only(
+                left: widget.shadowDepth - depth,
                 top: widget.shadowDepth - depth,
+                right: depth,
                 bottom: depth,
               ),
               child: DecoratedBox(
@@ -327,10 +334,11 @@ class _FinalCallPopButtonState extends State<FinalCallPopButton> {
                     width: widget.borderWidth,
                   ),
                   boxShadow: [
-                    BoxShadow(
-                      color: FinalCallColors.ink,
-                      offset: Offset(0, depth),
-                    ),
+                    if (depth > 0)
+                      BoxShadow(
+                        color: MosiPressShadow.color,
+                        offset: Offset(depth, depth),
+                      ),
                   ],
                 ),
                 child: Center(child: widget.child),
@@ -564,10 +572,14 @@ class FinalCallPopTag extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       border: Border.all(color: FinalCallColors.ink, width: borderWidth),
     ),
-    child: Text(
-      label,
-      maxLines: 1,
-      style: finalCallPopText(fontSize, color: textColor, height: 1.3),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        style: finalCallPopText(fontSize, color: textColor, height: 1.3),
+      ),
     ),
   );
 }

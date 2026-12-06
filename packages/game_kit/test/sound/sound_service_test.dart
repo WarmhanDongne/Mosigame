@@ -39,10 +39,47 @@ void main() {
     const solo = 'narration.mp3';
     const sustained = 'roulette.mp3';
 
+    await sound.setBgmVolume(.6);
     await sound.playBgm(bgm);
     final bgmId = native.resumesFor(bgm).single;
     expect(native.players[bgmId]!.focus, AndroidAudioFocus.gain.value);
     expect(native.players[bgmId]!.releaseMode, ReleaseMode.loop.toString());
+    expect(native.players[bgmId]!.volume, closeTo(.6, 1e-9));
+
+    await sound.fadeBgmPlaybackMultiplier(
+      .5,
+      duration: const Duration(milliseconds: 100),
+    );
+    expect(native.players[bgmId]!.volume, closeTo(.3, 1e-9));
+    expect(
+      native.players[bgmId]!.volumes,
+      containsAllInOrder([closeTo(.45, 1e-9), closeTo(.3, 1e-9)]),
+    );
+    // 감쇠 중 사용자 설정이 바뀌면 새 설정에도 절반 배율을 유지합니다.
+    await sound.setBgmVolume(.8);
+    expect(native.players[bgmId]!.volume, closeTo(.4, 1e-9));
+    await sound.fadeBgmPlaybackMultiplier(
+      1,
+      duration: const Duration(milliseconds: 100),
+    );
+    expect(native.players[bgmId]!.volume, closeTo(.8, 1e-9));
+    expect(
+      native.players[bgmId]!.volumes,
+      containsAllInOrder([closeTo(.6, 1e-9), closeTo(.8, 1e-9)]),
+    );
+
+    final interruptedFade = sound.fadeBgmPlaybackMultiplier(
+      0,
+      duration: const Duration(milliseconds: 500),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(native.players[bgmId]!.volume, lessThan(.8));
+    await sound.fadeBgmPlaybackMultiplier(
+      1,
+      duration: const Duration(milliseconds: 100),
+    );
+    await interruptedFade;
+    expect(native.players[bgmId]!.volume, closeTo(.8, 1e-9));
 
     void expectBgmPlaying(String effect) {
       expect(native.playing, contains(bgmId), reason: 'BGM during $effect');
@@ -172,6 +209,9 @@ class _AndroidAudioHost {
         player.focus = args['audioFocus'] as int;
       case 'setReleaseMode':
         player.releaseMode = args['releaseMode'] as String;
+      case 'setVolume':
+        player.volume = (args['volume'] as num).toDouble();
+        player.volumes.add(player.volume);
       case 'setSourceUrl':
         player.source = args['url'] as String;
         player.position = 0;
@@ -209,4 +249,6 @@ class _NativePlayer {
   String? source;
   String? releaseMode;
   int position = 0;
+  double volume = 1;
+  final volumes = <double>[];
 }

@@ -459,23 +459,27 @@ class _BandExitButton extends StatelessWidget {
         onTap: onPressed,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: reserve),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            decoration: BoxDecoration(
-              color: MosiColors.white,
-              border: Border.all(color: MosiColors.ink, width: 2),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: MosiFonts.sans(
-                  locale: Localizations.maybeLocaleOf(context),
-                  size: 12,
-                  weight: FontWeight.w700,
-                  color: MosiColors.ink,
+          child: MosiPressShadow(
+            offset: 3,
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: MosiColors.white,
+                border: Border.all(color: MosiColors.ink, width: 2),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: MosiFonts.sans(
+                    locale: Localizations.maybeLocaleOf(context),
+                    size: 12,
+                    weight: FontWeight.w700,
+                    color: MosiColors.ink,
+                  ),
                 ),
               ),
             ),

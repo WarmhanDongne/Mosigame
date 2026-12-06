@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/game_copy.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
-import 'package:game_kit/phone/widgets/rulebook_dialog.dart';
+import 'package:game_final_call/shared/widgets/rule_summary.dart';
 import 'package:game_kit/phone/widgets/ripple_dialog.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/phone/widgets/turn_timer.dart';
@@ -274,15 +274,12 @@ class _StatusPill extends StatelessWidget {
 
 /// Final Call 규칙 다이얼로그를 엽니다.
 ///
-/// 태블릿 룰북과 같은 규칙을 항목별로 나눠, 왼쪽에서 고르고 오른쪽에서 읽습니다.
+/// 한 화면 요약판(룰북 B안)입니다. 넘김 없이 한 판의 흐름을 다 보여 줍니다.
 void showFinalCallRules(BuildContext context, [Offset? origin]) {
   final screenSize = MediaQuery.sizeOf(context);
   showPhoneRippleDialog<void>(
     context: context,
     origin: origin ?? Offset(screenSize.width - 82, 28),
-    builder: (_) => PhoneGameRulebookDialog(
-      title: 'FINAL CALL',
-      markdown: FinalCallCopy.tabletRules,
-    ),
+    builder: (_) => const FinalCallPhoneRuleSummary(),
   );
 }

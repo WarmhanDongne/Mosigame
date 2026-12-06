@@ -318,8 +318,8 @@ void main() {
     }
 
     await pump(4);
-    expect(find.text('진실 8'), findsOneWidget);
-    expect(find.text('거짓 12'), findsOneWidget);
+    expect(find.text('진실 10'), findsOneWidget);
+    expect(find.text('거짓 10'), findsOneWidget);
     expect(find.text('4명 → 20장'), findsOneWidget);
     expect(find.text('숨기는 카드 없음'), findsOneWidget);
     expect(totalColor(), MosiColors.sun);
@@ -328,11 +328,11 @@ void main() {
       expect(find.text(label), findsOneWidget);
     }
     for (final entry in const {
-      2: '4장',
-      3: '6장',
-      4: '8장',
-      5: '11장',
-      6: '13장',
+      2: '8장',
+      3: '8장',
+      4: '10장',
+      5: '13장',
+      6: '15장',
     }.entries) {
       final count = find.byKey(Key('liar-truth-count-${entry.key}'));
       expect(count, findsOneWidget);
@@ -347,8 +347,8 @@ void main() {
     expect(columnColor(2), isNot(MosiColors.sun));
 
     await pump(2);
-    expect(find.text('진실 4'), findsOneWidget);
-    expect(find.text('거짓 11'), findsOneWidget);
+    expect(find.text('진실 8'), findsOneWidget);
+    expect(find.text('거짓 7'), findsOneWidget);
     expect(find.text('2명 → 15장'), findsOneWidget);
     expect(find.text('5장은 끝까지 숨김'), findsOneWidget);
     expect(find.bySemanticsLabel('카드 뒷면'), findsNWidgets(5));
@@ -356,8 +356,8 @@ void main() {
     expect(columnColor(4), isNot(MosiColors.sun));
 
     await pump(6);
-    expect(find.text('진실 13'), findsOneWidget);
-    expect(find.text('거짓 17'), findsOneWidget);
+    expect(find.text('진실 15'), findsOneWidget);
+    expect(find.text('거짓 15'), findsOneWidget);
     expect(find.text('6명 → 30장'), findsOneWidget);
     expect(columnColor(6), MosiColors.sun);
     expect(columnColor(4), isNot(MosiColors.sun));

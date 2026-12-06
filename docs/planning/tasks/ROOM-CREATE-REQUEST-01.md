@@ -97,3 +97,29 @@ FULL PASS는 이 누락 경합들의 안전성 근거가 아니다. 정리 후�
 최소 종료 표시·세대와 미확정 기록 보존, 고아 예약 해제·이력 GC 보류를 유지한다.
 [검토 근거·보완 설계](../ROOM_ACTION_LATENCY_PLAN_20261012.md#7-2026-10-12-functions-안정성-검토와-계획-수정)와
 [실행 기록](../logs/2026-10.md#room-action-function-review-20261012)을 따른다.
+
+## 2026-11-29 — 앱 재설치 뒤 방 생성 복구 후보 (#246)
+
+- iOS에서 앱 삭제 뒤에도 Firebase 익명 Auth UID가 키체인에 남고, 앱 로컬에 저장한
+  controller 접속 자격만 사라지는 경우를 재설치 재현 조건으로 추가했다.
+- `controllerRooms/{uid}`가 실제 활성 방을 가리키면 canonical controller connection이
+  명시적으로 끊긴 경우에만 기존 방의 참가자·상태를 보존하고 접속 자격을 교체한다.
+  현재 접속이 살아 있거나 접속 증거가 없으면 기존 방 사용 중 오류를 유지한다.
+- 매핑 대상 방이 삭제됐거나 세대가 다르면 동일 roomCode·roomInstanceId·generation의
+  mapping, create slot, create request만 종료 처리하고 새 방을 생성한다. 다른 세대나
+  무관한 요청은 정리하지 않는다.
+- 앱은 `recoveredExisting` 응답이면 서버가 발급한 connection을 그대로 저장하고 presence를
+  등록하며 추가 resume connection을 만들지 않는다. 기존 클라이언트도 기존 응답 필드만으로
+  표준 복구 경로를 사용할 수 있다.
+- Functions build와 방 할당 회귀 34개, Flutter 방 연결 회귀 37개가 PASS(exit 0)다.
+  기본 Node 24에서는 session preflight가 요구 버전 불일치로 BLOCKED(exit 3)였고,
+  설치된 Node 22.23.1로 다시 실행한 session suite는 Flutter 266개·Functions 234개와
+  작업 트리 변조 검사가 모두 PASS(exit 0)다. 첫 FULL은 새 테스트 파일 포맷 차이로
+  FAIL(exit 1)했고 해당 파일만 포맷한 재실행은 15단계 모두 PASS(exit 0)했다.
+- 전역 Firebase 단일 실행파일은 ESM 의존성 분석 오류로 배포 전에 FAIL(exit 1)했다.
+  프로젝트에 고정된 Firebase CLI 14.27.0과 Node 22.23.1로 TEST 프로젝트
+  `ban-pick-simulator`의 `createRealtimeRoom(asia-northeast3)`만 다시 배포했고
+  Successful update·Deploy complete(exit 0)를 확인했다. 운영 배포는 하지 않았다.
+- TEST 앱 재설치 실기기 검증은 아직 완료하지 않았다.
+- 새 Firebase 경로·rules·운영 데이터 정리·migration은 없다. 기존
+  `createRealtimeRoom` callable만 TEST에 배포했다.

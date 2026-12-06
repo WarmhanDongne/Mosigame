@@ -38,10 +38,10 @@ void main() {
     );
   });
 
-  testWidgets('첫 분배 전만 가로 회전 안내를 보여 준다', (tester) async {
+  testWidgets('게임 화면에서는 자리 배치 회전 안내를 다시 보여 주지 않는다', (tester) async {
     final game = await _mountGame(tester);
-    expect(find.byType(PhoneRotateLandscapeHint), findsOneWidget);
-    expect(find.text('휴대폰을 가로로 돌려 주세요'), findsOneWidget);
+    expect(find.byType(PhoneRotateLandscapeHint), findsNothing);
+    expect(find.text('휴대폰을 가로로 돌려 주세요'), findsNothing);
 
     game.publish(
       round: 1,

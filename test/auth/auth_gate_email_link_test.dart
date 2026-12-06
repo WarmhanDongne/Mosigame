@@ -16,6 +16,7 @@ void main() {
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({
+        'auth.firstLaunchGuideSeen': true,
         'auth.pendingEmail': 'tester@example.com',
         'auth.emailLinkCooldownUntil': DateTime.now().millisecondsSinceEpoch,
       });
@@ -64,6 +65,7 @@ void main() {
 
   testWidgets('실행 중 이메일 링크는 push된 화면을 닫고 인증 로딩을 보여준다', (tester) async {
     SharedPreferences.setMockInitialValues({
+      'auth.firstLaunchGuideSeen': true,
       'auth.pendingEmail': 'tester@example.com',
       'auth.emailLinkCooldownUntil': DateTime.now()
           .add(const Duration(minutes: 5))

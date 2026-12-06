@@ -144,13 +144,14 @@ class _AssetRepairDialog extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            Text(
+                            MosiBalancedText(
                               GameLocale.select(
                                 ko: '게임 파일을 복구할까요?',
                                 en: 'Recover the game files?',
                                 zhHans: '要修复游戏文件吗？',
                                 zhHant: '要修復遊戲檔案嗎？',
                               ),
+                              maxLines: 2,
                               style: MosiFonts.sans(
                                 size: 26,
                                 weight: FontWeight.w700,
@@ -159,13 +160,14 @@ class _AssetRepairDialog extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Text(
+                            MosiBalancedText(
                               GameLocale.select(
                                 ko: '필요한 게임 파일이 없거나 손상되었습니다. 파일을 다시 받으면 하던 게임으로 바로 돌아가요.',
                                 en: 'Required game files are missing or damaged. Download them again to go straight back to your game.',
                                 zhHans: '所需的游戏文件缺失或损坏。重新下载后即可回到刚才的游戏。',
                                 zhHant: '所需的遊戲檔案缺失或損壞。重新下載後即可回到剛才的遊戲。',
                               ),
+                              maxLines: 5,
                               style: MosiFonts.sans(
                                 size: 16,
                                 color: MosiColors.muted,

@@ -93,12 +93,12 @@ Firebase CLI 기본 프로젝트는 TEST이고 운영은 `mosigame-production`�
 ## 브랜치 흐름
 
 ```text
-<개발자>_<기능> → hajun 또는 jinsung → TEST 검증 → develop → 스토어 배포 → main
+hajun 또는 jinsung → TEST 검증 → develop → 스토어 배포 → main
 ```
 
 - `main`: 실제 스토어 배포 완료
 - `develop`: 다음 스토어 등록 대기
 - `TEST`: TEST Firebase·실기기 검증
-- `hajun`, `jinsung`: 개발자별 통합
+- `hajun`, `jinsung`: 이슈를 만든 뒤 직접 작업하는 개발자별 통합 브랜치
 
-상세 규칙과 커밋 형식은 루트 `AGENTS.md`가 소유합니다.
+새 기능 브랜치는 만들지 않습니다. 상세 규칙과 커밋 형식은 루트 `AGENTS.md`가 소유합니다.

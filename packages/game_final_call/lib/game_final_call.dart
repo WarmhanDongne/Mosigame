@@ -13,6 +13,8 @@ import 'package:game_final_call/game_assets.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/gen/assets.gen.dart';
 import 'package:game_kit/template_game.dart';
+import 'package:game_kit/tutorial/game_tutorial.dart';
+import 'package:game_final_call/tutorial/quick_tutorial.dart';
 import 'package:game_final_call/phone/phone_board.dart';
 import 'package:game_final_call/tablet/tablet_board.dart';
 import 'package:game_final_call/tablet/screens/seat_geometry.dart';
@@ -20,6 +22,7 @@ import 'package:game_final_call/shared/services/game_service.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/recovery/widgets/critical_network_guard.dart';
+import 'package:game_kit/shared/widgets/game_route_exit.dart';
 
 // ============================================================
 
@@ -37,6 +40,9 @@ class FinalCallGame extends TemplateGame {
   );
   @override
   List<int> get supportedPlayerCounts => const [4, 6];
+
+  @override
+  GameTutorial get tutorial => const FinalCallTutorial();
   @override
   String get leaveFunctionName => 'game_final_call_leave_game';
   @override
@@ -96,7 +102,7 @@ class FinalCallGame extends TemplateGame {
       builder: (context) => CriticalNetworkGuard(
         provider: provider,
         exitLabel: '대기실로'.localized,
-        onExit: () => Navigator.of(context).maybePop(),
+        onExit: () => exitGameRoute(context),
         child: FinalCallTabletGame(
           roomCode: roomCode,
           gameService: FinalCallService(),

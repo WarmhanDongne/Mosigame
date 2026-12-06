@@ -1,6 +1,4 @@
 import 'package:project00/platform/localization/lobby_connection_band.dart';
-import 'package:project00/platform/localization/platform_localizations.dart';
-import 'package:project00/platform/localization/locale_settings_button.dart';
 import 'dart:async';
 import 'package:project00/platform/home/store/store_motion.dart';
 
@@ -13,6 +11,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/widgets/game_exit_route.dart';
 import 'package:game_kit/template_game.dart';
+import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_kit/player_layouts/player_layout_factory.dart';
 import 'package:game_kit/player_layouts/player_layout_model.dart';
 import 'package:project00/game_assets/game_asset_prepare.dart';
@@ -31,9 +30,9 @@ import 'package:project00/platform/home/tablet/widgets/tablet_lobby_content_tran
 import 'package:project00/platform/home/tablet/tablet_lobby_selection.dart';
 import 'package:project00/platform/home/tablet/tablet_game_launcher.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_room_panel.dart';
+import 'package:project00/platform/home/tablet/widgets/tablet_home_header.dart';
 import 'package:project00/platform/home/phone/widgets/session_return_prompt.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
-import 'package:project00/platform/profile/widgets/tablet_profile.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
 
 //=======================태블릿 플랫폼 홈==============================
@@ -84,6 +83,7 @@ class _TabletHomeState extends State<TabletHome>
   bool _isDetailOpen = false;
   bool _isStarting = false;
   int _insufficientPlayersFeedback = 0;
+  int _tooManyPlayersFeedback = 0;
   late final TabletLobbySelection _selection = TabletLobbySelection(
     roomProvider,
   );
@@ -142,7 +142,10 @@ class _TabletHomeState extends State<TabletHome>
       _restorable = activeGame
           ? RestorableSession.none
           : RestorableSession.waitingRoom;
-      _checkingPreviousRoom = false;
+      // 진행 중 게임이면 복귀 화면을 실제로 열 때까지 공지·점검 호스트를
+      // 만들지 않습니다. 게임으로 가지 못해 로비 잔류가 확정되거나, 복귀한
+      // 게임에서 다시 로비로 돌아온 뒤에만 아래 장벽을 해제합니다.
+      if (!activeGame) _checkingPreviousRoom = false;
     });
     if (activeGame) unawaited(_openRestoredGameIfReady(code));
   }
@@ -270,6 +273,7 @@ class _TabletHomeState extends State<TabletHome>
         ..showSnackBar(
           SnackBar(content: Text('진행 중인 게임을 열려면 앱을 업데이트해 주세요.'.localized)),
         );
+      _finishInitialRoomRecovery();
       return;
     }
     if (game == null || roomProvider.players.isEmpty) {
@@ -287,12 +291,14 @@ class _TabletHomeState extends State<TabletHome>
       if (!await prepareGameAssetsForRecovery(game, context)) {
         _isOpeningRestoredGame = false;
         await roomProvider.closeControllerRoom();
+        _finishInitialRoomRecovery();
         return;
       }
     } catch (error, stack) {
       CrashReporting.recordError(error, stack, reason: '태블릿 복구 게임 에셋 확인');
       _isOpeningRestoredGame = false;
       if (!mounted) return;
+      _finishInitialRoomRecovery();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -304,6 +310,7 @@ class _TabletHomeState extends State<TabletHome>
         !roomProvider.isAppForeground ||
         roomProvider.roomCode != roomCode) {
       _isOpeningRestoredGame = false;
+      _finishInitialRoomRecovery();
       return;
     }
 
@@ -316,6 +323,7 @@ class _TabletHomeState extends State<TabletHome>
     final savedSeatLayout = await roomProvider.getSavedSeatLayout();
     if (!mounted || roomProvider.roomCode != roomCode) {
       _isOpeningRestoredGame = false;
+      _finishInitialRoomRecovery();
       return;
     }
     final restoredMode =
@@ -353,6 +361,7 @@ class _TabletHomeState extends State<TabletHome>
     Navigator.of(context).push(gameRoute);
     gameRoute.completed.then((_) {
       _isOpeningRestoredGame = false;
+      _finishInitialRoomRecovery();
       unawaited(AppSystemUi.enterTabletPlatformFullscreen());
       // 복구 경로로 연 게임도 닫힐 때 방을 대기 상태로 되돌립니다(P-02).
       unawaited(
@@ -363,6 +372,13 @@ class _TabletHomeState extends State<TabletHome>
         ),
       );
     });
+  }
+
+  /// 초기 복귀가 게임 화면으로 이어지지 않았거나, 복귀한 게임에서 다시 로비로
+  /// 돌아왔을 때 공지·점검 표시를 허용합니다.
+  void _finishInitialRoomRecovery() {
+    if (!mounted || !_checkingPreviousRoom) return;
+    setState(() => _checkingPreviousRoom = false);
   }
 
   @override
@@ -403,7 +419,36 @@ class _TabletHomeState extends State<TabletHome>
       _selectedGameId = game.id;
       _isDetailOpen = true;
     });
+    // 게임을 고르면 휴대폰이 그 게임의 튜토리얼 문을 엽니다. 태블릿 재시작 등으로
+    // 진행자 없이 남은 튜토리얼이 있으면 휴대폰이 그 안으로 들어가므로 먼저 닫습니다.
+    final roomCode = roomProvider.roomCode;
+    if (roomCode != null) unawaited(closeStaleRoomTutorial(roomCode));
     _selection.show(game);
+  }
+
+  Future<void> _openTutorial(GameInfo game) async {
+    if (_isStarting || _isOpeningStore) return;
+    final tutorial = widget.gameCatalog.find(game.id)?.tutorial;
+    final roomCode = roomProvider.roomCode;
+    final players = [
+      for (final player in roomProvider.players)
+        if (player.isActive && player.isPlayer)
+          TutorialPlayer(
+            uid: player.uid,
+            nickname: player.nickname,
+            characterId: player.characterId,
+            seatIndex: player.seatIndex,
+          ),
+    ];
+    if (tutorial == null || roomCode == null || players.isEmpty || !mounted) {
+      return;
+    }
+    await showSharedRoomGameTutorial(
+      context: context,
+      roomCode: roomCode,
+      tutorial: tutorial,
+      players: players,
+    );
   }
 
   Future<void> _closeDetail() async {
@@ -462,6 +507,11 @@ class _TabletHomeState extends State<TabletHome>
         onInsufficientPlayers: () {
           if (mounted) {
             setState(() => _insufficientPlayersFeedback += 1);
+          }
+        },
+        onTooManyPlayers: () {
+          if (mounted) {
+            setState(() => _tooManyPlayersFeedback += 1);
           }
         },
         // 선반에서 시작했다면 그 책이 열리며 자리 배치로 넘어갑니다.
@@ -566,8 +616,8 @@ class _TabletHomeState extends State<TabletHome>
       );
     }
     final art = MosiGameArt.of(_selectedGameId ?? 'liars_poker');
-    // 설명보기를 열면 게임 상세 전용색으로, 선반에서는 선반 색으로 칠합니다.
-    final theme = _isDetailOpen ? art.detailTheme : art.shelfTheme;
+    // 설명보기를 열면 로비 상세 전용색으로, 선반에서는 선반 색으로 칠합니다.
+    final theme = _isDetailOpen ? art.lobbyDetailTheme : art.shelfTheme;
     final detail = _isDetailOpen ? _selection.game : null;
     return PlatformAnnouncementHost(
       onOpenStore: _openStore,
@@ -610,7 +660,7 @@ class _TabletHomeState extends State<TabletHome>
                     offset: const Offset(0, -0.55),
                     child: IgnorePointer(
                       ignoring: _isStarting,
-                      child: _HomeHeader(
+                      child: TabletHomeHeader(
                         theme: theme,
                         onOpenStore: _openStore,
                         onBack: detail == null
@@ -648,6 +698,13 @@ class _TabletHomeState extends State<TabletHome>
                                 key: ValueKey('lobby-detail-${detail.id}'),
                                 game: detail,
                                 roomProvider: roomProvider,
+                                onOpenTutorial:
+                                    widget.gameCatalog
+                                            .find(detail.id)
+                                            ?.tutorial ==
+                                        null
+                                    ? null
+                                    : () => unawaited(_openTutorial(detail)),
                               ),
                       ),
                     ),
@@ -665,12 +722,11 @@ class _TabletHomeState extends State<TabletHome>
                         key: const ValueKey('lobby-room-panel'),
                         provider: roomProvider,
                         deep: theme.deep,
-                        // 흰 덮개 위 마름모는 게임 색입니다(바탕이 어두운 게임은 버튼 색).
-                        coverGemColor: theme.ground == MosiColors.navy
-                            ? theme.btnBg
-                            : theme.ground,
+                        coverGemColor: tabletRoomCoverGemColor(art.id, theme),
                         startBackground: theme.btnBg,
                         startForeground: theme.btnFg,
+                        cardColor: theme.panel ?? MosiColors.white,
+                        buttonShadow: theme.btnShadow,
                         maxSlots: detail == null ? null : _maxSlots(detail),
                         // 시작 요청 중에는 버튼만 눌린 채 "게임 준비 중"을 보입니다.
                         // 버튼 크기·위치는 그대로라 책 전환의 출발점이 흔들리지
@@ -678,6 +734,7 @@ class _TabletHomeState extends State<TabletHome>
                         startLoading: _isStarting,
                         insufficientPlayersFeedback:
                             _insufficientPlayersFeedback,
+                        tooManyPlayersFeedback: _tooManyPlayersFeedback,
                         onStart: () => unawaited(_startSelectedGame()),
                       ),
                     ),
@@ -723,71 +780,4 @@ class _LobbyGameExit extends StatelessWidget {
       );
     },
   );
-}
-
-class _HomeHeader extends StatelessWidget {
-  // 상점 공개 전까지 로비의 진입 버튼을 숨깁니다.
-  static const _showGameStore = false;
-
-  const _HomeHeader({
-    required this.theme,
-    required this.onOpenStore,
-    this.onBack,
-  });
-
-  final MosiShelfTheme theme;
-  final VoidCallback onOpenStore;
-  final VoidCallback? onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48,
-      child: Row(
-        children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Visibility(
-                visible: _showGameStore || onBack != null,
-                child: MosiButton(
-                  label: onBack == null
-                      ? context.l10n.gameStore
-                      : context.l10n.shelf,
-                  variant: MosiButtonVariant.outline,
-                  foreground: theme.fg,
-                  height: 44,
-                  fontSize: 15,
-                  radius: 6,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  leading: Icon(
-                    onBack == null
-                        ? Icons.shopping_bag_outlined
-                        : Icons.chevron_left_rounded,
-                  ),
-                  onPressed: onBack ?? onOpenStore,
-                ),
-              ),
-            ),
-          ),
-          MosiLogo(color: theme.fg),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  LocaleSettingsButton(
-                    darkBackground: theme.fg == MosiColors.white,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(child: Profile(foreground: theme.fg)),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

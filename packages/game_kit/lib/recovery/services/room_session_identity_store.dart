@@ -212,6 +212,24 @@ class RoomSessionIdentityStore extends ChangeNotifier {
     };
   });
 
+  /// 서버가 확정적으로 거절한 연결 요청만 pending에서 제거합니다.
+  ///
+  /// [operationId]가 현재 pending과 다르면, 더 최신 요청을 지우지 않습니다.
+  Future<void> discardPending(
+    String uid,
+    String role,
+    String roomCode,
+    String operationId,
+  ) => _change(() {
+    final key = _key(uid, role, roomCode);
+    final record = _records![key];
+    if (record is! Map ||
+        pending(uid, role, roomCode)?['operationId'] != operationId) {
+      return;
+    }
+    record.remove('pending');
+  });
+
   Future<void> clear(
     String uid,
     String role,

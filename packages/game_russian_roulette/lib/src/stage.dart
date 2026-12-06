@@ -159,9 +159,6 @@ class RouletteStageModel {
     this.wedgeOpacity = 1,
     this.secondWedge = true,
     this.shot = false,
-    this.trailFrom,
-    this.trailTo,
-    this.stepMarks = const [],
     this.timerFraction,
     this.label,
     this.labelTag,
@@ -174,6 +171,8 @@ class RouletteStageModel {
     this.cylinderReveal = 1,
     this.banner,
     this.bannerProgress = 1,
+    this.gunPose,
+    this.discBump = 1,
   });
 
   final List<RouletteSeatModel> seats;
@@ -181,9 +180,6 @@ class RouletteStageModel {
   final double wedgeOpacity;
   final bool secondWedge;
   final bool shot;
-  final double? trailFrom;
-  final double? trailTo;
-  final List<double> stepMarks;
   final double? timerFraction;
   final String? label;
   final String? labelTag;
@@ -204,6 +200,12 @@ class RouletteStageModel {
   /// 판 위아래로 크게 찍히는 문구(예: 게임 시작)입니다.
   final String? banner;
   final double bannerProgress;
+
+  /// 총의 자세입니다. null이면 세워 둔 총입니다(시작 연출에서만 씁니다).
+  final RouletteGunPose? gunPose;
+
+  /// 원판이 툭 튀는 배율입니다. 총이 내려앉을 때 잠깐 1을 넘습니다.
+  final double discBump;
 }
 
 /// 판 전체입니다. 주어진 공간에 1180×820 비율로 맞춰 그립니다.
@@ -643,7 +645,9 @@ class RouletteSeatPlate extends StatelessWidget {
     }
     if (seat.state == RouletteSeatState.blocked) {
       final t = (ms / 450).clamp(0.0, 1.0);
-      final scale = t < .65 ? .3 + (1.18 - .3) * (t / .65) : 1.18 - .18 * ((t - .65) / .35);
+      final scale = t < .65
+          ? .3 + (1.18 - .3) * (t / .65)
+          : 1.18 - .18 * ((t - .65) / .35);
       return Opacity(
         opacity: (t / .65).clamp(0.0, 1.0),
         child: Transform.scale(scale: scale, child: child),
@@ -931,7 +935,6 @@ class _StagePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const c = RouletteStageGeometry.center;
-    final red = Paint()..color = RouletteColors.red;
 
     if (model.rays) {
       for (var i = 0; i < 12; i++) {
@@ -977,28 +980,6 @@ class _StagePainter extends CustomPainter {
       }
     }
 
-    final from = model.trailFrom;
-    final to = model.trailTo;
-    if (from != null && to != null && to > from) {
-      const rx = RouletteStageGeometry.rx - 150;
-      const ry = RouletteStageGeometry.ry - 120;
-      for (var a = from + .28; a <= to - .1; a += .12) {
-        canvas.drawCircle(RouletteStageGeometry.alongAim(a, rx, ry), 3.5, red);
-      }
-      for (final mark in model.stepMarks) {
-        final p = RouletteStageGeometry.alongAim(mark, rx, ry);
-        canvas.drawCircle(p, 9, Paint()..color = RouletteColors.ink);
-        canvas.drawCircle(
-          p,
-          9,
-          Paint()
-            ..color = RouletteColors.red
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3,
-        );
-      }
-    }
-
     if (!model.showCylinder || model.cylinderReveal <= 0) return;
     final reveal = model.cylinderReveal.clamp(0.0, 1.0);
     if (reveal < 1) {
@@ -1012,6 +993,13 @@ class _StagePainter extends CustomPainter {
       final discScale = .85 + .15 * Curves.easeOutBack.transform(reveal);
       canvas.translate(c.dx, c.dy);
       canvas.scale(discScale);
+      canvas.translate(-c.dx, -c.dy);
+    }
+    final bump = model.discBump != 1;
+    if (bump) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.scale(model.discBump);
       canvas.translate(-c.dx, -c.dy);
     }
     canvas.drawCircle(
@@ -1044,6 +1032,7 @@ class _StagePainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1,
     );
+    if (bump) canvas.restore();
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.rotate(model.gunAim);
@@ -1052,7 +1041,12 @@ class _StagePainter extends CustomPainter {
       final t = Curves.easeOutBack.transform(reveal);
       canvas.scale((1.7 - .7 * t) / (.85 + .15 * t));
     }
-    paintRouletteGun(canvas, shot: model.shot);
+    paintRouletteGunOnDisc(
+      canvas,
+      aim: model.gunAim,
+      pose: model.gunPose ?? RouletteGunPose.standing,
+      shot: model.shot,
+    );
     final flash = model.flash;
     if (flash != null && flash >= 0 && flash < 1) _muzzleFlash(canvas, flash);
     canvas.restore();
@@ -1061,7 +1055,9 @@ class _StagePainter extends CustomPainter {
 
   /// 총구 섬광(시안 flash 0.55초): 15%에 1.25배로 터졌다가 1.7배로 퍼지며 사라집니다.
   void _muzzleFlash(Canvas canvas, double t) {
-    final scale = t < .15 ? .2 + (1.25 - .2) * (t / .15) : 1.25 + (1.7 - 1.25) * ((t - .15) / .85);
+    final scale = t < .15
+        ? .2 + (1.25 - .2) * (t / .15)
+        : 1.25 + (1.7 - 1.25) * ((t - .15) / .85);
     final opacity = t < .15 ? t / .15 : 1 - (t - .15) / .85;
     Path star(List<double> p) {
       final path = Path()..moveTo(p[0], p[1]);
@@ -1077,12 +1073,58 @@ class _StagePainter extends CustomPainter {
     canvas.rotate(-math.pi / 2);
     canvas.scale(scale);
     canvas.drawPath(
-      star(const [0, -44, 9, -12, 40, -20, 14, 2, 34, 30, 2, 14, -18, 40, -12, 8, -42, 4, -14, -10]),
-      Paint()..color = RouletteColors.red.withValues(alpha: opacity.clamp(0.0, 1.0)),
+      star(const [
+        0,
+        -44,
+        9,
+        -12,
+        40,
+        -20,
+        14,
+        2,
+        34,
+        30,
+        2,
+        14,
+        -18,
+        40,
+        -12,
+        8,
+        -42,
+        4,
+        -14,
+        -10,
+      ]),
+      Paint()
+        ..color = RouletteColors.red.withValues(alpha: opacity.clamp(0.0, 1.0)),
     );
     canvas.drawPath(
-      star(const [0, -24, 5, -6, 20, -10, 8, 2, 16, 16, 0, 8, -10, 20, -6, 4, -22, 2, -8, -6]),
-      Paint()..color = RouletteColors.cream.withValues(alpha: opacity.clamp(0.0, 1.0)),
+      star(const [
+        0,
+        -24,
+        5,
+        -6,
+        20,
+        -10,
+        8,
+        2,
+        16,
+        16,
+        0,
+        8,
+        -10,
+        20,
+        -6,
+        4,
+        -22,
+        2,
+        -8,
+        -6,
+      ]),
+      Paint()
+        ..color = RouletteColors.cream.withValues(
+          alpha: opacity.clamp(0.0, 1.0),
+        ),
     );
     canvas.restore();
   }

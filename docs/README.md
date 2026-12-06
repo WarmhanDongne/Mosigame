@@ -13,6 +13,7 @@ AI는 루트 [`AGENTS.md`](../AGENTS.md) 하나에서 시작합니다. 모든 �
 | [`PROJECT_CLI.md`](engineering/PROJECT_CLI.md) | 검증 명령, 플랫폼 실행 경로, exit code |
 | [`CLOUD_FUNCTIONS.md`](engineering/CLOUD_FUNCTIONS.md) | 현재 Functions source inventory와 배포 경계 |
 | [`NEW_GAME_GUIDE.md`](engineering/NEW_GAME_GUIDE.md) | 새 게임의 패키지·서버·카탈로그·검증 순서 |
+| [`GAME_RULEBOOK_GUIDE.md`](design/GAME_RULEBOOK_GUIDE.md) | 게임 안 룰북·조작 안내 디자인 규칙과 Claude용 프롬프트 |
 | [`DEVELOPMENT_GUIDE.md`](development/DEVELOPMENT_GUIDE.md) | 개발환경, TEST·local 실행, dependency 준비 |
 | [`TEST_AND_RELEASE_GUIDE.md`](operations/TEST_AND_RELEASE_GUIDE.md) | TEST 실기기 검증과 스토어·운영 배포 절차 |
 | [`PUSH_NOTIFICATION_RELEASE_GUIDE.md`](operations/PUSH_NOTIFICATION_RELEASE_GUIDE.md) | TEST·운영 푸시 설정, 콘솔 등록과 제한 배포 절차 |
@@ -39,7 +40,7 @@ AI는 루트 [`AGENTS.md`](../AGENTS.md) 하나에서 시작합니다. 모든 �
 - [`FIREBASE_MCP.md`](operations/FIREBASE_MCP.md): 승인된 production RTDB 단일 경로 읽기
 - [`FIREBASE_SERVER_LOGS.md`](operations/FIREBASE_SERVER_LOGS.md): 승인 범위의 정제된 서버 로그 읽기
 - [`MOSIGAME_SYSTEM_MAP.html`](engineering/MOSIGAME_SYSTEM_MAP.html): 시각적 개발자 운영 Map.
-  기능 브랜치를 개발자 이름 브랜치에 합치기 전에 현재 코드로 갱신
+  `hajun` 또는 `jinsung`에서 직접 작업할 때 현재 코드로 갱신
 
 ## 더 이상 현재 기준으로 사용하지 않는 자료
 

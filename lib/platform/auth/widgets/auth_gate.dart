@@ -1,8 +1,8 @@
-import 'package:game_kit/firebase/firebase_backend.dart';
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:project00/platform/auth/screens/guest_setup_screen.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/localization/game_locale.dart';
@@ -14,10 +14,12 @@ import 'package:project00/platform/auth/screens/register_screen.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
+import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
 import 'package:project00/platform/home/home.dart';
 import 'package:project00/platform/notifications/push_notification_host.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({
@@ -26,6 +28,7 @@ class AuthGate extends StatefulWidget {
     this.emailLinks,
     this.initialEmailLink,
     this.onboardingService,
+    this.authService,
     this.onAuthRestoreTimeout,
     this.gameCatalog = const EmptyGameCatalog(),
   });
@@ -34,6 +37,7 @@ class AuthGate extends StatefulWidget {
   final Stream<Uri>? emailLinks;
   final Uri? initialEmailLink;
   final OnboardingService? onboardingService;
+  final FirebaseAuthService? authService;
   final GameCatalog gameCatalog;
 
   /// 저장된 로그인 정보를 제때 복원하지 못했을 때 할 일입니다.
@@ -46,7 +50,15 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
+  static const _automaticGuestLaunchKey =
+      'auth.automaticGuestFirstLaunchConsumed';
+
+  /// 첫 실행 안내를 끝까지 본 기기인지 저장하는 키입니다.
+  static const _firstLaunchGuideKey = 'auth.firstLaunchGuideSeen';
+
   late final OnboardingService _onboardingService;
+  FirebaseAuthService? _authService;
+  late final Future<SharedPreferences> _preferences;
 
   /// 로그인 상태 스트림입니다. **반드시 한 번만 만들어 보관합니다.**
   ///
@@ -73,11 +85,30 @@ class _AuthGateState extends State<AuthGate> {
   bool _onboardingFailed = false;
   int _onboardingGeneration = 0;
   bool _isRestoringAuth = true;
+  bool _guestSignInStarted = false;
+  bool _showManualLogin = false;
+  bool _wasSignedIn = false;
+  int _guestSignInGeneration = 0;
+  String? _guestSignInError;
+  bool _automaticGuestLaunchLoaded = false;
+  bool _automaticGuestLaunchConsumed = false;
+  bool _automaticGuestFlowActive = false;
+
+  //=======================첫 실행 안내==============================
+  // 처음 설치한 기기(자동 게스트 로그인도, 안내도 아직 안 한 기기)에서만
+  // 로그인 전에 단계 안내를 보여 줍니다. 이미 쓰던 기기는 그대로입니다.
+  bool _firstLaunchGuideSeen = true;
+  bool _firstLaunchGuideActive = false;
+
+  /// 안내에서 넘어온 인증 화면이 등장 연출을 한 번 재생할지입니다.
+  bool _authEntranceFromGuide = false;
 
   @override
   void initState() {
     super.initState();
     _onboardingService = widget.onboardingService ?? OnboardingService();
+    _authService = widget.authService;
+    _preferences = SharedPreferences.getInstance();
     _userChanges = widget.userChanges ?? FirebaseBackend.auth.userChanges();
     final initialLink = widget.initialEmailLink;
     if (initialLink != null &&
@@ -85,7 +116,11 @@ class _AuthGateState extends State<AuthGate> {
       _emailLink = initialLink;
     }
     _subscribeToEmailLinks();
+    unawaited(_loadAutomaticGuestLaunchState());
   }
+
+  FirebaseAuthService get _resolvedAuthService =>
+      _authService ??= FirebaseAuthService();
 
   @override
   void didUpdateWidget(covariant AuthGate oldWidget) {
@@ -112,13 +147,25 @@ class _AuthGateState extends State<AuthGate> {
         if (view is _AppInitializingView) {
           return AppStartupSurface(child: view);
         }
+        if (view is Home) _authEntranceFromGuide = false;
         return _AuthSurfaceTransition(
           child: KeyedSubtree(
-            key: ValueKey(view is Home ? 'home' : 'auth'),
-            // 오류 화면은 보라 바탕 + 아래 시트를 직접 그리므로 틀 없이 둡니다.
-            child: view is Home || view is _GateErrorView
+            key: ValueKey(switch (view) {
+              Home() => 'home',
+              FirstLaunchGuide() => 'guide',
+              _ => 'auth',
+            }),
+            // 오류 화면은 보라 바탕 + 아래 시트를 직접 그리고, 첫 실행 안내는
+            // 화면 전체를 쓰므로 틀 없이 둡니다.
+            child:
+                view is Home ||
+                    view is _GateErrorView ||
+                    view is FirstLaunchGuide
                 ? view
-                : MosiAuthScaffold(child: MosiAuthTransition(child: view)),
+                : MosiAuthScaffold(
+                    entrance: _authEntranceFromGuide,
+                    child: MosiAuthTransition(child: view),
+                  ),
           ),
         );
       },
@@ -139,6 +186,12 @@ class _AuthGateState extends State<AuthGate> {
     }
     final user = authSnapshot.data;
     if (user == null) {
+      if (_wasSignedIn) {
+        _wasSignedIn = false;
+        _automaticGuestFlowActive = false;
+        _guestSignInStarted = false;
+        _guestSignInError = null;
+      }
       unawaited(PushDeviceRegistration.clearSignedOutToken());
       _clearOnboardingWatch();
       final link = _emailLink;
@@ -165,11 +218,70 @@ class _AuthGateState extends State<AuthGate> {
           onboardingService: _onboardingService,
         );
       }
-      return const LoginScreen();
+      if (!_automaticGuestLaunchLoaded) {
+        return const _AppInitializingView(step: '앱 시작 준비');
+      }
+      _activateFirstLaunchGuideIfNeeded();
+      if (_firstLaunchGuideActive) {
+        if (!isTabletLayout(context)) {
+          // 휴대폰은 안내를 보는 동안 게스트 로그인을 미리 해 둡니다.
+          // '시작하기'를 누르면 기다림 없이 다음 화면으로 넘어갑니다.
+          _automaticGuestFlowActive = true;
+          _ensureGuestSignIn();
+        }
+        return _buildFirstLaunchGuide(context);
+      }
+      if (isTabletLayout(context)) {
+        unawaited(_consumeAutomaticGuestLaunch());
+        return LoginScreen(authService: _resolvedAuthService);
+      }
+      if (!_automaticGuestFlowActive) {
+        if (_automaticGuestLaunchConsumed) {
+          return LoginScreen(authService: _resolvedAuthService);
+        }
+        _automaticGuestFlowActive = true;
+        unawaited(_consumeAutomaticGuestLaunch());
+      }
+      if (_showManualLogin) {
+        return LoginScreen(authService: _resolvedAuthService);
+      }
+      final guestError = _guestSignInError;
+      if (guestError != null) {
+        return _AutomaticGuestSignInErrorView(
+          message: guestError,
+          onRetry: _retryGuestSignIn,
+          onUseExistingAccount: () {
+            setState(() => _showManualLogin = true);
+          },
+        );
+      }
+      _ensureGuestSignIn();
+      return _AppInitializingView(
+        key: const ValueKey('automatic-guest-sign-in'),
+        step: '게스트 로그인',
+        onTimeout: _handleGuestSignInTimeout,
+      );
+    }
+    if (!_wasSignedIn) {
+      _wasSignedIn = true;
+      _automaticGuestFlowActive = false;
+      _guestSignInGeneration++;
+      _guestSignInStarted = false;
+      _guestSignInError = null;
+      _showManualLogin = false;
     }
     if (_emailLink != null) {
       return const _AppInitializingView(step: '이메일 링크 처리');
     }
+    if (!_automaticGuestLaunchLoaded) {
+      return const _AppInitializingView(step: '앱 시작 준비');
+    }
+    // iOS는 앱을 삭제해도 Keychain의 Firebase 로그인 세션을 복원할 수 있습니다.
+    // 새 설치의 로컬 기록이 모두 비어 있으면 로그인 복원 여부와 관계없이 안내를
+    // 먼저 보여 주되, 이미 로그인한 계정에는 익명 로그인을 다시 요청하지 않습니다.
+    _activateFirstLaunchGuideIfNeeded();
+    if (_firstLaunchGuideActive) return _buildFirstLaunchGuide(context);
+    unawaited(_consumeAutomaticGuestLaunch());
 
     if (!user.emailVerified &&
         user.providerData.any(
@@ -184,6 +296,8 @@ class _AuthGateState extends State<AuthGate> {
     }
 
     _ensureOnboardingWatch(user.uid);
+    // 안내를 보는 중에 미리 한 게스트 로그인이 끝나도 안내를 끝까지 보여 줍니다.
+    if (_firstLaunchGuideActive) return _buildFirstLaunchGuide(context);
     if (_onboardingFailed) {
       return _GateErrorView(
         message: GameLocale.select(
@@ -241,6 +355,112 @@ class _AuthGateState extends State<AuthGate> {
         pushUid: user.uid,
       ),
     };
+  }
+
+  Widget _buildFirstLaunchGuide(BuildContext context) => FirstLaunchGuide(
+    key: const ValueKey('first-launch-guide'),
+    forTablet: isTabletLayout(context),
+    onFinished: _finishFirstLaunchGuide,
+  );
+
+  void _activateFirstLaunchGuideIfNeeded() {
+    if (!_firstLaunchGuideActive &&
+        !_firstLaunchGuideSeen &&
+        !_automaticGuestLaunchConsumed) {
+      _firstLaunchGuideActive = true;
+    }
+  }
+
+  void _finishFirstLaunchGuide() {
+    if (!mounted || !_firstLaunchGuideActive) return;
+    setState(() {
+      _firstLaunchGuideActive = false;
+      _firstLaunchGuideSeen = true;
+      _authEntranceFromGuide = true;
+    });
+    unawaited(() async {
+      try {
+        final preferences = await _preferences;
+        await preferences.setBool(_firstLaunchGuideKey, true);
+      } catch (_) {
+        // 저장하지 못하면 다음 실행에 한 번 더 보일 뿐입니다.
+      }
+    }());
+  }
+
+  void _ensureGuestSignIn() {
+    if (_guestSignInStarted || _guestSignInError != null || _showManualLogin) {
+      return;
+    }
+    _guestSignInStarted = true;
+    final generation = ++_guestSignInGeneration;
+    scheduleMicrotask(() async {
+      try {
+        await _resolvedAuthService.signInAsGuest();
+      } on AuthServiceException catch (error) {
+        if (!mounted || generation != _guestSignInGeneration) return;
+        setState(() {
+          _guestSignInStarted = false;
+          _guestSignInError = error.message;
+        });
+      }
+    });
+  }
+
+  Future<void> _loadAutomaticGuestLaunchState() async {
+    try {
+      final preferences = await _preferences;
+      final consumed = preferences.getBool(_automaticGuestLaunchKey) ?? false;
+      final guideSeen = preferences.getBool(_firstLaunchGuideKey) ?? false;
+      if (!mounted) return;
+      setState(() {
+        _automaticGuestLaunchLoaded = true;
+        _automaticGuestLaunchConsumed =
+            _automaticGuestLaunchConsumed || consumed;
+        _firstLaunchGuideSeen = guideSeen;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _automaticGuestLaunchLoaded = true;
+        _automaticGuestLaunchConsumed = true;
+      });
+    }
+  }
+
+  Future<void> _consumeAutomaticGuestLaunch() async {
+    if (_automaticGuestLaunchConsumed) return;
+    _automaticGuestLaunchConsumed = true;
+    try {
+      final preferences = await _preferences;
+      await preferences.setBool(_automaticGuestLaunchKey, true);
+    } catch (_) {
+      // 저장할 수 없는 환경에서는 같은 실행 중 중복 자동 로그인을 막고,
+      // 다음 실행은 안전하게 Firebase의 로그인 상태 복원 결과에 맡깁니다.
+    }
+  }
+
+  void _handleGuestSignInTimeout() {
+    if (!_guestSignInStarted || _wasSignedIn || !mounted) return;
+    _guestSignInGeneration++;
+    setState(() {
+      _guestSignInStarted = false;
+      _guestSignInError = GameLocale.select(
+        ko: '게스트 로그인이 지연되고 있습니다. 다시 시도해주세요.',
+        en: 'Guest sign-in is taking too long. Try again.',
+        zhHans: '访客登录时间过长，请重试。',
+        zhHant: '訪客登入時間過長，請重試。',
+      );
+    });
+  }
+
+  void _retryGuestSignIn() {
+    _guestSignInGeneration++;
+    setState(() {
+      _guestSignInStarted = false;
+      _guestSignInError = null;
+      _showManualLogin = false;
+    });
   }
 
   /// 이 uid의 온보딩 상태를 구독합니다. 이미 같은 uid를 듣고 있으면
@@ -346,6 +566,10 @@ class _AuthGateState extends State<AuthGate> {
     // 가입 중단 확인 등 열린 모달을 닫고, 같은 인증 shell의 내용만 갱신합니다.
     Navigator.of(context).popUntil((route) => route.isFirst);
     setState(() {
+      _guestSignInGeneration++;
+      _guestSignInStarted = false;
+      _guestSignInError = null;
+      _showManualLogin = false;
       _emailLink = link;
       _emailLinkError = null;
     });
@@ -359,6 +583,58 @@ class _AuthGateState extends State<AuthGate> {
       if (error == null) _reauthenticationEmail = null;
     });
   }
+}
+
+class _AutomaticGuestSignInErrorView extends StatelessWidget {
+  const _AutomaticGuestSignInErrorView({
+    required this.message,
+    required this.onRetry,
+    required this.onUseExistingAccount,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+  final VoidCallback onUseExistingAccount;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      MosiAuthHeader(
+        title: GameLocale.select(
+          ko: '게스트로 시작하기',
+          en: 'Continue as guest',
+          zhHans: '以访客身份开始',
+          zhHant: '以訪客身分開始',
+        ),
+      ),
+      const SizedBox(height: 20),
+      MosiNotice(message: message),
+      const SizedBox(height: 20),
+      MosiButton(
+        key: const ValueKey('automatic-guest-retry'),
+        label: '다시 시도'.localized,
+        expand: true,
+        background: MosiColors.lime,
+        foreground: MosiColors.ink,
+        onPressed: onRetry,
+      ),
+      const SizedBox(height: 12),
+      MosiButton(
+        key: const ValueKey('automatic-guest-existing-login'),
+        label: GameLocale.select(
+          ko: '기존 계정으로 로그인',
+          en: 'Sign in to an existing account',
+          zhHans: '登录现有账号',
+          zhHant: '登入現有帳號',
+        ),
+        expand: true,
+        background: MosiColors.white,
+        foreground: MosiColors.navy,
+        onPressed: onUseExistingAccount,
+      ),
+    ],
+  );
 }
 
 /// 홈 전체가 빠져나간 뒤 인증 화면이 들어옵니다. 인증 내부의 카드 교체는
@@ -625,8 +901,9 @@ class _GateErrorView extends StatelessWidget {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
+                            child: MosiBalancedText(
                               message,
+                              maxLines: 4,
                               style: MosiFonts.sans(
                                 size: 13,
                                 weight: FontWeight.w600,

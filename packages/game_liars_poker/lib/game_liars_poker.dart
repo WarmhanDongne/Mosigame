@@ -14,6 +14,7 @@ import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_liars_poker/game_assets.dart';
 import 'package:game_liars_poker/gen/assets.gen.dart';
 import 'package:game_kit/recovery/widgets/critical_network_guard.dart';
+import 'package:game_kit/shared/widgets/game_route_exit.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_liars_poker/tutorial/liars_tutorial.dart';
 
@@ -60,7 +61,12 @@ class LiarsPokerGame extends TemplateGame {
 
   // 자리 배치 뒤 처음 하는 사람이 있으면 태블릿·휴대폰 튜토리얼을 먼저 봅니다.
   @override
-  GameTutorial get tutorial => const LiarsPokerTutorial();
+  GameTutorial get tutorial => const LiarsPokerQuickTutorial();
+
+  // 자동 안내는 실제 손패가 모두 펼쳐진 뒤 휴대폰 게임 화면 위에서 실행합니다.
+  // 게임 상세·게임 내부에서 수동으로 여는 규칙 설명은 그대로 유지합니다.
+  @override
+  bool get runsTutorialBeforeGameStart => false;
 
   // ---------------------------------------------------------------------------
   // 서버 게임 시작과 상태 구독
@@ -111,7 +117,7 @@ class LiarsPokerGame extends TemplateGame {
       builder: (context) => CriticalNetworkGuard(
         provider: provider,
         exitLabel: '대기실로'.localized,
-        onExit: () => Navigator.of(context).maybePop(),
+        onExit: () => exitGameRoute(context),
         child: LiarsPokerTabletGame(
           playerLayout: playerLayout,
           provider: provider,

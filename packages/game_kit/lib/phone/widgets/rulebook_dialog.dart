@@ -17,7 +17,7 @@ import 'package:game_kit/mosi_ui/mosi_game_modal.dart';
 /// 태블릿 룰북처럼 항목을 골라 읽는 휴대폰 규칙 화면입니다.
 ///
 /// 왼쪽에는 [markdown]의 `# 제목`을 세로로 쌓고, 오른쪽에는 고른 항목의
-/// 본문을 보여 줍니다. 판 바깥을 누르거나 닫기 버튼을 누르면 닫힙니다.
+/// 본문을 보여 줍니다. 판 바깥을 누르면 닫힙니다.
 class PhoneGameRulebookDialog extends StatefulWidget {
   const PhoneGameRulebookDialog({
     super.key,
@@ -189,7 +189,7 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
                   onTap: () => setState(() => _page = index),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
+                      horizontal: 6,
                       vertical: 9,
                     ),
                     decoration: BoxDecoration(
@@ -206,12 +206,13 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
                             color: selected ? theme.accent : theme.deep,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 4),
                         Expanded(
-                          child: Text(
+                          child: MosiBalancedText(
                             _pages[index].title,
+                            maxLines: 5,
                             style: MosiFonts.sans(
-                              size: 13,
+                              size: 11,
                               weight: FontWeight.w700,
                               color: selected
                                   ? MosiColors.white
@@ -238,6 +239,17 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
     MosiGameModalTheme theme,
     _RulePage page,
   ) {
+    final compact = MediaQuery.sizeOf(context).width < 390;
+    final title = MosiBalancedText(
+      page.title,
+      maxLines: 5,
+      style: MosiFonts.sans(
+        size: compact ? 16 : 20,
+        weight: FontWeight.w700,
+        color: MosiColors.navy,
+        letterSpacing: -0.8,
+      ),
+    );
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 10, 0),
       decoration: BoxDecoration(
@@ -248,27 +260,8 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  page.title,
-                  style: MosiFonts.sans(
-                    size: 20,
-                    weight: FontWeight.w700,
-                    color: MosiColors.navy,
-                    letterSpacing: -0.8,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              MosiSquareCloseButton(
-                size: 36,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
+          // 닫기는 판 바깥 누르기로 합니다. 위쪽 X 버튼은 두지 않습니다.
+          Padding(padding: const EdgeInsets.only(top: 6), child: title),
           const SizedBox(height: 6),
           Expanded(
             child: SingleChildScrollView(

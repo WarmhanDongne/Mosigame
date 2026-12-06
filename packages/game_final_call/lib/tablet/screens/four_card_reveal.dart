@@ -37,12 +37,20 @@ class _FourCardRevealTable extends StatefulWidget {
     super.key,
     required this.controller,
     required this.result,
+    required this.seatLayoutMode,
     required this.onCompleted,
+    this.onStarted,
+    this.onEnding,
+    this.onEnded,
   });
 
   final FinalCallController controller;
   final FinalCallRoundResult result;
+  final SeatLayoutMode seatLayoutMode;
   final VoidCallback onCompleted;
+  final VoidCallback? onStarted;
+  final VoidCallback? onEnding;
+  final VoidCallback? onEnded;
 
   @override
   State<_FourCardRevealTable> createState() => _FourCardRevealTableState();
@@ -50,7 +58,42 @@ class _FourCardRevealTable extends StatefulWidget {
 
 class _FourCardRevealTableState extends State<_FourCardRevealTable> {
   static const double _heartShatterProgress = 0.22;
+  final _fourCardCue = ProgressSoundCue();
   final _heartbreakCue = ProgressSoundCue();
+  bool _hasStartedEnding = false;
+  bool _hasEnded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onStarted?.call();
+  }
+
+  void _endReveal() {
+    if (_hasEnded) return;
+    _hasEnded = true;
+    widget.onEnded?.call();
+  }
+
+  void _beginEnding() {
+    if (_hasStartedEnding) return;
+    _hasStartedEnding = true;
+    widget.onEnding?.call();
+  }
+
+  @override
+  void dispose() {
+    // 서버 상태 전환이나 화면 이탈로 연출이 중간에 내려가도 다음 장면에
+    // 줄어든 BGM 크기가 남지 않게 합니다.
+    _endReveal();
+    super.dispose();
+  }
+
+  void _handleCompleted() {
+    _beginEnding();
+    _endReveal();
+    widget.onCompleted();
+  }
 
   double _phase(double elapsed, double start, double duration) =>
       ((elapsed - start) / duration).clamp(0.0, 1.0);
@@ -75,18 +118,27 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
         final centers = finalCallSeatCenters(
           playerCount: players.length,
           boardSize: boardSize,
+          mode: widget.seatLayoutMode,
         );
         final cardWidth = (104 * scale).clamp(72.0, 132.0).toDouble();
         final cardHeight = cardWidth * finalCallCardHeightRatio;
-        final callerCenter = caller == null || caller.seatIndex >= centers.length
+        final callerCenter =
+            caller == null || caller.seatIndex >= centers.length
             ? center
             : centers[caller.seatIndex];
 
         return OneShotTimeline(
           duration: const Duration(milliseconds: _fourCardTotalMs),
-          onCompleted: widget.onCompleted,
+          onCompleted: _handleCompleted,
           builder: (context, progress) {
             final elapsed = progress * _fourCardTotalMs;
+            if (elapsed >= _fourCardFadeOutStart) _beginEnding();
+            _fourCardCue.maybePlay(
+              context,
+              FinalCallSounds.fourCard,
+              value: elapsed,
+              threshold: 0,
+            );
             final heartProgress = _phase(
               elapsed,
               _fourCardHeartStart,
@@ -144,31 +196,6 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
                       scale: scale,
                       opacity: fadeOut,
                     ),
-                  // FOUR CARD CALL!
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: center.dy - cardHeight / 2 - 120 * scale,
-                    child: Opacity(
-                      opacity: (titleT * 3).clamp(0.0, 1.0) * fadeOut,
-                      child: Transform.scale(
-                        scale: titleT <= 0
-                            ? .4
-                            : .4 + .6 * Curves.elasticOut.transform(titleT),
-                        child: Text(
-                          FinalCallCopy.fourCardCall,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          style: finalCallPopText(
-                            64 * scale,
-                            color: FinalCallColors.yellow,
-                            height: 1,
-                            shadows: finalCallPopRing(3 * scale),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
                   // 7 × 4 · 포카드
                   if (cards.isNotEmpty)
                     Positioned(
@@ -226,6 +253,9 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
                   for (final player in players)
                     if (player.seatIndex < centers.length)
                       Positioned(
+                        key: ValueKey(
+                          'final-call-four-card-seat-layer-${player.uid}',
+                        ),
                         left:
                             centers[player.seatIndex].dx -
                             _FourCardSeat.size.width / 2,
@@ -235,6 +265,9 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
                         width: _FourCardSeat.size.width,
                         height: _FourCardSeat.size.height,
                         child: Transform.rotate(
+                          key: ValueKey(
+                            'final-call-four-card-seat-${player.uid}',
+                          ),
                           angle: finalCallSeatRotationForCenter(
                             center: centers[player.seatIndex],
                             boardSize: boardSize,
@@ -259,6 +292,33 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
                           ),
                         ),
                       ),
+                  // FOUR CARD CALL!은 좌석 프로필보다 나중에 그려 선언 문구가
+                  // 프로필 원형 UI에 가려지지 않게 합니다.
+                  Positioned(
+                    key: const ValueKey('final-call-four-card-title-layer'),
+                    left: 0,
+                    right: 0,
+                    top: center.dy - cardHeight / 2 - 120 * scale,
+                    child: Opacity(
+                      opacity: (titleT * 3).clamp(0.0, 1.0) * fadeOut,
+                      child: Transform.scale(
+                        scale: titleT <= 0
+                            ? .4
+                            : .4 + .6 * Curves.elasticOut.transform(titleT),
+                        child: Text(
+                          FinalCallCopy.fourCardCall,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          style: finalCallPopText(
+                            64 * scale,
+                            color: FinalCallColors.yellow,
+                            height: 1,
+                            shadows: finalCallPopRing(3 * scale),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                   // 흰 번쩍
                   IgnorePointer(
                     child: ColoredBox(
@@ -297,7 +357,11 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
           offsetFromMiddle.abs() * 12 * scale,
         );
     final fly = Curves.easeOutCubic.transform(
-      _phase(elapsed, _fourCardFlyStart + index * _fourCardStagger, _fourCardFlyMs),
+      _phase(
+        elapsed,
+        _fourCardFlyStart + index * _fourCardStagger,
+        _fourCardFlyMs,
+      ),
     );
     final flip = _phase(
       elapsed,
@@ -307,7 +371,9 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
     // 네 장이 다 뒤집히면 한 번 통통 튑니다.
     final bounceT = _phase(
       elapsed,
-      _fourCardFlipStart + (count - 1) * _fourCardStagger + _fourCardFlipMs +
+      _fourCardFlipStart +
+          (count - 1) * _fourCardStagger +
+          _fourCardFlipMs +
           index * 70,
       360,
     );

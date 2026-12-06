@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/platform/auth/models/onboarding_state.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 //=======================회전 크래시 회귀 방지==============================
 // 실기기에서 잡은 버그입니다. 로그인 뒤 화면을 회전하면
@@ -122,6 +123,12 @@ class _RotatingHostState extends State<_RotatingHost> {
 }
 
 void main() {
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'auth.firstLaunchGuideSeen': true,
+    }),
+  );
+
   testWidgets('로그인 뒤 회전을 반복해도 온보딩 스트림을 두 번 듣지 않는다', (tester) async {
     final service = _SingleSubscriptionOnboardingService();
     final hostKey = GlobalKey<_RotatingHostState>();

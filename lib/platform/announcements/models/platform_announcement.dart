@@ -24,12 +24,18 @@ class PlatformAnnouncement {
     required this.active,
     required this.localized,
     this.maintenancePeriod,
+    this.showStoreButton = true,
   });
 
   final PlatformAnnouncementKind kind;
   final bool active;
   final Map<String, PlatformAnnouncementCopy> localized;
   final String? maintenancePeriod;
+
+  /// 태블릿 공지 모달에 상점 이동 버튼을 표시할지입니다.
+  ///
+  /// 예전 공지 문서에는 이 필드가 없으므로 기본값은 기존 동작인 true입니다.
+  final bool showStoreButton;
 
   PlatformAnnouncementCopy copyFor(Locale locale) {
     final localeKey = switch ((locale.languageCode, locale.scriptCode)) {
@@ -76,6 +82,11 @@ class PlatformAnnouncement {
       maintenancePeriod: data['maintenancePeriod'] is String
           ? data['maintenancePeriod'] as String
           : null,
+      showStoreButton: kind == PlatformAnnouncementKind.notice
+          ? (data['showStoreButton'] is bool
+                ? data['showStoreButton'] as bool
+                : true)
+          : false,
     );
   }
 }

@@ -10,6 +10,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
 
 // ============================================================
 
@@ -188,9 +189,10 @@ class _GameReconnectScreenState extends State<GameReconnectScreen>
                       children: [
                         _buildIllustration(unit: unit, isWide: isWide),
                         SizedBox(height: unit * (isWide ? 0.05 : 0.07)),
-                        Text(
+                        MosiBalancedText(
                           widget.title.localized,
                           textAlign: TextAlign.center,
+                          maxLines: 3,
                           style: TextStyle(
                             color: GameReconnectScreen.titleColor,
                             fontSize: unit * (isWide ? 0.048 : 0.062),
@@ -199,9 +201,10 @@ class _GameReconnectScreenState extends State<GameReconnectScreen>
                           ),
                         ),
                         SizedBox(height: unit * 0.022),
-                        Text(
+                        MosiBalancedText(
                           widget.message.localized,
                           textAlign: TextAlign.center,
+                          maxLines: 4,
                           style: TextStyle(
                             color: GameReconnectScreen.messageColor,
                             fontSize: unit * (isWide ? 0.03 : 0.04),

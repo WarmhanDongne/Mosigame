@@ -1,12 +1,10 @@
-// [rulebook.dart] 라이어스 포커 규칙 문구와 테이블 이미지를
-// 공용 태블릿 규칙 다이얼로그에 연결하는 파일이다.
+// [rulebook.dart] 태블릿 메뉴의 규칙 버튼이 여는 라이어스 포커 규칙 요약판(룰북 B안)을
+// 연결하는 파일이다. 내용은 shared/widgets/rule_summary.dart에 있다.
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
-import 'package:game_kit/tablet/widgets/game_rulebook_dialog.dart';
 import 'package:game_kit/models/game_room_context.dart';
-import 'package:game_liars_poker/shared/widgets/card_face_view.dart';
-import 'package:game_liars_poker/game_copy.dart';
+import 'package:game_liars_poker/shared/widgets/rule_summary.dart';
 
 // ============================================================
 
@@ -20,16 +18,8 @@ class LiarsPokerTabletRulebook extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 플랫폼 공용 역할북 레이아웃에 라이어스 포커 규칙을 전달합니다.
-    return TabletGameRulebookDialog(
-      title: provider.selectedGame?.name ?? "Liar's Poker",
-      markdown: LiarsPokerCopy.tabletRules,
-      videoUrl: provider.selectedGame?.ruleVideoUrl,
-      cards: const [
-        LiarsPokerCardView(face: LiarsCardFace.truth, rounded: true, width: 60),
-        LiarsPokerCardView(face: LiarsCardFace.lie, rounded: true, width: 60),
-      ],
-    );
+    // 한 화면 요약판(룰북 B안)입니다. 그림·문구는 rule_summary.dart에 있습니다.
+    return LiarsPokerTabletRuleSummary(provider: provider);
   }
 }
 

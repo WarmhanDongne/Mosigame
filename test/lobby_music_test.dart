@@ -55,14 +55,17 @@ void main() {
       MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('게임'))),
     );
     await tester.pumpAndSettle();
-    expect(sound.calls, ['stop']);
+    expect(sound.calls, ['stop ${LobbyTracks.lobby}']);
     navigator.currentState!.pop();
     await tester.pumpAndSettle();
-    expect(sound.calls, ['stop', 'play ${LobbyTracks.lobby}']);
+    expect(sound.calls, [
+      'stop ${LobbyTracks.lobby}',
+      'play ${LobbyTracks.lobby}',
+    ]);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-    expect(sound.calls.last, 'stop');
+    expect(sound.calls.last, 'stop ${LobbyTracks.lobby}');
   });
 
   testWidgets('앱이 백그라운드로 가면 멈추고 돌아오면 다시 재생한다', (tester) async {
@@ -82,7 +85,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    expect(sound.calls.last, 'stop');
+    expect(sound.calls.last, 'stop ${LobbyTracks.lobby}');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -102,6 +105,11 @@ class _Sound extends SoundProvider {
 
   @override
   Future<void> stopBgm() async => calls.add('stop');
+
+  @override
+  Future<void> stopBgmIfCurrent(String assetPath) async {
+    calls.add('stop $assetPath');
+  }
 }
 
 class _Preferences implements SharedPreferencesAsync {

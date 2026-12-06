@@ -18,11 +18,11 @@ E02~E12의 [구현 후보와 관련 검사](NETWORK_SESSION_E02_E12_IMPLEMENTATI
 
 | 분류 | 개수 |
 | --- | ---: |
-| 구현 검증 대기 | 8 |
+| 구현 검증 대기 | 9 |
 | 출시 전 필수 | 11 |
 | 출시 전 권장 | 11 |
 | 출시 후 작업 | 8 |
-| 합계 | 38 |
+| 합계 | 39 |
 
 ## 구현 검증 대기
 
@@ -43,6 +43,7 @@ Flutter587개·session/auth 5단계 PASS, FULL·실기기·배포는 대기다.
 | [YUT-GAMEPLAY-01](tasks/YUT-GAMEPLAY-01.md#yut-gameplay-01) | 윷놀이 3종 서버 게임·휴대폰/태블릿 플레이 화면 | 구현 완료, 개별 검사 PASS/최종 FULL 확인 대기 | [통합 검증](DEVELOP1_WAIT_REDUCTION_INTEGRATION_20261020.md)의 Draft PR 검토·CI 확인, 4인 실제 플레이 검증. 카탈로그 공개·Functions 배포는 별도 출시 승인 |
 
 | [RUSSIAN-ROULETTE-01](tasks/RUSSIAN-ROULETTE-01.md#russian-roulette-01) | 러시안 룰렛 서버 규칙·휴대폰/태블릿·로비 아트 | 1차 구현 완료, targeted PASS/FULL 대기 | 사용자 승인 후 FULL, 3~8인 실기기 플레이, 음원 수령 후 연결. 카탈로그 공개·Functions 배포는 별도 승인 |
+| [ELEVEN-01](tasks/ELEVEN-01.md#eleven-01) | 2인 숫자 추리 게임 ELEVEN(구 흑과 백 리버스) | 새 UI(v2)·룰 변경 S0 완료, 레인 A·B·C 대기(#248, 2026-11-29) | [레인 Codex 진행](tasks/ELEVEN-01.md#v2-s0-20261129) → 검수·병합 → FULL·TEST 배포(승인) → 실기기. 운영 배포·카탈로그는 별도 승인 |
 
 ## 출시 전 필수
 
@@ -58,7 +59,7 @@ Flutter587개·session/auth 5단계 PASS, FULL·실기기·배포는 대기다.
 | [TABLET-MEMBERS-01](tasks/TABLET-MEMBERS-01.md#tablet-members-01) | 키보드 등장 시 구성원 목록 깨짐 | 조사 전 | 닉네임 수정 흐름 재현 |
 | [TEST-ACCOUNT-01](tasks/TEST-ACCOUNT-01.md#test-account-01) | 배포용 테스트 계정 준비 | 요구사항 확인 | 용도·환경·권한 확정 |
 | [CORE-REVIEW-01](tasks/CORE-REVIEW-01.md#core-review-01) | 핵심 구현 점검·그룹 목록 권한 회귀 | 검증 대기 — 연관 E10/E11 로컬 검증 PASS | 그룹 권한·Holdem 제외·generation 회귀와 현재 FULL PASS. E13 경합·기존 핵심 검토 |
-| [ROOM-CREATE-REQUEST-01](tasks/ROOM-CREATE-REQUEST-01.md#room-create-request-01) | 방 생성 요청 기록 잔류 | 진행 중 — 배포 전 현재 접속 보호 보완 필요 | [안정성 후속 검토](ROOM_ACTION_LATENCY_PLAN_20261012.md#7-2026-10-12-functions-안정성-검토와-계획-수정): leaf 재접속의 요약 지연으로 정상 membership 제거·대기 방 전체 종료 재현. 참가자/controller 현재 connection 신원/heartbeat 보호와 회귀를 배포 선행 조건으로 추가. 기존 [RTDB 정리 기록](../operations/RTDB_RETENTION_REVIEW.md)의 운영 요약50회 completed7/failed0·관련57/build/lint PASS·FULL 12단계 PASS(exit0, Flutter449/패키지238/Functions454, mutation PASS)는 유지하되 새 경합 미포함. 미배포. 고아 예약 해제·이력 GC 보류. 과거 E11/FULL은 신규 범위와 구분 |
+| [ROOM-CREATE-REQUEST-01](tasks/ROOM-CREATE-REQUEST-01.md#room-create-request-01) | 방 생성 요청 기록 잔류 | 진행 중 — #246 TEST 함수 배포 완료, 재설치 실기기 확인 대기 | 앱 재설치 후 Auth UID만 유지되고 로컬 controller 자격이 사라지는 경우, 끊긴 canonical controller만 기존 방으로 복구한다. 삭제된 방의 동일 세대 mapping·slot·request는 정합화한 뒤 새 방을 만든다. Functions build·회귀34, Flutter 회귀37, session Flutter266·Functions234·mutation, FULL 15단계 PASS(exit0). `createRealtimeRoom(asia-northeast3)`만 TEST 배포 성공. 현재 접속이 살아 있거나 증거가 없으면 탈취 방지를 위해 차단 유지. 새 경로·rules·운영 배포 없음. 기존 [안정성 후속 검토](ROOM_ACTION_LATENCY_PLAN_20261012.md#7-2026-10-12-functions-안정성-검토와-계획-수정)의 현재 접속 보호 선행 조건과 고아 예약 해제·이력 GC 보류는 유지 |
 
 ## 출시 전 권장
 
@@ -81,11 +82,11 @@ Flutter587개·session/auth 5단계 PASS, FULL·실기기·배포는 대기다.
 
 | ID | 작업 | 상태 | 다음 행동 |
 | --- | --- | --- | --- |
-| [LOBBY-DESIGN-01](tasks/LOBBY-DESIGN-01.md#lobby-design-01) | 로비 전체 디자인 개선 | 진행 중 | 10/22 로그인 비밀번호 눈 아이콘 표시·숨김 추가. 단일9·auth Flutter81/Functions38·scoped FULL 13단계 PASS. 기존 로비 개선 근거 유지. 다음 체감 항목 결정 후 실기기 확인 |
+| [LOBBY-DESIGN-01](tasks/LOBBY-DESIGN-01.md#lobby-design-01) | 로비 전체 디자인 개선 | 검증 대기 — #240 태블릿 전체 반응형·비네트 targeted PASS | 사용자 승인 후 FULL, iPad·Android 태블릿 세로/가로·분할 화면 실기기 확인 |
 | [STORE-ENTITLEMENT-01](tasks/STORE-ENTITLEMENT-01.md#store-entitlement-01) | 게임 상점과 소유권·구매 기반 구조 | 검증 대기 — 비과금 gateway·상점/library 분리 targeted PASS | 사용자 승인 FULL. 실제 과금은 별도 승인 후 서버 검증·entitlement·스토어 sandbox 구현 |
 | [GAME-DESIGN-01](tasks/GAME-DESIGN-01.md#game-design-01) | 게임 디자인 개선 | 요구사항 확인 | 대상 게임·화면·우선순위 결정 |
 | [LOBBY-TUTORIAL-01](tasks/LOBBY-TUTORIAL-01.md#lobby-tutorial-01) | 로비 첫 입장 튜토리얼 | 요구사항 확인 | 첫 사용 안내 범위 결정 |
-| [GAME-TUTORIAL-01](tasks/GAME-TUTORIAL-01.md#game-tutorial-01) | 게임 첫 플레이 튜토리얼 | 요구사항 확인 | 게임별 안내 범위 결정 |
+| [GAME-TUTORIAL-01](tasks/GAME-TUTORIAL-01.md#game-tutorial-01) | 게임 첫 플레이 튜토리얼 | 검증 대기 — 상세 실행·UID/게임/버전 완료 기록 targeted PASS, session 환경 BLOCKED | Node 22 전환 후 session·사용자 승인 FULL, TEST Rules·실기기 확인 |
 | [GAME-PAUSE-UX-01](tasks/GAME-PAUSE-UX-01.md#game-pause-ux-01) | 남은 시간 재개 안내 | 관찰 중 | 기존 타이머 계약 안에서 안내 검토 |
 | [WINNER-CONNECTION-LAYER-01](tasks/WINNER-CONNECTION-LAYER-01.md#winner-connection-layer-01) | winner 아래 연결 안내 겹침 | 관찰 중 | 결과·연결 안내의 표시 순서 확인 |
 | [ACCESSIBILITY-SCALE-01](tasks/ACCESSIBILITY-SCALE-01.md#accessibility-scale-01) | 글씨·화면 확대 설정 대응 | 관찰 중 | 기기·빌드·확대 설정별 재현 |

@@ -71,7 +71,8 @@ class _PlatformAnnouncementHostState extends State<PlatformAnnouncementHost> {
     final localized = entries
         .map((entry) => '${entry.key}:${entry.value.title}:${entry.value.body}')
         .join('|');
-    return '${announcement.kind.name}:${announcement.maintenancePeriod}:$localized';
+    return '${announcement.kind.name}:${announcement.maintenancePeriod}:'
+        '${announcement.showStoreButton}:$localized';
   }
 
   Future<void> _showQueued() async {

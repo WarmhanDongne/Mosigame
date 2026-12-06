@@ -403,11 +403,9 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
           closingMessage: closingMessage,
           introTextColor: Colors.white,
           background: const FinalCallPopBackground(),
-          // 가로로만 하는 게임이라, 첫 카드를 나눠 주기 전 빈 화면에서
-          // 휴대폰을 가로로 돌리라고 안내합니다(다음 라운드부터는 보이지 않음).
-          waitingHint: game.round <= 1
-              ? const PhoneRotateLandscapeHint()
-              : null,
+          // 가로 회전 안내는 자리 배치 진입 전에 플랫폼 대기 화면에서 이미
+          // 보여 줍니다. 게임 내부에서 다시 띄우면 분배 연출이 늦어 보입니다.
+          waitingHint: null,
           // 손패가 준비되고 펼치기가 끝나야 상단바가 등장합니다.
           contentReady: game.showsEliminated || game.hand.isNotEmpty,
           contentRevealed: game.showsEliminated || revealedRound == game.round,

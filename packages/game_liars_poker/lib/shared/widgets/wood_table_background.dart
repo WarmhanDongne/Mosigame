@@ -32,6 +32,10 @@ class _WalnutTablePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // 화면 전환(AnimatedSwitcher 등) 중 크기가 0인 프레임이 옵니다. 그때 높이로
+    // 나누면 좌표가 NaN이 되어 디버그에서 그리기 오류가 나고, 그 프레임 배경이
+    // 비어 버벅이거나 하얗게 보입니다. 빈 크기에서는 그리지 않습니다.
+    if (size.isEmpty || !size.isFinite) return;
     final surface = Offset.zero & size;
     canvas.drawRect(surface, Paint()..color = _base);
 

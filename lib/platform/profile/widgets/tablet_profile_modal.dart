@@ -294,7 +294,6 @@ class _TabletProfileModalState extends State<TabletProfileModal> {
                     label: context.l10n.cancel,
                     background: MosiColors.white,
                     borderWidth: 2,
-                    shadowOffset: 0,
                     height: 48,
                     fontSize: 15,
                     expand: true,
@@ -313,7 +312,6 @@ class _TabletProfileModalState extends State<TabletProfileModal> {
                     background: const Color(0xFFC2283C),
                     foreground: MosiColors.white,
                     borderWidth: 2,
-                    shadowOffset: 0,
                     height: 48,
                     fontSize: 15,
                     expand: true,
@@ -668,7 +666,6 @@ class _TabletProfileModalState extends State<TabletProfileModal> {
                         label: context.l10n.cancel,
                         background: MosiColors.white,
                         borderWidth: 2.5,
-                        shadowOffset: 0,
                         height: 56,
                         fontSize: 17,
                         radius: 12,
@@ -809,13 +806,14 @@ class _GuestAccountLinkDialogState extends State<_GuestAccountLinkDialog> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
+          MosiBalancedText(
             GameLocale.select(
               ko: '현재 닉네임, 구매 내역과 그룹 기록을 그대로 유지해요. 이미 다른 모시겜 계정에 사용 중인 로그인 정보는 연결할 수 없어요.',
               en: 'Keep your nickname, purchases, and group history. A sign-in already used by another MosiGame account cannot be linked.',
               zhHans: '保留当前昵称、购买记录和群组记录。已用于其他账号的登录信息无法关联。',
               zhHant: '保留目前暱稱、購買記錄和群組記錄。已用於其他帳號的登入資訊無法連結。',
             ),
+            maxLines: 5,
             style: MosiFonts.sans(
               size: 13,
               color: MosiColors.muted,
@@ -986,27 +984,31 @@ class _AvatarButton extends StatelessWidget {
               Positioned(
                 right: -2,
                 bottom: -2,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: MosiColors.lime,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: MosiColors.ink, width: 2.5),
-                  ),
-                  child: busy
-                      ? const Padding(
-                          padding: EdgeInsets.all(8),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
+                child: MosiPressShadow(
+                  offset: busy ? 0 : 2,
+                  circle: true,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: MosiColors.lime,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: MosiColors.ink, width: 2.5),
+                    ),
+                    child: busy
+                        ? const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: MosiColors.ink,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.photo_camera_outlined,
+                            size: 18,
                             color: MosiColors.ink,
                           ),
-                        )
-                      : const Icon(
-                          Icons.photo_camera_outlined,
-                          size: 18,
-                          color: MosiColors.ink,
-                        ),
+                  ),
                 ),
               ),
             ],

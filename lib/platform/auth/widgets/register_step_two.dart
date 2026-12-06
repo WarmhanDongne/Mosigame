@@ -44,13 +44,14 @@ class RegisterStepTwo extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        MosiBalancedText(
           GameLocale.select(
             ko: '계정에서 사용할 사진과 닉네임을 정해 주세요.',
             en: 'Choose a profile photo and nickname.',
             zhHans: '请选择账号头像和昵称。',
             zhHant: '請選擇帳號頭像和暱稱。',
           ),
+          maxLines: 3,
           style: MosiFonts.sans(
             locale: Localizations.maybeLocaleOf(context),
             size: 14,
@@ -139,7 +140,6 @@ class RegisterStepTwo extends StatelessWidget {
                       foreground: MosiColors.navy,
                       borderColor: MosiColors.navy,
                       borderWidth: 2,
-                      shadowOffset: 0,
                       height: 46,
                       fontSize: 14,
                       expand: true,
@@ -197,13 +197,14 @@ class RegisterStepTwo extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Text(
+        MosiBalancedText(
           GameLocale.select(
             ko: '사진은 나중에 프로필에서 언제든 바꿀 수 있어요.',
             en: 'You can change your photo anytime in Profile.',
             zhHans: '之后可随时在个人资料中更换头像。',
             zhHant: '之後可隨時在個人資料中更換頭像。',
           ),
+          maxLines: 3,
           style: MosiFonts.sans(
             locale: Localizations.maybeLocaleOf(context),
             size: 12,

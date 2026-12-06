@@ -74,6 +74,15 @@ class SoundService {
   double _bgmVolume = 1;
   double _effectVolume = 1;
 
+  /// 연출이 BGM을 잠시 낮출 때 적용하는 재생 배율입니다.
+  ///
+  /// 사용자 설정인 [_bgmVolume]과 분리해야 포카드 같은 일시적 연출이 설정값을
+  /// 덮어쓰거나 저장하지 않습니다.
+  double _bgmPlaybackMultiplier = 1;
+
+  /// 진행 중인 연출용 BGM 크기 전환을 구분하는 번호입니다.
+  int _bgmPlaybackMultiplierToken = 0;
+
   /// BGM 페이드 배율입니다(0 = 무음, 1 = 설정 볼륨 그대로).
   ///
   /// 서서히 줄일 때 [_bgmVolume]을 직접 내리면 **사용자의 볼륨 설정이
@@ -87,7 +96,8 @@ class SoundService {
   int _bgmFadeToken = 0;
 
   /// 지금 BGM 플레이어에 걸어야 하는 볼륨입니다.
-  double get _playingBgmVolume => _bgmVolume * _bgmFade;
+  double get _playingBgmVolume =>
+      _bgmVolume * _bgmFade * _bgmPlaybackMultiplier;
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -287,7 +297,8 @@ class SoundService {
   Future<void> playBgm(String assetPath) async {
     await initialize();
 
-    // 새 곡은 언제나 설정 볼륨 그대로 시작합니다(진행 중인 페이드는 버립니다).
+    // 새 곡은 현재 사용자 설정과 연출 배율로 시작합니다. 진행 중인 종료
+    // 페이드는 버리되 포카드처럼 살아 있는 연출 배율은 유지합니다.
     _bgmFadeToken += 1;
     _bgmFade = 1;
     await _bgmPlayer.play(
@@ -299,7 +310,9 @@ class SoundService {
   /// 현재 재생 중인 BGM을 정지합니다.
   Future<void> stopBgm() async {
     _bgmFadeToken += 1;
+    _bgmPlaybackMultiplierToken += 1;
     _bgmFade = 1;
+    _bgmPlaybackMultiplier = 1;
     await _bgmPlayer.stop();
   }
 
@@ -318,6 +331,8 @@ class SoundService {
     if (duration <= Duration.zero) {
       await _bgmPlayer.stop();
       _bgmFade = 1;
+      _bgmPlaybackMultiplierToken += 1;
+      _bgmPlaybackMultiplier = 1;
       return;
     }
 
@@ -336,6 +351,8 @@ class SoundService {
     if (token != _bgmFadeToken) return;
     await _bgmPlayer.stop();
     _bgmFade = 1;
+    _bgmPlaybackMultiplierToken += 1;
+    _bgmPlaybackMultiplier = 1;
     await _bgmPlayer.setVolume(_playingBgmVolume);
   }
 
@@ -361,6 +378,52 @@ class SoundService {
     await initialize();
     // 페이드 중이라면 그 배율을 지키며 새 설정 볼륨을 반영합니다.
     await _bgmPlayer.setVolume(_playingBgmVolume);
+  }
+
+  /// 사용자 설정은 유지한 채 현재 BGM의 재생 크기만 임시로 조절합니다.
+  ///
+  /// `0.5`는 현재 설정 볼륨의 절반이고, `1`은 원래 크기입니다. 절대 볼륨을
+  /// 다시 설정하는 방식이 아니므로 연출 중 설정을 바꿔도 새 설정의 절반을
+  /// 유지하며, 복원할 때 최신 설정값으로 돌아갑니다.
+  Future<void> setBgmPlaybackMultiplier(double multiplier) async {
+    _bgmPlaybackMultiplierToken += 1;
+    _bgmPlaybackMultiplier = _normalizeVolume(multiplier);
+
+    await initialize();
+    await _bgmPlayer.setVolume(_playingBgmVolume);
+  }
+
+  /// 현재 연출 배율에서 [multiplier]까지 BGM 크기를 부드럽게 바꿉니다.
+  ///
+  /// 50ms 간격으로 선형 보간하며, 새 전환·정지 요청이 오면 이전 전환은 즉시
+  /// 손을 뗍니다. 사용자 BGM 설정은 매 단계의 최종 재생 크기 계산에만
+  /// 반영되므로 저장값을 덮어쓰지 않습니다.
+  Future<void> fadeBgmPlaybackMultiplier(
+    double multiplier, {
+    required Duration duration,
+  }) async {
+    await initialize();
+    final target = _normalizeVolume(multiplier);
+    final start = _bgmPlaybackMultiplier;
+    final token = ++_bgmPlaybackMultiplierToken;
+    if (duration <= Duration.zero || start == target) {
+      _bgmPlaybackMultiplier = target;
+      await _bgmPlayer.setVolume(_playingBgmVolume);
+      return;
+    }
+
+    const step = Duration(milliseconds: 50);
+    final steps = (duration.inMilliseconds / step.inMilliseconds).ceil().clamp(
+      1,
+      1000,
+    );
+    for (var index = 1; index <= steps; index += 1) {
+      await Future<void>.delayed(step);
+      if (token != _bgmPlaybackMultiplierToken) return;
+      final progress = index / steps;
+      _bgmPlaybackMultiplier = start + (target - start) * progress;
+      await _bgmPlayer.setVolume(_playingBgmVolume);
+    }
   }
 
   // ============================================================
@@ -500,6 +563,8 @@ class SoundService {
     } catch (_) {}
 
     _bgmFadeToken += 1;
+    _bgmPlaybackMultiplierToken += 1;
+    _bgmPlaybackMultiplier = 1;
     final players = <AudioPlayer>{
       _bgmPlayer,
       _sustainedEffectPlayer,

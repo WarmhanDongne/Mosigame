@@ -20,6 +20,51 @@ import {
   resolveRoomPlayerRange,
 } from "../lib/room/room-seating-policy.js";
 import {runPrimedTransaction} from "../lib/room/room-transaction.js";
+import {
+  ABANDONED_PLAYING_RETENTION_MS,
+  ABANDONED_ROOM_RETENTION_MS,
+  FINISHED_ROOM_RETENTION_MS,
+} from "../lib/room/cleanup-signal.js";
+
+function currentPresenceRoom(status, {controllerConnected, playerConnected, lastSeen}) {
+  return {
+    status,
+    presenceProtocol: 2,
+    roomInstanceId: "room-current",
+    allocationGeneration: 1,
+    controllerUid: "tablet",
+    controllerCurrentConnectionId: "controller-connection",
+    controllerConnectionSeq: 1,
+    players: {
+      phone: {
+        status: "active",
+        role: "player",
+        membershipId: "membership-current",
+        currentConnectionId: "player-connection",
+        connectionSeq: 1,
+      },
+    },
+    connections: {
+      tablet: {
+        "controller-connection": {
+          roomInstanceId: "room-current",
+          connectionSeq: 1,
+          connected: controllerConnected,
+          lastSeen,
+        },
+      },
+      phone: {
+        "player-connection": {
+          roomInstanceId: "room-current",
+          membershipId: "membership-current",
+          connectionSeq: 1,
+          connected: playerConnected,
+          lastSeen,
+        },
+      },
+    },
+  };
+}
 
 test("늦은 finished 이벤트는 정리된 대기실이나 삭제된 방을 되살리지 않는다", () => {
   const waiting = {status: "waiting", players: {a: {status: "active"}}};
@@ -65,61 +110,69 @@ test("controller UID와 현재 session이 모두 맞아야 진행 명령을 허�
   assert.throws(() => assertControllerSession(room, "old-tablet", sessionId));
 });
 
-test("대기·좌석 방은 연결이 오래 끊겨도 자동 삭제하지 않는다", () => {
-  const now = 1_000_000;
-  for (const status of ["waiting", "seating", undefined]) {
-    assert.equal(
-      shouldDeleteRoom({status, controllerPresence: {lastSeen: now - 60_000}}, now),
-      false,
-      `${status}: 순간 단절로 삭제하면 안 됩니다`,
-    );
-    assert.equal(
-      shouldDeleteRoom({status, controllerPresence: {lastSeen: 1}}, now),
-      false,
-      `${status}: 종료 확인 전에는 복귀 가능해야 합니다`,
-    );
-  }
+test("대기 방은 호스트와 참가자 모두 30분 미접속일 때만 정리한다", () => {
+  const now = 10_000_000;
+  assert.equal(shouldDeleteRoom(currentPresenceRoom("waiting", {
+    controllerConnected: false, playerConnected: true,
+    lastSeen: now - ABANDONED_ROOM_RETENTION_MS,
+  }), now), false);
+  assert.equal(shouldDeleteRoom(currentPresenceRoom("waiting", {
+    controllerConnected: false, playerConnected: false,
+    lastSeen: now - ABANDONED_ROOM_RETENTION_MS + 1,
+  }), now), false);
+  assert.equal(shouldDeleteRoom(currentPresenceRoom("waiting", {
+    controllerConnected: false, playerConnected: false,
+    lastSeen: now - ABANDONED_ROOM_RETENTION_MS,
+  }), now), true);
+  assert.equal(shouldDeleteRoom({status: "waiting"}, now), false,
+    "불완전한 구형 presence를 삭제 근거로 사용하지 않습니다");
 });
 
-test("진행 중인 방은 heartbeat 경과 시간으로 삭제하지 않는다 (C-03)", () => {
-  const now = 1_000_000;
-  const playing = (lastSeen) =>
-    shouldDeleteRoom({status: "playing", controllerPresence: {lastSeen}}, now);
-
-  assert.equal(playing(now - 181_000), false);
-  assert.equal(playing(now - 15 * 60_000), false);
-  assert.equal(playing(1), false);
-});
-
-test("finished 방은 보존 시간이 지난 뒤에만 삭제한다", () => {
-  const now = 1_000_000;
-  assert.equal(
-    shouldDeleteRoom({status: "finished", retainUntil: now + 1}, now),
-    false,
-  );
-  assert.equal(
-    shouldDeleteRoom({status: "finished", retainUntil: now}, now),
-    true,
-  );
-});
-
-test("구형 finished 방은 lastSeen 기준 보존 시간이 지나면 삭제한다", () => {
+test("자리 배치 방은 호스트가 30분 미접속이면 참가자가 남아 있어도 정리한다", () => {
   const now = 2_000_000;
-  assert.equal(
-    shouldDeleteRoom({
-      status: "finished",
-      controllerPresence: {lastSeen: now - 14 * 60_000},
-    }, now),
-    false,
-  );
-  assert.equal(
-    shouldDeleteRoom({
-      status: "finished",
-      controllerPresence: {lastSeen: now - 15 * 60_000},
-    }, now),
-    true,
-  );
-  assert.equal(shouldDeleteRoom({status: "finished"}, now), false);
+  assert.equal(shouldDeleteRoom(currentPresenceRoom("seating", {
+    controllerConnected: false, playerConnected: true,
+    lastSeen: now - ABANDONED_ROOM_RETENTION_MS,
+  }), now), true);
+  assert.equal(shouldDeleteRoom(currentPresenceRoom("seating", {
+    controllerConnected: true, playerConnected: false,
+    lastSeen: 1,
+  }), now), false);
+});
+
+test("진행 중인 방은 전원 미접속 2시간 전에는 정리하지 않는다", () => {
+  const now = 10_000_000;
+  assert.equal(shouldDeleteRoom(currentPresenceRoom("playing", {
+    controllerConnected: false, playerConnected: false,
+    lastSeen: now - ABANDONED_PLAYING_RETENTION_MS + 1,
+  }), now), false);
+  assert.equal(shouldDeleteRoom(currentPresenceRoom("playing", {
+    controllerConnected: false, playerConnected: false,
+    lastSeen: now - ABANDONED_PLAYING_RETENTION_MS,
+  }), now), true);
+  assert.equal(shouldDeleteRoom(currentPresenceRoom("playing", {
+    controllerConnected: false, playerConnected: true, lastSeen: 1,
+  }), now), false);
+});
+
+test("finished 방은 전원 미접속 뒤 15분이 지나야 정리한다", () => {
+  const now = 1_000_000;
+  const connected = currentPresenceRoom("finished", {
+    controllerConnected: true, playerConnected: false,
+    lastSeen: now - FINISHED_ROOM_RETENTION_MS,
+  });
+  connected.retainUntil = now;
+  assert.equal(shouldDeleteRoom(connected, now), false);
+  const disconnected = currentPresenceRoom("finished", {
+    controllerConnected: false, playerConnected: false,
+    lastSeen: now - FINISHED_ROOM_RETENTION_MS,
+  });
+  disconnected.retainUntil = now;
+  assert.equal(shouldDeleteRoom(disconnected, now), true);
+  disconnected.retainUntil = now + 1;
+  assert.equal(shouldDeleteRoom(disconnected, now), false);
+  assert.equal(shouldDeleteRoom({status: "finished", retainUntil: 1}, now), false,
+    "현재 연결을 확인할 수 없는 방은 보수적으로 보존합니다");
 });
 
 test("cleanupAt 후보는 lastSeen 쿼리의 500개 정체와 별도로 포함한다", () => {

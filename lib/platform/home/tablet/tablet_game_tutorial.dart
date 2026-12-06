@@ -2,7 +2,7 @@
 // 전에 첫 플레이 튜토리얼을 띄울지 정하고 띄우는 파일이다.
 //
 // - 게임이 [TemplateGame.tutorial]을 주지 않으면 아무것도 하지 않습니다.
-// - 참가자 중 그 게임 튜토리얼을 아직 끝까지 보지 않은 사람이 한 명이라도
+// - 참가자 중 현재 튜토리얼 버전을 완료하지 않은 사람이 한 명이라도
 //   있으면 튜토리얼을 엽니다. 모두 본 사람이면 바로 게임을 시작합니다.
 // - 튜토리얼에서 '게임 시작'이 정해지면 true, 화면이 닫히면 false입니다.
 
@@ -16,8 +16,8 @@ import 'package:game_kit/tutorial/game_tutorial.dart';
 
 // ============================================================
 
-/// 휴대폰의 '튜토리얼을 봤는지' 응답을 기다리는 최대 시간입니다.
-const _seenWait = Duration(seconds: 2);
+/// 휴대폰의 '현재 튜토리얼을 완료했는지' 응답을 기다리는 최대 시간입니다.
+const _completionWait = Duration(seconds: 3);
 
 Future<bool> runTabletTutorialIfNeeded({
   required BuildContext context,
@@ -25,14 +25,18 @@ Future<bool> runTabletTutorialIfNeeded({
   required String roomCode,
   required PlayerLayoutModel layout,
 }) async {
-  final tutorial = game.tutorial;
-  if (tutorial == null || layout.players.isEmpty) return true;
+  final tutorial = game.firstPlayTutorial;
+  if (tutorial == null ||
+      !game.runsTutorialBeforeGameStart ||
+      layout.players.isEmpty) {
+    return true;
+  }
   final service = GameTutorialService(roomCode);
   final uids = [for (final player in layout.players) player.uid];
 
   final bool needed;
   try {
-    needed = await _needsTutorial(service, tutorial.gameId, uids);
+    needed = await _needsTutorial(service, tutorial.progressId, uids);
   } catch (error) {
     // 튜토리얼 상태를 읽지 못해도 게임 시작은 막지 않습니다.
     debugPrint('튜토리얼 상태를 읽지 못해 건너뜁니다: $error');
@@ -42,7 +46,7 @@ Future<bool> runTabletTutorialIfNeeded({
   if (!context.mounted) return false;
 
   try {
-    await service.open(gameId: tutorial.gameId, players: uids);
+    await service.open(gameId: tutorial.progressId, players: uids);
   } catch (error) {
     debugPrint('튜토리얼을 열지 못해 건너뜁니다: $error');
     return true;
@@ -85,24 +89,15 @@ Future<bool> runTabletTutorialIfNeeded({
   return true;
 }
 
-/// 한 명이라도 아직 안 봤으면 true입니다. 응답이 늦은 휴대폰은 안 본 것으로 봅니다.
+/// 한 명이라도 현재 버전을 완료하지 않았으면 true입니다. 응답이 늦은
+/// 휴대폰은 미완료로 봅니다.
 Future<bool> _needsTutorial(
   GameTutorialService service,
   String gameId,
   List<String> uids,
 ) async {
-  bool? decide(TutorialSnapshot snapshot) {
-    var allSeen = true;
-    for (final uid in uids) {
-      final entry = snapshot.entries[uid];
-      if (entry == null || entry.gameId != gameId) {
-        allSeen = false;
-        continue;
-      }
-      if (!entry.seen) return true;
-    }
-    return allSeen ? false : null;
-  }
+  bool? decide(TutorialSnapshot snapshot) =>
+      tutorialNeedDecision(snapshot: snapshot, gameId: gameId, uids: uids);
 
   final first = decide(await service.read());
   if (first != null) return first;
@@ -110,9 +105,28 @@ Future<bool> _needsTutorial(
     final snapshot = await service
         .watch()
         .firstWhere((snapshot) => decide(snapshot) != null)
-        .timeout(_seenWait);
+        .timeout(_completionWait);
     return decide(snapshot) ?? true;
   } on TimeoutException {
     return true;
   }
+}
+
+@visibleForTesting
+bool? tutorialNeedDecision({
+  required TutorialSnapshot snapshot,
+  required String gameId,
+  required List<String> uids,
+}) {
+  var allReported = true;
+  for (final uid in uids) {
+    final entry = snapshot.entries[uid];
+    if (entry == null || entry.gameId != gameId) {
+      allReported = false;
+      continue;
+    }
+    // RTDB 필드명은 이전 앱과 Rules 호환을 위해 seen을 유지합니다.
+    if (!entry.seen) return true;
+  }
+  return allReported ? false : null;
 }

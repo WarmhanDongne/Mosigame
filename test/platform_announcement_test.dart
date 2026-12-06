@@ -23,6 +23,18 @@ void main() {
       announcement.copyFor(const Locale('en')).body,
       'See it in the store.',
     );
+    expect(announcement.showStoreButton, isTrue);
+  });
+
+  test('announcement reads an explicit hidden store button', () {
+    final hidden = PlatformAnnouncement.fromData({
+      'kind': 'notice',
+      'active': true,
+      'showStoreButton': false,
+      'localized': const <String, dynamic>{},
+    });
+
+    expect(hidden.showStoreButton, isFalse);
   });
 
   test('announcement selects traditional Chinese for a traditional region', () {

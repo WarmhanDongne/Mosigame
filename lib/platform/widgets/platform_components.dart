@@ -184,8 +184,9 @@ class PlatformNotice extends StatelessWidget {
               ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: MosiBalancedText(
               message,
+              maxLines: 4,
               style: MosiFonts.sans(
                 color: foreground,
                 size: 13,

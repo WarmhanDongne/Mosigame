@@ -18,6 +18,7 @@ abstract final class YutImages {
   static final boardOak = of('board_oak');
   static final holoTablet = of('bg_holo_tablet');
   static final holoPhone = of('bg_holo_phone');
+
   /// 둥근 앞면(× 세 개)입니다.
   static final stickFront = of('stick_front');
 
@@ -816,22 +817,19 @@ class YutChipButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final blue = team == YutTeam.blue || team == YutTeam.east;
     final style = YutTeamStyle.of(team);
-    late final Color bg, fg, edge, shadow;
+    late final Color bg, fg, edge;
     if (edition) {
       bg = selected ? YutColors.moon : YutColors.nightRaised;
       fg = selected ? YutColors.night : YutColors.moon;
       edge = selected ? YutColors.moon : YutColors.lilac;
-      shadow = Colors.black;
     } else if (blue || style.piece != 'piece_white') {
       bg = selected ? style.fill : style.soft;
       fg = selected ? const Color(0xFFF4F1EA) : style.fill;
       edge = selected ? style.shadow : style.fill;
-      shadow = selected ? style.shadow : YutColors.blueLine;
     } else {
       bg = selected ? YutColors.muted : YutColors.paperLight;
       fg = selected ? YutColors.paperLight : YutColors.muted;
       edge = selected ? const Color(0xFF4A463F) : YutColors.edge;
-      shadow = selected ? const Color(0xFF4A463F) : YutColors.edgeShadow;
     }
     return Semantics(
       button: onTap != null,
@@ -848,7 +846,14 @@ class YutChipButton extends StatelessWidget {
             gradient: edition && selected ? YutColors.holoGradient : null,
             borderRadius: BorderRadius.circular(10 * scale),
             border: Border.all(color: edge, width: 2),
-            boxShadow: [BoxShadow(color: shadow, offset: const Offset(0, 3))],
+            boxShadow: onTap == null
+                ? null
+                : const [
+                    BoxShadow(
+                      color: MosiPressShadow.color,
+                      offset: Offset(3, 3),
+                    ),
+                  ],
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1029,16 +1034,9 @@ class YutIconButton extends StatelessWidget {
             color: edition ? YutColors.lilac : YutColors.edge,
             width: 2,
           ),
-          boxShadow: edition
-              ? const [BoxShadow(color: Color(0x80000000), blurRadius: 10)]
-              : const [
-                  BoxShadow(color: YutColors.edgeShadow, offset: Offset(0, 4)),
-                  BoxShadow(
-                    color: Color(0x2E28282E),
-                    offset: Offset(5, 9),
-                    blurRadius: 10,
-                  ),
-                ],
+          boxShadow: const [
+            BoxShadow(color: MosiPressShadow.color, offset: Offset(4, 4)),
+          ],
         ),
         child: Icon(
           icon,

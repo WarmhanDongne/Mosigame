@@ -204,11 +204,16 @@ class SharedPhoneExitModal extends StatelessWidget {
   Widget _buildLandscape(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
     final modalWidth = math.min(screenSize.width - 40, 680.0);
+    final modalHeight = math.min(
+      math.max(0.0, screenSize.height - 32),
+      showText ? 320.0 : 250.0,
+    );
 
-    return Container(
+    return SizedBox(
       width: modalWidth,
-      decoration: _surface,
-      child: IntrinsicHeight(
+      height: modalHeight,
+      child: Container(
+        decoration: _surface,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -228,7 +233,7 @@ class SharedPhoneExitModal extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -257,7 +262,7 @@ class SharedPhoneExitModal extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: crossAxis,
       children: [
-        Text(
+        MosiBalancedText(
           GameLocale.select(
             ko: '게임과 그룹에서 나갈까요?',
             en: 'Leave the game and room?',
@@ -265,6 +270,7 @@ class SharedPhoneExitModal extends StatelessWidget {
             zhHant: '要離開遊戲和房間嗎？',
           ),
           textAlign: align,
+          maxLines: 2,
           style: MosiFonts.sans(
             color: MosiColors.navy,
             size: 22,
@@ -274,7 +280,7 @@ class SharedPhoneExitModal extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Text(
+        MosiBalancedText(
           GameLocale.select(
             ko: '지금 나가면 이번 게임은 종료되고\n그룹에서도 빠져요.',
             en: 'Leaving now ends this game for you\nand removes you from the room.',
@@ -282,6 +288,7 @@ class SharedPhoneExitModal extends StatelessWidget {
             zhHant: '現在離開會結束你的本局遊戲，\n並退出房間。',
           ),
           textAlign: align,
+          maxLines: 3,
           style: MosiFonts.sans(
             color: MosiColors.muted,
             size: 14,
@@ -302,7 +309,6 @@ class SharedPhoneExitModal extends StatelessWidget {
             background: MosiColors.white,
             foreground: MosiColors.ink,
             borderWidth: 2,
-            shadowOffset: 0,
             height: 56,
             radius: 14,
             expand: true,
@@ -316,7 +322,6 @@ class SharedPhoneExitModal extends StatelessWidget {
             label: '더 놀래요'.localized,
             background: MosiColors.lime,
             foreground: MosiColors.ink,
-            shadowColor: MosiColors.ink,
             height: 56,
             fontSize: 17,
             radius: 14,
@@ -348,13 +353,14 @@ class _ExitWarning extends StatelessWidget {
           const Icon(Icons.error_rounded, color: red, size: 22),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
+            child: MosiBalancedText(
               GameLocale.select(
                 ko: '나가면 이 게임에 다시 들어올 수 없어요.\n그룹에 다시 들어오려면 방 코드를 입력해야 해요.',
                 en: 'You cannot rejoin this game after leaving.\nEnter the room code to join the room again.',
                 zhHans: '离开后无法重新加入本局游戏。\n再次加入房间需要输入房间码。',
                 zhHant: '離開後無法重新加入本局遊戲。\n再次加入房間需要輸入房間碼。',
               ),
+              maxLines: 3,
               style: MosiFonts.sans(
                 size: 13,
                 weight: FontWeight.w700,

@@ -8,6 +8,7 @@
 // ========================[ import ]==========================
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
 
 // ============================================================
 
@@ -88,18 +89,31 @@ class TabletGameDialogButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(270, 70),
-        backgroundColor: color,
-        elevation: 12,
-        shadowColor: Colors.black54,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    // 누르는 버튼 규칙: 먹색 테두리 3 + 오른쪽 아래 먹색 그림자 6.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: onPressed == null
+            ? null
+            : const [
+                BoxShadow(color: MosiPressShadow.color, offset: Offset(6, 6)),
+              ],
       ),
-      onPressed: onPressed,
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700),
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(270, 70),
+          backgroundColor: color,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: MosiPressShadow.color, width: 3),
+          ),
+        ),
+        onPressed: onPressed,
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }

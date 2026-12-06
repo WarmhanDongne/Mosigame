@@ -7,11 +7,8 @@
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
-import 'package:game_kit/tablet/widgets/game_rulebook_dialog.dart';
-import 'package:game_final_call/shared/models/game_models.dart';
-import 'package:game_final_call/shared/widgets/card_view.dart';
+import 'package:game_final_call/shared/widgets/rule_summary.dart';
 import 'package:game_kit/models/game_room_context.dart';
-import 'package:game_final_call/game_copy.dart';
 
 // ============================================================
 
@@ -25,19 +22,7 @@ class FinalCallTabletRoleBook extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    //[게임정보] 플랫폼에서 받은 이름·규칙 영상과 대표 카드 이미지를 함께 표시
-    return TabletGameRulebookDialog(
-      title: provider.selectedGame?.name ?? 'Final Call',
-      markdown: FinalCallCopy.tabletRules,
-      videoUrl: provider.selectedGame?.ruleVideoUrl,
-      // 게임 화면과 같은 Party Pop 카드를 보여 줍니다.
-      cards: [
-        for (final color in const ['red', 'blue', 'yellow', 'green'])
-          FinalCallCardFace(
-            card: FinalCallCard(id: 'rule-$color-10', color: color, value: 10),
-            width: 60,
-          ),
-      ],
-    );
+    // 한 화면 요약판(룰북 B안)입니다. 그림·문구는 rule_summary.dart에 있습니다.
+    return FinalCallTabletRuleSummary(provider: provider);
   }
 }

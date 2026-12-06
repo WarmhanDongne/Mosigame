@@ -68,7 +68,9 @@ class FinalCallFourCardCallSplash extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             ColoredBox(
-              color: FinalCallColors.ink.withValues(alpha: .62 * (t * 3).clamp(0.0, 1.0)),
+              color: FinalCallColors.ink.withValues(
+                alpha: .62 * (t * 3).clamp(0.0, 1.0),
+              ),
             ),
             LayoutBuilder(
               builder: (context, constraints) {
@@ -156,7 +158,10 @@ class FinalCallFourCardCallSplash extends StatelessWidget {
                               children: [
                                 Text(
                                   message,
-                                  style: finalCallPopText(18, color: messageColor),
+                                  style: finalCallPopText(
+                                    18,
+                                    color: messageColor,
+                                  ),
                                 ),
                                 Text(
                                   '  ·  ${FinalCallCopy.lookAtTablet}',

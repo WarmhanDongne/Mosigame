@@ -1,6 +1,8 @@
 import 'dart:async';
 // ignore: depend_on_referenced_packages
 import 'package:firebase_core_platform_interface/test.dart';
+// ignore: depend_on_referenced_packages
+import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/mosi_ui/mosi_game_modal.dart';
 import 'package:game_kit/models/game_room_context.dart';
+import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
@@ -18,6 +21,7 @@ import 'package:project00/platform/home/store/screens/tablet_store_screen.dart';
 import 'package:project00/platform/home/store/screens/tablet_store_game_detail.dart';
 import 'package:project00/platform/home/store/store_motion.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
+import 'package:project00/platform/profile/widgets/phone_profile_menu.dart';
 import 'package:project00/platform/profile/widgets/tablet_profile.dart';
 import 'package:project00/platform/profile/widgets/tablet_profile_modal.dart';
 import 'package:provider/provider.dart';
@@ -256,6 +260,103 @@ void main() {
     );
     await tester.ensureVisible(find.text('회원탈퇴'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('휴대폰 프로필 메뉴에서 닉네임·로그아웃·회원탈퇴로 이동한다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: PhoneProfileMenu(authService: _Auth())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('로그아웃'), findsOneWidget);
+    expect(find.text('회원탈퇴'), findsOneWidget);
+    expect(find.bySemanticsLabel('닉네임'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('닉네임'));
+    await tester.pumpAndSettle();
+    expect(find.text('새 닉네임'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('게스트 프로필의 연필·카메라는 초록색이고 계정 연결 글자는 배경이 없다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    FirebaseAuthPlatform.instanceFor(
+      app: FirebaseBackend.app,
+      pluginConstants: {
+        'APP_CURRENT_USER': [
+          InternalUserInfo(
+            uid: 'guest-profile',
+            isAnonymous: true,
+            isEmailVerified: false,
+          ).encode(),
+          <Map<Object?, Object?>>[],
+        ],
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: PhoneProfileMenu(authService: _Auth())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    BoxDecoration decoration(String key) =>
+        tester.widget<Container>(find.byKey(ValueKey(key))).decoration!
+            as BoxDecoration;
+    expect(decoration('profile-pencil-badge').color, MosiColors.lime);
+    expect(decoration('profile-camera-badge').color, MosiColors.lime);
+
+    final label = find.byKey(const Key('guest-account-link-label'));
+    expect(label, findsOneWidget);
+    final decoratedAncestors = find.ancestor(
+      of: label,
+      matching: find.byType(DecoratedBox),
+    );
+    // 말풍선과 메뉴 행의 일반 배경은 유지하되, 글자만 감싸는 노란 gradient
+    // span은 없습니다.
+    final labelGradients = decoratedAncestors
+        .evaluate()
+        .map((element) => (element.widget as DecoratedBox).decoration)
+        .whereType<BoxDecoration>()
+        .map((decoration) => decoration.gradient)
+        .whereType<Gradient>();
+    expect(labelGradients, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('태블릿 프로필 버튼도 같은 말풍선 프로필 메뉴를 연다', (tester) async {
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Align(alignment: Alignment.topRight, child: Profile()),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(Profile));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PhoneProfileMenu), findsOneWidget);
+    expect(find.byType(TabletProfileModal), findsNothing);
+    expect(find.text('로그아웃'), findsOneWidget);
+    expect(find.text('회원탈퇴'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -645,7 +746,9 @@ void main() {
     await tester.tap(find.text('모두 음소거'));
     await tester.pump();
     expect(sound.masterVolume, 0);
-    await tester.tap(find.byType(MosiSquareCloseButton));
+    // 공용 설정판에는 오른쪽 위 X가 없고 '계속하기'로 닫습니다.
+    expect(find.byType(MosiSquareCloseButton), findsNothing);
+    await tester.tap(find.text('계속하기'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('설정 열기'));
     await tester.pumpAndSettle();

@@ -32,8 +32,53 @@ const _roomRevealDuration = Duration(milliseconds: 480);
 /// 자리 벌어짐은 들어오기보다 짧게 끝내 카드가 빈자리로 미끄러져 들어가게 합니다.
 const _playerSlotOpenDuration = Duration(milliseconds: 300);
 
-/// 인원이 부족할 때 시작 버튼이 붉게 물들었다가 원래 게임 색으로 돌아오는 시간입니다.
-const _insufficientPlayersFeedbackDuration = Duration(milliseconds: 1200);
+/// 방 패널은 참가자 수와 무관하게 처음부터 네 줄을 확보합니다.
+///
+/// 낮은 태블릿에서는 행 사이 간격만 줄어들고, 참가자가 들어올 때 QR이나
+/// 목록의 위치가 다시 계산되지는 않습니다.
+const _visiblePlayerRows = 4;
+const _playerRowHeight = 46.0;
+const _densePlayerRowHeight = 40.0;
+const _playerRowGap = 8.0;
+const _densePlayerRowGap = 2.0;
+
+/// 인원이 부족하거나 초과할 때 시작 버튼이 붉게 물들었다가 원래 게임 색으로
+/// 돌아오는 시간입니다.
+const _startFeedbackDuration = Duration(milliseconds: 1200);
+
+/// 시작 버튼이 붉게 알려 주는 인원 문제의 종류입니다.
+enum _StartFeedbackKind {
+  insufficient('room-start-insufficient'),
+  tooMany('room-start-too-many');
+
+  const _StartFeedbackKind(this.keyPrefix);
+
+  /// 그라데이션·문구 위젯 키의 앞부분입니다.
+  final String keyPrefix;
+
+  String get label => switch (this) {
+    _StartFeedbackKind.insufficient => GameLocale.select(
+      ko: '인원 부족',
+      en: 'Not enough players',
+      zhHans: '人数不足',
+      zhHant: '人數不足',
+    ),
+    _StartFeedbackKind.tooMany => GameLocale.select(
+      ko: '인원 초과',
+      en: 'Too many players',
+      zhHans: '人数过多',
+      zhHant: '人數過多',
+    ),
+  };
+}
+
+/// 서버 응답을 기다리는 동안 흰 덮개 위에 놓이는 마름모 색입니다.
+/// 보통은 게임 바탕색이고, 남색 바탕 게임은 버튼 색을 씁니다. ELEVEN은
+/// 크림 바탕이 흰 덮개 위에서 보이지 않아 검정 버튼 색을 씁니다.
+Color tabletRoomCoverGemColor(String gameId, MosiShelfTheme theme) =>
+    theme.ground == MosiColors.navy || gameId == 'eleven'
+    ? theme.btnBg
+    : theme.ground;
 
 class TabletRoomPanel extends StatefulWidget {
   const TabletRoomPanel({
@@ -43,10 +88,13 @@ class TabletRoomPanel extends StatefulWidget {
     this.coverGemColor = MosiColors.navy,
     this.startBackground = MosiColors.lime,
     this.startForeground = MosiColors.navy,
+    this.cardColor = MosiColors.white,
+    this.buttonShadow,
     this.maxSlots,
     this.onStart,
     this.startLoading = false,
     this.insufficientPlayersFeedback = 0,
+    this.tooManyPlayersFeedback = 0,
     this.qrSize = 132,
   });
 
@@ -60,6 +108,13 @@ class TabletRoomPanel extends StatefulWidget {
   final Color startBackground;
   final Color startForeground;
 
+  /// 방 카드 바탕색입니다. 기본은 흰 카드입니다.
+  final Color cardColor;
+
+  /// 패널 버튼 그림자 색입니다. null이면 시작·초대 버튼은 [deep], 초기화
+  /// 버튼은 먹색을 그대로 씁니다.
+  final Color? buttonShadow;
+
   /// 빈 자리를 몇 칸까지 그릴지 정합니다. null이면 빈 자리를 그리지 않습니다.
   final int? maxSlots;
 
@@ -69,6 +124,9 @@ class TabletRoomPanel extends StatefulWidget {
 
   /// 값이 바뀔 때마다 시작 버튼의 인원 부족 피드백을 한 번 재생합니다.
   final int insufficientPlayersFeedback;
+
+  /// 값이 바뀔 때마다 시작 버튼의 인원 초과 피드백을 한 번 재생합니다.
+  final int tooManyPlayersFeedback;
   final double qrSize;
 
   @override
@@ -79,10 +137,11 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
     with TickerProviderStateMixin {
   /// 0이면 걷힌 상태, 1이면 방 목록 블록 전체가 덮인 상태입니다.
   late final AnimationController _cover = AnimationController(vsync: this);
-  late final AnimationController _insufficientPlayers = AnimationController(
+  late final AnimationController _startFeedback = AnimationController(
     vsync: this,
-    duration: _insufficientPlayersFeedbackDuration,
+    duration: _startFeedbackDuration,
   );
+  _StartFeedbackKind _startFeedbackKind = _StartFeedbackKind.insufficient;
   Timer? _lastPlayerExitTimer;
   late bool _hadPlayers;
   late bool _showActiveRoom;
@@ -105,7 +164,12 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.insufficientPlayersFeedback !=
         widget.insufficientPlayersFeedback) {
-      _insufficientPlayers.forward(from: 0);
+      _startFeedbackKind = _StartFeedbackKind.insufficient;
+      _startFeedback.forward(from: 0);
+    }
+    if (oldWidget.tooManyPlayersFeedback != widget.tooManyPlayersFeedback) {
+      _startFeedbackKind = _StartFeedbackKind.tooMany;
+      _startFeedback.forward(from: 0);
     }
     if (identical(oldWidget.provider, provider)) return;
     oldWidget.provider.removeListener(_handleRoomChange);
@@ -185,7 +249,7 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
     _lastPlayerExitTimer?.cancel();
     provider.removeListener(_handleRoomChange);
     _cover.dispose();
-    _insufficientPlayers.dispose();
+    _startFeedback.dispose();
     super.dispose();
   }
 
@@ -201,7 +265,7 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
         onReset: _resetRoom,
         primaryBackground: widget.startBackground,
         primaryForeground: widget.startForeground,
-        primaryShadow: widget.deep,
+        primaryShadow: widget.buttonShadow ?? widget.deep,
       );
     } else {
       final players = _showActiveRoom
@@ -220,13 +284,15 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
         staticUids: _staticUids,
         resetting: _isResetting,
         onReset: _resetRoom,
+        resetShadow: widget.buttonShadow ?? MosiColors.ink,
         start: widget.onStart == null
             ? null
             // 시작할 수 있게 되는 순간 한 번만 가볍게 들립니다(로비 연출 4번).
             : MosiReadyLift(
                 ready: activeCount > 0,
                 child: _StartButtonFeedback(
-                  animation: _insufficientPlayers,
+                  animation: _startFeedback,
+                  feedbackKind: _startFeedbackKind,
                   label: activeCount == 0
                       ? context.l10n.waitingPlayers
                       : context.l10n.startWithPlayers(activeCount),
@@ -240,7 +306,7 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
                   ),
                   background: widget.startBackground,
                   foreground: widget.startForeground,
-                  shadowColor: widget.deep,
+                  shadowColor: widget.buttonShadow ?? widget.deep,
                 ),
               ),
       );
@@ -250,6 +316,7 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
       children: [
         MosiBox(
           padding: const EdgeInsets.all(20),
+          color: widget.cardColor,
           shadowColor: widget.deep,
           child: DefaultTextStyle(
             style: MosiFonts.sans(
@@ -302,6 +369,7 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
 class _StartButtonFeedback extends StatelessWidget {
   const _StartButtonFeedback({
     required this.animation,
+    required this.feedbackKind,
     required this.label,
     required this.onPressed,
     required this.loading,
@@ -312,6 +380,7 @@ class _StartButtonFeedback extends StatelessWidget {
   });
 
   final Animation<double> animation;
+  final _StartFeedbackKind feedbackKind;
   final String label;
   final VoidCallback? onPressed;
   final bool loading;
@@ -331,12 +400,7 @@ class _StartButtonFeedback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final insufficientLabel = GameLocale.select(
-      ko: '인원 부족',
-      en: 'Not enough players',
-      zhHans: '人数不足',
-      zhHant: '人數不足',
-    );
+    final feedbackLabel = feedbackKind.label;
     return AnimatedBuilder(
       animation: animation,
       builder: (context, _) {
@@ -350,7 +414,7 @@ class _StartButtonFeedback extends StatelessWidget {
             MosiButton(
               key: const Key('room-start-button'),
               label: label,
-              semanticLabel: showingFeedback ? insufficientLabel : label,
+              semanticLabel: showingFeedback ? feedbackLabel : label,
               onPressed: onPressed,
               loading: loading,
               // 누른 뒤 서버 준비를 기다리는 동안 눌린 채 진행 문구를 보입니다.
@@ -376,7 +440,7 @@ class _StartButtonFeedback extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(5),
                       child: DecoratedBox(
-                        key: const Key('room-start-insufficient-gradient'),
+                        key: Key('${feedbackKind.keyPrefix}-gradient'),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment(-1.8 + sweep, -1),
@@ -407,8 +471,8 @@ class _StartButtonFeedback extends StatelessWidget {
                       child: Transform.translate(
                         offset: Offset(0, 3 * (1 - labelStrength)),
                         child: Text(
-                          insufficientLabel,
-                          key: const Key('room-start-insufficient-label'),
+                          feedbackLabel,
+                          key: Key('${feedbackKind.keyPrefix}-label'),
                           maxLines: 1,
                           style: MosiFonts.sans(
                             locale: Localizations.maybeLocaleOf(context),
@@ -593,9 +657,11 @@ class _RoomBody extends StatelessWidget {
     required this.staticUids,
     required this.resetting,
     required this.onReset,
+    this.resetShadow = MosiColors.ink,
   });
 
   final Set<String> staticUids;
+  final Color resetShadow;
   final bool resetting;
   final VoidCallback onReset;
   final RoomProvider provider;
@@ -612,105 +678,136 @@ class _RoomBody extends StatelessWidget {
     final emptySlots = maxSlots == null
         ? 0
         : math.max(0, maxSlots! - players.length);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // QR은 패널 폭과 높이에 맞춘 크기로 가운데에 둡니다.
+        // 위 간격은 좌우 간격과 같게 두되 28을 넘지 않습니다.
+        // 참가자 수가 아니라 기기 크기만으로 계산해, 입장할 때마다 QR과
+        // 명단이 움직이지 않도록 합니다. 낮은 태블릿에서도 네 줄을 먼저
+        // 확보하고 남는 높이만 QR에 사용합니다.
+        final short =
+            constraints.maxHeight.isFinite && constraints.maxHeight < 560;
+        final dense =
+            constraints.maxHeight.isFinite && constraints.maxHeight < 500;
+        final codeSize = dense ? 28.0 : (short ? 32.0 : 40.0);
+        final rowHeight = dense ? _densePlayerRowHeight : _playerRowHeight;
+        final rowGap = dense ? _densePlayerRowGap : _playerRowGap;
+        final playerListHeight = (rowHeight + rowGap) * _visiblePlayerRows;
+        final wanted = constraints.maxWidth >= 240 ? 176.0 : 148.0;
+        var topGap = short
+            ? 0.0
+            : math.max(
+                0.0,
+                math.min(28.0, (constraints.maxWidth - wanted) / 2),
+              );
+        // QR 아래 코드·구분선·플레이어 머리줄·시작 버튼과 목록 네 줄 자리입니다.
+        // 글꼴의 실제 line-height와 Wrap 여유 높이도 함께 예약해야 작은 화면에서
+        // 계산값보다 목록 viewport가 줄어들지 않습니다.
+        const measuredVerticalOverhead = 33.0;
+        final below =
+            12 +
+            codeSize +
+            31 +
+            34 +
+            10 +
+            playerListHeight +
+            (start == null ? 0 : 68) +
+            measuredVerticalOverhead;
+        final byHeight = constraints.maxHeight.isFinite
+            ? constraints.maxHeight - below - topGap
+            : double.infinity;
+        final side = math.max(
+          48.0,
+          math.min(math.min(wanted, constraints.maxWidth), byHeight),
+        );
+        if (!short) {
+          topGap = math.max(
+            0.0,
+            math.min(28.0, (constraints.maxWidth - side) / 2),
+          );
+        }
+        return _buildBody(
+          context,
+          capacity,
+          emptySlots,
+          side,
+          topGap,
+          codeSize,
+          rowHeight,
+          rowGap,
+        );
+      },
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    int capacity,
+    int emptySlots,
+    double side,
+    double topGap,
+    double codeSize,
+    double rowHeight,
+    double rowGap,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Tooltip(
-              message: GameLocale.select(
+        SizedBox(height: topGap),
+        // QR과 방 코드만 가운데에 세로로 둡니다. 안내 문구는 두지 않습니다.
+        Center(
+          child: Tooltip(
+            message: GameLocale.select(
+              ko: 'QR 코드 확대',
+              en: 'Enlarge QR code',
+              zhHans: '放大二维码',
+              zhHant: '放大 QR Code',
+            ),
+            child: Semantics(
+              button: true,
+              label: GameLocale.select(
                 ko: 'QR 코드 확대',
                 en: 'Enlarge QR code',
                 zhHans: '放大二维码',
                 zhHant: '放大 QR Code',
               ),
-              child: Semantics(
-                button: true,
-                label: GameLocale.select(
-                  ko: 'QR 코드 확대',
-                  en: 'Enlarge QR code',
-                  zhHans: '放大二维码',
-                  zhHant: '放大 QR Code',
-                ),
-                child: GestureDetector(
-                  key: showActiveRoom
-                      ? const Key('active-room-qr-expand')
-                      : const Key('invite-room-qr-expand'),
-                  onTap: () => _showExpandedQr(context, roomCode),
-                  // 방이 생기면 코드 글자 뒤에 QR이 나타나고, 누르면 바로 이
-                  // QR이 커져 확대 창이 됩니다(로비 연출 6번).
-                  child: Builder(
-                    // 확대 창이 이 QR 자리에서 커져 나옵니다.
-                    builder: (qrContext) => GestureDetector(
-                      onTap: () => _showExpandedQr(
-                        qrContext,
-                        roomCode,
-                        origin: mosiOriginOf(qrContext),
-                      ),
-                      child: _QrEntrance(
+              child: GestureDetector(
+                key: showActiveRoom
+                    ? const Key('active-room-qr-expand')
+                    : const Key('invite-room-qr-expand'),
+                onTap: () => _showExpandedQr(context, roomCode),
+                // 방이 생기면 코드 글자 뒤에 QR이 나타나고, 누르면 바로 이
+                // QR이 커져 확대 창이 됩니다(로비 연출 6번).
+                child: Builder(
+                  // 확대 창이 이 QR 자리에서 커져 나옵니다.
+                  builder: (qrContext) => GestureDetector(
+                    onTap: () => _showExpandedQr(
+                      qrContext,
+                      roomCode,
+                      origin: mosiOriginOf(qrContext),
+                    ),
+                    child: _QrEntrance(
+                      roomCode: roomCode,
+                      child: RoomQrCard(
                         roomCode: roomCode,
-                        child: RoomQrCard(roomCode: roomCode, size: qrSize),
+                        size: side,
+                        framed: false,
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'JOIN ROOM',
-                    style: MosiFonts.grotesk(
-                      locale: Localizations.maybeLocaleOf(context),
-                      size: 12,
-                      color: MosiColors.navy,
-                      letterSpacing: 2.5,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    GameLocale.select(
-                      ko: '휴대폰 카메라로 찍으면 바로 들어와요',
-                      en: 'Scan with a phone camera to join instantly',
-                      zhHans: '用手机相机扫描即可加入',
-                      zhHant: '用手機相機掃描即可加入',
-                    ),
-                    style: MosiFonts.sans(
-                      locale: Localizations.maybeLocaleOf(context),
-                      size: 14,
-                      weight: FontWeight.w600,
-                      color: MosiColors.navy,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    GameLocale.select(
-                      ko: '방 코드',
-                      en: 'Room code',
-                      zhHans: '房间码',
-                      zhHant: '房間碼',
-                    ),
-                    style: MosiFonts.sans(
-                      locale: Localizations.maybeLocaleOf(context),
-                      size: 12,
-                      weight: FontWeight.w600,
-                      color: MosiColors.navy,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  _CopyableRoomCode(
-                    roomCode: roomCode,
-                    fontSize: 28,
-                    staggered: true,
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: _CopyableRoomCode(
+            roomCode: roomCode,
+            fontSize: codeSize,
+            alignment: Alignment.center,
+            staggered: true,
+          ),
         ),
         const SizedBox(height: 14),
         const MosiDashedDivider(),
@@ -754,6 +851,7 @@ class _RoomBody extends StatelessWidget {
               label: resetting ? context.l10n.resetting : context.l10n.reset,
               variant: MosiButtonVariant.outline,
               foreground: MosiColors.navy,
+              shadowColor: resetShadow,
               height: 34,
               fontSize: 13,
               radius: 999,
@@ -806,6 +904,8 @@ class _RoomBody extends StatelessWidget {
                   players: players,
                   emptySlots: emptySlots,
                   staticUids: staticUids,
+                  rowHeight: rowHeight,
+                  rowGap: rowGap,
                 ),
         ),
         if (start != null) ...[const SizedBox(height: 12), start!],
@@ -820,11 +920,15 @@ class _AnimatedPlayerList extends StatefulWidget {
     required this.players,
     required this.emptySlots,
     required this.staticUids,
+    required this.rowHeight,
+    required this.rowGap,
   });
 
   final RoomProvider provider;
   final List<RoomPlayer> players;
   final int emptySlots;
+  final double rowHeight;
+  final double rowGap;
 
   /// 카드가 처음 그려질 때 이미 있던 참가자입니다. 이들은 미끄러져 들어오지
   /// 않고 제자리에 바로 보입니다(화면 전환으로 다시 그려질 때 포함).
@@ -838,11 +942,13 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
   final GlobalKey<SliverAnimatedListState> _listKey =
       GlobalKey<SliverAnimatedListState>();
   late List<RoomPlayer> _players;
+  late final Set<String> _enteredUids;
 
   @override
   void initState() {
     super.initState();
     _players = List<RoomPlayer>.of(widget.players);
+    _enteredUids = Set<String>.of(widget.staticUids);
   }
 
   @override
@@ -859,6 +965,7 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
       final player = _players[index];
       if (nextUids.contains(player.uid)) continue;
       _players.removeAt(index);
+      _enteredUids.remove(player.uid);
       _listKey.currentState?.removeItem(
         index,
         (context, animation) => _PlayerExitTransition(
@@ -890,10 +997,11 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
 
   Widget _buildPlayerTile(RoomPlayer player) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: widget.rowGap),
       child: _PlayerTile(
         key: ValueKey('room-player-${player.uid}'),
         player: player,
+        height: widget.rowHeight,
         isRemoving: widget.provider.isRemovingPlayer(player.uid),
         onRemove: () => unawaited(widget.provider.removePlayer(player.uid)),
       ),
@@ -903,12 +1011,16 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
   @override
   Widget build(BuildContext context) {
     return CustomScrollView(
+      key: const Key('room-player-list-scroll'),
       slivers: [
         SliverAnimatedList(
           key: _listKey,
           initialItemCount: _players.length,
           itemBuilder: (context, index, animation) {
             final player = _players[index];
+            // Sliver가 인덱스 이동·스크롤로 행을 다시 만들더라도 한 번
+            // 등장한 참가자는 즉시 제자리에 표시합니다.
+            final animateEntrance = _enteredUids.add(player.uid);
             return SizeTransition(
               sizeFactor: CurvedAnimation(
                 parent: animation,
@@ -918,7 +1030,7 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
               child: _PlayerEntranceTransition(
                 key: ValueKey('room-player-entrance-${player.uid}'),
                 playerUid: player.uid,
-                animate: !widget.staticUids.contains(player.uid),
+                animate: animateEntrance,
                 child: _buildPlayerTile(player),
               ),
             );
@@ -926,9 +1038,9 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
         ),
         SliverList.builder(
           itemCount: widget.emptySlots,
-          itemBuilder: (context, index) => const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: _EmptySeatRow(),
+          itemBuilder: (context, index) => Padding(
+            padding: EdgeInsets.only(bottom: widget.rowGap),
+            child: _EmptySeatRow(height: widget.rowHeight),
           ),
         ),
       ],
@@ -937,14 +1049,16 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
 }
 
 class _EmptySeatRow extends StatelessWidget {
-  const _EmptySeatRow();
+  const _EmptySeatRow({required this.height});
+
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     return MosiDashedBorder(
       color: MosiColors.navyFaint,
       child: Container(
-        height: 46,
+        height: height,
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: Text(
@@ -1197,11 +1311,13 @@ class _PlayerTile extends StatefulWidget {
   const _PlayerTile({
     super.key,
     required this.player,
+    required this.height,
     required this.isRemoving,
     required this.onRemove,
   });
 
   final RoomPlayer player;
+  final double height;
   final bool isRemoving;
   final VoidCallback onRemove;
 
@@ -1247,95 +1363,168 @@ class _PlayerTileState extends State<_PlayerTile> {
   Widget build(BuildContext context) {
     final player = widget.player;
     return SizedBox(
-      height: 46,
-      child: Row(
-        children: [
-          MosiFace(characterId: player.characterId, size: 38, ring: true),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(
+      height: widget.height,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 240;
+          final itemGap = compact ? 4.0 : 6.0;
+          return Row(
+            children: [
+              // NEW와 연결 끊김은 이름 옆 칸이 아니라 얼굴 위에 얹습니다.
+              // 둘 다 줄에서 폭을 쓰지 않아 닉네임 자리가 두 배로 넓어집니다.
+              _PlayerFace(
+                player: player,
+                size: compact ? 32 : 38,
+                isNew: _isNew,
+              ),
+              SizedBox(width: compact ? 8 : 12),
+              // 닉네임(최대 5글자)은 말줄임 없이 전부 보여 줍니다. 칸보다 길면
+              // 잘라 내지 않고 글자를 조금 줄입니다.
+              Expanded(
+                child: FittedBox(
+                  key: ValueKey('player-nickname-${player.uid}'),
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
                   child: Text(
                     player.nickname,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 16,
+                      size: compact ? 14 : 16,
                       weight: FontWeight.w700,
-                      color: MosiColors.navy,
+                      color: player.isConnected
+                          ? MosiColors.navy
+                          : MosiColors.navyDim,
                     ),
                   ),
                 ),
-                if (_isNew) ...[
-                  const SizedBox(width: 8),
-                  Text(
-                    'NEW',
-                    style: MosiFonts.grotesk(
-                      locale: Localizations.maybeLocaleOf(context),
-                      size: 11,
-                      color: MosiColors.red,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          // 상태 알약이 생겼다 사라져도 닉네임과 X 단추가 움직이지 않도록
-          // 오른쪽 상태 영역을 항상 같은 폭으로 예약합니다.
-          const SizedBox(width: 6),
-          SizedBox(
-            width: 82,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 140),
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
-              child: player.isConnected
-                  ? const SizedBox(
-                      key: ValueKey('connected-player-status-placeholder'),
-                    )
-                  : FittedBox(
-                      key: ValueKey('disconnected-player-${player.uid}-fit'),
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: MosiPill(
-                        key: ValueKey('disconnected-player-${player.uid}'),
-                        label: context.l10n.connectionLost,
-                        color: MosiColors.red,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
+              ),
+              SizedBox(width: itemGap),
+              SizedBox(
+                width: compact ? 30 : 36,
+                height: compact ? 30 : 36,
+                child: widget.isRemoving
+                    ? const Padding(
+                        padding: EdgeInsets.all(7),
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : IconButton(
+                        tooltip: GameLocale.select(
+                          ko: '내보내기',
+                          en: 'Remove player',
+                          zhHans: '移出玩家',
+                          zhHant: '移出玩家',
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed: widget.onRemove,
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: compact ? 18 : 20,
+                          color: MosiColors.muted,
                         ),
                       ),
-                    ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// 참가자 얼굴입니다. 상태를 이름 옆이 아니라 얼굴 위에 담습니다.
+///
+/// 방금 들어온 사람은 오른쪽 위에 빨간 점이 붙고, 연결이 끊긴 사람은 얼굴이
+/// 흐려지며 테두리가 빨갛게 바뀝니다. 둘 다 줄에서 가로 폭을 쓰지 않으므로
+/// 닉네임이 줄 안쪽을 거의 다 쓸 수 있습니다.
+/// 디자인: Claude Design '참가자 목록 NEW 표시 3안' A안.
+class _PlayerFace extends StatelessWidget {
+  const _PlayerFace({
+    required this.player,
+    required this.size,
+    required this.isNew,
+  });
+
+  final RoomPlayer player;
+  final double size;
+  final bool isNew;
+
+  /// 얼굴을 흑백으로 만들면서 한 번에 흐리게 합니다. Opacity 위젯과 달리
+  /// 화면 밖 버퍼를 만들지 않아 상태가 바뀌는 프레임이 깜빡이지 않습니다.
+  static const _disconnectedFilter = ColorFilter.matrix(<double>[
+    .2126, .7152, .0722, 0, 0, //
+    .2126, .7152, .0722, 0, 0, //
+    .2126, .7152, .0722, 0, 0, //
+    0, 0, 0, .55, 0, //
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final connected = player.isConnected;
+    final borderWidth = connected ? 2.5 : 3.0;
+    final showDot = connected && isNew;
+    // 점은 눈으로만 알 수 있으므로 상태를 읽어 주는 문구도 함께 답니다.
+    final status = connected
+        ? (isNew
+              ? GameLocale.select(
+                  ko: '방금 들어옴',
+                  en: 'Just joined',
+                  zhHans: '刚加入',
+                  zhHant: '剛加入',
+                )
+              : null)
+        : context.l10n.connectionLost;
+    Widget face = MosiFace(
+      characterId: player.characterId,
+      size: size - borderWidth * 2,
+    );
+    if (!connected) {
+      face = ColorFiltered(colorFilter: _disconnectedFilter, child: face);
+    }
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Semantics(
+            key: ValueKey('player-face-${player.uid}'),
+            container: true,
+            label: status,
+            // 얼굴 이미지의 캐릭터 이름과 상태가 합쳐지지 않게 상태를
+            // 독립 라벨로 읽습니다. 참가자 이름은 같은 행에서 따로 읽힙니다.
+            excludeSemantics: true,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: MosiColors.white,
+                border: Border.all(
+                  color: connected ? MosiColors.ink : MosiColors.red,
+                  width: borderWidth,
+                ),
+              ),
+              child: ClipOval(child: face),
             ),
           ),
-          const SizedBox(width: 6),
-          SizedBox(
-            width: 36,
-            height: 36,
-            child: widget.isRemoving
-                ? const Padding(
-                    padding: EdgeInsets.all(9),
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : IconButton(
-                    tooltip: GameLocale.select(
-                      ko: '내보내기',
-                      en: 'Remove player',
-                      zhHans: '移出玩家',
-                      zhHant: '移出玩家',
-                    ),
-                    padding: EdgeInsets.zero,
-                    onPressed: widget.onRemove,
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: MosiColors.muted,
-                    ),
-                  ),
+          // 들어온 지 얼마 안 된 사람만 점이 붙고, 시간이 지나면 줄어들며 사라집니다.
+          Positioned(
+            right: -2,
+            top: -2,
+            child: AnimatedScale(
+              key: ValueKey('player-new-${player.uid}'),
+              scale: showDot ? 1 : 0,
+              duration: const Duration(milliseconds: 220),
+              curve: showDot ? Curves.easeOutBack : Curves.easeIn,
+              child: Container(
+                width: size * .37,
+                height: size * .37,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: MosiColors.red,
+                  border: Border.all(color: MosiColors.ink, width: 2),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -1352,10 +1541,18 @@ class _PlayerTileState extends State<_PlayerTile> {
 /// Row 직속 자식이라 가로·세로가 모두 무한이었고 그때마다
 /// `RenderAspectRatio has unbounded constraints`로 화면이 통째로 죽었습니다.
 class RoomQrCard extends StatelessWidget {
-  const RoomQrCard({super.key, required this.roomCode, required this.size});
+  const RoomQrCard({
+    super.key,
+    required this.roomCode,
+    required this.size,
+    this.framed = true,
+  });
 
   final String roomCode;
   final double size;
+
+  /// false면 검정 테두리 대신 연보라 얇은 테두리로 그립니다(로비 방 패널).
+  final bool framed;
 
   @override
   Widget build(BuildContext context) {
@@ -1373,10 +1570,12 @@ class RoomQrCard extends StatelessWidget {
           width: side,
           height: side,
           child: Container(
-            padding: EdgeInsets.all(side * 0.07),
+            padding: EdgeInsets.all(side * (framed ? 0.07 : 0.04)),
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border.all(color: MosiColors.ink, width: 3),
+              border: framed
+                  ? Border.all(color: MosiColors.ink, width: 3)
+                  : Border.all(color: const Color(0xFFE2DBFD), width: 2),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Stack(

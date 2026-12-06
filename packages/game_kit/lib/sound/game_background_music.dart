@@ -46,6 +46,7 @@ class GameBackgroundMusic with WidgetsBindingObserver {
   bool _observing = false;
   String? _asset;
   int _operationGeneration = 0;
+  double _playbackMultiplier = 1;
 
   /// 배경음악이 재생 중인지 여부입니다.
   bool get isPlaying => _isPlaying;
@@ -56,6 +57,12 @@ class GameBackgroundMusic with WidgetsBindingObserver {
   /// 때 확실히 멈출 수 있습니다.
   void attach(BuildContext context) {
     _sound ??= SoundEffects.of(context);
+    if (_playbackMultiplier != 1) {
+      _run(
+        _sound?.setBgmPlaybackMultiplier(_playbackMultiplier),
+        '배경음악 재생 크기를 적용하지 못했습니다',
+      );
+    }
     if (!_observing) {
       _observing = true;
       WidgetsBinding.instance.addObserver(this);
@@ -114,6 +121,7 @@ class GameBackgroundMusic with WidgetsBindingObserver {
 
   /// 배경음악을 멈춥니다. 화면의 `dispose`에서 반드시 호출하세요.
   void stop() {
+    restorePlaybackVolume();
     if (!_isPlaybackRequested && !_isPlaying) return;
 
     _isPlaybackRequested = false;
@@ -122,6 +130,38 @@ class GameBackgroundMusic with WidgetsBindingObserver {
     _asset = null;
     _operationGeneration += 1;
     _run(_sound?.stopBgm(), '배경음악을 멈추지 못했습니다');
+  }
+
+  /// 사용자 설정을 유지한 채 현재 BGM 재생 크기에 임시 배율을 적용합니다.
+  ///
+  /// 포카드 연출은 `0.5`를 사용하며, 같은 값이 반복돼도 다시 곱하지 않으므로
+  /// 감쇠가 누적되지 않습니다. 연출이 끝나면 [restorePlaybackVolume]을
+  /// 호출하세요.
+  void setPlaybackMultiplier(double multiplier) {
+    final normalized = multiplier.clamp(0.0, 1.0).toDouble();
+    if (_playbackMultiplier == normalized) return;
+    _playbackMultiplier = normalized;
+    _run(_sound?.setBgmPlaybackMultiplier(normalized), '배경음악 재생 크기를 바꾸지 못했습니다');
+  }
+
+  /// 사용자 설정을 유지한 채 현재 BGM 재생 크기를 부드럽게 전환합니다.
+  void fadePlaybackMultiplier(double multiplier, {required Duration duration}) {
+    final normalized = multiplier.clamp(0.0, 1.0).toDouble();
+    if (_playbackMultiplier == normalized) return;
+    _playbackMultiplier = normalized;
+    _run(
+      _sound?.fadeBgmPlaybackMultiplier(normalized, duration: duration),
+      '배경음악 재생 크기를 서서히 바꾸지 못했습니다',
+    );
+  }
+
+  /// 임시로 낮춘 BGM을 현재 사용자 설정의 원래 크기로 돌립니다.
+  void restorePlaybackVolume({Duration duration = Duration.zero}) {
+    if (duration <= Duration.zero) {
+      setPlaybackMultiplier(1);
+      return;
+    }
+    fadePlaybackMultiplier(1, duration: duration);
   }
 
   /// 배경음악을 **서서히 줄이며** 멈춥니다.

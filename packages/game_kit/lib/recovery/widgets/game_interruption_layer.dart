@@ -291,7 +291,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text(
+                          MosiBalancedText(
                             current.causes.isEmpty
                                 ? GameLocale.select(
                                     ko: '모든 기기의 화면 준비를 확인하고 있어요.',
@@ -305,6 +305,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
                                     zhHans: '正在等待连接与画面准备。',
                                     zhHant: '正在等待連線與畫面準備。',
                                   ),
+                            maxLines: 3,
                             style: MosiFonts.sans(
                               size: 15,
                               color: const Color(0xFFD9D3FF),
@@ -324,8 +325,9 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
                           for (final (text, color) in notes)
                             Padding(
                               padding: const EdgeInsets.only(top: 8),
-                              child: Text(
+                              child: MosiBalancedText(
                                 text,
+                                maxLines: 3,
                                 style: MosiFonts.sans(
                                   size: 13,
                                   weight: FontWeight.w600,
@@ -458,9 +460,11 @@ class _DecisionButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          boxShadow: const [
-            BoxShadow(color: Colors.black, offset: Offset(0, 5)),
-          ],
+          boxShadow: enabled
+              ? const [
+                  BoxShadow(color: MosiPressShadow.color, offset: Offset(5, 5)),
+                ]
+              : null,
         ),
         child: FilledButton(
           onPressed: onPressed,

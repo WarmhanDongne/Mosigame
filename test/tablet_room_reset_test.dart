@@ -204,21 +204,53 @@ void main() {
           ),
         ];
 
+      final semantics = tester.ensureSemantics();
       await _pumpPanel(tester, provider);
 
       expect(find.text('학부생'), findsOneWidget);
-      expect(find.text('연결 끊김'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('disconnected-player-offline-player')),
-        findsOneWidget,
-      );
-      // 정상 연결 참가자에게는 준비 완료 같은 상태 알약을 붙이지 않습니다.
+      // 상태는 이름 옆 알약이 아니라 얼굴에 담깁니다. 글자가 없으므로
+      // 화면을 읽어 주는 문구로 확인합니다.
+      expect(find.bySemanticsLabel('연결 끊김'), findsOneWidget);
+      expect(find.text('연결 끊김'), findsNothing);
+      // 정상 연결 참가자에게는 아무 상태도 붙이지 않습니다.
       expect(find.text('대학원생'), findsOneWidget);
       expect(find.text('준비 완료'), findsNothing);
+      expect(find.bySemanticsLabel('방금 들어옴'), findsNothing);
+      semantics.dispose();
+      provider.dispose();
+    });
+
+    testWidgets('방금 들어온 참가자는 얼굴에만 표시하고 이름 자리를 줄이지 않는다', (tester) async {
+      final provider = _provider(_FakeRoomService())
+        ..roomCode = 'ABCDE'
+        ..players = [
+          RoomPlayer(
+            uid: 'new-player',
+            nickname: '김진성최고',
+            characterId: 'frog',
+            isConnected: true,
+            seatIndex: 0,
+            role: 'player',
+            status: 'active',
+            joinedAt: DateTime.now(),
+            penaltyAttemptCount: 0,
+          ),
+        ];
+      final semantics = tester.ensureSemantics();
+      await _pumpPanel(tester, provider);
+      await tester.pumpAndSettle();
+
+      // NEW 글자 대신 얼굴 표시와 읽어 주는 문구만 남습니다.
+      expect(find.text('NEW'), findsNothing);
+      expect(find.bySemanticsLabel('방금 들어옴'), findsOneWidget);
+      // 상태 칸(82px)이 없어져 이름이 줄 안쪽을 거의 다 씁니다.
       expect(
-        find.byKey(const ValueKey('disconnected-player-online-player')),
-        findsNothing,
+        tester
+            .getSize(find.byKey(const ValueKey('player-nickname-new-player')))
+            .width,
+        greaterThan(150),
       );
+      semantics.dispose();
       provider.dispose();
     });
 
@@ -236,6 +268,7 @@ void main() {
       final provider = _provider(_FakeRoomService())
         ..roomCode = 'ABCDE'
         ..players = [player(true)];
+      final semantics = tester.ensureSemantics();
       await _pumpPanel(tester, provider);
       await tester.pumpAndSettle();
       final close = find.byTooltip('내보내기');
@@ -246,17 +279,18 @@ void main() {
       provider
         ..players = [player(false)]
         ..notifyListeners();
-      await tester.pump();
-      expect(find.text('연결 끊김'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('연결 끊김'), findsOneWidget);
       expect(tester.getRect(close), closeRect);
       expect(tester.getRect(name).left, nameLeft);
 
       provider
         ..players = [player(true)]
         ..notifyListeners();
-      await tester.pump();
-      expect(find.text('연결 끊김'), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('연결 끊김'), findsNothing);
       expect(tester.getRect(close), closeRect);
+      semantics.dispose();
       provider.dispose();
     });
 
@@ -301,6 +335,88 @@ void main() {
           expect(tester.takeException(), isNull);
           provider.dispose();
         }
+      }
+    });
+
+    testWidgets('기기 크기별로 참가자 네 명을 스크롤 없이 고정 배치한다', (tester) async {
+      RoomPlayer player(int index) => RoomPlayer(
+        uid: 'fixed-player-$index',
+        nickname: '플레이어$index',
+        characterId: 'frog',
+        isConnected: true,
+        seatIndex: index,
+        role: 'player',
+        status: 'active',
+        penaltyAttemptCount: 0,
+      );
+
+      for (final size in const [
+        Size(264, 480),
+        Size(300, 600),
+        Size(310, 800),
+      ]) {
+        final provider = _provider(_FakeRoomService())
+          ..roomCode = 'ABCDE'
+          ..players = List.generate(4, player);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: size.width,
+                height: size.height,
+                child: TabletRoomPanel(provider: provider, onStart: () {}),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final listFinder = find.byKey(const Key('room-player-list-scroll'));
+        final listRect = tester.getRect(listFinder);
+        final scrollable = tester.state<ScrollableState>(
+          find.descendant(of: listFinder, matching: find.byType(Scrollable)),
+        );
+        expect(
+          scrollable.position.maxScrollExtent,
+          0,
+          reason:
+              '$size viewport=${scrollable.position.viewportDimension} '
+              'pixels=${scrollable.position.pixels} '
+              'min=${scrollable.position.minScrollExtent}',
+        );
+        for (var index = 0; index < 4; index += 1) {
+          final rowRect = tester.getRect(
+            find.byKey(ValueKey('room-player-fixed-player-$index')),
+          );
+          expect(
+            rowRect.top,
+            greaterThanOrEqualTo(listRect.top),
+            reason: '$size',
+          );
+          expect(
+            rowRect.bottom,
+            lessThanOrEqualTo(listRect.bottom),
+            reason: '$size',
+          );
+        }
+
+        final qrFinder = find.descendant(
+          of: find.byKey(const Key('active-room-qr-expand')),
+          matching: find.byType(RoomQrCard),
+        );
+        final fourPlayerQrRect = tester.getRect(qrFinder);
+        final fourPlayerListRect = tester.getRect(listFinder);
+
+        provider
+          ..players = [player(0)]
+          ..notifyListeners();
+        await tester.pumpAndSettle();
+
+        expect(tester.getRect(qrFinder), fourPlayerQrRect, reason: '$size');
+        expect(tester.getRect(listFinder), fourPlayerListRect, reason: '$size');
+        expect(tester.takeException(), isNull, reason: '$size');
+        await tester.pumpWidget(const SizedBox.shrink());
+        provider.dispose();
       }
     });
 
@@ -364,6 +480,50 @@ void main() {
       expect(find.text('애니메이션 플레이어'), findsNothing);
       // 마지막 참가자가 나가면 QR 카드는 그대로 두고 '기다리는 중' 안내로 돌아갑니다.
       expect(find.byKey(const Key('room-waiting-for-players')), findsOneWidget);
+      provider.dispose();
+    });
+
+    testWidgets('새 참가자가 앞에 추가돼도 기존 참가자는 다시 등장하지 않는다', (tester) async {
+      RoomPlayer player(String uid) => RoomPlayer(
+        uid: uid,
+        nickname: uid,
+        characterId: 'frog',
+        isConnected: true,
+        seatIndex: 0,
+        role: 'player',
+        status: 'active',
+        penaltyAttemptCount: 0,
+      );
+      final provider = _provider(_FakeRoomService())..roomCode = 'ABCDE';
+      await _pumpPanel(tester, provider);
+      provider
+        ..players = [player('existing')]
+        ..notifyListeners();
+      await tester.pumpAndSettle();
+      double offset(String uid) => tester
+          .widget<Transform>(find.byKey(ValueKey('room-player-motion-$uid')))
+          .transform
+          .getTranslation()
+          .x;
+      expect(offset('existing'), 0);
+
+      provider
+        ..players = [player('new'), player('existing')]
+        ..notifyListeners();
+      await tester.pump();
+      expect(offset('existing'), 0);
+      // 새 슬롯의 높이가 0인 첫 프레임에는 Sliver가 자식을 아직 배치하지 않습니다.
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(offset('new'), greaterThan(0));
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(offset('existing'), 0);
+      expect(offset('new'), greaterThan(0));
+      await tester.pumpAndSettle();
+      provider.notifyListeners();
+      await tester.pump();
+      expect(offset('existing'), 0);
+      expect(offset('new'), 0);
+      await tester.pumpWidget(const SizedBox.shrink());
       provider.dispose();
     });
 

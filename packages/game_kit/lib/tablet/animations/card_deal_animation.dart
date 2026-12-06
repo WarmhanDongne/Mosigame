@@ -417,8 +417,7 @@ class CardDealAnimationState extends State<CardDealAnimation>
   static const double _dealAfterSetAside = 0.36;
 
   /// 첫 카드가 출발하는 진행도입니다. 남겨 둘 카드가 있으면 먼저 빼 둡니다.
-  double get _dealDelay =>
-      widget.reserveCardCount > 0 ? _dealAfterSetAside : 0;
+  double get _dealDelay => widget.reserveCardCount > 0 ? _dealAfterSetAside : 0;
 
   /// 카드 수가 많아져도 마지막 카드가 [_dealEnd] 이전에 도착하도록
   /// 카드 한 장당 비행 구간을 자동으로 압축합니다.

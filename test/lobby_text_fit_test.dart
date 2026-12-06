@@ -10,6 +10,7 @@ import 'package:project00/generated/l10n/app_localizations.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
+import 'package:project00/platform/home/gamelist/widgets/game_metadata_badge.dart';
 import 'package:project00/platform/home/store/services/game_bundle_service.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
@@ -17,6 +18,7 @@ import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_service.dart';
 import 'package:project00/platform/home/store/screens/tablet_store_screen.dart';
 import 'package:project00/platform/home/tablet/screens/tablet_game_detail.dart';
+import 'package:project00/platform/home/tablet/widgets/detail/game_cinematic.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_game_shelf.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_layout.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_room_panel.dart';
@@ -87,6 +89,15 @@ final _games = [
     'playTime': 30,
     'storeVisible': true,
   }),
+  GameInfo.fromJson({
+    'id': 'russian_roulette',
+    'name': '러시안 룰렛',
+    'description': '총구의 방향을 바꾸며 마지막 생존자를 가리는 파티 생존 게임이에요.',
+    'minPlayers': 2,
+    'maxPlayers': 8,
+    'playTime': 15,
+    'storeVisible': true,
+  }),
 ];
 
 const _players = [
@@ -114,11 +125,17 @@ const _players = [
 
 // 자주 쓰는 iPad·안드로이드 태블릿의 가로·세로 크기입니다.
 const _sizes = [
+  Size(600, 960),
+  Size(800, 1280),
+  Size(900, 600),
   Size(1024, 768),
   Size(1133, 744),
   Size(1180, 820),
   Size(1194, 834),
+  Size(1280, 720),
   Size(1280, 800),
+  Size(1366, 1024),
+  Size(1920, 1200),
   Size(960, 600),
   Size(768, 1024),
 ];
@@ -139,7 +156,24 @@ bool _invisible(RenderObject render) {
 List<String> _clippedTexts(WidgetTester tester) {
   final screen = Offset.zero & tester.view.physicalSize;
   final clipped = <String>[];
+  // 게임 상세의 1인칭 연출은 휴대폰이 화면 끝으로 오르내리며 일부러 잘립니다.
+  final cinematic = find
+      .descendant(
+        of: find.byKey(gameCinematicKey),
+        matching: find.byType(RichText),
+      )
+      .evaluate()
+      .toSet();
+  final stackedScrollFinder = find.byKey(tabletLobbyStackedScrollKey);
+  final stackedViewport = stackedScrollFinder.evaluate().isEmpty
+      ? null
+      : tester.getRect(stackedScrollFinder);
+  final stackedScroll = find
+      .descendant(of: stackedScrollFinder, matching: find.byType(RichText))
+      .evaluate()
+      .toSet();
   for (final element in find.byType(RichText).evaluate()) {
+    if (cinematic.contains(element)) continue;
     final render = element.renderObject;
     if (render is! RenderParagraph || !render.hasSize) continue;
     final text = render.text.toPlainText();
@@ -151,6 +185,15 @@ List<String> _clippedTexts(WidgetTester tester) {
       continue;
     }
     final rect = _global(render);
+    final inStackedScroll = stackedScroll.contains(element);
+    // 세로·분할 화면에서는 화면 밖의 방 패널까지 한 스크롤 영역으로
+    // 이어집니다. 지금 보이는 영역 밖의 글자는 스크롤한 다음 검사합니다.
+    if (inStackedScroll &&
+        stackedViewport != null &&
+        (rect.top < stackedViewport.top ||
+            rect.bottom > stackedViewport.bottom)) {
+      continue;
+    }
     var bounds = screen;
     for (RenderObject? node = render.parent; node != null; node = node.parent) {
       final clips =
@@ -169,6 +212,18 @@ List<String> _clippedTexts(WidgetTester tester) {
     }
   }
   return clipped;
+}
+
+/// 세로 배치에서는 위쪽 본문과 아래쪽 방 패널을 각각 화면에 보이게 한 뒤
+/// 검사합니다. 좌우 배치에서는 현재 화면을 한 번만 검사합니다.
+Future<List<String>> _clippedLobbyTexts(WidgetTester tester) async {
+  final clipped = <String>{..._clippedTexts(tester)};
+  if (find.byKey(tabletLobbyStackedScrollKey).evaluate().isNotEmpty) {
+    await tester.ensureVisible(find.byType(TabletRoomPanel));
+    await tester.pump();
+    clipped.addAll(_clippedTexts(tester));
+  }
+  return clipped.toList();
 }
 
 Widget _app(Locale locale, Widget home) => MaterialApp(
@@ -275,7 +330,7 @@ void main() {
           );
           await _settle(tester);
           final where = '선반 $size ${game.id}';
-          for (final text in _clippedTexts(tester)) {
+          for (final text in await _clippedLobbyTexts(tester)) {
             problems.add('$where: $text');
           }
           if (tester.takeException() case final Object error) {
@@ -292,7 +347,7 @@ void main() {
           final title = tester.widget<Text>(
             find.byKey(const Key('shelf-info-title')),
           );
-          final description = tester.widget<Text>(
+          final description = tester.widget<MosiBalancedText>(
             find.byKey(const Key('shelf-info-description')),
           );
           if ((title.style?.fontSize ?? 0) < 32) {
@@ -301,11 +356,21 @@ void main() {
           if ((description.style?.fontSize ?? 0) < 16) {
             problems.add('$where: 설명 기준 크기가 16보다 작음');
           }
-          for (final pill in tester.widgetList<MosiPill>(
-            find.descendant(of: content, matching: find.byType(MosiPill)),
-          )) {
-            if (pill.fontSize < 14) {
-              problems.add('$where: 인원·시간 기준 크기가 14보다 작음');
+          if (description.maxLines != 3) {
+            problems.add('$where: 설명이 최대 3줄이 아님');
+          }
+          final metadata = tester.widgetList<GameMetadataBadge>(
+            find.descendant(
+              of: content,
+              matching: find.byType(GameMetadataBadge),
+            ),
+          );
+          if (metadata.length != 2) {
+            problems.add('$where: 시간·인원 배지가 각각 표시되지 않음');
+          }
+          for (final badge in metadata) {
+            if (badge.height < 48) {
+              problems.add('$where: 시간·인원 배지 높이가 48보다 작음');
             }
           }
           final detailButton = tester.widget<MosiButton>(
@@ -319,7 +384,8 @@ void main() {
         }
 
         for (final game in _games) {
-          for (final parts in [false, true]) {
+          // 상세 화면은 탭 없이 1인칭 연출 하나만 보여 줍니다.
+          for (final parts in [false]) {
             final room = _room();
             await tester.pumpWidget(
               _app(
@@ -330,6 +396,7 @@ void main() {
                     content: TabletGameDetailContent(
                       game: game,
                       roomProvider: room,
+                      onOpenTutorial: () {},
                     ),
                     roomPanel: TabletRoomPanel(provider: room, onStart: () {}),
                   ),
@@ -342,7 +409,30 @@ void main() {
             }
             await _settle(tester);
             final where = '상세 $size ${game.id} ${parts ? '구성품' : '미리보기'}';
-            for (final text in _clippedTexts(tester)) {
+            final tutorialButton = tester.widget<FilledButton>(
+              find.byKey(const ValueKey('tablet-game-detail-tutorial')),
+            );
+            final expectedTutorialForeground = switch (game.id) {
+              'final_call' || 'russian_roulette' => MosiColors.ink,
+              _ => Colors.white,
+            };
+            expect(
+              tutorialButton.style?.foregroundColor?.resolve({}),
+              expectedTutorialForeground,
+              reason: '$where: 게임 설명 버튼 전경색이 게임별 대비색이어야 함',
+            );
+            final tutorialLabel = tester.widget<Text>(
+              find.descendant(
+                of: find.byKey(const ValueKey('tablet-game-detail-tutorial')),
+                matching: find.byType(Text),
+              ),
+            );
+            expect(
+              tutorialLabel.style?.color,
+              expectedTutorialForeground,
+              reason: where,
+            );
+            for (final text in await _clippedLobbyTexts(tester)) {
               problems.add('$where: $text');
             }
             if (tester.takeException() case final Object error) {
