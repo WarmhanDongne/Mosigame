@@ -23,7 +23,6 @@ import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/game_sounds.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
-import 'package:game_eleven/shared/models/tiles.dart';
 import 'package:game_eleven/shared/models/timing.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
@@ -34,6 +33,7 @@ import 'package:game_eleven/shared/services/game_service.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
 import 'package:game_eleven/shared/widgets/rule_summary.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
+import 'package:game_eleven/tablet/src/draw_to_game_clock.dart';
 import 'package:game_eleven/tablet/src/phase_clock.dart';
 import 'package:game_eleven/tablet/src/sound_cues.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
@@ -61,7 +61,7 @@ class ElevenTabletGame extends ConsumerStatefulWidget {
 /// 실제 태블릿 메뉴와 검수 캡처가 같은 규칙 창을 엽니다.
 /// 휴대폰과 같은 규칙 요약판(룰북 B안)을 딤 .86 위 가운데에 엽니다. 예전 마크다운
 /// 룰북([ElevenScreenCopy.rulebookMarkdown]) 문구는 남겨 둡니다.
-/// [provider]를 주면 '게임 설명 다시 보기'(첫 플레이 튜토리얼)가 함께 보입니다.
+/// [provider]를 주면 '게임 설명 다시 보기'(1분 요약 튜토리얼)가 함께 보입니다.
 Future<void> showElevenTabletRules(
   BuildContext context, {
   GameRoomContext? provider,

@@ -3,7 +3,8 @@
 // 시안 ElevenTutorialQuickProto: 단계마다 [cap]초 동안 태블릿에 딤 + 문구를 띄운 뒤
 // 딤을 걷고 게임 보드를 [play] 구간만큼 재생한다. 휴대폰은 단계 길이의 비율([frames])
 // 에 맞춰 실제 화면 그림을 바꾸며 부분 딤·문구·화살표·터치로 짚어 준다.
-// 쓰는 곳: 인게임 밖(로비 상세 '게임 설명 전체 보기').
+// 쓰는 곳: 로비 상세 '게임 설명 전체 보기', 게임 안 태블릿 룰북 '게임 설명 다시 보기'.
+// 끝 화면 문구는 시안대로 '게임 설명 끝'입니다.
 
 part of 'tutorial.dart';
 
@@ -513,7 +514,7 @@ class ElevenQuickTutorial extends GameTutorial {
 
   @override
   Widget buildAutoEndSlogan(BuildContext context) => Text(
-    _t('1분 요약 끝', 'Quick guide complete', '1 分钟概要结束', '1 分鐘概要結束'),
+    _t('게임 설명 끝', 'Game guide complete', '游戏说明结束', '遊戲說明結束'),
     textAlign: TextAlign.center,
     style:
         ElevenNoirText.body(

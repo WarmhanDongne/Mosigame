@@ -35,14 +35,26 @@ class _GameSettingsDialogPreviewState
       children: [
         PreviewControlBar(
           title: 'game_settings_dialog.dart',
-          child: SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: '라이어스 포커', label: Text('라이어스')),
-              ButtonSegment(value: '파이널콜', label: Text('파이널콜')),
-              ButtonSegment(value: '러시안 룰렛', label: Text('룰렛')),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: '라이어스 포커', label: Text('라이어스')),
+                  ButtonSegment(value: '파이널콜', label: Text('파이널콜')),
+                  ButtonSegment(value: '러시안 룰렛', label: Text('룰렛')),
+                ],
+                selected: {_game},
+                onSelectionChanged: (value) =>
+                    setState(() => _game = value.single),
+              ),
+              const SizedBox(width: 12),
+              // ELEVEN·마피아처럼 Align 없이 showDialog로 여는 실제 경로를 확인합니다.
+              FilledButton(
+                onPressed: _openAsDialog,
+                child: const Text('showDialog로 열기'),
+              ),
             ],
-            selected: {_game},
-            onSelectionChanged: (value) => setState(() => _game = value.single),
           ),
         ),
         Expanded(
@@ -56,6 +68,15 @@ class _GameSettingsDialogPreviewState
           ),
         ),
       ],
+    ),
+  );
+
+  Future<void> _openAsDialog() => showDialog<void>(
+    context: context,
+    builder: (_) => TabletGameSettingsDialog(
+      provider: _PreviewRoomContext(_game),
+      onRestartGame: () => _message('게임 재시작'),
+      onEndGame: () => _message('게임 종료'),
     ),
   );
 

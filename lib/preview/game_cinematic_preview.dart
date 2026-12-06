@@ -9,7 +9,7 @@ Widget buildGameCinematicPreview() => const MosigamePreviewApp(
   home: _GameCinematicPreview(),
 );
 
-enum _PreviewGame { liarsPoker, russianRoulette }
+enum _PreviewGame { liarsPoker, russianRoulette, eleven }
 
 class _GameCinematicPreview extends StatefulWidget {
   const _GameCinematicPreview();
@@ -25,6 +25,7 @@ class _GameCinematicPreviewState extends State<_GameCinematicPreview> {
   String get _gameId => switch (_game) {
     _PreviewGame.liarsPoker => 'liars_poker',
     _PreviewGame.russianRoulette => 'russian_roulette',
+    _PreviewGame.eleven => 'eleven',
   };
 
   @override
@@ -46,6 +47,7 @@ class _GameCinematicPreviewState extends State<_GameCinematicPreview> {
                     value: _PreviewGame.russianRoulette,
                     label: Text('러시안 룰렛'),
                   ),
+                  ButtonSegment(value: _PreviewGame.eleven, label: Text('일레븐')),
                 ],
                 selected: {_game},
                 onSelectionChanged: (value) => setState(() {

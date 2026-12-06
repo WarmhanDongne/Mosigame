@@ -18,6 +18,28 @@ void main() {
     expect(iosSelector, contains('backend="server"'));
   });
 
+  test('develop 이메일 링크는 운영 도메인에서 앱을 연다', () {
+    final manifest = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+    final entitlements = File(
+      'ios/Runner/Runner.entitlements',
+    ).readAsStringSync();
+    final infoPlist = File('ios/Runner/Info.plist').readAsStringSync();
+
+    expect(
+      manifest,
+      contains('android:host="project0000-ec01e.firebaseapp.com"'),
+    );
+    expect(manifest, isNot(contains('ban-pick-simulator.firebaseapp.com')));
+    expect(
+      entitlements,
+      contains('applinks:project0000-ec01e.firebaseapp.com'),
+    );
+    expect(entitlements, isNot(contains('applinks:ban-pick-simulator')));
+    expect(infoPlist, contains('app-1-93097008048-ios-7cc378f1a02877ffd49475'));
+  });
+
   test('iOS 푸시는 APNs entitlement와 background modes를 함께 유지한다', () {
     final infoPlist = File('ios/Runner/Info.plist').readAsStringSync();
     final entitlements = File(

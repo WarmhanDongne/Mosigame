@@ -3,7 +3,8 @@
 // 뼈대는 game_kit의 [PhoneGameRuleSummary](휴대폰 가로 720×351)가 그리고, 이 파일은
 // 크기별 그림(실제 ELEVEN 타일)과 문구만 만듭니다. 태블릿은 [TabletGameRuleSummary]
 // (1040×680)로 같은 내용을 씁니다(tablet_board.dart의 showElevenTabletRules).
-// 태블릿의 '게임 설명 다시 보기'는 방 전체가 함께 보는 첫 플레이 튜토리얼을 엽니다.
+// 태블릿의 '게임 설명 다시 보기'는 로비 '게임 설명 전체 보기'와 같은 1분 요약을
+// 방 전체가 함께 보도록 엽니다.
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
+import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
 import 'package:game_eleven/tutorial/tutorial.dart';
 
@@ -42,9 +44,13 @@ class ElevenPhoneRuleSummary extends StatelessWidget {
   );
 }
 
+/// 게임 안 태블릿 룰북 '게임 설명 다시 보기'가 방 전체로 여는 튜토리얼입니다.
+/// 로비 상세 '게임 설명 전체 보기'와 같은 1분 요약입니다(시안 2026-12-05).
+const GameTutorial elevenRoomReplayTutorial = ElevenQuickTutorial();
+
 /// 태블릿 규칙 요약판입니다.
 ///
-/// [provider]가 있으면 '게임 설명 다시 보기'로 방 전체 첫 플레이 튜토리얼을 엽니다.
+/// [provider]가 있으면 '게임 설명 다시 보기'로 방 전체 1분 요약(게임 설명 전체 보기)을 엽니다.
 /// 방 정보 없이 그리는 검수 화면에서는 버튼을 두지 않습니다.
 class ElevenTabletRuleSummary extends StatelessWidget {
   const ElevenTabletRuleSummary({super.key, this.provider});
@@ -62,7 +68,7 @@ class ElevenTabletRuleSummary extends StatelessWidget {
           : () => replayRoomGameTutorial(
               context,
               provider: provider,
-              tutorial: const ElevenFirstPlayTutorial(),
+              tutorial: elevenRoomReplayTutorial,
             ),
     );
   }

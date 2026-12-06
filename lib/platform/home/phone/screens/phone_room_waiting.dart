@@ -386,7 +386,7 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       provider: widget.provider,
       onExitRoom: () => widget.provider.leaveGame(game.id),
     );
-    // 게임 안에서는 태블릿 룰북이 첫 플레이 튜토리얼을 엽니다.
+    // 게임 안 태블릿 룰북이 여는 튜토리얼(게임마다 첫 플레이 또는 요약)을 모두 알아봅니다.
     final tutorial = game.firstPlayTutorial;
     final uid = FirebaseBackend.auth.currentUser?.uid;
     final gameWithTutorial = tutorial == null || uid == null
@@ -830,6 +830,11 @@ class _PhoneRoomCode extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 어두운 게임 배지(예: ELEVEN) 위에서는 흰 글자, 밝은 배지 위에서는 남색 글자를 씁니다.
+    final textColor =
+        ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+        ? MosiColors.white
+        : MosiColors.navy;
     return Semantics(
       label: GameLocale.select(
         ko: '방 코드 ${code.split('').join(' ')}',
@@ -861,7 +866,7 @@ class _PhoneRoomCode extends StatelessWidget {
                 'ROOM',
                 style: MosiFonts.grotesk(
                   size: 8,
-                  color: MosiColors.navy,
+                  color: textColor,
                   letterSpacing: 2,
                   height: 1,
                 ),
@@ -871,7 +876,7 @@ class _PhoneRoomCode extends StatelessWidget {
                 code,
                 style: MosiFonts.grotesk(
                   size: 18,
-                  color: MosiColors.navy,
+                  color: textColor,
                   letterSpacing: 1.5,
                   height: 1,
                 ),

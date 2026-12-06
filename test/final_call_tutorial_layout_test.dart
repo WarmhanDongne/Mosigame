@@ -14,6 +14,49 @@ Size _tabletStage(Size screen) {
 }
 
 void main() {
+  testWidgets('넓은 태블릿에서도 조명은 무대 밖 양끝까지 덮는다', (tester) async {
+    await loadSweepFonts(tester);
+    tester.view.physicalSize = const Size(1100, 536);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const tutorial = FinalCallTutorial();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Stack(
+          children: [
+            Positioned.fill(
+              child: Builder(builder: tutorial.buildTabletBackground),
+            ),
+            Positioned.fill(
+              child: Builder(
+                builder: (context) => tutorial.buildTablet(
+                  context,
+                  const TutorialTabletView(
+                    size: Size(1100, 536),
+                    players: [],
+                    step: 10,
+                    phase: 0,
+                    round: 1,
+                    entries: {},
+                    ended: false,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    expect(
+      tester.getSize(
+        find.byKey(const ValueKey('final-call-tutorial-full-stage-shade')),
+      ),
+      const Size(1100, 536),
+    );
+    await OverflowSweep().shot(tester, 'final_call_wide_spotlight');
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('파이널콜 11/15는 화면 양끝의 추가 파란 테두리를 그리지 않는다', (tester) async {
     const tutorial = FinalCallTutorial();
     await tester.pumpWidget(
