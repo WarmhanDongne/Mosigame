@@ -1,0 +1,992 @@
+import 'dart:async';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/core/error/room_command_exception.dart';
+import 'package:game_kit/recovery/models/room_session_identity.dart';
+import 'package:game_kit/recovery/services/room_recovery_batch.dart';
+import 'package:game_kit/recovery/services/room_session_identity_store.dart';
+import 'package:project00/platform/home/room/services/room_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  var number = 0;
+  late RoomSessionIdentity identity;
+  late _Functions functions;
+  late _Database database;
+  late RoomService service;
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    identity = RoomSessionIdentity(
+      uid: 'restore-${++number}',
+      role: 'player',
+      roomCode: 'ABCDE',
+      roomInstanceId: 'room',
+      membershipId: 'member',
+      connectionId: 'old',
+      connectionSeq: 1,
+    );
+    await RoomSessionIdentityStore.instance.save(identity);
+    await RoomSessionIdentityStore.instance
+        .savePending(identity.uid, 'player', 'ABCDE', {
+          'operationId': 'pending',
+          'roomCode': 'ABCDE',
+          'roomInstanceId': 'room',
+          'membershipId': 'member',
+          'preserveProfile': true,
+        });
+    functions = _Functions();
+    database = _Database();
+    service = RoomService(
+      auth: _Auth(identity.uid),
+      functions: functions,
+      database: database,
+    );
+  });
+  tearDown(
+    () async => RoomSessionIdentityStore.instance.clear(
+      identity.uid,
+      'player',
+      'ABCDE',
+    ),
+  );
+  Future<void> restore() => service.restorePlayerConnection(
+    roomCode: 'ABCDE',
+    nickname: 'Tester',
+    characterId: 'frog',
+  );
+
+  test(
+    'foreground recovery selects only its own record from an iOS roster snapshot',
+    () async {
+      await RoomSessionIdentityStore.instance.save(
+        identity,
+        completedOperationId: 'pending',
+      );
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      final own = {
+        'status': 'active',
+        'membershipId': 'member',
+        'currentConnectionId': 'old',
+        'connectionSeq': 1,
+        'isConnected': false,
+      };
+      final roster = {
+        'another-player': {
+          ...own,
+          'membershipId': 'other',
+          'isConnected': true,
+        },
+        identity.uid: own,
+      };
+      database.values['rooms/ABCDE/players/${identity.uid}'] = roster;
+      functions.reply = (name, data) async {
+        expect(name, 'joinRealtimeRoom');
+        expect(data['membershipId'], 'member');
+        expect(data['expectedConnectionSeq'], 1);
+        own.addAll({
+          'currentConnectionId': 'new',
+          'connectionSeq': 2,
+          'isConnected': true,
+        });
+        return {
+          'roomInstanceId': 'room',
+          'membershipId': 'member',
+          'connectionId': 'new',
+          'connectionSeq': 2,
+        };
+      };
+      expect(
+        (await service.getRoomPlayer('ABCDE', identity.uid))!.isConnected,
+        isFalse,
+      );
+      await restore();
+      await service.heartbeatPlayer('ABCDE');
+      final current = await service.getRoomPlayer('ABCDE', identity.uid);
+      expect(current!.membershipId, 'member');
+      expect(current.currentConnectionId, 'new');
+      expect(current.connectionSeq, 2);
+      expect(current.isConnected, isTrue);
+
+      roster.remove(identity.uid);
+      expect(await service.getRoomPlayer('ABCDE', identity.uid), isNull);
+      expect(await service.hasActivePlayerNode('ABCDE'), isFalse);
+      await expectLater(
+        restore(),
+        throwsA(
+          isA<RoomCommandException>().having(
+            (error) => error.reason,
+            'reason',
+            'player-not-active',
+          ),
+        ),
+      );
+      expect(functions.names, ['joinRealtimeRoom']);
+    },
+  );
+  test(
+    'fresh join reads room and membership concurrently before sending',
+    () async {
+      await RoomSessionIdentityStore.instance.save(
+        identity,
+        completedOperationId: 'pending',
+      );
+      final room = Completer<DataSnapshot>();
+      final player = Completer<DataSnapshot>();
+      database.pendingReads['rooms/ABCDE/roomInstanceId'] = room;
+      database.pendingReads['rooms/ABCDE/players/${identity.uid}'] = player;
+      functions.reply = (_, data) async {
+        expect(data['roomInstanceId'], 'room');
+        expect(data['membershipId'], 'member');
+        expect(data['expectedConnectionSeq'], 1);
+        return {
+          'roomInstanceId': 'room',
+          'membershipId': 'member',
+          'connectionId': 'new',
+          'connectionSeq': 2,
+        };
+      };
+      final operation = service.updateRoomPlayerProfile(
+        'ABCDE',
+        'Updated',
+        characterId: 'frog',
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(database.reads, hasLength(2));
+      expect(functions.names, isEmpty);
+      player.complete(
+        _Snapshot({'membershipId': 'member', 'connectionSeq': 1}),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(functions.names, isEmpty);
+      room.complete(_Snapshot('room'));
+      await operation;
+      expect(functions.names, ['joinRealtimeRoom']);
+    },
+  );
+  test(
+    'a different explicit profile edit follows replay as its own request',
+    () async {
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = {
+        'status': 'active',
+        'membershipId': 'member',
+        'connectionSeq': 3,
+      };
+      var joins = 0;
+      functions.reply = (name, data) async {
+        if (name == 'joinRealtimeRoom') joins++;
+        if (joins == 2) {
+          expect(data['nickname'], 'Updated');
+          expect(data['expectedConnectionSeq'], 3);
+        }
+        return {
+          'roomInstanceId': 'room',
+          'membershipId': 'member',
+          'connectionId': joins == 2 ? 'updated' : 'current',
+          'connectionSeq': joins == 2 ? 4 : 3,
+        };
+      };
+      await service.updateRoomPlayerProfile(
+        'ABCDE',
+        'Updated',
+        characterId: 'frog',
+      );
+      expect(functions.names, [
+        'joinRealtimeRoom',
+        'fetchRealtimeRoomSession',
+        'joinRealtimeRoom',
+      ]);
+      expect(
+        RoomSessionIdentityStore.instance
+            .current(identity.uid, 'player', 'ABCDE')!
+            .connectionId,
+        'updated',
+      );
+    },
+  );
+  test(
+    'successful pending replay adopts current server connection without another allocation',
+    () async {
+      functions.reply = (name, data) async => {
+        'roomInstanceId': 'room',
+        'membershipId': 'member',
+        'connectionId': name == 'joinRealtimeRoom' ? 'replayed-old' : 'current',
+        'connectionSeq': name == 'joinRealtimeRoom' ? 2 : 3,
+      };
+      await restore();
+      expect(functions.names, ['joinRealtimeRoom', 'fetchRealtimeRoomSession']);
+      expect(database.reads, isEmpty);
+      final current = RoomSessionIdentityStore.instance.current(
+        identity.uid,
+        'player',
+        'ABCDE',
+      )!;
+      expect(current.connectionId, 'current');
+      expect(current.connectionSeq, 3);
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        ),
+        isNull,
+      );
+      await service.heartbeatPlayer('ABCDE');
+      expect(
+        database.writes.single,
+        'rooms/ABCDE/connections/${identity.uid}/current/lastSeen',
+      );
+    },
+  );
+  test(
+    'stale pending membership reconnects with the confirmed current member',
+    () async {
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = {
+        'status': 'active',
+        'membershipId': 'new-member',
+        'connectionSeq': 4,
+      };
+      var joins = 0;
+      functions.reply = (name, data) async {
+        if (name == 'fetchRealtimeRoomSession') {
+          return {
+            'roomInstanceId': 'room',
+            'membershipId': 'new-member',
+            'connectionId': 'current',
+            'connectionSeq': 4,
+          };
+        }
+        expect(name, 'joinRealtimeRoom');
+        joins++;
+        if (joins == 1) {
+          expect(data['operationId'], 'pending');
+          return {
+            'roomInstanceId': 'room',
+            'membershipId': 'member',
+            'connectionId': 'old-result',
+            'connectionSeq': 2,
+          };
+        }
+        expect(data['membershipId'], 'new-member');
+        expect(data['expectedConnectionSeq'], 4);
+        expect(data['preserveProfile'], true);
+        return {
+          'roomInstanceId': 'room',
+          'membershipId': 'new-member',
+          'connectionId': 'replacement',
+          'connectionSeq': 5,
+        };
+      };
+
+      await restore();
+
+      expect(functions.names, [
+        'joinRealtimeRoom',
+        'fetchRealtimeRoomSession',
+        'joinRealtimeRoom',
+      ]);
+      final current = RoomSessionIdentityStore.instance.current(
+        identity.uid,
+        'player',
+        'ABCDE',
+      )!;
+      expect(current.membershipId, 'new-member');
+      expect(current.connectionId, 'replacement');
+      expect(current.connectionSeq, 5);
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        ),
+        isNull,
+      );
+      await service.heartbeatPlayer('ABCDE');
+      expect(
+        database.writes.single,
+        'rooms/ABCDE/connections/${identity.uid}/replacement/lastSeen',
+      );
+    },
+  );
+  test(
+    'disconnected pending replay requests a fresh connection for the same member',
+    () async {
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = {
+        'status': 'active',
+        'membershipId': 'member',
+        'connectionSeq': 2,
+      };
+      functions.reply = (name, data) async {
+        expect(name, 'joinRealtimeRoom');
+        if (data['operationId'] == 'pending') {
+          throw FirebaseFunctionsException(
+            code: 'aborted',
+            message: 'disconnected pending connection',
+            details: {'reason': 'staleConnection'},
+          );
+        }
+        expect(data['membershipId'], 'member');
+        expect(data['expectedConnectionSeq'], 2);
+        expect(data['preserveProfile'], true);
+        return {
+          'roomInstanceId': 'room',
+          'membershipId': 'member',
+          'connectionId': 'replacement',
+          'connectionSeq': 3,
+        };
+      };
+      await restore();
+      expect(functions.names, ['joinRealtimeRoom', 'joinRealtimeRoom']);
+      expect(
+        RoomSessionIdentityStore.instance
+            .current(identity.uid, 'player', 'ABCDE')!
+            .connectionId,
+        'replacement',
+      );
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        ),
+        isNull,
+      );
+      await service.heartbeatPlayer('ABCDE');
+      expect(
+        database.writes.single,
+        'rooms/ABCDE/connections/${identity.uid}/replacement/lastSeen',
+      );
+    },
+  );
+
+  test(
+    'foreground restore accepts a legacy active player without status',
+    () async {
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = {
+        'membershipId': 'member',
+        'connectionSeq': 2,
+      };
+      functions.reply = (name, data) async {
+        expect(name, 'joinRealtimeRoom');
+        if (data['operationId'] == 'pending') {
+          throw FirebaseFunctionsException(
+            code: 'aborted',
+            message: 'disconnected pending connection',
+            details: {'reason': 'staleConnection'},
+          );
+        }
+        expect(data['membershipId'], 'member');
+        expect(data['expectedConnectionSeq'], 2);
+        expect(data['preserveProfile'], true);
+        return {
+          'roomInstanceId': 'room',
+          'membershipId': 'member',
+          'connectionId': 'replacement',
+          'connectionSeq': 3,
+        };
+      };
+
+      await restore();
+
+      expect(functions.names, ['joinRealtimeRoom', 'joinRealtimeRoom']);
+      expect(
+        RoomSessionIdentityStore.instance
+            .current(identity.uid, 'player', 'ABCDE')!
+            .connectionId,
+        'replacement',
+      );
+      await service.heartbeatPlayer('ABCDE');
+      expect(
+        database.writes.single,
+        'rooms/ABCDE/connections/${identity.uid}/replacement/lastSeen',
+      );
+    },
+  );
+
+  test(
+    'foreground restore still rejects an explicitly inactive player',
+    () async {
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = {
+        'status': 'inactive',
+        'membershipId': 'member',
+        'connectionSeq': 2,
+      };
+      functions.reply = (name, data) async {
+        expect(name, 'joinRealtimeRoom');
+        throw FirebaseFunctionsException(
+          code: 'aborted',
+          message: 'disconnected pending connection',
+          details: {'reason': 'staleConnection'},
+        );
+      };
+
+      await expectLater(
+        restore(),
+        throwsA(
+          isA<RoomCommandException>().having(
+            (error) => error.reason,
+            'reason',
+            'player-not-active',
+          ),
+        ),
+      );
+      expect(functions.names, ['joinRealtimeRoom']);
+    },
+  );
+
+  test(
+    'foreground restore confirms and adopts a newer same-room membership',
+    () async {
+      await RoomSessionIdentityStore.instance.save(
+        identity,
+        completedOperationId: 'pending',
+      );
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = {
+        'status': 'active',
+        'membershipId': 'new-member',
+        'connectionSeq': 4,
+      };
+      functions.reply = (name, data) async {
+        if (name == 'fetchRealtimeRoomSession') {
+          return {
+            'roomInstanceId': 'room',
+            'membershipId': 'new-member',
+            'connectionId': 'current',
+            'connectionSeq': 4,
+          };
+        }
+        expect(name, 'joinRealtimeRoom');
+        expect(data['roomInstanceId'], 'room');
+        expect(data['membershipId'], 'new-member');
+        expect(data['expectedConnectionSeq'], 4);
+        expect(data['preserveProfile'], true);
+        return {
+          'roomInstanceId': 'room',
+          'membershipId': 'new-member',
+          'connectionId': 'replacement',
+          'connectionSeq': 5,
+        };
+      };
+
+      await restore();
+
+      expect(functions.names, ['fetchRealtimeRoomSession', 'joinRealtimeRoom']);
+      final current = RoomSessionIdentityStore.instance.current(
+        identity.uid,
+        'player',
+        'ABCDE',
+      )!;
+      expect(current.membershipId, 'new-member');
+      expect(current.connectionId, 'replacement');
+      expect(current.connectionSeq, 5);
+      await service.heartbeatPlayer('ABCDE');
+      expect(
+        database.writes.single,
+        'rooms/ABCDE/connections/${identity.uid}/replacement/lastSeen',
+      );
+    },
+  );
+
+  test(
+    'foreground restore adopts the authoritative lookup over a stale cached read',
+    () async {
+      await RoomSessionIdentityStore.instance.save(
+        identity,
+        completedOperationId: 'pending',
+      );
+      // 복귀 직후의 `get()`은 아직 되살아나지 않은 연결의 SDK 캐시를 돌려줄 수
+      // 있습니다. 저장 신원과도, 서버와도 다른 이 값으로 거절하면 캐시가 오래된
+      // 동안 모든 복구가 같은 이유로 막힙니다.
+      database.values['rooms/ABCDE/roomInstanceId'] = 'stale-room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = {
+        'status': 'active',
+        'membershipId': 'stale-member',
+        'connectionSeq': 4,
+      };
+      functions.reply = (name, data) async {
+        if (name == 'fetchRealtimeRoomSession') {
+          return {
+            'roomInstanceId': 'room',
+            'membershipId': 'current-member',
+            'connectionId': 'current',
+            'connectionSeq': 7,
+          };
+        }
+        expect(name, 'joinRealtimeRoom');
+        expect(data['roomInstanceId'], 'room');
+        expect(data['membershipId'], 'current-member');
+        expect(data['expectedConnectionSeq'], 7);
+        expect(data['preserveProfile'], true);
+        return {
+          'roomInstanceId': 'room',
+          'membershipId': 'current-member',
+          'connectionId': 'replacement',
+          'connectionSeq': 8,
+        };
+      };
+
+      await restore();
+
+      expect(functions.names, ['fetchRealtimeRoomSession', 'joinRealtimeRoom']);
+      final current = RoomSessionIdentityStore.instance.current(
+        identity.uid,
+        'player',
+        'ABCDE',
+      )!;
+      expect(current.roomInstanceId, 'room');
+      expect(current.membershipId, 'current-member');
+      expect(current.connectionId, 'replacement');
+      expect(current.connectionSeq, 8);
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        ),
+        isNull,
+      );
+    },
+  );
+
+  test(
+    'foreground restore still refuses a membership the server rejects',
+    () async {
+      await RoomSessionIdentityStore.instance.save(
+        identity,
+        completedOperationId: 'pending',
+      );
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = {
+        'status': 'active',
+        'membershipId': 'new-member',
+        'connectionSeq': 4,
+      };
+      functions.reply = (name, data) async {
+        expect(name, 'fetchRealtimeRoomSession');
+        throw FirebaseFunctionsException(
+          code: 'permission-denied',
+          message: 'removed',
+        );
+      };
+
+      await expectLater(restore(), throwsA(isA<FirebaseFunctionsException>()));
+
+      // 자격을 잃은 참가자에게 자동 복구가 새 참가를 만들지 않습니다.
+      expect(functions.names, ['fetchRealtimeRoomSession']);
+      expect(
+        RoomSessionIdentityStore.instance
+            .current(identity.uid, 'player', 'ABCDE')!
+            .membershipId,
+        'member',
+      );
+    },
+  );
+
+  test('replayed allocation cannot rejoin a removed membership', () async {
+    functions.reply = (name, data) async {
+      if (name == 'fetchRealtimeRoomSession') {
+        throw FirebaseFunctionsException(
+          code: 'permission-denied',
+          message: 'removed',
+        );
+      }
+      return {};
+    };
+    await expectLater(restore(), throwsA(isA<FirebaseFunctionsException>()));
+    expect(functions.names, ['joinRealtimeRoom', 'fetchRealtimeRoomSession']);
+    expect(
+      RoomSessionIdentityStore.instance
+          .current(identity.uid, 'player', 'ABCDE')!
+          .connectionId,
+      'old',
+    );
+  });
+
+  test(
+    'same-room new membership sends heartbeat using its new connection',
+    () async {
+      final store = RoomSessionIdentityStore.instance;
+      await store.save(
+        RoomSessionIdentity.fromJson({
+          ...identity.toJson(),
+          'connectionSeq': 3,
+        }),
+        completedOperationId: 'pending',
+      );
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = null;
+      functions.reply = (name, data) async => {
+        'roomInstanceId': 'room',
+        'membershipId': 'new-member',
+        'connectionId': 'new-connection',
+        'connectionSeq': 1,
+      };
+      await service.joinRoom('ABCDE', 'Tester', characterId: 'frog');
+      expect(
+        store.current(identity.uid, 'player', 'ABCDE')!.membershipId,
+        'new-member',
+      );
+      expect(store.pending(identity.uid, 'player', 'ABCDE'), isNull);
+      await service.heartbeatPlayer('ABCDE');
+      expect(
+        database.writes.single,
+        'rooms/ABCDE/connections/${identity.uid}/new-connection/lastSeen',
+      );
+    },
+  );
+
+  test(
+    'explicit rejoin replaces a revoked pending request after current membership rejection',
+    () async {
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = null;
+      var joins = 0;
+      functions.reply = (name, data) async {
+        if (name == 'fetchRealtimeRoomSession') {
+          throw FirebaseFunctionsException(
+            code: 'permission-denied',
+            message: 'removed',
+          );
+        }
+        if (++joins == 1) {
+          expect(data['operationId'], 'pending');
+          return {};
+        }
+        expect(data['operationId'], isNot('pending'));
+        expect(data['expectedConnectionSeq'], 0);
+        expect(data['membershipId'], isNull);
+        return {
+          'roomInstanceId': 'room',
+          'membershipId': 'new-member',
+          'connectionId': 'new-connection',
+          'connectionSeq': 1,
+        };
+      };
+      await service.joinRoom('ABCDE', 'Tester', characterId: 'frog');
+      expect(functions.names, [
+        'joinRealtimeRoom',
+        'fetchRealtimeRoomSession',
+        'joinRealtimeRoom',
+      ]);
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        ),
+        isNull,
+      );
+      await service.heartbeatPlayer('ABCDE');
+      expect(
+        database.writes.single,
+        'rooms/ABCDE/connections/${identity.uid}/new-connection/lastSeen',
+      );
+    },
+  );
+
+  test('profile edit cannot recreate a removed membership', () async {
+    functions.reply = (name, data) async {
+      if (name == 'fetchRealtimeRoomSession') {
+        throw FirebaseFunctionsException(
+          code: 'permission-denied',
+          message: 'removed',
+        );
+      }
+      return {};
+    };
+    await expectLater(
+      service.updateRoomPlayerProfile('ABCDE', 'Tester', characterId: 'frog'),
+      throwsA(isA<FirebaseFunctionsException>()),
+    );
+    expect(database.reads, isEmpty);
+    expect(functions.names, ['joinRealtimeRoom', 'fetchRealtimeRoomSession']);
+  });
+
+  test(
+    'a rejected pending join is not mistaken for revoked membership lookup',
+    () async {
+      functions.reply = (name, data) async => throw FirebaseFunctionsException(
+        code: 'permission-denied',
+        message: 'operation rejected',
+      );
+      await expectLater(
+        service.joinRoom('ABCDE', 'Tester', characterId: 'frog'),
+        throwsA(isA<FirebaseFunctionsException>()),
+      );
+      expect(functions.names, ['joinRealtimeRoom']);
+      expect(database.reads, isEmpty);
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        )!['operationId'],
+        'pending',
+      );
+    },
+  );
+
+  test(
+    'character conflict clears its rejected intent so retry uses the new character',
+    () async {
+      await RoomSessionIdentityStore.instance.save(
+        identity,
+        completedOperationId: 'pending',
+      );
+      database.values['rooms/ABCDE/roomInstanceId'] = 'room';
+      database.values['rooms/ABCDE/players/${identity.uid}'] = {
+        'status': 'active',
+        'membershipId': 'member',
+        'connectionSeq': 1,
+      };
+      final operations = <String>[];
+      final characters = <String>[];
+      var attempts = 0;
+      functions.reply = (name, data) async {
+        expect(name, 'joinRealtimeRoom');
+        operations.add(data['operationId'] as String);
+        characters.add(data['characterId'] as String);
+        attempts++;
+        if (attempts == 1) {
+          throw FirebaseFunctionsException(
+            code: 'already-exists',
+            message: '이미 선택된 캐릭터입니다.',
+            details: {'reason': 'characterTaken'},
+          );
+        }
+        return {
+          'roomInstanceId': 'room',
+          'membershipId': 'member',
+          'connectionId': 'replacement',
+          'connectionSeq': 2,
+        };
+      };
+
+      await expectLater(
+        service.joinRoom('ABCDE', 'Tester', characterId: 'frog'),
+        throwsA(isA<FirebaseFunctionsException>()),
+      );
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        ),
+        isNull,
+      );
+
+      await service.joinRoom('ABCDE', 'Tester', characterId: 'bee');
+
+      expect(characters, ['frog', 'bee']);
+      expect(operations.toSet(), hasLength(2));
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        ),
+        isNull,
+      );
+    },
+  );
+
+  test(
+    'unknown current membership lookup preserves pending even for explicit join',
+    () async {
+      functions.reply = (name, data) async {
+        if (name == 'fetchRealtimeRoomSession') {
+          throw FirebaseFunctionsException(
+            code: 'internal',
+            message: 'unknown',
+          );
+        }
+        return {};
+      };
+      await expectLater(
+        service.joinRoom('ABCDE', 'Tester', characterId: 'frog'),
+        throwsA(isA<FirebaseFunctionsException>()),
+      );
+      expect(functions.names, ['joinRealtimeRoom', 'fetchRealtimeRoomSession']);
+      expect(database.reads, isEmpty);
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        )!['operationId'],
+        'pending',
+      );
+    },
+  );
+  test(
+    'late replay after its owner deadline cannot save or clear intent',
+    () async {
+      var elapsed = Duration.zero;
+      final owner = RoomRecoveryBatch(elapsed: () => elapsed);
+      final pending = Completer<Map<String, dynamic>>();
+      functions.reply = (name, data) => pending.future;
+      final operation = owner.run(
+        restore,
+        isCurrent: () => true,
+        retryable: (_) => false,
+      );
+      final assertion = expectLater(operation, throwsStateError);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      elapsed = const Duration(seconds: 31);
+      pending.complete({
+        'connectionId': 'late',
+        'connectionSeq': 2,
+        'roomInstanceId': 'room',
+        'membershipId': 'member',
+      });
+      await assertion;
+      expect(functions.names, ['joinRealtimeRoom']);
+      expect(
+        RoomSessionIdentityStore.instance
+            .current(identity.uid, 'player', 'ABCDE')!
+            .connectionId,
+        'old',
+      );
+      expect(
+        RoomSessionIdentityStore.instance.pending(
+          identity.uid,
+          'player',
+          'ABCDE',
+        )!['operationId'],
+        'pending',
+      );
+    },
+  );
+  test(
+    'heartbeat permission classification survives service wrapping',
+    () async {
+      database.denied = true;
+      await expectLater(
+        service.heartbeatPlayer('ABCDE'),
+        throwsA(
+          isA<FirebaseException>().having(
+            (e) => e.code,
+            'code',
+            'permission-denied',
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _Functions extends Fake implements FirebaseFunctions {
+  final names = <String>[];
+  late Future<Map<String, dynamic>> Function(String, Map<String, dynamic>)
+  reply;
+  @override
+  HttpsCallable httpsCallable(String name, {HttpsCallableOptions? options}) =>
+      _Callable(this, name);
+}
+
+class _Callable extends Fake implements HttpsCallable {
+  _Callable(this.functions, this.name);
+  final _Functions functions;
+  final String name;
+  @override
+  Future<HttpsCallableResult<T>> call<T>([dynamic parameters]) async {
+    functions.names.add(name);
+    return _Result<T>(
+      await functions.reply(name, Map<String, dynamic>.from(parameters as Map))
+          as T,
+    );
+  }
+}
+
+class _Result<T> extends Fake implements HttpsCallableResult<T> {
+  _Result(this.data);
+  @override
+  final T data;
+}
+
+class _Auth extends Fake implements FirebaseAuth {
+  _Auth(String uid) : currentUser = _User(uid);
+  @override
+  final User currentUser;
+}
+
+class _User extends Fake implements User {
+  _User(this.uid);
+  @override
+  final String uid;
+}
+
+class _Database extends Fake implements FirebaseDatabase {
+  final pendingReads = <String, Completer<DataSnapshot>>{};
+  bool denied = false;
+  final values = <String, Object?>{};
+  final reads = <String>[], writes = <String>[];
+  @override
+  DatabaseReference ref([String? path]) => _Reference(this, path!);
+}
+
+class _Reference extends Fake implements DatabaseReference {
+  _Reference(this.database, this.path);
+  final _Database database;
+  @override
+  final String path;
+  @override
+  Future<DataSnapshot> get() async {
+    database.reads.add(path);
+    if (database.pendingReads[path] case final pending?) return pending.future;
+    if (database.values.containsKey(path)) {
+      return _Snapshot(database.values[path]);
+    }
+    throw StateError('Unexpected read');
+  }
+
+  @override
+  Future<void> update(Map<String, Object?> value) async {
+    if (database.denied) {
+      throw FirebaseException(
+        plugin: 'firebase_database',
+        code: 'permission-denied',
+      );
+    }
+    database.writes.add(path);
+  }
+
+  @override
+  DatabaseReference child(String childPath) =>
+      _Reference(database, '$path/$childPath');
+
+  @override
+  Future<void> set(Object? value) async {
+    expect(value, ServerValue.timestamp);
+    expect(path.endsWith('/lastSeen'), true);
+    if (database.denied) {
+      throw FirebaseException(
+        plugin: 'firebase_database',
+        code: 'permission-denied',
+      );
+    }
+    database.writes.add(path);
+  }
+
+  @override
+  OnDisconnect onDisconnect() => _Disconnect();
+}
+
+class _Disconnect extends Fake implements OnDisconnect {
+  @override
+  Future<void> update(Map<String, Object?> value) async {}
+}
+
+class _Snapshot extends Fake implements DataSnapshot {
+  _Snapshot(this.value);
+  @override
+  final Object? value;
+}

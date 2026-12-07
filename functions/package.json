@@ -8,7 +8,25 @@
     "serve": "npm run build && firebase emulators:start --only functions",
     "shell": "npm run build && firebase functions:shell",
     "start": "npm run shell",
-    "deploy": "firebase deploy --only functions",
+    "catalog:rules:dry-run": "node scripts/update-game-rules.mjs --dry-run",
+    "catalog:rules:update": "node scripts/update-game-rules.mjs",
+    "catalog:preview:dry-run": "node scripts/update-game-preview.mjs --dry-run",
+    "catalog:preview:update": "node scripts/update-game-preview.mjs",
+    "catalog:names:dry-run": "node scripts/update-game-localized-names.mjs",
+    "catalog:names:update": "node scripts/update-game-localized-names.mjs --apply",
+    "catalog:localizations:dry-run": "node scripts/update-game-localized-names.mjs",
+    "catalog:localizations:update": "node scripts/update-game-localized-names.mjs --apply",
+    "catalog:rebuild:dry-run": "node scripts/rebuild-game-catalog.mjs",
+    "catalog:rebuild": "node scripts/rebuild-game-catalog.mjs --apply --confirm-project=ban-pick-simulator",
+    "catalog:holdem:dry-run": "node scripts/register-holdem.mjs --dry-run",
+    "catalog:holdem:register": "node scripts/register-holdem.mjs",
+    "catalog:yut:dry-run": "node scripts/seed-yut-catalog.mjs",
+    "catalog:yut:seed": "node scripts/seed-yut-catalog.mjs --apply --confirm-project=ban-pick-simulator",
+    "catalog:russian-roulette:dry-run": "node scripts/register-russian-roulette.mjs --project=ban-pick-simulator",
+    "assets:holdem:dry-run": "node scripts/upload-holdem-assets.mjs --dry-run",
+    "assets:holdem:upload": "node scripts/upload-holdem-assets.mjs",
+    "deploy": "node scripts/deploy-functions.mjs",
+    "deploy:test": "node scripts/deploy-functions.mjs",
     "logs": "firebase functions:log"
   },
   "engines": {
@@ -16,8 +34,8 @@
   },
   "main": "lib/index.js",
   "dependencies": {
-    "firebase-admin": "^13.10.0",
-    "firebase-functions": "^7.3.2"
+    "firebase-admin": "^14.5.0",
+    "firebase-functions": "^7.4.0"
   },
   "devDependencies": {
     "@types/node": "^26.1.2",
@@ -26,9 +44,11 @@
     "eslint": "^8.57.1",
     "eslint-config-google": "^0.14.0",
     "eslint-plugin-import": "^2.25.4",
-    "firebase-functions-test": "^3.4.1",
     "firebase-tools": "^14.0.0",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "brace-expansion": "2.1.7"
   },
   "private": true
 }

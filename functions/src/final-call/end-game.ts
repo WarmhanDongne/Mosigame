@@ -1,3 +1,6 @@
+import {
+  runGameCommandTransaction,
+} from "../game-interruption/game-command-transaction.js";
 /* eslint-disable max-len */
 
 import {getDatabase} from "firebase-admin/database";
@@ -15,7 +18,7 @@ import {
 type Data = {roomCode?: unknown; controllerSessionId?: unknown};
 
 /** 방과 참가자는 유지하고 현재 Final Call 게임만 수동 종료합니다. */
-export const endFinalCallGame = onCall<Data>(
+export const game_final_call_end_game = onCall<Data>(
   {region: FINAL_CALL_REGION},
   async (request) => {
     const uid = finalCallUid(request);
@@ -23,12 +26,12 @@ export const endFinalCallGame = onCall<Data>(
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);
     let response: Record<string, unknown> | null = null;
 
-    const transaction = await roomRef.transaction((raw) => {
+    const transaction = await runGameCommandTransaction(roomRef, request, "game_final_call_end_game", (raw, transactionNow) => {
       if (raw === null) return raw;
       const room = raw as FinalCallRoom;
       assertFinalCallController(room, uid, request.data?.controllerSessionId);
       const game = requireFinalCallGame(room, {allowInterruption: true});
-      const now = Date.now();
+      const now = transactionNow;
 
       game.public.status = "finished";
       game.public.finishReason = "manual";
@@ -57,7 +60,8 @@ export const endFinalCallGame = onCall<Data>(
         revision: game.public.revision,
       };
       return room;
-    });
+    }, () => response);
+    response = transaction.operationResult ?? response;
 
     if (!transaction.committed || !response) {
       throw new HttpsError("aborted", "게임을 종료하지 못했습니다.");

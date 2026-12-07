@@ -1,0 +1,108 @@
+import 'package:game_kit/recovery/services/required_image.dart';
+// [asset_preloader.dart] 게임 진입 전에 필요한
+// 라이어스 포커 이미지·룰렛·효과음·음성 자산을 미리 준비하는 파일이다.
+
+// ========================[ import ]==========================
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:game_kit/core/assets/game_asset_store.dart';
+import 'package:game_kit/core/diagnostics/crash_reporting.dart';
+import 'package:game_liars_poker/game_assets.dart';
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_liars_poker/game_sounds.dart';
+import 'package:game_liars_poker/gen/assets.gen.dart';
+import 'package:game_kit/core/constants/room_character.dart';
+
+// ============================================================
+
+/// Liar's Poker 로딩 화면에 표시할 전략 팁입니다.
+///
+/// 실제 규칙과 어긋나면 안내가 아니라 혼란이 되므로, 규칙이 바뀌면 태블릿
+/// 룰북(`tablet/widgets/rulebook.dart`)의 대표 카드 목록과 함께 고칩니다.
+const liarsPokerLoadingTips = <String>[
+  '모든 제출은 진실 카드라고 주장합니다. 거짓 카드를 섞을 수 있습니다.',
+  '각자 5장을 받고, 3장은 끝까지 공개하지 않습니다.',
+  '한 번에 3장까지 낼 수 있습니다. 많이 낼수록 들켰을 때 잃는 것도 커집니다.',
+  '룰렛에서 살아남아도 다음 룰렛은 더 불리해집니다. 두 번은 피하세요.',
+  '세 번째 룰렛은 12칸 중 11칸이 탈락입니다. 그 전에 승부를 보세요.',
+  'LIAR는 확신이 들 때만 외치세요. 틀리면 내가 룰렛을 돌립니다.',
+  '진실·거짓 카드의 전체 장수와 내 손패를 함께 보면 상대를 의심할 근거가 생깁니다.',
+  '상대가 낸 장수를 세어 두면 손패가 언제 바닥나는지 보입니다.',
+  '카드가 남은 사람이 나 혼자가 되면 FOLD로 의심을 접을 수 있습니다.',
+  '남은 사람이 둘뿐일 때 LIAR 판정에 실패하면 룰렛이 한 단계 불리해집니다.',
+  '망설임 없이 바로 낸 카드가 언제나 진실은 아닙니다.',
+  '같은 방식으로만 속이면 패턴이 읽힙니다. 진실도 섞어 내세요.',
+  '상대가 나를 정직한 사람으로 여기게 만들면 결정적인 순간에 통합니다.',
+  '손패를 먼저 비워도 승리가 아닙니다. 마지막까지 살아남아야 이깁니다.',
+];
+
+/// 게임 화면에서 최초 표시될 게임 이미지와 방 캐릭터를 미리 디코딩합니다.
+Future<void> preloadLiarsPokerAssets(
+  BuildContext context, {
+  required Iterable<String> characterIds,
+}) async {
+  // 서버 에셋 도입 대비 훅입니다. 지금은 아무것도 하지 않지만, 도입 후에는
+  // 여기서 게임 리소스 버전 검사와 다운로드가 일어납니다. 실패해도 번들
+  // 폴백으로 진행하므로 게임 진입을 막지 않습니다.
+  try {
+    await GameAssetStore.instance.prepareGame('liars_poker');
+  } catch (error, stack) {
+    // 실패해도 번들 폴백으로 게임은 진행됩니다. 다만 원인은 남깁니다.
+    CrashReporting.recordError(error, stack, reason: '라이어스 포커 에셋 준비');
+  }
+  if (!context.mounted) return;
+
+  // 첫 카드 제출·공개 소리가 늦지 않도록 게임 전용 효과음을 먼저 준비합니다.
+  // 이 게임 소리를 미리 풀어 둡니다. 하지 않으면 첫 재생이 화면보다 늦습니다.
+  // `scope`를 주면 다른 게임에 들어갈 때 이 소리들을 자동으로 놓아 줍니다 —
+  // 쌓이면 기기 디코더가 모자라 준비가 실패합니다(2026-08 iOS 사고).
+  final sound = SoundEffects.of(context);
+  if (sound != null) {
+    unawaited(
+      sound.preloadEffects(
+        LiarsPokerSounds.preloadTargets,
+        scope: 'liars_poker',
+      ),
+    );
+    // 안내 음성은 겹쳐 나지 않으므로 사본을 하나만 둡니다.
+    unawaited(
+      sound.preloadEffects(
+        LiarsPokerSounds.narrationTargets,
+        solo: true,
+        scope: 'liars_poker',
+      ),
+    );
+  }
+
+  final images = Assets.games.liarsPoker.images;
+  final localAssets = <GameImage>[
+    // 테이블은 캔버스로 직접 그리므로 큰 배경 비트맵을 디코딩하지 않습니다.
+    ...images.cards.values.game,
+    ...images.button.values.game,
+    ...images.icons.values.game,
+    ...images.modal.values.game,
+    ...images.other.values.game,
+  ];
+
+  // 한꺼번에 모든 대형 PNG를 디코딩해 메모리가 튀지 않도록 작은 묶음으로 준비합니다.
+  for (var index = 0; index < localAssets.length; index += 4) {
+    if (!context.mounted) return;
+    final end = (index + 4).clamp(0, localAssets.length);
+    await Future.wait(
+      localAssets
+          .sublist(index, end)
+          .map((asset) => precacheRequiredImage(asset.provider(), context)),
+    );
+  }
+
+  final uniqueCharacterIds = characterIds.toSet();
+  if (!context.mounted) return;
+  await Future.wait(
+    uniqueCharacterIds.map(
+      (id) => precacheRequiredImage(
+        AssetImage(roomCharacterAssetPath(id)),
+        context,
+      ),
+    ),
+  );
+}

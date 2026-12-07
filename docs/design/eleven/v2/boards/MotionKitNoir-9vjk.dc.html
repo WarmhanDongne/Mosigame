@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모션 키트 · 시안 A 느와르</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&amp;family=Stardos+Stencil:wght@700&amp;display=swap">
+<style>
+body{margin:0;font-family:"Noto Sans KR",system-ui,sans-serif;color:#141414}
+a{color:#c9242a}a:hover{color:#8e1a1f}
+.stage{background-color:#262524;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 14px)}
+.head{display:flex;align-items:baseline;gap:20px;color:#f7f0e4}
+.head h1{margin:0;font-size:46px;font-weight:900;letter-spacing:-1px}
+.head p{margin:0;font-size:18px;font-weight:700;color:#b9ae9c}
+.grid{display:grid;grid-template-columns:repeat(5,420px);grid-template-rows:repeat(2,440px);gap:24px}
+.cell{border:2px solid #141414;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;background:#1e1d1c;box-shadow:0 6px 0 #141414}
+.demo{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cap{background:#f7f0e4;padding:14px 18px 16px;height:132px;box-sizing:border-box}
+.cap h2{margin:0 0 6px;font-size:19px;font-weight:900;display:flex;align-items:center}
+.cap p{margin:0;font-size:13px;font-weight:500;color:#5a524a;line-height:1.5}
+.num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:12px;background:#c9242a;color:#f7f0e4;font-size:13px;font-weight:900;margin-right:8px}
+/* 공통 카드 */
+.card{width:84px;height:112px;border-radius:12px;box-sizing:border-box;border:3px solid #141414;position:relative;display:flex;align-items:center;justify-content:center;font-family:"Stardos Stencil","Noto Sans KR",serif;font-weight:700;font-size:50px}
+.card::before{content:"";position:absolute;inset:7px;border-radius:7px;border:1px solid rgba(20,20,20,.5);pointer-events:none}
+.card.blk::before{border-color:rgba(247,240,228,.45)}
+.card.dots::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at calc(100% - 11px) 17px,#d42a2f 2px,transparent 2.6px),radial-gradient(circle at calc(100% - 16px) 14.5px,#d42a2f 2px,transparent 2.6px),radial-gradient(circle at calc(100% - 21px) 12px,#d42a2f 2px,transparent 2.6px),radial-gradient(circle at 11px calc(100% - 17px),#d42a2f 2px,transparent 2.6px),radial-gradient(circle at 16px calc(100% - 14.5px),#d42a2f 2px,transparent 2.6px),radial-gradient(circle at 21px calc(100% - 12px),#d42a2f 2px,transparent 2.6px)}
+.blk{background:#1b1b1b;color:#f7f0e4}
+.wht{background:#f7f0e4;color:#141414}
+.back{background:repeating-linear-gradient(45deg,#7d1d22 0 8px,#9b262c 8px 16px)}
+.slot{width:84px;height:112px;border-radius:12px;box-sizing:border-box;border:3px dashed #6e655a;position:absolute}
+
+/* 1. 토스트: 아래에서 8px 떠오르며 등장 .2s → 유지 .9s → 퇴장 .2s (한 바퀴 2.3s) */
+.toastTxt{font-size:54px;font-weight:900;color:#e23a3a;-webkit-text-stroke:9px #141414;paint-order:stroke fill;text-shadow:0 5px 0 #141414;animation:kNToast 2.3s linear infinite;opacity:0}
+@keyframes kNToast{0%{opacity:0;transform:translateY(8px)}8.7%,47.8%{opacity:1;transform:translateY(0)}56.5%,100%{opacity:0;transform:translateY(0)}}
+
+/* 2. 차례 전환: 칩 크림 반전 .5s + 짧은 흔들림, 제출 버튼 pop (한 바퀴 3s) */
+.mini{width:360px;display:flex;flex-direction:column;gap:14px}
+.chipBar{height:48px;border:2px solid #141414;border-radius:14px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:16px;font-weight:900;background:#c9242a;color:#f7f0e4;animation:kNChip 3s ease-out infinite}
+.chipTag{font-size:12px;background:#141414;color:#f7f0e4;border-radius:7px;padding:2px 7px}
+@keyframes kNChip{0%{background:#f7f0e4;color:#141414;transform:translateX(0)}2%{transform:translateX(-3px)}4%{transform:translateX(3px)}6%{transform:translateX(-2px)}8%{transform:translateX(0)}16.7%{background:#f7f0e4;color:#141414}22%,100%{background:#c9242a;color:#f7f0e4}}
+.subBtn{height:54px;border:2px solid #141414;border-radius:14px;background:#c9242a;color:#f7f0e4;font-family:inherit;font-size:18px;font-weight:900;animation:kNPop 3s cubic-bezier(.3,1.3,.6,1) infinite}
+@keyframes kNPop{0%{transform:scale(1);opacity:.5}6%{opacity:1}12%{transform:scale(1.04)}22%,100%{transform:scale(1);opacity:1}}
+
+/* 3. 타일 제출: 딜하듯 미끄러져 -4° → 0°, .35s (한 바퀴 2.5s) */
+.deal{animation:kNDeal 2.5s infinite}
+@keyframes kNDeal{0%,10%{opacity:0;transform:translateY(150px) rotate(-4deg);animation-timing-function:cubic-bezier(.3,1.3,.6,1)}24%{opacity:1;transform:translateY(0) rotate(0)}85%{opacity:1;transform:translateY(0) rotate(0)}95%,100%{opacity:0;transform:translateY(0) rotate(0)}}
+
+/* 4. 뽑기 공개: 가로 뒤집기 + 뒤집는 순간 살짝 들림, .4s (한 바퀴 3s) */
+.flip{position:relative;width:84px;height:112px;animation:kNFlip 3s linear infinite}
+.flip .card{position:absolute;inset:0}
+.fBack{animation:kNFaceB 3s linear infinite}
+.fFront{animation:kNFaceF 3s linear infinite}
+@keyframes kNFlip{0%,20%{transform:scaleX(1) translateY(0);filter:drop-shadow(0 4px 0 #141414);opacity:1}26.6%{transform:scaleX(0) translateY(-8px);filter:drop-shadow(0 14px 6px rgba(0,0,0,.55))}33.3%{transform:scaleX(1) translateY(0);filter:drop-shadow(0 4px 0 #141414)}88%{opacity:1;transform:scaleX(1)}93%{opacity:0;transform:scaleX(1)}100%{opacity:1;transform:scaleX(1)}}
+@keyframes kNFaceB{0%,26.6%{opacity:1}26.7%,93%{opacity:0}93.1%,100%{opacity:1}}
+@keyframes kNFaceF{0%,26.6%{opacity:0}26.7%,93%{opacity:1}93.1%,100%{opacity:0}}
+
+/* 5. 결과 발표(숫자 비공개): 뜸 .8s → 이긴 카드 1.04배 + 빨간 테두리, 진 카드 밝기 60% + 2px 가라앉음 (한 바퀴 3.5s) */
+.vs{display:flex;align-items:center;gap:34px}
+.vsTxt{font-size:20px;font-weight:900;color:#6e655a}
+.winC{animation:kNWin 3.5s infinite}
+.loseC{animation:kNLose 3.5s infinite}
+@keyframes kNWin{0%,22.9%{transform:scale(1);outline:0 solid transparent;outline-offset:3px;animation-timing-function:cubic-bezier(.3,1.3,.6,1)}31.4%,88%{transform:scale(1.04);outline:3px solid #e23a3a;outline-offset:3px}95%,100%{transform:scale(1);outline:0 solid transparent;outline-offset:3px}}
+@keyframes kNLose{0%,22.9%{filter:brightness(1);transform:translateY(0)}31.4%,88%{filter:brightness(.6);transform:translateY(2px)}95%,100%{filter:brightness(1);transform:translateY(0)}}
+
+/* 6. 점수 +1: 카운터 넘김(위에서 아래로) .35s + 빨간 +1 배지 (한 바퀴 2.5s) */
+.scoreBox{display:flex;align-items:center;gap:14px;color:#f7f0e4}
+.scoreLbl{font-size:18px;font-weight:700;color:#b9ae9c}
+.counter{height:110px;overflow:hidden;position:relative}
+.stack{display:flex;flex-direction:column;font-family:"Stardos Stencil","Noto Sans KR",serif;font-size:100px;font-weight:700;line-height:110px;animation:kNCount 2.5s infinite}
+@keyframes kNCount{0%,20%{transform:translateY(-110px);animation-timing-function:cubic-bezier(.3,1.3,.6,1)}34%,90%{transform:translateY(0)}90.1%,100%{transform:translateY(-110px)}}
+.plusOne{position:absolute;right:-6px;top:4px;background:#c9242a;color:#f7f0e4;border:2px solid #141414;border-radius:8px;font-size:16px;font-weight:900;padding:0 6px;animation:kNPlus 2.5s infinite;opacity:0}
+@keyframes kNPlus{0%,20%{opacity:0;transform:translateY(8px)}30%,55%{opacity:1;transform:translateY(0)}70%,100%{opacity:0;transform:translateY(-10px)}}
+
+/* 7. 전적표 행: 두 타일이 양쪽 바깥에서 딜되듯 들어옴 .3s → .1s 뒤 '◀ 승' (한 바퀴 3s) */
+.rowCard{width:340px;background:#efe6d6;border:2px solid #141414;border-radius:18px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+.r2{display:grid;grid-template-columns:1fr 90px 1fr;align-items:center;justify-items:center;height:62px}
+.mt{height:58px;aspect-ratio:166/124;border-radius:8px;box-sizing:border-box;border:2px solid #141414;position:relative}
+.mt::before{content:"";position:absolute;inset:4px;border-radius:4px;border:1px solid rgba(20,20,20,.5)}
+.mt.blk::before{border-color:rgba(247,240,228,.45)}
+.mtE{height:58px;aspect-ratio:166/124;border-radius:8px;box-sizing:border-box;border:2px dashed #b9ae9c}
+.inL{animation:kNInL 3s infinite;outline:3px solid #e23a3a;outline-offset:1px}
+.inR{animation:kNInR 3s infinite;opacity:.38}
+@keyframes kNInL{0%,15%{transform:translateX(-70px) rotate(-4deg);opacity:0;animation-timing-function:cubic-bezier(.3,1.3,.6,1)}25%,88%{transform:translateX(0) rotate(0);opacity:1}95%,100%{opacity:0}}
+@keyframes kNInR{0%,15%{transform:translateX(70px) rotate(4deg);opacity:0;animation-timing-function:cubic-bezier(.3,1.3,.6,1)}25%,88%{transform:translateX(0) rotate(0);opacity:.38}95%,100%{opacity:0}}
+.rTxt{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.rRes{font-size:19px;font-weight:900;animation:kNRes 3s infinite;opacity:0}
+.rRn{font-size:13px;font-weight:700;color:#6e655a}
+@keyframes kNRes{0%,28%{opacity:0}33%,88%{opacity:1}95%,100%{opacity:0}}
+
+/* 8. 시간 바: 빨강 · 일정한 속도 · 남은 10초부터 더 진한 빨강, 깜빡임 없음 (실제 60초 → 여기서는 6초) */
+.barWrap{width:340px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.bar{width:340px;height:18px;border:2px solid #141414;border-radius:9px;background:#141414;overflow:hidden;box-sizing:border-box}
+.barFill{height:100%;border-radius:7px;animation:kNBar 6s linear infinite,kNBarC 6s steps(1,end) infinite}
+@keyframes kNBar{0%{width:100%}100%{width:0%}}
+@keyframes kNBarC{0%{background:#d42a2f}83.3%{background:#8e1a1f}100%{background:#8e1a1f}}
+.barNote{font-size:13px;font-weight:700;color:#b9ae9c}
+
+/* 9. 게임 승패: 빨간 왕관이 떨어지며 튐 + 크림·빨강 조각 6개 / 패배 쪽은 가라앉고 어두워짐 (한 바퀴 3.5s) */
+.endRow{display:flex;gap:46px;align-items:flex-end}
+.endCol{display:flex;flex-direction:column;align-items:center;gap:10px}
+.crownWrap{position:relative;width:60px;height:40px}
+.crown{position:absolute;left:0;top:0;animation:kNCrown 3.5s infinite;opacity:0}
+@keyframes kNCrown{0%,8%{opacity:0;transform:translateY(-70px)}9%{opacity:1;animation-timing-function:cubic-bezier(.5,0,1,1)}20%{transform:translateY(0)}25%{transform:translateY(-10px)}30%,88%{opacity:1;transform:translateY(0)}95%,100%{opacity:0;transform:translateY(0)}}
+.sp{position:absolute;left:27px;top:16px;width:7px;height:7px;border-radius:2px;opacity:0}
+.sp1{background:#f7f0e4;animation:kNSp1 3.5s infinite}.sp2{background:#d42a2f;animation:kNSp2 3.5s infinite}.sp3{background:#f7f0e4;animation:kNSp3 3.5s infinite}
+.sp4{background:#d42a2f;animation:kNSp4 3.5s infinite}.sp5{background:#f7f0e4;animation:kNSp5 3.5s infinite}.sp6{background:#d42a2f;animation:kNSp6 3.5s infinite}
+@keyframes kNSp1{0%,22%{opacity:0;transform:translate(0,0) rotate(0)}26%{opacity:1}50%,100%{opacity:0;transform:translate(-44px,-26px) rotate(160deg)}}
+@keyframes kNSp2{0%,22%{opacity:0;transform:translate(0,0) rotate(0)}26%{opacity:1}50%,100%{opacity:0;transform:translate(44px,-26px) rotate(-160deg)}}
+@keyframes kNSp3{0%,22%{opacity:0;transform:translate(0,0) rotate(0)}26%{opacity:1}50%,100%{opacity:0;transform:translate(-30px,-46px) rotate(120deg)}}
+@keyframes kNSp4{0%,22%{opacity:0;transform:translate(0,0) rotate(0)}26%{opacity:1}50%,100%{opacity:0;transform:translate(30px,-46px) rotate(-120deg)}}
+@keyframes kNSp5{0%,22%{opacity:0;transform:translate(0,0) rotate(0)}26%{opacity:1}50%,100%{opacity:0;transform:translate(-50px,4px) rotate(90deg)}}
+@keyframes kNSp6{0%,22%{opacity:0;transform:translate(0,0) rotate(0)}26%{opacity:1}50%,100%{opacity:0;transform:translate(50px,4px) rotate(-90deg)}}
+.pill{height:50px;border:2px solid #141414;border-radius:14px;display:flex;align-items:center;padding:0 22px;font-size:20px;font-weight:900;background:#f7f0e4;color:#141414}
+.pillWin{background:#c9242a;color:#f7f0e4;animation:kNPillW 3.5s infinite}
+@keyframes kNPillW{0%,9%{transform:scale(.9);opacity:0;animation-timing-function:cubic-bezier(.3,1.3,.6,1)}20%,88%{transform:scale(1);opacity:1}95%,100%{opacity:0}}
+.pillLose{animation:kNPillL 3.5s infinite}
+@keyframes kNPillL{0%,9%{opacity:0;transform:translateY(0);filter:brightness(1)}20%{opacity:1;transform:translateY(0);filter:brightness(1)}32%,88%{opacity:1;transform:translateY(3px);filter:brightness(.6)}95%,100%{opacity:0}}
+.endLbl{font-size:13px;font-weight:700;color:#b9ae9c}
+
+/* 10. 공통 규칙 */
+.rules{padding:26px 28px;color:#f7f0e4;display:flex;flex-direction:column;gap:12px;align-self:stretch;justify-content:center}
+.rules h3{margin:0 0 4px;font-size:22px;font-weight:900}
+.rules li{font-size:15px;font-weight:500;line-height:1.55;color:#e9e1d3}
+.rules ul{margin:0;padding-left:20px}
+.curve{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#e23a3a}
+
+@media (prefers-reduced-motion:reduce){
+.toastTxt{animation:none;opacity:1}
+.chipBar,.subBtn,.deal,.flip,.winC,.loseC,.stack,.inL,.inR,.crown,.pillWin,.pillLose{animation:none;opacity:1}
+.fBack{animation:none;opacity:0}.fFront{animation:none;opacity:1}
+.stack{transform:translateY(0)}.plusOne,.sp1,.sp2,.sp3,.sp4,.sp5,.sp6{animation:none;opacity:0}
+.rRes{animation:none;opacity:1}.inR{opacity:.38}
+.winC{outline:3px solid #e23a3a;outline-offset:3px}.loseC{filter:brightness(.6)}
+.barFill{animation:none;width:60%;background:#d42a2f}
+}
+</style>
+</helmet>
+<div class="stage" style="width: 2280px; height: 1090px; box-sizing: border-box; padding: 36px 40px 40px; display: flex; flex-direction: column; gap: 28px">
+<div class="head"><h1>ELEVEN 모션 키트 · 시안 A 느와르</h1><p>절제된 카드룸 톤 · 살짝만 튐 · 카드를 딜하듯 · 토스트는 확정 시간표대로 — 모든 칸은 확인용으로 반복 재생돼요</p></div>
+<div class="grid">
+
+<div class="cell"><div class="demo"><div class="toastTxt" role="img" aria-label="토스트 예시: A 승리">A 승리</div></div>
+<div class="cap"><h2><span class="num">1</span>토스트</h2><p>아래에서 8px 떠오르며 0.2초 등장 → 유지 → 0.2초 퇴장. 유지 시간은 문구별 확정표(행동 안내 0.6–0.7초 · 라운드 0.8–1.0초 · 공개 신호 0.5초 · 게임 승패 1.5초).</p></div></div>
+
+<div class="cell"><div class="demo"><div class="mini">
+<div class="chipBar"><span class="chipTag">5R · 선공</span><span style="flex: 1">타일을 고르고 제출하세요</span><span class="chipTag">0:42</span></div>
+<button type="button" class="subBtn">제출하기</button></div></div>
+<div class="cap"><h2><span class="num">2</span>차례 전환 (휴대폰)</h2><p>상태 칩이 크림색으로 0.5초 반전 + 짧은 흔들림, 같은 순간 진동 1회. 제출 버튼은 흐림 → 1.04배 → 복귀 0.4초.</p></div></div>
+
+<div class="cell"><div class="demo"><div class="slot" style="left: 168px; top: calc(50% - 56px)"></div><div class="card blk dots deal" role="img" aria-label="제출되는 흑 타일, 태블릿에는 숫자 비공개"></div></div>
+<div class="cap"><h2><span class="num">3</span>타일 제출 (태블릿 슬롯)</h2><p>아래에서 딜하듯 미끄러져 들어오며 -4° → 0°로 놓임. 0.35초, 살짝 튀는 곡선. 태블릿에서는 흑/백 뒷면만 보여요.</p></div></div>
+
+<div class="cell"><div class="demo"><div class="flip"><div class="card back fBack" aria-hidden="true"></div><div class="card wht fFront" role="img" aria-label="공개된 뽑기 카드 7">7</div></div></div>
+<div class="cap"><h2><span class="num">4</span>뽑기 공개 (숫자 공개)</h2><p>가로로 뒤집기 0.4초. 뒤집히는 순간 8px 들리며 그림자가 커져요. 뽑기 카드만 숫자를 보여 주고 모서리 점은 없어요.</p></div></div>
+
+<div class="cell"><div class="demo"><div class="vs"><div class="card blk dots winC" role="img" aria-label="이긴 카드"></div><div class="vsTxt">vs</div><div class="card wht dots loseC" role="img" aria-label="진 카드"></div></div></div>
+<div class="cap"><h2><span class="num">5</span>라운드 결과 (숫자 비공개)</h2><p>뜸 0.8초 → 이긴 카드는 빨간 테두리와 함께 1.04배로 올라오고, 진 카드는 밝기 60%로 어두워지며 2px 가라앉아요.</p></div></div>
+
+<div class="cell"><div class="demo"><div class="scoreBox"><div class="scoreLbl">점수</div><div class="counter" role="img" aria-label="점수 2에서 3으로"><div class="stack"><span>3</span><span>2</span></div><span class="plusOne">+1</span></div></div></div>
+<div class="cap"><h2><span class="num">6</span>점수 +1</h2><p>숫자가 위에서 아래로 넘어가는 카운터 넘김 0.35초. 빨간 +1 배지가 떠올랐다가 0.6초 뒤 사라져요.</p></div></div>
+
+<div class="cell"><div class="demo"><div class="rowCard">
+<div class="r2"><div class="mt wht" style="opacity: .38"></div><div class="rTxt"><div style="font-size: 19px; font-weight: 900">승 ▶</div><div class="rRn">4R</div></div><div class="mt blk" style="outline: 3px solid #e23a3a; outline-offset: 1px"></div></div>
+<div class="r2" role="img" aria-label="5라운드 A 승 행이 채워짐"><div class="mt blk inL"></div><div class="rTxt"><div class="rRes">◀ 승</div><div class="rRn">5R</div></div><div class="mt wht inR"></div></div>
+<div class="r2"><div class="mtE"></div><div class="rTxt"><div class="rRn">6R</div></div><div class="mtE"></div></div>
+</div></div>
+<div class="cap"><h2><span class="num">7</span>전적표 행 채우기</h2><p>새 라운드가 시작될 때 직전 라운드 행만 채워요. 두 타일이 양쪽 바깥에서 딜되듯 0.3초에 들어오고, 0.1초 뒤 결과 표시가 나타나요.</p></div></div>
+
+<div class="cell"><div class="demo"><div class="barWrap"><div class="bar" role="img" aria-label="남은 시간 바"><div class="barFill"></div></div><div class="barNote">실제 60초 · 여기서는 6초로 줄여 재생</div></div></div>
+<div class="cap"><h2><span class="num">8</span>시간 바</h2><p>가득 찬 상태에서 일정한 속도(선형)로 줄어들어요. 남은 10초부터 더 진한 빨강으로 바뀌고, 깜빡이지 않아요. 0이 되면 자동 제출이에요.</p></div></div>
+
+<div class="cell"><div class="demo"><div class="endRow">
+<div class="endCol"><div class="crownWrap"><svg class="crown" width="60" height="38" viewBox="0 0 54 34" role="img" aria-label="왕관"><path d="M4 30 L8 8 L19 20 L27 3 L35 20 L46 8 L50 30 Z" fill="#e23a3a" stroke="#141414" stroke-width="3" stroke-linejoin="round"></path></svg><span class="sp sp1"></span><span class="sp sp2"></span><span class="sp sp3"></span><span class="sp sp4"></span><span class="sp sp5"></span><span class="sp sp6"></span></div><div class="pill pillWin">승리</div><div class="endLbl">이긴 쪽</div></div>
+<div class="endCol"><div style="height: 40px"></div><div class="pill pillLose">패배</div><div class="endLbl">진 쪽</div></div>
+</div></div>
+<div class="cap"><h2><span class="num">9</span>게임 승패</h2><p>토스트가 끝난 뒤 빨간 왕관이 떨어지며 한 번 튀고, 크림·빨강 조각 6개가 퍼져요. 진 쪽은 3px 가라앉고 어두워져요. 진동은 없어요.</p></div></div>
+
+<div class="cell"><div class="rules">
+<h3>공통 규칙</h3>
+<ul>
+<li>튐 곡선 <span class="curve">cubic-bezier(.3,1.3,.6,1)</span>, 튐 폭 1.02–1.04배. 퇴장과 색 변화는 ease-out</li>
+<li>기본 길이: 등장 0.3초 · 퇴장 0.2초 (토스트는 0.2 / 0.2)</li>
+<li>실제 앱에서는 상태가 바뀔 때 한 번만 재생. 재접속하면 애니메이션 없이 최종 상태</li>
+<li>동작 줄이기 설정이면 이동·확대·흔들림 없이 색과 투명도만</li>
+<li>진동은 차례 전환 때 1회만</li>
+</ul></div>
+<div class="cap"><h2><span class="num">10</span>기록</h2><p>노션 'ELEVEN 모션 키트 결정사항' 12절과 같은 값이에요. 기존(보라) 모션 키트는 참고용으로 남겨 둬요.</p></div></div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2280,"height":1090}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

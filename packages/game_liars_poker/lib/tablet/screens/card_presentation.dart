@@ -1,0 +1,50 @@
+// [card_presentation.dart] 서버의 카드 값을 태블릿 이미지로 변환하고,
+// 중앙 카드 더미에 표시할 제출 기록 객체를 정의하는 파일이다.
+
+// ========================[ import ]==========================
+import 'package:game_liars_poker/shared/widgets/card_face_view.dart';
+
+// ============================================================
+
+const int cardsPerPlayer = 5;
+
+/// 서버에서 받은 카드 값을 태블릿 카드 종류로 변환합니다.
+LiarsCardFace cardAssetForValue(String cardValue) =>
+    LiarsCardFace.fromValue(cardValue);
+
+/// 태블릿 중앙에 표현할 한 번의 카드 제출 정보입니다.
+class SubmittedPlay {
+  const SubmittedPlay({
+    required this.eventId,
+    required this.playerIndex,
+    required this.frontCardAssets,
+    required this.submittedAt,
+    this.isRevealed = false,
+    this.animateEntry = true,
+  });
+
+  final String eventId;
+  final int playerIndex;
+  final List<LiarsCardFace> frontCardAssets;
+  final int submittedAt;
+  final bool isRevealed;
+  final bool animateEntry;
+
+  SubmittedPlay copyWith({
+    String? eventId,
+    int? playerIndex,
+    List<LiarsCardFace>? frontCardAssets,
+    int? submittedAt,
+    bool? isRevealed,
+    bool? animateEntry,
+  }) {
+    return SubmittedPlay(
+      eventId: eventId ?? this.eventId,
+      playerIndex: playerIndex ?? this.playerIndex,
+      frontCardAssets: frontCardAssets ?? this.frontCardAssets,
+      submittedAt: submittedAt ?? this.submittedAt,
+      isRevealed: isRevealed ?? this.isRevealed,
+      animateEntry: animateEntry ?? this.animateEntry,
+    );
+  }
+}

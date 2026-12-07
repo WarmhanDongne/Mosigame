@@ -7,12 +7,54 @@ import {
 } from "./types.js";
 
 export const GAME_INTERRUPTION_VOTE_MS = 60000;
+export const PLAYER_HEARTBEAT_STALE_MS = 20000;
 
 type RoomPlayer = Record<string, unknown>;
 
 export interface InterruptibleRoom {
   players?: Record<string, RoomPlayer>;
   game?: InterruptibleGameState;
+}
+
+export type StalePlayerResult =
+  "disconnected" | "already-disconnected" | "heartbeat-recovered" |
+  "not-stale" | "not-playing" | "player-missing";
+
+/**
+ * 태블릿의 stale 후보를 transaction의 최신 room 값으로 다시 검증합니다.
+ * presence 변경과 게임 중단을 같은 transaction에서 수행하므로 늦은
+ * onDisconnect·중복 callable은 revision을 다시 올리지 않습니다.
+ */
+export function disconnectStaleGamePlayer(
+  room: InterruptibleRoom,
+  playerUid: string,
+  observedLastSeen: number,
+  now: number,
+  options: {minimumPlayerCount?: number} = {},
+): StalePlayerResult {
+  const game = room.game;
+  if (!game || game.public.status !== "playing") return "not-playing";
+  const player = room.players?.[playerUid];
+  if (!player || player.role !== "player" || player.status !== "active") {
+    return "player-missing";
+  }
+  if (player.isConnected !== true) return "already-disconnected";
+  const latestLastSeen = finiteOrNull(player.lastSeen);
+  if (latestLastSeen === null || latestLastSeen > observedLastSeen) {
+    return "heartbeat-recovered";
+  }
+  if (now - latestLastSeen <= PLAYER_HEARTBEAT_STALE_MS) return "not-stale";
+
+  player.isConnected = false;
+  reconcileGamePlayerConnection(
+    room,
+    playerUid,
+    true,
+    false,
+    now,
+    options,
+  );
+  return "disconnected";
 }
 
 /**
@@ -34,6 +76,8 @@ export function reconcileGamePlayerConnection(
   if (!game || game.public.status !== "playing") return;
 
   if (isConnected) {
+    // 첫 복구 이벤트가 두 번째 단절 뒤 도착할 수 있습니다.
+    if (room.players?.[playerUid]?.isConnected !== true) return;
     const interruption = game.public.interruption;
     if (interruption?.playerUid === playerUid) {
       cancelGameInterruption(game, interruption.id, now);
@@ -78,8 +122,8 @@ export function beginGameInterruption(
     playerUid,
     playerNickname: stringValue(roomPlayer?.nickname) ||
       stringValue(publicPlayer.nickname) || "플레이어",
-    playerProfileImageUrl: stringValue(roomPlayer?.profileImageUrl) ||
-      stringValue(publicPlayer.profileImageUrl),
+    playerCharacterId: stringValue(roomPlayer?.characterId) ||
+      stringValue(publicPlayer.characterId) || "frog",
     reason,
     startedAt: now,
     deadlineAt: now + (options.durationMs ?? GAME_INTERRUPTION_VOTE_MS),
@@ -90,10 +134,11 @@ export function beginGameInterruption(
     canContinue,
   };
 
-  const oldDeadline = game.public.turnDeadlineAt;
+  const oldDeadline = finiteOrNull(game.public.turnDeadlineAt);
   game.server.interruption = {
     id: interruption.id,
-    previousTurnRemainingMs: oldDeadline === null ? null : Math.max(0, oldDeadline - now),
+    previousTurnRemainingMs: oldDeadline === null ?
+      null : Math.max(0, oldDeadline - now),
   };
   game.public.turnDeadlineAt = null;
   game.public.interruption = interruption;
@@ -134,10 +179,34 @@ function restoreTurnDeadline(
 ): void {
   const saved = game.server.interruption;
   if (saved?.id === interruptionId && game.public.status === "playing") {
-    game.public.turnDeadlineAt = saved.previousTurnRemainingMs === null ?
-      null : now + saved.previousTurnRemainingMs;
+    const remaining = finiteOrNull(saved.previousTurnRemainingMs);
+    const controllerPause = game.server.controllerPause;
+    if (controllerPause) {
+      // 남아 있는 중단에 시간을 넘기고 마지막 원인이 해소될 때만 재개합니다.
+      if (remaining !== null) controllerPause.previousTurnRemainingMs = remaining;
+      game.public.turnDeadlineAt = null;
+    } else {
+      game.public.turnDeadlineAt = remaining === null ? null : now + remaining;
+    }
   }
   delete game.server.interruption;
+}
+
+/**
+ * 숫자로 계산해도 안전한 값만 통과시킵니다.
+ *
+ * RTDB는 `null`을 저장하지 않고 **키를 지웁니다.** 그래서 다시 읽으면
+ * `undefined`가 되는데, 이것을 그대로 계산에 쓰면 `undefined - now`가 NaN이
+ * 되고 RTDB가 쓰기를 거부합니다(`Data returned contains NaN`).
+ *
+ * 실제로 마피아 아침·개표 발표는 `turnDeadlineAt`이 없는 구간이라, 그때 나가면
+ * `game_mafia_leave_game`이 이 NaN 때문에 실패했습니다(2026-08 수정).
+ *
+ * @param {unknown} value 검사할 값
+ * @return {number|null} 유한한 숫자면 그 값, 아니면 null
+ */
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 function stringValue(value: unknown): string {

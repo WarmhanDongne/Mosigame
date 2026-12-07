@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>느와르 · P-Turn · 상대 차례 ↔ 내 차례 전환 애니메이션 (B)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&amp;family=Stardos+Stencil:wght@700&amp;display=swap">
+<style>
+body{margin:0;font-family:"Noto Sans KR",system-ui,sans-serif;color:#141414}
+a{color:#c9242a}a:hover{color:#c9242a}
+.stage{background-color:#262524;background-image:radial-gradient(rgba(255,255,255,.08) 1.5px,transparent 1.5px);background-size:22px 22px}
+.chip{background:#f7f0e4;border:3px solid #141414;border-radius:16px;box-shadow:0 5px 0 #141414}
+.tile{width:64px;height:84px;border-radius:12px;box-sizing:border-box;border:3px solid #141414;box-shadow:0 5px 0 #141414;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;font-family:inherit;padding:0;position:relative}
+.blk{background:#1b1b1b;color:#f7f0e4}
+.wht{background:#f7f0e4;color:#141414}
+.used{opacity:.28;box-shadow:none}
+.sel{outline:4px solid #e23a3a;outline-offset:4px;transform:translateY(-8px) rotate(-3deg)}
+.badge{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%) rotate(-3deg);background:#e23a3a;color:#141414;border:2px solid #141414;border-radius:8px;font-size:12px;font-weight:900;padding:1px 8px;white-space:nowrap}
+.btn{border:3px solid #141414;border-radius:16px;box-shadow:0 5px 0 #141414;font-family:inherit;font-weight:900}
+.wait{opacity:.6}
+.auto{position:absolute;top:-12px;left:22px;transform:rotate(8deg);background:#d42a2f;color:#f7f0e4;border:2px solid #141414;border-radius:8px;font-size:12px;font-weight:900;padding:1px 8px;white-space:nowrap}
+.turnFlash{animation:turnFlash 4s ease-out infinite}
+@keyframes turnFlash{0%{background:#e23a3a;color:#141414;transform:translateX(0)}2%{transform:translateX(-4px)}4%{transform:translateX(4px)}6%{transform:translateX(-3px)}8%{transform:translateX(0)}12.5%{background:#e23a3a;color:#141414}20%,100%{background:#c9242a;color:#f7f0e4}}
+.submitPop{animation:submitPop 4s ease-out infinite;transform-origin:center}
+@keyframes submitPop{0%{transform:scale(1);opacity:.5}6%{opacity:1}12%{transform:scale(1.08)}22%,100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.turnFlash,.submitPop{animation:none}}
+
+/* ===== 시안 A · 느와르 카드룸 · 카드 타일 디자인 ===== */
+.stage{background-color:#262524;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 14px);background-size:auto}
+.slot,.tile,.mini{position:relative;font-family:"Stardos Stencil","Noto Sans KR",serif;font-weight:700}
+.slot::before,.tile::before,.mini::before{content:"";position:absolute;pointer-events:none;border:1px solid color-mix(in srgb,#141414 55%,transparent);box-sizing:border-box}
+.blk::before{border-color:color-mix(in srgb,#f7f0e4 45%,transparent)}
+.slot::after,.tile::after,.mini::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.slot::before{inset:9px;border-radius:9px}
+.slot::after{background:radial-gradient(circle at calc(100% - 15px) 21.0px,#d42a2f 2.4px,transparent 3.0px),radial-gradient(circle at 15px calc(100% - 21.0px),#d42a2f 2.4px,transparent 3.0px),radial-gradient(circle at calc(100% - 21px) 18.0px,#d42a2f 2.4px,transparent 3.0px),radial-gradient(circle at 21px calc(100% - 18.0px),#d42a2f 2.4px,transparent 3.0px),radial-gradient(circle at calc(100% - 27px) 15.0px,#d42a2f 2.4px,transparent 3.0px),radial-gradient(circle at 27px calc(100% - 15.0px),#d42a2f 2.4px,transparent 3.0px)}
+.tile::before{inset:5px;border-radius:6px;content:attr(data-n);font-size:11px;line-height:1;padding:3px 0 0 4px;text-align:left;font-family:"Stardos Stencil","Noto Sans KR",serif}
+.tile::after{background:radial-gradient(circle at calc(100% - 8px) 12.0px,#d42a2f 1.5px,transparent 2.1px),radial-gradient(circle at 8px calc(100% - 12.0px),#d42a2f 1.5px,transparent 2.1px),radial-gradient(circle at calc(100% - 12px) 10.0px,#d42a2f 1.5px,transparent 2.1px),radial-gradient(circle at 12px calc(100% - 10.0px),#d42a2f 1.5px,transparent 2.1px),radial-gradient(circle at calc(100% - 16px) 8.0px,#d42a2f 1.5px,transparent 2.1px),radial-gradient(circle at 16px calc(100% - 8.0px),#d42a2f 1.5px,transparent 2.1px)}
+.mini::before{inset:4px;border-radius:4px}
+.mini::after{background:radial-gradient(circle at calc(100% - 7.0px) 10.2px,#d42a2f 1.2px,transparent 1.7999999999999998px),radial-gradient(circle at 7.0px calc(100% - 10.2px),#d42a2f 1.2px,transparent 1.7999999999999998px),radial-gradient(circle at calc(100% - 10.2px) 8.6px,#d42a2f 1.2px,transparent 1.7999999999999998px),radial-gradient(circle at 10.2px calc(100% - 8.6px),#d42a2f 1.2px,transparent 1.7999999999999998px),radial-gradient(circle at calc(100% - 13.4px) 7.0px,#d42a2f 1.2px,transparent 1.7999999999999998px),radial-gradient(circle at 13.4px calc(100% - 7.0px),#d42a2f 1.2px,transparent 1.7999999999999998px)}
+.empty::before,.empty::after{display:none}
+.score div{font-family:"Stardos Stencil","Noto Sans KR",serif}
+.score > div:first-child{font-family:"Noto Sans KR",sans-serif}
+
+/* 아주 작은 타일은 장식 생략 */
+.tile[style*="width: 22px"]::before,.tile[style*="width: 22px"]::after{display:none}
+.tw{position:relative;display:inline-flex}
+.ord{position:absolute;right:5px;top:5px;z-index:3;width:20px;height:20px;box-sizing:border-box;border-radius:6px;background:#c9242a;color:#f7f0e4;display:flex;align-items:center;justify-content:center;font-family:"Noto Sans KR",sans-serif;font-size:12px;font-weight:900;line-height:1;padding:0}
+.tw:has(.used) .ord{box-shadow:0 0 0 2px rgba(20,20,20,.35)}
+.stage{background-image:none !important;animation:stBg 8s infinite}
+@keyframes stBg{0%,44%{background-color:#1f1e1d}50%,94%{background-color:#efe6d6}100%{background-color:#1f1e1d}}
+.turnBar{animation:barC 8s infinite}
+@keyframes barC{0%,44%{background:#f7f0e4;color:#141414}47%{transform:translateX(-4px)}50%{background:#c9242a;color:#f7f0e4;transform:translateX(4px)}53%{transform:translateX(0)}94%{background:#c9242a;color:#f7f0e4}100%{background:#f7f0e4;color:#141414}}
+.msgs{display:grid}.msgs span{grid-area:1/1}
+.msgO{animation:onO 8s infinite}.msgM,.tmr{animation:onM 8s infinite}
+@keyframes onO{0%,44%{opacity:1}50%,94%{opacity:0}100%{opacity:1}}
+@keyframes onM{0%,44%{opacity:0}50%,94%{opacity:1}100%{opacity:0}}
+.subT{animation:subC 8s infinite}
+@keyframes subC{0%,44%{background:#e7dccb;color:#8f8576;transform:scale(1)}50%{background:#c9242a;color:#f7f0e4;transform:scale(1.04)}54%{transform:scale(1)}94%{background:#c9242a;color:#f7f0e4}100%{background:#e7dccb;color:#8f8576}}
+.tile.blk{border-color:#f7f0e4;box-shadow:0 5px 0 #141414,0 0 0 2px #141414}
+</style>
+</helmet>
+<div class="stage" style="width: 844px; height: 390px; box-sizing: border-box; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; position: relative">
+<div style="display: flex; align-items: center; gap: 14px; height: 56px">
+<div class="chip" style="display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; height: 52px; box-sizing: border-box">
+<div style="width: 38px; height: 38px; border-radius: 19px; background: #e7dccb; border: 2px solid #141414; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px">B</div>
+<div style="font-size: 17px; font-weight: 900">나</div>
+<div style="font-size: 17px; font-weight: 900; color: #c9242a">1 : 2</div>
+</div>
+<div class="chip turnBar" style="flex: 1; height: 52px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 16px">
+<div style="font-size: 13px; font-weight: 700; color: #f7f0e4; background: #141414; border-radius: 8px; padding: 2px 8px">5R · 후공</div>
+<div class="msgs" style="flex: 1; font-size: 17px; font-weight: 900"><span class="msgO">상대 차례예요 · 기다려 주세요</span><span class="msgM">내 차례예요 · 타일을 고르고 제출하세요</span></div>
+<div class="tmr" style="font-size: 17px; font-weight: 900; color: #f7f0e4; background: #141414; border-radius: 10px; padding: 4px 12px">0:58</div>
+</div>
+<button type="button" class="btn" aria-label="규칙 보기" style="width: 52px; height: 52px; background: #f7f0e4; font-size: 22px; color: #141414">?</button>
+<button type="button" class="btn" aria-label="나가기" style="width: 52px; height: 52px; background: #f7f0e4; color: #141414; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5"></path><path d="M10 8l-4 4 4 4"></path><path d="M6 12h10"></path></svg>
+</button>
+</div>
+<div style="flex: 1; display: flex; gap: 20px; min-height: 0">
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 22px">
+<div style="display: flex; gap: 16px">
+<span class="tw"><button type="button" class="tile blk" data-n="0" aria-label="0">0</button></span><span class="tw"><button type="button" class="tile blk used" data-n="2" aria-label="2 사용함 · 4번째로 냄">2</button><span class="ord" aria-hidden="true">4</span></span><span class="tw"><button type="button" class="tile blk" data-n="4" aria-label="4">4</button></span><span class="tw"><button type="button" class="tile blk" data-n="6" aria-label="6">6</button></span><span class="tw"><button type="button" class="tile blk" data-n="8" aria-label="8">8</button></span><span class="tw"><button type="button" class="tile blk" data-n="11" aria-label="11">11</button></span>
+</div>
+<div style="display: flex; gap: 16px">
+<span class="tw"><button type="button" class="tile wht used" data-n="1" aria-label="1 사용함 · 3번째로 냄">1</button><span class="ord" aria-hidden="true">3</span></span><span class="tw"><button type="button" class="tile wht" data-n="3" aria-label="3">3</button></span><span class="tw"><button type="button" class="tile wht used" data-n="5" aria-label="5 사용함 · 2번째로 냄">5</button><span class="ord" aria-hidden="true">2</span></span><span class="tw"><button type="button" class="tile wht sel" data-n="7" aria-label="7 선택됨">7<span class="badge">선택</span></button></span><span class="tw"><button type="button" class="tile wht used" data-n="9" aria-label="9 사용함 · 1번째로 냄">9</button><span class="ord" aria-hidden="true">1</span></span>
+</div>
+</div>
+<div class="chip" style="width: 268px; border-radius: 24px; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 16px; flex: 1">
+<div class="tile wht" data-n="7" style="width: 66px; height: 88px; font-size: 36px">7</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 700; color: #6e655a">선택한 타일</div>
+<div style="font-size: 22px; font-weight: 900">백 7</div>
+</div>
+</div>
+<button type="button" class="btn subT" style="height: 52px; font-size: 18px">제출하기</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const used = [9, 5, 1, 2];
+    const selected = 7;
+    const mk = (n, color) => {
+      const isUsed = used.includes(n);
+      const isSel = n === selected;
+      return { n, isSel, cls: 'tile ' + color + (isUsed ? ' used' : '') + (isSel ? ' sel' : ''), label: n + (isUsed ? ' 사용함' : isSel ? ' 선택됨' : '') };
+    };
+    return {
+      black: [0, 2, 4, 6, 8, 11].map((n) => mk(n, 'blk')),
+      white: [1, 3, 5, 7, 9].map((n) => mk(n, 'wht'))
+    };
+  }
+}
+</script>
+</body>
+</html>

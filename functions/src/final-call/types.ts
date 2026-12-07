@@ -6,7 +6,7 @@ export const FINAL_CALL_TURN_MS = 30000;
 export const FINAL_CALL_CARDS_PER_PLAYER = 4;
 
 export type FinalCallColor = "red" | "blue" | "yellow" | "green";
-export type FinalCallTeam = "red" | "blue";
+export type FinalCallTeam = "red" | "blue" | "green";
 
 export interface FinalCallCard {
   id: string;
@@ -17,7 +17,7 @@ export interface FinalCallCard {
 export interface FinalCallPlayer {
   uid: string;
   nickname: string;
-  profileImageUrl: string;
+  characterId: string;
   seatIndex: number;
   team: FinalCallTeam;
   status: "alive" | "eliminated";
@@ -31,6 +31,13 @@ export interface FinalCallRoundResult {
   revealedHands: Record<string, FinalCallCard[]>;
   callerUid: string | null;
   automaticCall: boolean;
+  /**
+   * CALL을 선언한 플레이어가 같은 숫자 4장을 제출했는지 여부입니다.
+   *
+   * true면 최저 점수 판정 대신 상대팀 전원이 하트를 하나씩 잃습니다. 결과만
+   * 봐서는 왜 상대팀만 하트를 잃었는지 알 수 없으므로 판정 근거를 함께 남깁니다.
+   */
+  callerFourOfAKind: boolean;
   resolvedAt: number;
 }
 
@@ -62,6 +69,18 @@ export interface FinalCallPublicState {
   updatedAt: number;
   finishedAt?: number;
   interruption?: PublicGameInterruption;
+  /**
+   * 마지막 시간 초과 처리입니다. 휴대폰은 uid가 자신이고 at이 새로우면
+   * 조작 패널에 "시간 끝!" 안내를 띄웁니다. 진행 판정에는 쓰지 않습니다.
+   */
+  lastTimeout?: FinalCallTurnTimeout;
+}
+
+/** 시간 초과로 서버가 대신 처리한 일입니다(휴대폰 안내 전용). */
+export interface FinalCallTurnTimeout {
+  uid: string;
+  kind: "discardDeck" | "discardDrawn" | "lastSwapSubmit" | "finalSubmit" | "deckEmpty";
+  at: number;
 }
 
 export interface FinalCallPrivatePlayer {
@@ -95,6 +114,7 @@ export interface FinalCallRoom {
   controllerUid?: string;
   controllerSessionId?: string;
   hostUid?: string;
+  status?: string;
   selectedGame?: string;
   players?: Record<string, Record<string, unknown>>;
   game?: FinalCallGameState;

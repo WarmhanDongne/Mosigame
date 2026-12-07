@@ -7,6 +7,15 @@
 build/
 coverage/
 
+# Local package and Python caches
+.pnpm-store/
+__pycache__/
+*.pyc
+*.pyo
+
+# Local analysis output
+/analyze_result.txt
+
 # IDE / OS
 .idea/
 .vscode/
@@ -25,6 +34,11 @@ firebase-debug.*.log
 firepit-log.txt
 ui-debug.log
 
+# 릴리즈 서명 키 — 절대 커밋하지 않습니다
+android/key.properties
+*.jks
+*.keystore
+
 # Platform build output
 android/app/debug/
 android/app/profile/
@@ -35,7 +49,20 @@ devtools_options.yaml
 
 # Antigravity / AI IDE Local Settings
 .antigravity/
-.agents/
-docs/
+.codex/config.toml
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/mosigame-implement-and-validate/
 
 main_loby_and_game_modal/
+design/
+# ELEVEN 디자인 기준 자료는 추적한다. 원본 PNG 모션 프레임(45MB)은 용량 때문에 제외.
+!docs/design/
+docs/design/eleven/motion-frames-full/
+work-items/
+*.apk
+packages.zip
+
+# ELEVEN 레인 검수 스크린샷(커밋 제외)
+review_out/

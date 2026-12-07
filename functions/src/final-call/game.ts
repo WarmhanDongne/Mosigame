@@ -1,8 +1,7 @@
 /* eslint-disable valid-jsdoc, max-len, require-jsdoc */
 
-import {randomInt} from "node:crypto";
+import {gameRandomInt as randomInt} from "../common/transaction-random.js";
 
-import {getFirestore} from "firebase-admin/firestore";
 import {HttpsError} from "firebase-functions/v2/https";
 
 import {
@@ -42,26 +41,10 @@ export async function createFinalCallPlayers(
     throw new HttpsError("failed-precondition", "참가 플레이어가 없습니다.");
   }
 
-  const profileUrls = new Map<string, string>();
-  await Promise.all(Object.entries(roomPlayers).map(async ([uid, value]) => {
-    const roomUrl = typeof value.profileImageUrl === "string" ?
-      value.profileImageUrl.trim() : "";
-    if (roomUrl) {
-      profileUrls.set(uid, roomUrl);
-      return;
-    }
-    try {
-      const snapshot = await getFirestore().collection("users").doc(uid).get();
-      const url = snapshot.data()?.profileImageUrl;
-      if (typeof url === "string") profileUrls.set(uid, url.trim());
-    } catch (error) {
-      console.warn("Final Call profile lookup failed", error);
-    }
-  }));
-
+  const activeEntries = Object.entries(roomPlayers)
+    .filter(([, value]) => value.role === "player" && value.status === "active");
   const players: Record<string, FinalCallPlayer> = {};
-  for (const [uid, value] of Object.entries(roomPlayers)) {
-    if (value.role !== "player" || value.status !== "active") continue;
+  for (const [uid, value] of activeEntries) {
     if (!Number.isInteger(value.seatIndex)) {
       throw new HttpsError(
         "failed-precondition",
@@ -71,9 +54,10 @@ export async function createFinalCallPlayers(
     players[uid] = {
       uid,
       nickname: typeof value.nickname === "string" ? value.nickname : "Player",
-      profileImageUrl: profileUrls.get(uid) ?? "",
+      characterId: typeof value.characterId === "string" ?
+        value.characterId : "frog",
       seatIndex: value.seatIndex as number,
-      team: finalCallTeamForSeat(value.seatIndex as number),
+      team: finalCallTeamForSeat(value.seatIndex as number, activeEntries.length),
       status: "alive",
       lives: 3,
     };
@@ -135,6 +119,40 @@ export function calculateFinalCallScore(cards: FinalCallCard[]): number {
   return Math.max(0, ...colorTotals.values(), ...valueTotals.values());
 }
 
+/**
+ * 제출한 카드가 같은 숫자 4장(포카드)인지 판정합니다.
+ *
+ * 손패가 4장이므로 포카드는 손패 전부를 제출한 경우뿐입니다. 공개되지 않은
+ * 카드로 판정이 갈리지 않도록 손패가 아니라 제출 카드만 봅니다.
+ */
+export function isFinalCallFourOfAKind(cards: FinalCallCard[]): boolean {
+  if (cards.length !== FINAL_CALL_CARDS_PER_PLAYER) return false;
+  return new Set(cards.map((card) => card.value)).size === 1;
+}
+
+/**
+ * CALL을 선언한 사람의 손패가 포카드면 마지막 교체·최종 제출 단계를 건너뛰고
+ * 바로 정산합니다.
+ *
+ * 선언자의 네 장만 공개하고, 상대팀 전원이 하트를 하나씩 잃은 뒤 곧바로
+ * roundResult(또는 승부가 났으면 finished)로 넘어갑니다. 포카드가 아니면
+ * 아무것도 바꾸지 않고 false를 반환하므로 호출하는 쪽이 평소 CALL 흐름을
+ * 이어 가면 됩니다.
+ */
+export function resolveFinalCallFourCardCall(
+  game: FinalCallGameState,
+  callerUid: string,
+  now: number,
+): boolean {
+  const hand = Object.values(game.private[callerUid]?.hand ?? {});
+  if (!isFinalCallFourOfAKind(hand)) return false;
+  game.public.callerUid = callerUid;
+  game.public.finalTurnPendingUids = [];
+  game.server.finalSubmissions = {[callerUid]: hand};
+  resolveFinalCallRound(game, now, false, {fourCardCall: true});
+  return true;
+}
+
 /** 제한 시간 종료 시 자동 제출할 수 있는 가장 높은 점수 조합을 반환합니다. */
 export function selectBestFinalCallCombination(
   cards: FinalCallCard[],
@@ -162,18 +180,52 @@ export function selectBestFinalCallCombination(
   return candidates[0];
 }
 
+/** 손패 전체에서 최종 제출·공개에 쓸 최고 점수 조합을 고릅니다. */
+export function selectBestFinalCallHand(
+  hand: Record<string, FinalCallCard> | undefined,
+): FinalCallCard[] {
+  return selectBestFinalCallCombination(Object.values(hand ?? {}));
+}
+
+/** 클라이언트가 직접 고른 최종 조합을 현재 손패 기준으로 검증해 반환합니다. */
+export function resolveFinalCallSubmission(
+  hand: Record<string, FinalCallCard> | undefined,
+  cardIds: string[],
+): FinalCallCard[] | null {
+  const currentHand = hand ?? {};
+  const uniqueIds = [...new Set(cardIds)];
+  if (Object.keys(currentHand).length !== FINAL_CALL_CARDS_PER_PLAYER ||
+      uniqueIds.length < 1 ||
+      uniqueIds.length > FINAL_CALL_CARDS_PER_PLAYER) {
+    return null;
+  }
+  const selected = uniqueIds.map((cardId) => currentHand[cardId]);
+  if (selected.some((card) => card === undefined)) return null;
+  const cards = selected as FinalCallCard[];
+  const first = cards[0];
+  const sameColor = cards.every((card) => card.color === first.color);
+  const sameValue = cards.every((card) => card.value === first.value);
+  return sameColor || sameValue ? cards : null;
+}
+
 /** 라운드를 판정하고 생명, 탈락, 승리 상태를 갱신합니다. */
 export function resolveFinalCallRound(
   game: FinalCallGameState,
   now: number,
   automaticCall: boolean,
+  options: {fourCardCall?: boolean} = {},
 ): void {
   const revealedHands: Record<string, FinalCallCard[]> = {};
   const scores: Record<string, number> = {};
+  // 포카드 CALL은 다른 사람의 마지막 교체·제출 없이 바로 정산하므로,
+  // 선언한 사람의 네 장만 공개하고 나머지 손패는 끝까지 비공개로 둡니다.
+  const fourCardCallerUid = options.fourCardCall && !automaticCall ?
+    game.public.callerUid ?? null : null;
   for (const player of orderedAlivePlayers(game.public.players)) {
-    const fullHand = Object.values(game.private[player.uid]?.hand ?? {});
+    if (fourCardCallerUid && player.uid !== fourCardCallerUid) continue;
+    const fullHand = game.private[player.uid]?.hand;
     const submitted = automaticCall ?
-      selectBestFinalCallCombination(fullHand) :
+      selectBestFinalCallHand(fullHand) :
       game.server.finalSubmissions?.[player.uid];
     if (!submitted || submitted.length === 0) {
       throw new Error(`${player.uid}의 최종 제출 카드를 찾을 수 없습니다.`);
@@ -186,17 +238,38 @@ export function resolveFinalCallRound(
     scores[player.uid] = calculateFinalCallScore(cards);
   }
 
-  const lowestScore = Math.min(...Object.values(scores));
-  const lowestUids = Object.keys(scores).filter((uid) => scores[uid] === lowestScore);
+  const callerUid = automaticCall ? null : game.public.callerUid ?? null;
+  const callerCards = callerUid ? revealedHands[callerUid] : undefined;
+  // 포카드는 선언한 본인에게만 효력이 있습니다. 다른 사람이 CALL한 라운드에서는
+  // 내가 포카드를 들고 있어도 평소처럼 점수 총합으로만 겨룹니다.
+  const callerFourOfAKind = !!callerCards && isFinalCallFourOfAKind(callerCards);
+
   const lifeLosses: Record<string, number> = {};
-  for (const uid of lowestUids) {
+  // 하트 파괴 연출과 서버 상태가 어긋나지 않도록 실제 보유한 수만 손실로 기록합니다.
+  const loseLife = (uid: string, requested: number): void => {
     const player = game.public.players[uid];
-    const requestedLoss = !automaticCall && game.public.callerUid === uid ? 2 : 1;
-    // 하트 파괴 연출과 서버 상태가 어긋나지 않도록 실제 보유한 수만 손실로 기록합니다.
-    const actualLoss = Math.min(player.lives, requestedLoss);
+    const actualLoss = Math.min(player.lives, requested);
     lifeLosses[uid] = actualLoss;
     player.lives -= actualLoss;
     if (player.lives === 0) player.status = "eliminated";
+  };
+
+  const caller = callerUid ? game.public.players[callerUid] : undefined;
+  let lowestUids: string[] = [];
+  if (callerFourOfAKind && caller) {
+    // 포카드로 CALL하면 최저 점수 판정을 건너뛰고 상대팀 전원이 하트를 하나씩
+    // 잃습니다. 선언한 쪽 팀은 아무도 잃지 않습니다.
+    const callerTeam = caller.team;
+    for (const player of orderedAlivePlayers(game.public.players)) {
+      if (player.team === callerTeam) continue;
+      loseLife(player.uid, 1);
+    }
+  } else {
+    const lowestScore = Math.min(...Object.values(scores));
+    lowestUids = Object.keys(scores).filter((uid) => scores[uid] === lowestScore);
+    for (const uid of lowestUids) {
+      loseLife(uid, callerUid === uid ? 2 : 1);
+    }
   }
 
   game.public.roundResult = {
@@ -204,8 +277,9 @@ export function resolveFinalCallRound(
     lifeLosses,
     lowestUids,
     revealedHands,
-    callerUid: automaticCall ? null : game.public.callerUid,
+    callerUid,
     automaticCall,
+    callerFourOfAKind,
     resolvedAt: now,
   };
   delete game.public.resultRevealCompletedAt;
@@ -222,32 +296,47 @@ export function resolveFinalCallRound(
       .filter((player) => player.lives === 0)
       .map((player) => player.team),
   );
-  if (defeatedTeams.size > 0) {
+  // 한 팀원이 하트를 모두 잃으면 파트너도 탈락합니다. 남은 팀끼리는
+  // 기존 좌석·팀을 유지하고 다음 라운드를 진행합니다.
+  for (const player of Object.values(game.public.players)) {
+    if (defeatedTeams.has(player.team)) player.status = "eliminated";
+  }
+  const survivors = orderedAlivePlayers(game.public.players);
+  const survivingTeams = new Set(survivors.map((player) => player.team));
+  if (survivingTeams.size <= 1) {
     game.public.status = "finished";
     game.public.phase = "finished";
-    if (defeatedTeams.size === 1) {
-      const defeatedTeam = [...defeatedTeams][0];
-      const winningTeam: FinalCallTeam = defeatedTeam === "red" ? "blue" : "red";
-      const winners = orderedPlayers(game.public.players)
-        .filter((player) => player.team === winningTeam);
-      game.public.finishReason = "winner";
-      game.public.winningTeam = winningTeam;
-      game.public.winnerUids = winners.map((player) => player.uid);
-      // 구버전 클라이언트가 결과 화면을 열 수 있도록 첫 팀원을 함께 유지합니다.
-      game.public.winnerUid = winners[0]?.uid ?? null;
-      for (const player of Object.values(game.public.players)) {
-        if (player.team === defeatedTeam) player.status = "eliminated";
-      }
-    } else {
-      game.public.finishReason = "draw";
-      game.public.winningTeam = null;
-      game.public.winnerUids = [];
-      game.public.winnerUid = null;
-    }
+    game.public.finishReason = survivingTeams.size === 1 ? "winner" : "draw";
+    game.public.winningTeam = survivors[0]?.team ?? null;
+    game.public.winnerUids = survivors.map((player) => player.uid);
+    // 구버전 결과 읽기와의 호환을 위해 대표 승자도 유지합니다.
+    game.public.winnerUid = survivors[0]?.uid ?? null;
     game.public.finishedAt = now;
   } else {
     game.public.phase = "roundResult";
   }
+}
+
+/**
+ * 다음 라운드를 시작할 플레이어를 정합니다.
+ *
+ * 직전 라운드에서 생명을 잃은 생존자가 시작하고, 여러 명이면 남은 생명이
+ * 가장 적은 플레이어가 시작합니다. 동률이면 좌석 순서가 빠른 쪽입니다.
+ * 생명을 잃은 플레이어가 모두 탈락했으면 생존자 전체에서 같은 기준
+ * (남은 생명 최소, 좌석 순서)으로 정합니다.
+ */
+export function nextFinalCallRoundStarter(game: FinalCallGameState): string {
+  const lifeLosses = game.public.roundResult?.lifeLosses ?? {};
+  const alive = orderedAlivePlayers(game.public.players);
+  if (alive.length === 0) throw new Error("생존 플레이어가 없습니다.");
+  const losers = alive.filter((player) => (lifeLosses[player.uid] ?? 0) > 0);
+  const candidates = losers.length > 0 ? losers : alive;
+  // orderedAlivePlayers가 좌석 순서라 첫 최소값 유지가 곧 좌석 우선입니다.
+  let starter = candidates[0];
+  for (const candidate of candidates) {
+    if (candidate.lives < starter.lives) starter = candidate;
+  }
+  return starter.uid;
 }
 
 /** 좌석 순서의 다음 생존 플레이어를 반환합니다. */
@@ -281,9 +370,10 @@ export function orderedPlayers(
     .sort((left, right) => left.seatIndex - right.seatIndex);
 }
 
-/** 4인 테이블에서 마주 보는 좌석(0·2, 1·3)을 같은 팀으로 지정합니다. */
-export function finalCallTeamForSeat(seatIndex: number): FinalCallTeam {
-  return seatIndex % 2 === 0 ? "red" : "blue";
+/** 4인(0·2, 1·3)과 6인(0·3, 1·4, 2·5)의 반대 좌석을 같은 팀으로 지정합니다. */
+export function finalCallTeamForSeat(seatIndex: number, playerCount = 4): FinalCallTeam {
+  const teams: FinalCallTeam[] = ["red", "blue", "green"];
+  return teams[seatIndex % (playerCount / 2)];
 }
 
 /**
@@ -299,13 +389,13 @@ export function removeFinalTurnPendingPlayer(
 
 function assertValidSeats(players: Record<string, FinalCallPlayer>): void {
   const seats = Object.values(players).map((player) => player.seatIndex);
-  const valid = seats.length === 4 &&
+  const valid = (seats.length === 4 || seats.length === 6) &&
     new Set(seats).size === seats.length &&
-    seats.every((seat) => seat >= 0 && seat < 4);
+    seats.every((seat) => seat >= 0 && seat < seats.length);
   if (!valid) {
     throw new HttpsError(
       "failed-precondition",
-      "Final Call은 정확히 4명의 자리를 중복 없이 지정해야 합니다.",
+      "Final Call은 4명 또는 6명의 자리를 중복 없이 지정해야 합니다.",
     );
   }
 }
@@ -350,6 +440,92 @@ export function createInitialFinalCallGame(
   };
   prepareFinalCallRound(game, starter.uid, 1, now);
   return game;
+}
+
+/**
+ * 가져온 카드를 플레이어의 대기 카드로 둡니다.
+ *
+ * 턴 제한 시간은 카드를 가져오기 전부터 버릴 카드를 고를 때까지 이어지는
+ * 턴 전체 시간입니다. 가져온 뒤 다시 30초를 주면 화면에서 시간이 갑자기
+ * 늘어난 것처럼 보이므로, 턴을 시작할 때 정한 마감을 그대로 둡니다.
+ * @param {FinalCallGameState} game 현재 게임 상태
+ * @param {string} uid 카드를 가져온 플레이어
+ * @param {"deck"|"discard"} source 카드를 가져온 위치
+ * @param {FinalCallCard} card 가져온 카드
+ * @param {number} now 서버 시각
+ */
+export function applyFinalCallDraw(
+  game: FinalCallGameState,
+  uid: string,
+  source: "deck" | "discard",
+  card: FinalCallCard,
+  now: number,
+): void {
+  const privatePlayer = game.private[uid];
+  if (!privatePlayer) throw new HttpsError("data-loss", "손패가 없습니다.");
+  privatePlayer.pendingDraw = card;
+  game.public.pendingDrawUid = uid;
+  game.public.pendingDrawSource = source;
+  game.public.deckRemainingCount = game.server.deck.length;
+  // RTDB는 null을 저장하지 않으므로 마감이 비어 있을 때만 새로 정합니다.
+  game.public.turnDeadlineAt ??= now + FINAL_CALL_TURN_MS;
+  game.public.revision += 1;
+  game.public.updatedAt = now;
+}
+
+/**
+ * 같은 플레이어의 턴 안에서 최종 조합 선택 단계로 넘깁니다.
+ *
+ * CALL 뒤 선언자의 조합 선택과 마지막 바퀴의 교체 뒤 조합 선택도 같은 턴의
+ * 일부라서, 턴을 시작할 때 정한 30초 마감을 그대로 이어 씁니다.
+ * @param {FinalCallGameState} game 현재 게임 상태
+ * @param {"callerSubmit"|"finalSubmit"} phase 넘어갈 선택 단계
+ * @param {string} uid 계속 턴을 가진 플레이어
+ * @param {number} now 서버 시각
+ */
+export function continueFinalCallTurn(
+  game: FinalCallGameState,
+  phase: "callerSubmit" | "finalSubmit",
+  uid: string,
+  now: number,
+): void {
+  game.public.phase = phase;
+  game.public.turnUid = uid;
+  // RTDB는 null을 저장하지 않으므로 마감이 비어 있을 때만 새로 정합니다.
+  game.public.turnDeadlineAt ??= now + FINAL_CALL_TURN_MS;
+  game.public.revision += 1;
+  game.public.updatedAt = now;
+}
+
+/**
+ * 시간이 끝난 플레이어의 손패에서 가장 좋은 조합을 대신 제출하고 넘깁니다.
+ *
+ * 남은 마지막 바퀴 플레이어가 없으면 라운드를 판정하고, 있으면 다음
+ * 플레이어의 30초 턴을 시작합니다. CALL 선언자는 대기 목록에 없으므로
+ * 목록에서 빼는 것은 아무 영향이 없습니다.
+ * @param {FinalCallGameState} game 현재 게임 상태
+ * @param {string} uid 시간이 끝난 플레이어
+ * @param {number} now 서버 시각
+ */
+export function autoSubmitFinalCallHand(
+  game: FinalCallGameState,
+  uid: string,
+  now: number,
+): void {
+  game.server.finalSubmissions ??= {};
+  game.server.finalSubmissions[uid] = selectBestFinalCallHand(
+    game.private[uid]?.hand,
+  );
+  game.public.finalTurnPendingUids =
+    removeFinalTurnPendingPlayer(game.public.finalTurnPendingUids, uid);
+  if (game.public.finalTurnPendingUids.length === 0) {
+    resolveFinalCallRound(game, now, false);
+    return;
+  }
+  game.public.phase = "finalTurns";
+  const allowed = new Set(game.public.finalTurnPendingUids);
+  startTurn(game, nextFinalCallPlayer(game.public.players, uid, allowed), now);
+  game.public.revision += 1;
 }
 
 export function startTurn(game: FinalCallGameState, uid: string, now: number): void {

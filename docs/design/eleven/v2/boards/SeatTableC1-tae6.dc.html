@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ELEVEN 자리 화면 · 테이블 C1 펠트 각인</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&amp;family=Stardos+Stencil:wght@700&amp;display=swap">
+<style>
+body{margin:0}
+@keyframes seatPop{0%{transform:scale(.55);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes tableIn{0%{transform:scale(.94);opacity:0}100%{transform:scale(1);opacity:1}}
+</style>
+</helmet>
+<div style="width: 1194px; height: 834px; position: relative; overflow: hidden; font-family: 'IBM Plex Sans KR', sans-serif; background-color: #262524; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.035) 0 2px, transparent 2px 14px)">
+
+<div style="position: absolute; left: 0; top: 34px; width: 1194px; display: flex; justify-content: center">
+<div style="height: 54px; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 12px; background: #f7f0e4; color: #141414; border: 3px solid #141414; border-radius: 18px; box-shadow: 0 5px 0 #141414; font-size: 21px; font-weight: 700">
+<span style="font-family: 'Stardos Stencil', serif; font-size: 26px; color: #c9242a">1 VS 1</span>
+<span>자리에 앉는 중</span>
+</div>
+</div>
+
+<div style="position: absolute; left: 417px; top: 237px; width: 360px; height: 360px; border-radius: 180px; box-sizing: border-box; border: 6px solid #141414; box-shadow: 0 12px 0 #0b0b0b, 0 0 0 10px rgba(247,240,228,0.05); overflow: hidden; background: radial-gradient(circle at 50% 42%, #3a3632 0, #2a2724 120px, #1c1a18 175px); animation: tableIn 0.6s ease-out both; display: flex; align-items: center; justify-content: center">
+<svg width="348" height="348" viewBox="0 0 348 348" style="position: absolute; left: 0; top: 0" aria-hidden="true">
+<circle cx="174" cy="174" r="161" fill="none" stroke="#2a2724" stroke-width="26"></circle>
+<circle cx="174" cy="174" r="172.5" fill="none" stroke="#c9a24a" stroke-opacity="0.5" stroke-width="1.5"></circle>
+<circle cx="174" cy="174" r="147.5" fill="none" stroke="#c9a24a" stroke-width="2"></circle>
+<circle cx="174" cy="174" r="96" fill="none" stroke="#c9a24a" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="3 6"></circle>
+<sc-for list="{{ rivets }}" as="r" hint-placeholder-count="11">
+<g transform="{{ r }}"><circle cx="174" cy="13" r="5.5" fill="#c9a24a" stroke="#141414" stroke-width="1.5"></circle><circle cx="172.4" cy="11.4" r="1.6" fill="#f7f0e4" fill-opacity="0.75"></circle></g>
+</sc-for>
+</svg>
+<div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<span style="font-family: 'Stardos Stencil', serif; font-size: 118px; line-height: 1; color: #1f1d1b; text-shadow: -1px -1px 0 rgba(0,0,0,0.6), 1px 1px 0 rgba(201,162,74,0.55)">11</span>
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 6px; color: #c9a24a">ELEVEN</span>
+</div>
+</div>
+
+<div style="position: absolute; left: 196px; top: 337px; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: seatPop 0.5s 0.35s ease-out both">
+<div style="position: relative; width: 136px; height: 160px; box-sizing: border-box; border-radius: 20px; background: #1b1b1b; border: 4px solid #141414; box-shadow: 0 8px 0 #000000, 0 0 0 3px rgba(247,240,228,0.5); display: flex; align-items: center; justify-content: center">
+<div style="position: absolute; inset: 10px; border: 1px solid rgba(247,240,228,0.45); border-radius: 11px"></div>
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#f7f0e4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="플레이어 자리"><circle cx="32" cy="22" r="10"></circle><path d="M13 55a19 17 0 0 1 38 0"></path></svg>
+</div>
+<span style="height: 34px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; background: #141414; color: #f7f0e4; border: 2px solid #f7f0e4; border-radius: 17px; font-size: 15px; font-weight: 700">흑 자리</span>
+</div>
+
+<div style="position: absolute; right: 196px; top: 337px; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: seatPop 0.5s 0.55s ease-out both">
+<div style="position: relative; width: 136px; height: 160px; box-sizing: border-box; border-radius: 20px; background: #f7f0e4; border: 4px solid #141414; box-shadow: 0 8px 0 #000000; display: flex; align-items: center; justify-content: center">
+<div style="position: absolute; inset: 10px; border: 1px solid rgba(20,20,20,0.55); border-radius: 11px"></div>
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#141414" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="플레이어 자리"><circle cx="32" cy="22" r="10"></circle><path d="M13 55a19 17 0 0 1 38 0"></path></svg>
+</div>
+<span style="height: 34px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; background: #f7f0e4; color: #141414; border: 2px solid #141414; border-radius: 17px; font-size: 15px; font-weight: 700">백 자리</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var rivets = [];
+    for (var i = 0; i < 11; i++) rivets.push('rotate(' + (i * 360 / 11).toFixed(3) + ' 174 174)');
+    return { rivets: rivets };
+  }
+}
+</script>
+</body>
+</html>

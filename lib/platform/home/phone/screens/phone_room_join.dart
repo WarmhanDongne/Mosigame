@@ -1,44 +1,126 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/localization/game_locale.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:project00/platform/home/phone/models/room_join_feedback.dart';
 import 'package:project00/platform/home/phone/screens/phone_room_nickname.dart';
+import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
+import 'package:project00/platform/home/phone/widgets/room_code_entry.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
-import 'package:project00/platform/theme/platform_theme.dart';
-import 'package:project00/platform/widgets/platform_components.dart';
+import 'package:game_kit/template_game.dart';
 
 //=======================그룹 참여 코드 화면==============================
 class PhoneRoomJoin extends StatefulWidget {
-  const PhoneRoomJoin({super.key});
+  const PhoneRoomJoin({
+    super.key,
+    required this.gameCatalog,
+    this.startWithCode = false,
+  });
+
+  final GameCatalog gameCatalog;
+
+  /// true면 카메라 대신 방 코드 입력 칸을 먼저 엽니다(로비의 도움 카드).
+  final bool startWithCode;
 
   @override
   State<PhoneRoomJoin> createState() => _PhoneRoomJoinState();
 }
 
-class _PhoneRoomJoinState extends State<PhoneRoomJoin> {
+class _PhoneRoomJoinState extends State<PhoneRoomJoin>
+    with WidgetsBindingObserver {
   final TextEditingController _roomCodeController = TextEditingController();
   final FocusNode _codeFocusNode = FocusNode();
-  final RoomProvider _roomProvider = RoomProvider();
+  late final RoomProvider _roomProvider = RoomProvider(
+    gameCatalog: widget.gameCatalog,
+  );
   final MobileScannerController _scannerController = MobileScannerController(
+    autoStart: false,
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
   bool _isOpeningNameInput = false;
-  String? _validationMessage;
+  bool _codeMode = false;
+  bool _submittedFromCodeMode = false;
+  RoomJoinFeedback? _feedback;
+
+  /// 입장 확인이 끝나 체크를 보여 주는 중인지입니다(로비 연출 3번).
+  bool _joinSucceeded = false;
+
+  /// 코드가 틀릴 때마다 바뀌어 코드 칸만 흔듭니다.
+  int _codeShake = 0;
 
   @override
   void initState() {
     super.initState();
     _roomCodeController.addListener(_refreshCode);
+    _codeFocusNode.addListener(_onCodeFocus);
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (widget.startWithCode) {
+        // 포커스를 주면 기존 코드 모드 전환(_onCodeFocus)이 그대로 동작합니다.
+        if (mounted) _codeFocusNode.requestFocus();
+        return;
+      }
+      _startScannerIfVisible();
+    });
+  }
+
+  Future<void> _startScannerIfVisible() async {
+    if (!mounted || _codeMode || _isOpeningNameInput) return;
+    try {
+      await _scannerController.start();
+    } on MobileScannerException {
+      // 카메라를 시작하지 못해도 같은 화면의 수동 코드 입력은 유지합니다.
+    }
+  }
+
+  void _onCodeFocus() async {
+    if (!_codeFocusNode.hasFocus || _codeMode) return;
+    setState(() => _codeMode = true);
+    try {
+      await _scannerController.stop();
+    } on MobileScannerException {
+      // 카메라가 준비되지 않았어도 코드 입력을 열 수 있습니다.
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
+    try {
+      if (state == AppLifecycleState.resumed &&
+          !_codeMode &&
+          !_isOpeningNameInput) {
+        await _startScannerIfVisible();
+      } else if (state != AppLifecycleState.resumed) {
+        await _scannerController.stop();
+      }
+    } on MobileScannerException {
+      // 수동 코드 입력은 카메라 권한/연결 상태와 무관하게 유지합니다.
+    }
+  }
+
+  void _showScanner() {
+    _codeFocusNode.unfocus();
+    setState(() {
+      _codeMode = false;
+      _submittedFromCodeMode = false;
+      _feedback = null;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startScannerIfVisible();
+    });
   }
 
   void _refreshCode() {
-    _validationMessage = null;
+    _feedback = null;
     _roomProvider.errorMessage = null;
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _codeFocusNode.removeListener(_onCodeFocus);
     _roomCodeController.removeListener(_refreshCode);
     _scannerController.dispose();
     _roomCodeController.dispose();
@@ -49,55 +131,49 @@ class _PhoneRoomJoinState extends State<PhoneRoomJoin> {
 
   Future<void> _openNameInput() async {
     final roomCode = _roomCodeController.text.trim().toUpperCase();
-    if (roomCode.length != 5) {
-      setState(() => _validationMessage = '5자리 참여 코드를 입력해주세요.');
-      return;
-    }
+    if (roomCode.length != 5) return;
     if (_isOpeningNameInput) return;
+    final submittedFromCodeMode = _codeMode;
+    if (submittedFromCodeMode) _codeFocusNode.unfocus();
     setState(() {
       _isOpeningNameInput = true;
-      _validationMessage = null;
+      _feedback = null;
+      if (submittedFromCodeMode) {
+        _submittedFromCodeMode = true;
+        _codeMode = false;
+      }
     });
-
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
+    // 전용 자판이 화면 아래로 완전히 빠진 다음 검증·다음 route를 시작합니다.
+    // 두 동작을 겹치면 다음 화면이 자판 높이만큼 밀렸다가 돌아오는 것처럼 보입니다.
+    if (submittedFromCodeMode) {
+      final keyboardExit = MosiMotion.of(context, MosiMotion.exit);
+      if (keyboardExit > Duration.zero) {
+        await Future<void>.delayed(keyboardExit);
+      }
+      if (!mounted) return;
+    }
+    final validated = await _roomProvider.validateRoomJoin(roomCode);
+    if (!mounted) return;
+    if (!validated) {
       setState(() {
         _isOpeningNameInput = false;
-        _validationMessage = '로그인 정보를 확인할 수 없습니다.';
+        _submittedFromCodeMode = false;
+        _codeMode = submittedFromCodeMode;
+        _feedback = roomJoinFeedbackFor(_roomProvider.errorMessage);
+        _codeShake++;
       });
+      if (submittedFromCodeMode) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _codeFocusNode.requestFocus();
+        });
+      }
       return;
     }
-    final baseNickname = user.displayName?.trim().isNotEmpty == true
-        ? user.displayName!.trim()
-        : user.email?.split('@').first ?? '플레이어';
-    final safeBase = baseNickname.length <= 20
-        ? baseNickname
-        : baseNickname.substring(0, 20);
 
-    // 다음 화면에서 실제 닉네임을 정하기 전까지 잠깐 쓰이는 임시 값입니다.
-    // 같은 방에 동일한 닉네임이 이미 있으면 입장 자체가 막히므로,
-    // 그 경우에만 뒤에 작은 번호를 붙여 재시도합니다.
-    var joined = await _roomProvider.joinRoom(
-      roomCode,
-      safeBase,
-      accentColor: '#6557D2',
-    );
-    var attempt = 2;
-    while (!joined &&
-        _roomProvider.errorMessage == '이미 사용 중인 닉네임입니다.' &&
-        attempt <= 9) {
-      joined = await _roomProvider.joinRoom(
-        roomCode,
-        '$safeBase$attempt',
-        accentColor: '#6557D2',
-      );
-      attempt += 1;
-    }
+    // 확인되면 버튼 안에 체크를 그리고 잠깐 보여 준 뒤 다음 화면으로 넘깁니다.
+    setState(() => _joinSucceeded = true);
+    await Future<void>.delayed(MosiMotion.of(context, MosiMotion.check));
     if (!mounted) return;
-    if (!joined) {
-      setState(() => _isOpeningNameInput = false);
-      return;
-    }
 
     try {
       await _scannerController.stop();
@@ -108,248 +184,390 @@ class _PhoneRoomJoinState extends State<PhoneRoomJoin> {
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
+      PhoneFlowRoute<void>(
         builder: (_) =>
             PhoneRoomNickname(roomCode: roomCode, provider: _roomProvider),
       ),
     );
 
     if (!mounted) return;
-    _isOpeningNameInput = false;
-    try {
-      await _scannerController.start();
-    } on MobileScannerException {
-      // 권한이 거부된 경우에도 수동 입력은 유지합니다.
+    setState(() {
+      _isOpeningNameInput = false;
+      _joinSucceeded = false;
+      _submittedFromCodeMode = false;
+      _codeMode = submittedFromCodeMode;
+    });
+    if (submittedFromCodeMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _codeFocusNode.requestFocus();
+      });
     }
+    await _startScannerIfVisible();
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.platformColors;
-    return PlatformPhoneFlowScaffold(
-      title: '그룹 참여하기',
-      bottom: PlatformButton(
-        label: _isOpeningNameInput ? '접속 중...' : '입장하기',
-        onPressed: _isOpeningNameInput ? null : _openNameInput,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '태블릿에 표시된 QR 코드를 스캔하거나,\n참여 코드를 입력해 주세요.',
-            style: TextStyle(
-              color: colors.textMuted,
-              fontSize: 14,
-              height: 1.55,
-            ),
-          ),
-          const SizedBox(height: 18),
-          AspectRatio(
-            aspectRatio: 1.36,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ColoredBox(
-                    color: const Color(0xFF232129),
-                    child: MobileScanner(
-                      controller: _scannerController,
-                      onDetect: (capture) {
-                        if (_isOpeningNameInput) return;
-                        for (final barcode in capture.barcodes) {
-                          final value = barcode.rawValue?.trim().toUpperCase();
-                          if (value != null && value.length == 5) {
-                            _roomCodeController.text = value;
-                            _openNameInput();
-                            break;
-                          }
-                        }
-                      },
-                    ),
+    final canSubmit = _roomCodeController.text.length == 5;
+    // 완료를 누른 뒤에도 코드 화면 자체는 유지하고 자판만 먼저 내립니다.
+    final showCodeEntry = _codeMode || _submittedFromCodeMode;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: PopScope(
+        canPop: !_isOpeningNameInput && !_codeMode,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && !_isOpeningNameInput && _codeMode) _showScanner();
+        },
+        child: Scaffold(
+          backgroundColor: MosiColors.violet,
+          body: SafeArea(
+            bottom: !showCodeEntry,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: '뒤로'.localized,
+                        onPressed: _isOpeningNameInput
+                            ? null
+                            : () {
+                                if (_codeMode) {
+                                  _showScanner();
+                                } else {
+                                  Navigator.of(context).pop();
+                                }
+                              },
+                        icon: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: MosiColors.white,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.chevron_left,
+                            size: 22,
+                            color: MosiColors.white,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '그룹 참여하기'.localized,
+                          textAlign: TextAlign.center,
+                          style: MosiFonts.sans(
+                            size: 17,
+                            weight: FontWeight.w700,
+                            color: MosiColors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 48),
+                    ],
                   ),
-                  const _ScannerFrame(),
-                  Center(
-                    child: Text(
-                      'camera view',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.26),
-                        fontSize: 10,
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: Column(
+                          children: [
+                            PhoneFlowContentSwap(
+                              stateKey: showCodeEntry
+                                  ? 'code-title'
+                                  : 'scanner-title',
+                              child: MosiBalancedText(
+                                showCodeEntry
+                                    ? '방 코드 입력'.localized
+                                    : '어느 방에 들어갈까요?'.localized,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                style: MosiFonts.sans(
+                                  size: 23,
+                                  weight: FontWeight.w700,
+                                  color: MosiColors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            PhoneFlowContentSwap(
+                              stateKey: showCodeEntry
+                                  ? 'code-subtitle'
+                                  : 'scanner-subtitle',
+                              child: Text(
+                                showCodeEntry
+                                    ? ''
+                                    : '태블릿에 뜬 QR을 네모 안에 비춰 주세요'.localized,
+                                textAlign: TextAlign.center,
+                                style: MosiFonts.sans(
+                                  size: 12,
+                                  color: const Color(0xBBFFFFFF),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            PhoneFlowContentSwap(
+                              stateKey: showCodeEntry
+                                  ? 'code-entry-step'
+                                  : 'scanner-entry-step',
+                              child: showCodeEntry
+                                  ? _buildCodeLead()
+                                  : _buildScannerLead(),
+                            ),
+                            // 확인하는 동안에도 코드 칸은 그대로 두고, 틀리면 칸만
+                            // 흔듭니다(로비 연출 3번).
+                            MosiShake(
+                              trigger: _codeShake == 0 ? null : _codeShake,
+                              child: RoomCodeBoxes(
+                                key: const ValueKey('room-code-boxes'),
+                                controller: _roomCodeController,
+                                focusNode: _codeFocusNode,
+                                onSubmitted: _openNameInput,
+                                feedback: _feedback,
+                                enabled: !_isOpeningNameInput,
+                              ),
+                            ),
+                            MosiReveal(
+                              visible: _feedback != null,
+                              child: _feedback == null
+                                  ? const SizedBox.shrink()
+                                  : Padding(
+                                      padding: const EdgeInsets.only(top: 12),
+                                      child: InlineJoinFeedback(
+                                        feedback: _feedback!,
+                                      ),
+                                    ),
+                            ),
+                            PhoneFlowContentSwap(
+                              stateKey: showCodeEntry
+                                  ? 'scan-again'
+                                  : 'keyboard-hint',
+                              child: showCodeEntry
+                                  ? TextButton.icon(
+                                      onPressed: _isOpeningNameInput
+                                          ? null
+                                          : _showScanner,
+                                      icon: const Icon(
+                                        Icons.qr_code_scanner,
+                                        size: 16,
+                                      ),
+                                      label: Text(
+                                        'QR로 찍기'.localized,
+                                        style: MosiFonts.sans(
+                                          size: 12,
+                                          weight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: MosiColors.white,
+                                      ),
+                                    )
+                                  : Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: Text(
+                                        '칸을 누르면 키보드가 올라와요'.localized,
+                                        style: MosiFonts.sans(
+                                          size: 11,
+                                          color: const Color(0xBBFFFFFF),
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(child: Divider(color: colors.border)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Text(
-                  'OR',
-                  style: TextStyle(color: colors.textMuted, fontSize: 11),
                 ),
-              ),
-              Expanded(child: Divider(color: colors.border)),
-            ],
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            '참여 코드 입력',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 10),
-          _RoomCodeBoxes(
-            controller: _roomCodeController,
-            focusNode: _codeFocusNode,
-            onSubmitted: _openNameInput,
-          ),
-          if (_validationMessage != null ||
-              _roomProvider.errorMessage != null) ...[
-            const SizedBox(height: 10),
-            PlatformNotice(
-              message: _validationMessage ?? _roomProvider.errorMessage!,
-              style: PlatformNoticeStyle.danger,
+                PhoneFlowContentSwap(
+                  stateKey: showCodeEntry || canSubmit || _isOpeningNameInput,
+                  alignment: Alignment.bottomCenter,
+                  child: showCodeEntry || canSubmit || _isOpeningNameInput
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                          child: !canSubmit && !_isOpeningNameInput
+                              ? Semantics(
+                                  button: true,
+                                  enabled: false,
+                                  child: Container(
+                                    height: 52,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0x22FFFFFF),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: const Color(0x77FFFFFF),
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      GameLocale.select(
+                                        ko: '${5 - _roomCodeController.text.length}글자 더 입력해 주세요',
+                                        en: 'Enter ${5 - _roomCodeController.text.length} more characters',
+                                        zhHans:
+                                            '还需输入 ${5 - _roomCodeController.text.length} 个字符',
+                                        zhHant:
+                                            '還需輸入 ${5 - _roomCodeController.text.length} 個字元',
+                                      ),
+                                      style: MosiFonts.sans(
+                                        size: 15,
+                                        weight: FontWeight.w700,
+                                        color: const Color(0xCCFFFFFF),
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : MosiButton(
+                                  label: canSubmit
+                                      ? '입력 완료'.localized
+                                      : GameLocale.select(
+                                          ko: '${5 - _roomCodeController.text.length}글자 더 입력해 주세요',
+                                          en: 'Enter ${5 - _roomCodeController.text.length} more characters',
+                                          zhHans:
+                                              '还需输入 ${5 - _roomCodeController.text.length} 个字符',
+                                          zhHant:
+                                              '還需輸入 ${5 - _roomCodeController.text.length} 個字元',
+                                        ),
+                                  height: 52,
+                                  expand: true,
+                                  fontSize: 16,
+                                  background: canSubmit
+                                      ? MosiColors.lime
+                                      : const Color(0x33FFFFFF),
+                                  foreground: canSubmit
+                                      ? MosiColors.navy
+                                      : MosiColors.white,
+                                  loading:
+                                      _isOpeningNameInput && !_joinSucceeded,
+                                  loadingDots: true,
+                                  success: _joinSucceeded,
+                                  onPressed: canSubmit && !_isOpeningNameInput
+                                      ? _openNameInput
+                                      : null,
+                                ),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
+                // 방 코드는 영문 대문자·숫자뿐이라 기기 키보드 대신 전용 자판을
+                // 띄웁니다. 숨은 입력칸은 실제 키보드·화면 읽기용으로만 남습니다.
+                RoomCodeKeypadTransition(
+                  visible: _codeMode,
+                  child: RoomCodeKeypad(
+                    length: _roomCodeController.text.length,
+                    enabled: !_isOpeningNameInput,
+                    onKey: _typeCode,
+                    onBackspace: _eraseCode,
+                  ),
+                ),
+              ],
             ),
-          ] else if (_roomCodeController.text.isNotEmpty &&
-              _roomCodeController.text.length < 5) ...[
-            const SizedBox(height: 10),
-            PlatformNotice(
-              message: '태블릿에 표시된 5자리 코드를 입력해 주세요.',
-              style: PlatformNoticeStyle.warning,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _typeCode(String character) {
+    final code = _roomCodeController.text;
+    if (code.length >= 5) return;
+    HapticFeedback.selectionClick();
+    final next = code + character;
+    _roomCodeController.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+  }
+
+  void _eraseCode() {
+    final code = _roomCodeController.text;
+    if (code.isEmpty) return;
+    HapticFeedback.selectionClick();
+    final next = code.substring(0, code.length - 1);
+    _roomCodeController.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+  }
+
+  Widget _buildScannerLead() => Column(
+    children: [
+      _buildScanner(),
+      const SizedBox(height: 26),
+      Row(
+        children: [
+          const Expanded(child: Divider(color: Color(0x66FFFFFF))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              '또는 방 코드 입력'.localized,
+              style: MosiFonts.sans(size: 12, color: MosiColors.white),
             ),
+          ),
+          const Expanded(child: Divider(color: Color(0x66FFFFFF))),
+        ],
+      ),
+      const SizedBox(height: 14),
+    ],
+  );
+
+  Widget _buildCodeLead() => Column(children: [const SizedBox(height: 4)]);
+
+  Widget _buildScanner() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 22),
+    child: AspectRatio(
+      aspectRatio: 1,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: MosiColors.navy,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: MosiColors.ink, width: 3),
+          boxShadow: const [
+            BoxShadow(color: MosiColors.ink, offset: Offset(6, 6)),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _RoomCodeBoxes extends StatelessWidget {
-  const _RoomCodeBoxes({
-    required this.controller,
-    required this.focusNode,
-    required this.onSubmitted,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final VoidCallback onSubmitted;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.platformColors;
-    final code = controller.text.toUpperCase();
-    return GestureDetector(
-      onTap: focusNode.requestFocus,
-      child: Stack(
-        children: [
-          Row(
-            children: List.generate(5, (index) {
-              final hasValue = index < code.length;
-              final isCurrent = index == code.length.clamp(0, 4);
-              return Expanded(
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            MobileScanner(
+              controller: _scannerController,
+              errorBuilder: (context, error) => Center(
                 child: Padding(
-                  padding: EdgeInsets.only(right: index == 4 ? 0 : 8),
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: colors.surface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: isCurrent ? colors.primary : colors.border,
-                          width: isCurrent ? 1.6 : 1,
-                        ),
-                      ),
-                      child: Text(
-                        hasValue ? code[index] : '',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
+                  padding: const EdgeInsets.all(36),
+                  child: Text(
+                    GameLocale.select(
+                      ko: '카메라를 사용할 수 없어요.\n아래에 방 코드를 입력해 주세요.',
+                      en: 'Camera unavailable.\nEnter the room code below.',
+                      zhHans: '无法使用相机。\n请在下方输入房间码。',
+                      zhHant: '無法使用相機。\n請在下方輸入房間碼。',
                     ),
+                    textAlign: TextAlign.center,
+                    style: MosiFonts.sans(size: 13, color: MosiColors.white),
                   ),
                 ),
-              );
-            }),
-          ),
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0.01,
-              child: TextField(
-                controller: controller,
-                focusNode: focusNode,
-                maxLength: 5,
-                textCapitalization: TextCapitalization.characters,
-                keyboardType: TextInputType.visiblePassword,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
-                  TextInputFormatter.withFunction(
-                    (oldValue, newValue) =>
-                        newValue.copyWith(text: newValue.text.toUpperCase()),
-                  ),
-                ],
-                decoration: const InputDecoration(counterText: ''),
-                onSubmitted: (_) => onSubmitted(),
               ),
+              onDetect: (capture) {
+                if (_isOpeningNameInput || _codeMode) return;
+                for (final barcode in capture.barcodes) {
+                  final value = barcode.rawValue?.trim().toUpperCase();
+                  if (value != null &&
+                      RegExp(r'^[A-Z0-9]{5}$').hasMatch(value)) {
+                    _roomCodeController.text = value;
+                    _openNameInput();
+                    break;
+                  }
+                }
+              },
             ),
-          ),
-        ],
+            const IgnorePointer(child: ScannerFrame()),
+          ],
+        ),
       ),
-    );
-  }
-}
-
-class _ScannerFrame extends StatelessWidget {
-  const _ScannerFrame();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: CustomPaint(painter: _ScannerFramePainter()),
-    );
-  }
-}
-
-class _ScannerFramePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-    const line = 28.0;
-    final paths = <Path>[
-      Path()
-        ..moveTo(0, line)
-        ..lineTo(0, 0)
-        ..lineTo(line, 0),
-      Path()
-        ..moveTo(size.width - line, 0)
-        ..lineTo(size.width, 0)
-        ..lineTo(size.width, line),
-      Path()
-        ..moveTo(0, size.height - line)
-        ..lineTo(0, size.height)
-        ..lineTo(line, size.height),
-      Path()
-        ..moveTo(size.width - line, size.height)
-        ..lineTo(size.width, size.height)
-        ..lineTo(size.width, size.height - line),
-    ];
-    for (final path in paths) {
-      canvas.drawPath(path, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+    ),
+  );
 }

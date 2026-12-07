@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:project00/firebase/utils/firestore_value.dart';
+import 'package:game_kit/firebase/utils/firestore_value.dart';
 
 class RoomData {
   const RoomData({

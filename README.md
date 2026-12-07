@@ -1,300 +1,122 @@
-<!-- HEADER -->
-<div align="center">
+# 모시겜 (Mosigame)
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:7C3AED,50:A855F7,100:FF9F43&height=230&section=header&text=MOSIGAME&fontSize=70&fontColor=ffffff&fontAlignY=38&desc=모이면%20시작하는%20게임&descSize=22&descAlignY=60" width="100%"/>
+모시겜은 태블릿 한 대를 함께 보는 게임판으로 쓰고, 각자의 휴대폰을 개인 손패와
+컨트롤러로 사용하는 오프라인 파티게임 앱입니다. Flutter 앱과 Firebase Functions가
+함께 동작하며 게임 규칙, 턴, 승패와 비공개 정보는 서버가 결정합니다.
 
-# 🎉 모이면, 모시겜!
+## 게임 공개 계획
 
-**친구들과 함께하는 순간을 더욱 특별하게.**
+코드 등록과 사용자 공개는 서로 다른 상태입니다. 아래 표는 2026-11-18에 사용자가 확정한
+제품 계획이며, 실제 공개에는 TEST 실기기 검증과 스토어 배포가 추가로 필요합니다.
 
-태블릿은 게임 테이블로, 스마트폰은 게임 컨트롤러로.  
-모두가 함께 즐기는 실시간 파티게임 플랫폼입니다.
+| 게임 ID | 이름 | 계획 |
+| --- | --- | --- |
+| `liars_poker` | 라이어스 포커 | 공개 예정 |
+| `final_call` | 파이널 콜 | 공개 예정 |
+| `yut` | 윷놀이 | 공개 예정 |
+| `strategy_yut` | 전략 윷놀이 | 공개 예정 |
+| `russian_roulette` | 러시안 룰렛 | 공개 예정 |
+| `mafia` | 마피아 | 보류 |
+| `holdem` | 텍사스 홀덤 | 보류 |
+| `strategy_yut_edition` | 전략 윷놀이 에디션 | 보류 |
 
-<br/>
+현재 앱 registry에는 위 게임이 모두 등록되어 있지만 Firestore `enabled`와 실제 배포 상태는
+별도입니다. 공개 예정이라는 표현은 운영 카탈로그가 이미 활성화됐다는 뜻이 아닙니다.
 
-<a href="https://play.google.com/store/apps/details?id=com.warmhandongne.msg&hl=ko">
-  <img src="https://img.shields.io/badge/Google_Play-Download-34A853?style=for-the-badge&logo=googleplay&logoColor=white"/>
-</a>
+## 현재 기술 기준
 
-<img src="https://img.shields.io/badge/App_Store-Available-000000?style=for-the-badge&logo=apple&logoColor=white"/>
+- 앱 버전: `pubspec.yaml`의 `1.0.1+9`
+- 앱: Flutter, Android·iOS
+- 백엔드: Firebase Authentication, Realtime Database, Firestore, Storage
+- 서버: Firebase Functions, Node.js 22
+- 게임 패키지: 라이어스 포커, 파이널 콜, 마피아, 홀덤, 윷놀이, 러시안 룰렛
+- 공용 패키지: `game_kit`
+- 새 게임 스켈레톤: `game_template`
 
-<br/><br/>
+정확한 현재 구현과 공개 계획은 [`Current project`](docs/CURRENT_PROJECT.md), 구조는
+[`Architecture`](docs/engineering/ARCHITECTURE.md)를 따릅니다.
 
-<img src="https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white"/>
-<img src="https://img.shields.io/badge/Dart-0175C2?style=flat-square&logo=dart&logoColor=white"/>
-<img src="https://img.shields.io/badge/Firebase-FFCA28?style=flat-square&logo=firebase&logoColor=black"/>
-<img src="https://img.shields.io/badge/Status-Released-7C3AED?style=flat-square"/>
+## 문서 시작점
 
-</div>
+- AI 작업: [`AGENTS.md`](AGENTS.md) 하나를 먼저 읽습니다.
+- 사람용 문서 목차: [`docs/README.md`](docs/README.md)
+- 개발환경: [`Development guide`](docs/development/DEVELOPMENT_GUIDE.md)
+- TEST·실기기·배포: [`Test and release guide`](docs/operations/TEST_AND_RELEASE_GUIDE.md)
 
-<br/>
+과거 날짜가 붙은 planning/operations 문서는 당시 증거이며 현재 구현 설명이 아닙니다.
 
----
+## 개발환경 준비
 
-## 👋 What is MOSIGAME?
+필수 기준은 Flutter `3.47.5` CI, Node.js 22, Java 17 이상입니다.
 
-> **모였는데 뭐 하지? 모시겜!**
-
-모시겜은 하나의 태블릿과 여러 대의 스마트폰을 연결하여
-다양한 파티게임을 즐길 수 있는 멀티 디바이스 게임 플랫폼입니다.
-
-복잡한 게임 준비 없이, 친구들과 함께 게임을 시작해 보세요.
-
-<div align="center">
-
-| 📱 Smartphone | 🖥️ Tablet | 🎉 Together |
-| :---: | :---: | :---: |
-| 나만의 컨트롤러 | 모두의 게임 테이블 | 함께하는 즐거움 |
-| 개인 카드 및 조작 | 실시간 게임 진행 | 다양한 파티게임 |
-
-</div>
-
-<br/>
-
----
-
-## 🎮 Game Collection
-
-**하나의 앱, 다양한 게임, 끝없는 즐거움.**
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <h1>🃏</h1>
-      <h3>Liar's Poker</h3>
-      거짓말인가, 진실인가?<br/>
-      상대의 심리를 읽는 블러핑 게임.
-      <br/><br/>
-      <img src="https://img.shields.io/badge/BLUFFING-7C3AED?style=flat-square"/>
-      <img src="https://img.shields.io/badge/STRATEGY-FF9F43?style=flat-square"/>
-    </td>
-    <td align="center" width="50%">
-      <h1>🔔</h1>
-      <h3>Final Call</h3>
-      마지막 콜은 누구의 것인가?<br/>
-      카드와 타이밍을 활용하는 전략 게임.
-      <br/><br/>
-      <img src="https://img.shields.io/badge/CARD-EC4899?style=flat-square"/>
-      <img src="https://img.shields.io/badge/STRATEGY-FF9F43?style=flat-square"/>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <h1>🎯</h1>
-      <h3>Russian Roulette</h3>
-      마지막까지 살아남아라!<br/>
-      운과 긴장감이 함께하는 게임.
-      <br/><br/>
-      <img src="https://img.shields.io/badge/LUCK-EF4444?style=flat-square"/>
-      <img src="https://img.shields.io/badge/SURVIVAL-64748B?style=flat-square"/>
-    </td>
-    <td align="center" width="50%">
-      <h1>🎲</h1>
-      <h3>Eleven</h3>
-      숫자를 활용한 치열한 승부.<br/>
-      간단한 규칙 속에서 펼쳐지는 전략 게임.
-      <br/><br/>
-      <img src="https://img.shields.io/badge/NUMBER-10B981?style=flat-square"/>
-      <img src="https://img.shields.io/badge/STRATEGY-FF9F43?style=flat-square"/>
-    </td>
-  </tr>
-</table>
-
-<div align="center">
-
-**✨ More games are coming soon!**
-
-</div>
-
-<br/>
-
----
-
-## 🚀 How to Play
-
-<div align="center">
-
-| STEP 01 | STEP 02 | STEP 03 |
-| :---: | :---: | :---: |
-| 🖥️ | 📲 | 🎮 |
-| **방 만들기** | **방 참여하기** | **게임 시작!** |
-| 태블릿에서 방 생성 | 스마트폰으로 접속 | 친구들과 함께 플레이 |
-
-### No cards. No complicated setup. Just play!
-
-</div>
-
-<br/>
-
----
-
-## ✨ Key Features
-
-| Feature | Description |
-| :--- | :--- |
-| ⚡ **Real-time Multiplayer** | 실시간으로 동기화되는 게임 상태 |
-| 📱 **Multi-device System** | 태블릿과 스마트폰의 역할 분리 |
-| 🎮 **Game Collection** | 하나의 앱에서 즐기는 다양한 게임 |
-| 🎨 **Intuitive UI/UX** | 누구나 쉽게 이해할 수 있는 인터페이스 |
-| 🔄 **Cross Platform** | iOS 및 Android 지원 |
-| ☁️ **Cloud Backend** | Firebase 기반의 게임 서버 |
-
-<br/>
-
----
-
-## 📸 Screenshots
-
-<div align="center">
-
-<!-- 실제 스크린샷을 추가한 후 아래 주석을 해제하세요.
-
-<img src="./docs/images/tablet.png" width="85%"/>
-
-<br/><br/>
-
-<img src="./docs/images/mobile_01.png" width="23%"/>
-<img src="./docs/images/mobile_02.png" width="23%"/>
-<img src="./docs/images/mobile_03.png" width="23%"/>
-<img src="./docs/images/mobile_04.png" width="23%"/>
-
--->
-
-**One Table. Multiple Phones. Endless Fun.**
-
-</div>
-
-<br/>
-
----
-
-## 🏆 Our Journey
-
-<div align="center">
-
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <h1>TOP 27</h1>
-      App Store<br/>
-      무료 카드게임 차트
-    </td>
-    <td align="center" width="33%">
-      <h1>2</h1>
-      Platforms<br/>
-      iOS & Android
-    </td>
-    <td align="center" width="33%">
-      <h1>4</h1>
-      Party Games<br/>
-      게임 콘텐츠
-    </td>
-  </tr>
-</table>
-
-</div>
-
-| Date | Milestone |
-| :--- | :--- |
-| 2026.07 | 🚀 프로젝트 개발 시작 |
-| 2026.10.14 | 🏆 모두의 창업 1차 통과 |
-| 2026.11 | 📱 Google Play 및 App Store 출시 |
-| 2026.11.05 | 🎉 App Store 무료 카드게임 27위 달성 |
-
-<br/>
-
----
-
-## 🛠️ Tech Stack
-
-<div align="center">
-
-### Frontend
-
-<img src="https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white"/>
-<img src="https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white"/>
-
-### Backend & Database
-
-<img src="https://img.shields.io/badge/Firebase_Auth-FFCA28?style=for-the-badge&logo=firebase&logoColor=black"/>
-<img src="https://img.shields.io/badge/Realtime_Database-FF9100?style=for-the-badge&logo=firebase&logoColor=white"/>
-<img src="https://img.shields.io/badge/Cloud_Firestore-DD2C00?style=for-the-badge&logo=firebase&logoColor=white"/>
-<img src="https://img.shields.io/badge/Cloud_Functions-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white"/>
-
-### Development & Distribution
-
-<img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white"/>
-<img src="https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white"/>
-<img src="https://img.shields.io/badge/iOS-000000?style=for-the-badge&logo=apple&logoColor=white"/>
-
-</div>
-
-<br/>
-
----
-
-## 🧩 System Architecture
-
-```mermaid
-flowchart TD
-    T["🖥️ Tablet · Host"]
-    P1["📱 Player 1"]
-    P2["📱 Player 2"]
-    P3["📱 Player N"]
-    RTDB["⚡ Firebase Realtime Database"]
-    CF["☁️ Cloud Functions"]
-    FS["🗄️ Cloud Firestore"]
-
-    T <--> RTDB
-    P1 <--> RTDB
-    P2 <--> RTDB
-    P3 <--> RTDB
-    RTDB <--> CF
-    CF <--> FS
-
-    style T fill:#7C3AED,color:#fff,stroke:#7C3AED
-    style P1 fill:#A855F7,color:#fff,stroke:#A855F7
-    style P2 fill:#A855F7,color:#fff,stroke:#A855F7
-    style P3 fill:#A855F7,color:#fff,stroke:#A855F7
-    style RTDB fill:#FF9F43,color:#fff,stroke:#FF9F43
-    style CF fill:#F97316,color:#fff,stroke:#F97316
-    style FS fill:#EC4899,color:#fff,stroke:#EC4899
+```bash
+nvm use
+bash ./tool/setup_mosigame.sh
 ```
 
-<br/>
+dependency 준비가 필요한 경우에만 명시적으로 실행합니다.
 
----
+```bash
+bash ./tool/setup_mosigame.sh --prepare
+```
 
-## 👨‍💻 Our Team
+## Firebase 실행 모드
 
-<div align="center">
+`jinsung` 개발 브랜치와 `TEST` 검증은 TEST Firebase를 사용합니다. `jinsung`에서는
+`MOSIGAME_BACKEND`를 생략해도 TEST가 선택됩니다.
 
-### WarmhanDongne
+```bash
+flutter run --dart-define=MOSIGAME_BACKEND=test
+```
 
-**Making moments more fun.**
+로컬 Emulator Suite를 사용할 때:
 
-함께하는 순간을 더욱 즐겁게 만드는 서비스를 개발합니다.
+```bash
+flutter run --dart-define=MOSIGAME_BACKEND=local
+```
 
-</div>
+운영 Firebase는 반드시 `MOSIGAME_BACKEND=server`를 명시합니다. `develop`·`main`의
+스토어 후보도 운영 확인 시 `server`를 명시해야 합니다.
 
-<br/>
+## Cloud Functions 테스트 배포
 
----
+TEST 프로젝트는 명시적으로 지정합니다. 이 스크립트는 운영 프로젝트를 거부합니다.
 
-<div align="center">
+```bash
+npm --prefix functions run deploy:test -- --project=ban-pick-simulator
+```
 
-## 🎉 Ready to Play?
+운영 배포는 이 명령의 연장선으로 실행하지 않습니다. TEST 검증 후 변경 함수 목록과 앱
+호환성을 정리하고 사용자의 별도 승인을 받은 뒤, 운영 프로젝트와 함수 이름을 모두
+명시합니다. 프로젝트를 생략한 `firebase deploy --only functions`는 사용하지 않습니다.
 
-**모이면 시작하는 게임, 모시겜.**
+## 검증
 
-<a href="https://play.google.com/store/apps/details?id=com.warmhandongne.msg&hl=ko">
-  <img src="https://img.shields.io/badge/Download_on_Google_Play-7C3AED?style=for-the-badge&logo=googleplay&logoColor=white"/>
-</a>
+macOS/Linux:
 
-<br/><br/>
+```bash
+dart run :mosigame doctor
+dart run :mosigame test session
+dart run :mosigame test auth
+dart run :mosigame validate --full
+```
 
-Made with 💜 by WarmhanDongne
+Windows 자동화와 제한된 환경은 [`PROJECT_CLI.md`](docs/engineering/PROJECT_CLI.md)의
+guarded invocation을 사용합니다. 관련 suite는 빠른 피드백이며 완료 후보는 사용자 승인 후
+FULL validation을 실행합니다.
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:7C3AED,50:A855F7,100:FF9F43&height=120&section=footer" width="100%"/>
+## 저장소 구조
 
-</div>
+```text
+lib/                         앱 조립과 플랫폼 기능
+packages/game_kit/           공용 게임 계약·UI·Firebase 기반
+packages/game_template/      새 게임 복사용 스켈레톤
+packages/game_<game>/        게임별 Flutter 코드와 번들 에셋
+functions/src/               서버 권위형 Functions
+test/                        앱·통합·Project CLI 테스트
+functions/test/              서버 테스트
+docs/                        활성 문서와 과거 증거
+```
+
+새 게임은 [`NEW_GAME_GUIDE.md`](docs/engineering/NEW_GAME_GUIDE.md)를 따릅니다. 모든 게임
+코드와 에셋은 현재 앱에 번들되며 Firebase Storage에서 Dart 코드를 내려받아 실행하지 않습니다.

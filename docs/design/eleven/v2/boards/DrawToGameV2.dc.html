@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>느와르 · T03→T04 연결 시안 2 · 카드 11장이 11라운드 칸이 됨</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&amp;family=Stardos+Stencil:wght@700&amp;display=swap">
+<style>
+body{margin:0;font-family:"Noto Sans KR",system-ui,sans-serif;color:#141414}
+.stage{width:1194px;height:834px;position:relative;overflow:hidden;background:#1f1e1d}
+.L{position:absolute;inset:0}
+/* FROM: T03-F4-D 끝 장면 */
+.fromBg{position:absolute;inset:0;background:#efe6d6}
+.c{position:absolute;width:94px;height:126px;margin:-63px 0 0 -47px;border-radius:10px;box-sizing:border-box;background:repeating-linear-gradient(45deg,#7d1d22 0 8px,#9b262c 8px 16px);border:3px solid #f7f0e4;box-shadow:0 5px 0 rgba(0,0,0,.45),0 0 0 2px #141414}
+.c.gone{background:transparent;border:2px dashed #b9ae9c;box-shadow:none}
+.fs{position:absolute;left:522px;width:150px;height:201px;border-radius:18px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:"Stardos Stencil",serif;font-size:104px;border:3px solid #141414;background:#f7f0e4;box-shadow:0 5px 0 rgba(0,0,0,.45)}
+.fs::before{content:"";position:absolute;inset:10px;border:1.5px solid rgba(20,20,20,.5);border-radius:10px}
+.fs.fa{top:606px;outline:6px solid #e23a3a;outline-offset:5px}.fs.fb{top:27px;transform:rotate(180deg)}
+/* TO: T04-N 1라운드 */
+.h{position:absolute;left:0;width:1194px;height:417px}
+.hB{top:0;background:#1f1e1d}.hA{top:417px;background:#efe6d6}
+.div{position:absolute;left:0;top:415px;width:1194px;height:4px;background:#b9ae9c}
+.cl{position:absolute;top:0;height:834px}
+.ht{position:absolute;box-sizing:border-box;border:2px dashed #b9ae9c;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:"Stardos Stencil",serif;font-weight:700;line-height:1}
+.sm .ht{width:84px;height:112px;margin-left:-42px;font-size:32px}
+.sm .b{top:152.5px}.sm .a{top:569.5px}
+.bg .ht{width:168px;height:224px;margin-left:-84px;border-radius:16px;font-size:78px}
+.bg .b{top:96.5px}.bg .a{top:513.5px}
+.b{color:rgba(247,240,228,.45);transform:rotate(180deg)}.a{color:rgba(20,20,20,.45)}
+.ring{position:absolute;left:-10px;top:-10px}
+.rem{position:absolute;right:28px;display:flex;align-items:center;gap:22px;height:110px}
+.remA{bottom:0;color:#141414}.remB{top:0;left:28px;right:auto;color:#f7f0e4;transform:rotate(180deg)}
+.remL{font-size:26px;font-weight:900;letter-spacing:1px;opacity:.6}
+.rc{display:flex;align-items:center;gap:10px}.rc b{font-family:"Stardos Stencil",serif;font-size:50px;line-height:1}
+.rchip{display:block;width:30px;height:40px;border-radius:8px;box-sizing:border-box}
+.rchip.k{background:#1b1b1b;border:2px solid #f7f0e4;box-shadow:0 0 0 1.5px #141414}.rchip.w{background:#f7f0e4;border:2px solid #141414}
+.tmenu{position:absolute;top:24px;right:24px;display:flex;gap:10px;z-index:9}
+.tmBtn{width:60px;height:60px;border-radius:16px;box-sizing:border-box;border:3px solid #141414;box-shadow:0 5px 0 #141414;background:#f7f0e4;display:flex;align-items:center;justify-content:center}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.fs{animation:v2s 12s infinite}.fs.fb{animation-name:v2sb}
+@keyframes v2s{0%,12%{opacity:1;transform:none}20%,100%{opacity:0;transform:scaleX(0)}}
+@keyframes v2sb{0%,12%{opacity:1;transform:rotate(180deg)}20%,100%{opacity:0;transform:rotate(180deg) scaleX(0)}}
+.c.gone{animation:v2g 12s infinite}@keyframes v2g{0%,16%{opacity:1}20%,100%{opacity:0}}
+.c.ret{animation-name:v2ret !important}
+@keyframes v2ret{0%,16%{opacity:0;transform:scaleX(0)}21%{opacity:1;transform:none}24%{transform:none}38%{transform:translate(var(--dx),var(--dy)) scale(.9,.3);opacity:1}44%,100%{transform:translate(var(--dx),var(--dy)) scale(.9,.05);opacity:0}}
+.fly{animation:v2fly 12s cubic-bezier(.6,0,.3,1) infinite;animation-delay:calc(var(--i)*40ms)}
+@keyframes v2fly{0%,22%{transform:none;opacity:1}38%{transform:translate(var(--dx),var(--dy)) scale(.9,.3);opacity:1}44%,100%{transform:translate(var(--dx),var(--dy)) scale(.9,.05);opacity:0}}
+.fromBg{animation:v2bg 12s infinite}@keyframes v2bg{0%,38%{opacity:1}46%,100%{opacity:0}}
+.to{animation:v2to 12s infinite}@keyframes v2to{0%,36%{opacity:0}40%,96%{opacity:1}100%{opacity:0}}
+.hB{animation:v2hb 12s infinite}@keyframes v2hb{0%,38%{opacity:0}48%,100%{opacity:1}}
+.cl .b{animation:v2b 12s cubic-bezier(.2,.9,.3,1.15) infinite;animation-delay:calc(var(--i)*40ms)}
+.cl .a{animation:v2a 12s cubic-bezier(.2,.9,.3,1.15) infinite;animation-delay:calc(var(--i)*40ms)}
+@keyframes v2b{0%,40%{opacity:0;transform:translateY(var(--sb)) rotate(180deg) scaleY(.1)}52%,100%{opacity:1;transform:rotate(180deg)}}
+@keyframes v2a{0%,40%{opacity:0;transform:translateY(var(--sa)) scaleY(.1)}52%,100%{opacity:1;transform:none}}
+.sm{--sb:208px;--sa:-208px}.bg{--sb:208px;--sa:-208px}
+.div{animation:v2d 12s infinite}@keyframes v2d{0%,38%{opacity:0}42%,100%{opacity:1}}
+.rem,.ring{animation:v2r 12s infinite}@keyframes v2r{0%,54%{opacity:0}60%,100%{opacity:1}}
+.rp{animation:v2rp 12s linear infinite}@keyframes v2rp{0%,60%{stroke-dashoffset:0}100%{stroke-dashoffset:30}}
+@media (prefers-reduced-motion:reduce){.from{display:none}.to,.to *{animation:none !important;opacity:1 !important;transform:none !important;clip-path:none !important}}
+</style>
+</helmet>
+<div class="stage">
+<div class="srOnly" role="status">뽑은 두 카드가 덮이고, 뽑기 카드 11장이 가운데 선의 11칸 자리로 날아가 납작해진 뒤 위아래로 열리며 1라운드 전적판이 돼요.</div>
+<div class="L from"><div class="fromBg"></div><div class="c fc fly" style="left:267px;top:341px;--dx:-140px;--dy:76px;--i:0"></div><div class="c fc fly" style="left:399px;top:341px;--dx:-128px;--dy:76px;--i:1"></div><div class="c gone fc" style="left:531px;top:341px"></div><div class="c ret fc fly" style="left:531px;top:341px;--dx:-166px;--dy:76px;--i:2"></div><div class="c fc fly" style="left:663px;top:341px;--dx:-204px;--dy:76px;--i:3"></div><div class="c fc fly" style="left:795px;top:341px;--dx:-242px;--dy:76px;--i:4"></div><div class="c fc fly" style="left:927px;top:341px;--dx:-280px;--dy:76px;--i:5"></div><div class="c fc fly" style="left:333px;top:493px;--dx:408px;--dy:-76px;--i:6"></div><div class="c fc fly" style="left:465px;top:493px;--dx:370px;--dy:-76px;--i:7"></div><div class="c gone fc" style="left:597px;top:493px"></div><div class="c ret fc fly" style="left:597px;top:493px;--dx:332px;--dy:-76px;--i:8"></div><div class="c fc fly" style="left:729px;top:493px;--dx:294px;--dy:-76px;--i:9"></div><div class="c fc fly" style="left:861px;top:493px;--dx:256px;--dy:-76px;--i:10"></div><div class="fs fb">3</div><div class="fs fa">7</div></div><div class="L to"><div class="h hB"></div><div class="h hA"></div><div class="fillA"></div><div class="div"></div><div class="cl bg" style="left:127px;--i:0"><div class="ht b">1</div><div class="ht a">1<svg class="ring" width="184" height="240" viewBox="0 0 184 240" aria-hidden="true"><path d="M92.0 3.0 H159.0 A22 22 0 0 1 181.0 25.0 V215.0 A22 22 0 0 1 159.0 237.0 H25.0 A22 22 0 0 1 3.0 215.0 V25.0 A22 22 0 0 1 25.0 3.0 Z" fill="none" stroke="#d8ccb8" stroke-width="6"/><path class="rp" d="M92.0 3.0 H159.0 A22 22 0 0 1 181.0 25.0 V215.0 A22 22 0 0 1 159.0 237.0 H25.0 A22 22 0 0 1 3.0 215.0 V25.0 A22 22 0 0 1 25.0 3.0 Z" pathLength="100" fill="none" stroke="#c9242a" stroke-width="6" stroke-linecap="round" stroke-dasharray="100 100"/></svg></div></div><div class="cl sm" style="left:271px;--i:1"><div class="ht b">2</div><div class="ht a">2</div></div><div class="cl sm" style="left:365px;--i:2"><div class="ht b">3</div><div class="ht a">3</div></div><div class="cl sm" style="left:459px;--i:3"><div class="ht b">4</div><div class="ht a">4</div></div><div class="cl sm" style="left:553px;--i:4"><div class="ht b">5</div><div class="ht a">5</div></div><div class="cl sm" style="left:647px;--i:5"><div class="ht b">6</div><div class="ht a">6</div></div><div class="cl sm" style="left:741px;--i:6"><div class="ht b">7</div><div class="ht a">7</div></div><div class="cl sm" style="left:835px;--i:7"><div class="ht b">8</div><div class="ht a">8</div></div><div class="cl sm" style="left:929px;--i:8"><div class="ht b">9</div><div class="ht a">9</div></div><div class="cl sm" style="left:1023px;--i:9"><div class="ht b">10</div><div class="ht a">10</div></div><div class="cl sm" style="left:1117px;--i:10"><div class="ht b">11</div><div class="ht a">11</div></div><div class="rem remB"><span class="remL">상대 남은 타일</span><span class="rc"><i class="rchip k"></i><b>6</b></span><span class="rc"><i class="rchip w"></i><b>5</b></span></div><div class="rem remA"><span class="remL">상대 남은 타일</span><span class="rc"><i class="rchip k"></i><b>6</b></span><span class="rc"><i class="rchip w"></i><b>5</b></span></div></div>
+<div class="tmenu"><span class="tmBtn" aria-label="게임 규칙 열기"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2z"></path><path d="M20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"></path></svg></span><span class="tmBtn" aria-label="게임 설정 열기"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"></circle><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.3z"></path></svg></span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,382 +1,598 @@
-import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
+import 'package:project00/platform/localization/platform_localizations.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:project00/gen/assets.gen.dart';
 import 'package:project00/platform/auth/providers/auth_provider.dart';
-
 import 'package:project00/platform/auth/screens/register_screen.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
-import 'package:project00/platform/theme/platform_theme.dart';
-import 'package:project00/platform/widgets/platform_components.dart';
+import 'package:project00/platform/auth/widgets/auth_design.dart';
+
+enum _LoginAction { password, passwordReset, google, apple, guest }
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.authService});
+
+  final FirebaseAuthService? authService;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // 상태 관리 객체 인스턴스화
-  final AuthProvider _authProvider = AuthProvider();
-  final authService = FirebaseAuthService();
-  //이메일+비밀번호 불러오기
-  final emailController = TextEditingController();
-  final passwordController = TextEditingController();
-  final customDomainController = TextEditingController();
-  final customDomainFocusNode = FocusNode();
+  late final FirebaseAuthService _authService;
+  late final AuthProvider _authProvider;
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _customDomainController = TextEditingController();
+  final _customDomainFocusNode = FocusNode();
+  _LoginAction? _action;
+  String? _errorMessage;
+  bool _isCustomDomain = false;
+  String _emailDomain = 'gmail.com';
+  bool _isRegistering = false;
+  bool _isResettingPassword = false;
+  bool _passwordResetSent = false;
+  bool _obscurePassword = true;
+  String? _resetTargetEmail;
 
-  bool isLoading = false;
-  bool isCustomDomain = false;
-  String emailDomain = 'gmail.com';
-  DateTime? _lastMessageTime;
+  @override
+  void initState() {
+    super.initState();
+    _authService = widget.authService ?? FirebaseAuthService();
+    _authProvider = AuthProvider(authService: _authService);
+  }
 
   @override
   void dispose() {
-    // 위젯 트리가 파괴될 때 Provider 메모리 할당 해제
     _authProvider.dispose();
-    emailController.dispose();
-    passwordController.dispose();
-    customDomainController.dispose();
-    customDomainFocusNode.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _customDomainController.dispose();
+    _customDomainFocusNode.dispose();
     super.dispose();
   }
 
-  Future<void> signIn() async {
-    //아이디+비밀번호 .text처리
-    //trim()? 공백 제거
-    final localEmail = emailController.text.trim();
-    final domain = isCustomDomain
-        ? customDomainController.text.trim()
-        : emailDomain;
-    final email = localEmail.contains('@') ? localEmail : '$localEmail@$domain';
-    final password = passwordController.text;
-
-    //비여있는지 확인
-    if (email.isEmpty || password.isEmpty) {
-      showMessage('이메일과 비밀번호를 입력해주세요.');
+  //===========================[ 기본 로그인 ]======================
+  Future<void> _signIn() async {
+    if (_action != null) return;
+    final email = _email();
+    final password = _passwordController.text;
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email) ||
+        password.isEmpty) {
+      setState(() => _errorMessage = context.l10n.checkCredentials);
       return;
     }
-
-    //로딩중
     setState(() {
-      isLoading = true;
+      _action = _LoginAction.password;
+      _errorMessage = null;
     });
-
-    //ui로딩으로 바꾼후 서버 접속,
     try {
-      await authService.signInWithEmailAndPassword(
+      await _authService.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
-
-      //사용자가 화면에 머물러 있는지 확인
-      if (!mounted) return;
-
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null && !user.emailVerified) {
-        _showUnverifiedDialog(user);
-        return;
-      }
-
-      showMessage('환영합니다');
+      // 미인증 계정도 AuthGate의 이메일 확인 화면에서 가입을 이어갑니다.
     } on AuthServiceException catch (error) {
       if (!mounted) return;
-
-      //error코드에서 메시지 전환시켜 showMessage로 출력
-      final message = switch (error.code) {
-        'invalid-credential' => '이메일 또는 비밀번호가 올바르지 않습니다.',
-        'invalid-email' => '이메일 형식이 올바르지 않습니다.',
-        'weak-password' => '비밀번호는 6자 이상 입력해주세요.',
-        'network-request-failed' => '네트워크 연결을 확인해주세요.',
-        _ => error.message,
-      };
-
-      showMessage(message);
+      setState(
+        () => _errorMessage = switch (error.code) {
+          'invalid-credential' => context.l10n.invalidCredentials,
+          'invalid-email' => context.l10n.invalidEmail,
+          'network-request-failed' => context.l10n.checkNetwork,
+          _ => error.message,
+        },
+      );
     } finally {
-      if (mounted) {
-        setState(() {
-          isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _action = null);
     }
   }
 
-  void gotoRegister() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const RegisterScreen()),
-    );
+  Future<void> _signInAsGuest() async {
+    if (_action != null) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _action = _LoginAction.guest;
+      _errorMessage = null;
+    });
+    try {
+      await _authService.signInAsGuest();
+    } on AuthServiceException catch (error) {
+      if (mounted) setState(() => _errorMessage = error.message);
+    } finally {
+      if (mounted) setState(() => _action = null);
+    }
   }
 
-  void _showUnverifiedDialog(User user) {
-    showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text(
-            '이메일 인증 필요',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          content: const Text(
-            '이메일 인증이 완료되지 않았습니다.\n메일함을 확인하시거나 인증 메일을 다시 보내주세요.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('확인', style: TextStyle(color: Colors.grey)),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('재전송'),
-            ),
-          ],
-        );
-      },
-    ).then((shouldResend) async {
-      if (shouldResend == true) {
-        try {
-          await user.sendEmailVerification();
-          if (mounted) showMessage('인증 메일이 재발송되었습니다.');
-        } catch (e) {
-          if (mounted) showMessage('메일 재발송 중 오류가 발생했습니다.');
-        }
-      }
-      await FirebaseAuth.instance.signOut();
+  void _openPasswordReset() {
+    if (_action != null) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isResettingPassword = true;
+      _passwordResetSent = false;
+      _resetTargetEmail = null;
+      _errorMessage = null;
     });
   }
 
-  void showMessage(String message) {
-    final now = DateTime.now();
-    if (_lastMessageTime != null &&
-        now.difference(_lastMessageTime!) < const Duration(seconds: 2)) {
+  void _closePasswordReset() {
+    if (_action != null) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isResettingPassword = false;
+      _passwordResetSent = false;
+      _resetTargetEmail = null;
+      _errorMessage = null;
+    });
+  }
+
+  Future<void> _sendPasswordResetEmail() async {
+    if (_action != null) return;
+    final email = _email();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+      setState(() => _errorMessage = context.l10n.invalidEmail);
       return;
     }
-    _lastMessageTime = now;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.info_outline, color: Colors.white),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  message,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          backgroundColor: const Color(0xFF404150),
-          margin: const EdgeInsets.only(bottom: 24, left: 24, right: 24),
-          duration: const Duration(seconds: 2),
-        ),
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _action = _LoginAction.passwordReset;
+      _errorMessage = null;
+    });
+    try {
+      await _authService.sendPasswordResetEmail(email: email);
+      if (!mounted) return;
+      setState(() {
+        _passwordResetSent = true;
+        _resetTargetEmail = email;
+      });
+    } on AuthServiceException catch (error) {
+      if (!mounted) return;
+      setState(
+        () => _errorMessage = switch (error.code) {
+          'invalid-email' => context.l10n.invalidEmail,
+          'network-request-failed' => context.l10n.checkNetwork,
+          'too-many-requests' => context.l10n.tooManyRequests,
+          _ => context.l10n.passwordResetFailed,
+        },
       );
+    } finally {
+      if (mounted) setState(() => _action = null);
+    }
   }
+
+  // _signIn에서 사용
+  String _email() {
+    final input = _emailController.text.trim().toLowerCase();
+    if (input.contains('@')) return input;
+    final domain = _isCustomDomain
+        ? _customDomainController.text.trim().toLowerCase()
+        : _emailDomain;
+    return '$input@$domain';
+  }
+
+  //===========================[ 구글 로그인 ]======================
+  Future<void> _signInWithGoogle() async {
+    if (_action != null) return;
+    setState(() {
+      _action = _LoginAction.google;
+      _errorMessage = null;
+    });
+    final credential = await _authProvider.signInWithGoogle();
+    if (!mounted) return;
+    setState(() {
+      // 사용자가 계정 선택 창을 닫으면 errorMessage가 비어 있어 문구를 띄우지
+      // 않습니다. 그 밖의 실패는 원인별 문구를 보여 줍니다.
+      if (credential == null && _authProvider.errorMessage != null) {
+        _errorMessage = _authProvider.errorMessage!.localized;
+      }
+      _action = null;
+    });
+  }
+
+  // Apple 로그인은 애플 플랫폼에서만 네이티브로 동작합니다. Android/웹에서 쓰려면
+  // sign_in_with_apple의 webAuthenticationOptions 설정이 추가로 필요합니다.
+
+  //==========================[ 애플 로그인 ]======================
+  Future<void> _signInWithApple() async {
+    if (_action != null) return;
+    setState(() {
+      _action = _LoginAction.apple;
+      _errorMessage = null;
+    });
+    final credential = await _authProvider.signInWithApple();
+    if (!mounted) return;
+    setState(() {
+      // 사용자가 창을 닫은 경우에는 errorMessage가 비어 있어 문구를 띄우지 않습니다.
+      if (credential == null && _authProvider.errorMessage != null) {
+        _errorMessage = _authProvider.errorMessage!.localized;
+      }
+      _action = null;
+    });
+  }
+
+  // 도메인 선택 시 드롭다운 또는 직접 입력 실행
+  void _changeDomain(String? value) {
+    if (value == null) return;
+    setState(() {
+      _isCustomDomain = value == 'custom';
+      if (!_isCustomDomain) _emailDomain = value;
+    });
+    if (_isCustomDomain) _customDomainFocusNode.requestFocus();
+  }
+
+  // Apple 로그인 버튼을 표시할지 결정할 때 사용
+  bool get _isAppleSignInAvailable =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS);
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.platformColors;
-    return PlatformAuthShell(
-      maxWidth: 360,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '모시겜',
-            style: TextStyle(
-              color: colors.primary,
-              fontSize: 28,
-              fontWeight: FontWeight.w900,
+    return MosiAuthScaffold(
+      child: MosiAuthTransition(
+        child: _isRegistering
+            ? RegisterScreen(
+                key: const ValueKey('register'),
+                onCancel: () => setState(() => _isRegistering = false),
+              )
+            : _isResettingPassword
+            ? KeyedSubtree(
+                key: ValueKey(
+                  _passwordResetSent
+                      ? 'password-reset-sent'
+                      : 'password-reset-request',
+                ),
+                child: _buildPasswordReset(context),
+              )
+            : KeyedSubtree(
+                key: const ValueKey('login'),
+                child: _buildLogin(context),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildLogin(BuildContext context) {
+    final isBusy = _action != null;
+    final titleSize = isTabletLayout(context) ? 30.0 : 26.0;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.l10n.login,
+          style: MosiFonts.sans(
+            locale: Localizations.maybeLocaleOf(context),
+            size: titleSize,
+            weight: FontWeight.w700,
+            color: MosiColors.navy,
+            letterSpacing: -1,
+          ),
+        ),
+        const SizedBox(height: 14),
+        MosiLabeledField(
+          label: context.l10n.email,
+          child: MosiEmailField(
+            emailController: _emailController,
+            customDomainController: _customDomainController,
+            customDomainFocusNode: _customDomainFocusNode,
+            emailDomain: _emailDomain,
+            isCustomDomain: _isCustomDomain,
+            enabled: !isBusy,
+            onDomainChanged: _changeDomain,
+          ),
+        ),
+        const SizedBox(height: 14),
+        MosiLabeledField(
+          label: context.l10n.password,
+          child: TextField(
+            key: const Key('login-password-field'),
+            controller: _passwordController,
+            enabled: !isBusy,
+            obscureText: _obscurePassword,
+            onSubmitted: (_) => _signIn(),
+            style: mosiFieldTextStyle(),
+            decoration: mosiInputDecoration(
+              hintText: context.l10n.password,
+              suffix: IconButton(
+                key: const Key('login-password-visibility-button'),
+                tooltip: _obscurePassword
+                    ? GameLocale.select(
+                        ko: '비밀번호 보기',
+                        en: 'Show password',
+                        zhHans: '显示密码',
+                        zhHant: '顯示密碼',
+                      )
+                    : GameLocale.select(
+                        ko: '비밀번호 숨기기',
+                        en: 'Hide password',
+                        zhHans: '隐藏密码',
+                        zhHant: '隱藏密碼',
+                      ),
+                onPressed: isBusy
+                    ? null
+                    : () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
+                icon: Icon(
+                  _obscurePassword
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 18,
+                  color: MosiColors.navy,
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            '모이면 시작되는 게임',
-            style: TextStyle(color: colors.textMuted, fontSize: 12),
-          ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: TextField(
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(hintText: '이메일'),
-                ),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            key: const Key('forgot-password-button'),
+            onPressed: isBusy ? null : _openPasswordReset,
+            style: TextButton.styleFrom(
+              foregroundColor: MosiColors.navy,
+              padding: const EdgeInsets.fromLTRB(8, 8, 0, 4),
+              minimumSize: const Size(0, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: MosiFonts.sans(
+                locale: Localizations.maybeLocaleOf(context),
+                size: 13,
+                weight: FontWeight.w700,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: isCustomDomain
-                    ? TextField(
-                        controller: customDomainController,
-                        focusNode: customDomainFocusNode,
-                        decoration: InputDecoration(
-                          hintText: '직접 입력',
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                          ),
-                          suffixIcon: IconButton(
-                            icon: const Icon(Icons.arrow_drop_down, size: 20),
-                            onPressed: () {
-                              setState(() {
-                                isCustomDomain = false;
-                                emailDomain = 'gmail.com';
-                              });
-                            },
-                          ),
-                        ),
-                      )
-                    : DropdownButtonFormField<String>(
-                        isExpanded: true,
-                        initialValue: emailDomain == 'custom'
-                            ? 'gmail.com'
-                            : emailDomain,
-                        decoration: const InputDecoration(
-                          contentPadding: EdgeInsets.symmetric(horizontal: 10),
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'gmail.com',
-                            child: Text(
-                              'gmail.com',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          DropdownMenuItem(
-                            value: 'naver.com',
-                            child: Text(
-                              'naver.com',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          DropdownMenuItem(
-                            value: 'daum.net',
-                            child: Text(
-                              'daum.net',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          DropdownMenuItem(
-                            value: 'hanmail.net',
-                            child: Text(
-                              'hanmail.net',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          DropdownMenuItem(
-                            value: 'custom',
-                            child: Text(
-                              '직접 입력',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          if (value == 'custom') {
-                            setState(() {
-                              isCustomDomain = true;
-                              customDomainController.clear();
-                            });
-                            customDomainFocusNode.requestFocus();
-                          } else {
-                            setState(() => emailDomain = value ?? emailDomain);
-                          }
-                        },
-                      ),
-              ),
-            ],
+            ),
+            child: Text(context.l10n.forgotPassword),
           ),
+        ),
+        if (_errorMessage != null) ...[
           const SizedBox(height: 10),
-          TextField(
-            controller: passwordController,
-            obscureText: true,
-            decoration: const InputDecoration(hintText: '비밀번호'),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: PlatformButton(
-                  label: '회원가입',
-                  style: PlatformButtonStyle.secondary,
-                  onPressed: isLoading ? null : gotoRegister,
-                ),
+          MosiNotice(message: _errorMessage!),
+        ],
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              flex: 10,
+              child: MosiButton(
+                label: context.l10n.signUp,
+                background: MosiColors.white,
+                height: 54,
+                expand: true,
+                onPressed: isBusy
+                    ? null
+                    : () {
+                        FocusScope.of(context).unfocus();
+                        setState(() => _isRegistering = true);
+                      },
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: PlatformButton(
-                  label: isLoading ? '로그인 중...' : '로그인',
-                  onPressed: isLoading ? null : signIn,
-                ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 14,
+              child: MosiButton(
+                label: context.l10n.login,
+                height: 54,
+                expand: true,
+                loading: _action == _LoginAction.password,
+                onPressed: isBusy ? null : _signIn,
               ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        const MosiOrDivider(),
+        const SizedBox(height: 14),
+        MosiButton(
+          key: const Key('login-guest-button'),
+          label: context.l10n.guestLogin,
+          background: MosiColors.white,
+          height: 50,
+          expand: true,
+          loading: _action == _LoginAction.guest,
+          onPressed: isBusy ? null : _signInAsGuest,
+        ),
+        const SizedBox(height: 10),
+        SocialLoginButton(
+          key: const Key('login-google-button'),
+          label: context.l10n.googleLogin,
+          icon: Assets.images.logo.googleG.svg(width: 22, height: 22),
+          enabled: !isBusy,
+          onPressed: _signInWithGoogle,
+        ),
+        if (_isAppleSignInAvailable) ...[
+          const SizedBox(height: 10),
+          SocialLoginButton(
+            key: const Key('login-apple-button'),
+            label: context.l10n.appleLogin,
+            dark: true,
+            // Apple 로고는 시각 중심이 살짝 위라 아래로 조금 내려 글자와 맞춥니다.
+            icon: const Padding(
+              padding: EdgeInsets.only(bottom: 2),
+              child: Icon(Icons.apple, size: 24, color: MosiColors.white),
+            ),
+            enabled: !isBusy,
+            onPressed: _signInWithApple,
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(child: Divider(color: colors.border)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  '또는',
-                  style: TextStyle(color: colors.textMuted, fontSize: 11),
-                ),
-              ),
-              Expanded(child: Divider(color: colors.border)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          InkWell(
-            onTap: isLoading
-                ? null
-                : () async {
-                    setState(() => isLoading = true);
-                    final credential = await _authProvider.signInWithGoogle();
-                    if (!mounted) return;
-                    setState(() => isLoading = false);
-                    showMessage(
-                      credential == null
-                          ? '구글 로그인에 실패했습니다.'
-                          : '구글 로그인에 성공했습니다.',
-                    );
-                  },
-            borderRadius: BorderRadius.circular(8),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildPasswordReset(BuildContext context) {
+    final isBusy = _action != null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MosiAuthHeader(
+          title: _passwordResetSent
+              ? context.l10n.resetEmailSentTitle
+              : context.l10n.resetPasswordTitle,
+          onBack: _closePasswordReset,
+        ),
+        const SizedBox(height: 18),
+        if (_passwordResetSent) ...[
+          Center(
             child: Container(
-              height: 44,
+              width: 72,
+              height: 72,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: colors.surface,
-                border: Border.all(color: colors.border),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.circle_outlined, size: 17),
-                  const SizedBox(width: 8),
-                  Text(
-                    '구글로 로그인',
-                    style: TextStyle(
-                      color: colors.text,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                color: MosiColors.lime,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: MosiColors.ink, width: 3),
+                boxShadow: const [
+                  BoxShadow(color: MosiColors.navy, offset: Offset(5, 5)),
                 ],
               ),
+              child: const Icon(
+                Icons.mark_email_read_outlined,
+                size: 36,
+                color: MosiColors.navy,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          MosiNotice(
+            tone: MosiNoticeTone.success,
+            message: context.l10n.resetEmailSentDescription,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _resetTargetEmail ?? _email(),
+            key: const Key('password-reset-target-email'),
+            textAlign: TextAlign.center,
+            style: MosiFonts.sans(
+              locale: Localizations.maybeLocaleOf(context),
+              size: 15,
+              weight: FontWeight.w700,
+              color: MosiColors.navy,
+            ),
+          ),
+        ] else ...[
+          Text(
+            context.l10n.resetPasswordDescription,
+            style: MosiFonts.sans(
+              locale: Localizations.maybeLocaleOf(context),
+              size: 14,
+              weight: FontWeight.w500,
+              color: MosiColors.navyDim,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 18),
+          MosiLabeledField(
+            label: context.l10n.email,
+            child: MosiEmailField(
+              emailController: _emailController,
+              customDomainController: _customDomainController,
+              customDomainFocusNode: _customDomainFocusNode,
+              emailDomain: _emailDomain,
+              isCustomDomain: _isCustomDomain,
+              enabled: !isBusy,
+              onDomainChanged: _changeDomain,
             ),
           ),
         ],
+        if (_errorMessage != null) ...[
+          const SizedBox(height: 14),
+          MosiNotice(message: _errorMessage!),
+        ],
+        const SizedBox(height: 20),
+        MosiButton(
+          key: const Key('send-password-reset-button'),
+          label: _passwordResetSent
+              ? context.l10n.resendResetEmail
+              : context.l10n.sendResetEmail,
+          height: 54,
+          expand: true,
+          loading: _action == _LoginAction.passwordReset,
+          onPressed: isBusy ? null : _sendPasswordResetEmail,
+        ),
+        const SizedBox(height: 12),
+        MosiButton(
+          key: const Key('back-to-login-button'),
+          label: context.l10n.backToLogin,
+          background: MosiColors.white,
+          height: 50,
+          expand: true,
+          onPressed: isBusy ? null : _closePasswordReset,
+        ),
+      ],
+    );
+  }
+}
+
+// 구글, 애플 로그인 버튼
+class SocialLoginButton extends StatelessWidget {
+  const SocialLoginButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.enabled,
+    required this.onPressed,
+    this.dark = false,
+  });
+
+  final String label;
+  final Widget icon;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  /// Apple 버튼처럼 검은 바탕에 흰 글자로 그립니다.
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = dark ? MosiColors.ink : MosiColors.white;
+    final foreground = dark ? MosiColors.white : MosiColors.navy;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
+      onTap: enabled ? onPressed : null,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: MosiPressShadow(
+          offset: enabled ? 4 : 0,
+          borderRadius: BorderRadius.circular(8),
+          child: Material(
+            color: background,
+            borderRadius: BorderRadius.circular(8),
+            child: InkWell(
+              onTap: enabled ? onPressed : null,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: dark ? MosiColors.ink : MosiColors.navy,
+                    width: 2,
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    icon,
+                    const SizedBox(width: 10),
+                    Text(
+                      label,
+                      style: MosiFonts.sans(
+                        locale: Localizations.maybeLocaleOf(context),
+                        size: 15,
+                        weight: FontWeight.w700,
+                        color: foreground,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

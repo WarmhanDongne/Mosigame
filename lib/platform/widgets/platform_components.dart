@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/localization/game_locale.dart';
+import 'package:project00/platform/auth/widgets/auth_design.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 
-enum PlatformButtonStyle { primary, secondary, danger, dangerSoft }
+//================================================================
+//public components
+//=================================================================
+// 수정 사항: 각 파트 마다 나뉜 컴포넌트를 독립된 컴포넌트로 나누는 것 고려할 것.
+enum PlatformButtonStyle { primary, secondary, neutral, danger, dangerSoft }
 
 enum PlatformNoticeStyle { success, warning, danger }
 
 //=======================공용 패널==============================
+/// 시안의 흰 카드입니다. [border]가 켜지면 굵은 검은 테두리와 오프셋 그림자를 씁니다.
 class PlatformPanel extends StatelessWidget {
   const PlatformPanel({
     super.key,
@@ -22,28 +30,32 @@ class PlatformPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.platformColors;
-    return Container(
+    return MosiBox(
       padding: padding,
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(radius),
-        border: border ? Border.all(color: colors.border) : null,
-      ),
+      radius: radius,
+      borderWidth: border ? 3 : 0,
+      shadowOffset: border ? 6 : 0,
       child: child,
     );
   }
 }
 
 //=======================공용 버튼==============================
+/*
+1. 기본 디자인 제공
+2. 버튼 클릭 시 로딩 제공
+3. 
+ */
 class PlatformButton extends StatelessWidget {
   const PlatformButton({
     super.key,
-    required this.label,
-    required this.onPressed,
-    this.style = PlatformButtonStyle.primary,
+    required this.label, // 버튼 문구
+    required this.onPressed, // 클릭 동작
+    this.style = PlatformButtonStyle.primary, // 버튼 종류, 스타일은 enum 정의
     this.height = 48,
     this.expand = true,
+    this.loading = false, // 로딩 표시 사용 여부
+    this.leading, // 버튼 왼쪽에 아이콘 표시
   });
 
   final String label;
@@ -51,46 +63,52 @@ class PlatformButton extends StatelessWidget {
   final PlatformButtonStyle style;
   final double height;
   final bool expand;
+  final bool loading;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.platformColors;
-    final background = switch (style) {
-      PlatformButtonStyle.primary => colors.primary,
-      PlatformButtonStyle.secondary => colors.surface,
-      PlatformButtonStyle.danger => colors.danger,
-      PlatformButtonStyle.dangerSoft => colors.dangerSoft,
-    };
-    final foreground = switch (style) {
-      PlatformButtonStyle.secondary => colors.text,
-      PlatformButtonStyle.dangerSoft => colors.danger,
-      _ => Colors.white,
-    };
-    final button = SizedBox(
-      height: height,
-      child: FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: background,
-          foregroundColor: foreground,
-          disabledBackgroundColor: colors.surfaceMuted,
-          disabledForegroundColor: colors.textMuted,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: style == PlatformButtonStyle.secondary
-                ? BorderSide(color: colors.border)
-                : BorderSide.none,
-          ),
-          elevation: 0,
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-        ),
+    final (variant, background, foreground) = switch (style) {
+      PlatformButtonStyle.primary => (
+        MosiButtonVariant.filled,
+        MosiColors.lime,
+        MosiColors.navy,
       ),
+      PlatformButtonStyle.secondary => (
+        MosiButtonVariant.filled,
+        MosiColors.white,
+        MosiColors.navy,
+      ),
+      PlatformButtonStyle.neutral => (
+        MosiButtonVariant.outline,
+        Colors.transparent,
+        colors.textMuted,
+      ),
+      PlatformButtonStyle.danger => (
+        MosiButtonVariant.filled,
+        MosiColors.red,
+        MosiColors.white,
+      ),
+      PlatformButtonStyle.dangerSoft => (
+        MosiButtonVariant.outline,
+        Colors.transparent,
+        colors.danger,
+      ),
+    };
+    return MosiButton(
+      label: label,
+      onPressed: onPressed,
+      variant: variant,
+      background: background,
+      foreground: foreground,
+      height: height,
+      fontSize: height < 44 ? 14 : 16,
+      expand: expand,
+      loading: loading,
+      leading: leading,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
     );
-    return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 }
 
@@ -103,21 +121,12 @@ class PlatformTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.platformColors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: highlighted ? colors.primarySoft : colors.surfaceMuted,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: highlighted ? colors.primary : colors.textMuted,
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+    return MosiPill(
+      label: label,
+      fontSize: 13,
+      color: MosiColors.navy,
+      background: highlighted ? MosiColors.lime : null,
+      borderColor: highlighted ? MosiColors.ink : MosiColors.navy,
     );
   }
 }
@@ -140,12 +149,12 @@ class PlatformNotice extends StatelessWidget {
     final colors = context.platformColors;
     final foreground = switch (style) {
       PlatformNoticeStyle.success => colors.success,
-      PlatformNoticeStyle.warning => colors.warning,
+      PlatformNoticeStyle.warning => MosiColors.navy,
       PlatformNoticeStyle.danger => colors.danger,
     };
     final background = switch (style) {
       PlatformNoticeStyle.success => colors.successSoft,
-      PlatformNoticeStyle.warning => colors.warningSoft,
+      PlatformNoticeStyle.warning => MosiColors.sun,
       PlatformNoticeStyle.danger => colors.dangerSoft,
     };
     return Container(
@@ -153,24 +162,36 @@ class PlatformNotice extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: style == PlatformNoticeStyle.warning
+              ? MosiColors.ink
+              : foreground,
+          width: 2,
+        ),
       ),
       child: Row(
         children: [
-          leading ?? Icon(
-            switch (style) {
-              PlatformNoticeStyle.success => Icons.check_circle_rounded,
-              PlatformNoticeStyle.danger => Icons.error_rounded,
-              PlatformNoticeStyle.warning => Icons.warning_rounded,
-            },
-            size: 16,
-            color: foreground,
-          ),
+          leading ??
+              Icon(
+                switch (style) {
+                  PlatformNoticeStyle.success => Icons.check_circle_rounded,
+                  PlatformNoticeStyle.danger => Icons.error_rounded,
+                  PlatformNoticeStyle.warning => Icons.warning_rounded,
+                },
+                size: 18,
+                color: foreground,
+              ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: MosiBalancedText(
               message,
-              style: TextStyle(color: foreground, fontSize: 13),
+              maxLines: 4,
+              style: MosiFonts.sans(
+                color: foreground,
+                size: 13,
+                weight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -180,6 +201,7 @@ class PlatformNotice extends StatelessWidget {
 }
 
 //=======================공용 인증 화면 배경==============================
+/// 인증 흐름의 바탕입니다. 시안 배치는 [MosiAuthScaffold]가 그립니다.
 class PlatformAuthShell extends StatelessWidget {
   const PlatformAuthShell({
     super.key,
@@ -187,57 +209,39 @@ class PlatformAuthShell extends StatelessWidget {
     this.showBack = false,
     this.onBackPressed,
     this.maxWidth = 420,
+    this.showTagline = true,
   });
 
   final Widget child;
   final bool showBack;
   final VoidCallback? onBackPressed;
+
+  /// 예전 배치에서 쓰던 최대 폭입니다. 시안 카드는 폭이 고정이라 쓰지 않습니다.
   final double maxWidth;
+  final bool showTagline;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.platformColors;
-    return Scaffold(
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: colors.border),
-                    borderRadius: BorderRadius.circular(10),
+    return MosiAuthScaffold(
+      showTagline: showTagline,
+      child: showBack
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: MosiIconButton(
+                    icon: Icons.chevron_left_rounded,
+                    tooltip: '뒤로'.localized,
+                    onPressed:
+                        onBackPressed ?? () => Navigator.of(context).maybePop(),
                   ),
                 ),
-              ),
-            ),
-            if (showBack)
-              Positioned(
-                left: 16,
-                top: 16,
-                child: IconButton.filledTonal(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: onBackPressed ?? () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back, size: 18),
-                ),
-              ),
-            Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: maxWidth),
-                  child: PlatformPanel(
-                    border: false,
-                    padding: const EdgeInsets.all(24),
-                    child: child,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+                const SizedBox(height: 12),
+                child,
+              ],
+            )
+          : child,
     );
   }
 }
@@ -252,6 +256,7 @@ class PlatformPhoneFlowScaffold extends StatelessWidget {
     this.showBack = true,
     this.actions = const [],
     this.onBack,
+    this.centerTitle = false,
   });
 
   final String title;
@@ -260,16 +265,18 @@ class PlatformPhoneFlowScaffold extends StatelessWidget {
   final bool showBack;
   final List<Widget> actions;
   final VoidCallback? onBack;
+  final bool centerTitle;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.platformColors;
     return Scaffold(
       appBar: AppBar(
+        centerTitle: centerTitle,
         automaticallyImplyLeading: false,
         leading: showBack
             ? IconButton(
-                tooltip: '뒤로',
+                tooltip: '뒤로'.localized,
                 onPressed: onBack ?? () => Navigator.of(context).maybePop(),
                 icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
               )
@@ -277,9 +284,9 @@ class PlatformPhoneFlowScaffold extends StatelessWidget {
         titleSpacing: showBack ? 0 : 20,
         title: Text(title),
         actions: actions,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: colors.border),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(2),
+          child: MosiDashedDivider(),
         ),
       ),
       body: SafeArea(
@@ -295,8 +302,10 @@ class PlatformPhoneFlowScaffold extends StatelessWidget {
             if (bottom != null)
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: colors.surface,
-                  border: Border(top: BorderSide(color: colors.border)),
+                  color: colors.canvas,
+                  border: const Border(
+                    top: BorderSide(color: MosiColors.navy, width: 2),
+                  ),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -324,7 +333,11 @@ class PlatformSectionTitle extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+            style: MosiFonts.sans(
+              size: 17,
+              weight: FontWeight.w700,
+              color: MosiColors.navy,
+            ),
           ),
         ),
         ?trailing,

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>느와르 · T01→T03-F4B · 첫 선공 뽑기 전 과정 (A 차례 → B 차례 → 공개 → 선공)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&amp;family=Stardos+Stencil:wght@700&amp;display=swap"><style>
+body{margin:0;font-family:"Noto Sans KR",system-ui,sans-serif}
+/* 선공 뽑기 전 과정 · 한 시계 14s 반복
+   0–2.0   T01 A 차례 (A 쪽 2/3 크림, A 슬롯 빨간 "?")
+   2.0–2.3 A가 고름: 덱에서 1장 빠지고 A 슬롯에 뒷면
+   2.3–2.54 A 크림 걷힘 → 2.54–2.94 B 쪽 크림 차오름
+   2.94–4.9 T02 B 차례
+   4.9–5.2 B가 고름 → 5.2–5.44 B 크림 걷힘
+   5.44–6.4 T02-2 둘 다 고름, 공개 직전 (양쪽 검정)
+   6.4–6.8 두 장 앞면으로 뒤집힘 → 6.8–7.2 멈춤
+   7.2–7.4 딤 인 → 7.4–7.6 "선공" 인 → 7.6–8.5 유지
+   8.5–8.7 문구 아웃 · 8.5–8.9 딤 아웃과 함께 배경 전체가 크림
+   8.9–12.8 T03 유지 → 12.8–13.4 처음 상태로 → 13.4–14 A 차례 */
+@property --a{syntax:'<number>';inherits:true;initial-value:1}
+@property --b{syntax:'<number>';inherits:true;initial-value:0}
+@property --pa{syntax:'<number>';inherits:true;initial-value:0}
+@property --pb{syntax:'<number>';inherits:true;initial-value:0}
+@property --f{syntax:'<number>';inherits:true;initial-value:0}
+@property --dm{syntax:'<number>';inherits:true;initial-value:0}
+@property --bo{syntax:'<number>';inherits:true;initial-value:0}
+@property --bs{syntax:'<number>';inherits:true;initial-value:1}
+@property --c{syntax:'<number>';inherits:true;initial-value:0}
+.stage{width:1194px;height:834px;position:relative;overflow:hidden;background:#1f1e1d;--a:1;--b:0;--pa:0;--pb:0;--f:0;--dm:0;--bo:0;--bs:.94;--c:0;animation:drawK 14s linear infinite}
+@keyframes drawK{
+0%,14.29%{--a:1;--b:0;--pa:0;--pb:0;--f:0;--dm:0;--bo:0;--bs:.94;--c:0}
+16.43%{--a:1;--pa:1}
+18.14%{--a:0;--b:0}
+21%,35%{--b:1;--pb:0}
+37.14%{--b:1;--pb:1}
+38.86%,45.71%{--b:0;--f:0}
+48.57%,51.43%{--f:1;--dm:0;--bo:0;--bs:.94}
+52.86%{--dm:1;--bo:0;--bs:.94}
+53.79%{--bo:1;--bs:1.04}
+54.29%,60.71%{--dm:1;--bo:1;--bs:1;--c:0}
+62.14%{--bo:0;--bs:.97}
+63.57%,91.43%{--dm:0;--c:1;--f:1;--pa:1;--pb:1;--a:0;--b:0}
+95.71%,100%{--a:1;--b:0;--pa:0;--pb:0;--f:0;--dm:0;--bo:0;--bs:.94;--c:0}}
+@media (prefers-reduced-motion:reduce){.stage{animation:none;--a:1;--b:0;--pa:0;--pb:0;--f:0;--dm:0;--bo:0;--c:0}}
+/* 차례 영역: 차례인 쪽 약 2/3 크림, 경계는 덱(278–556px)에서 28px (A 250px, B 584px). 차례인 사람 가장자리에서 차오름 */
+.cr{position:absolute;left:0;width:1194px;height:584px;background:#efe6d6}
+.crB{top:0;clip-path:inset(0 0 calc((1 - var(--b)) * 100%) 0)}
+.crA{top:250px;clip-path:inset(calc((1 - var(--a)) * 100%) 0 0 0)}
+/* 선공 안내 뒤: 딤이 걷히면서 배경 전체가 크림 */
+.crAll{position:absolute;inset:0;background:#efe6d6;opacity:var(--c)}
+.c{position:absolute;width:94px;height:126px;margin:-63px 0 0 -47px;border-radius:10px;box-sizing:border-box;background:repeating-linear-gradient(45deg,#7d1d22 0 8px,#9b262c 8px 16px);border:3px solid #f7f0e4;box-shadow:0 5px 0 rgba(0,0,0,.45),0 0 0 2px #141414}
+.c.gone{background:transparent;border:2px dashed #8f8576;box-shadow:none}
+.pickA{opacity:calc(1 - var(--pa))}.pickB{opacity:calc(1 - var(--pb))}
+.dim{position:absolute;inset:0;background:#0e0d0c;opacity:calc(var(--dm) * .86);pointer-events:none}
+.slot{position:absolute;left:522px;width:150px;height:201px;border-radius:18px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:"Stardos Stencil",serif;font-size:66px}
+.slot.a{top:606px}.slot.b{top:27px}
+.slot.wait{border:2px dashed #8f8576;color:#8f8576}
+.slot.go{border:4px solid #c9242a;color:#c9242a;background:rgba(201,36,42,.06)}
+.slot.back{border:3px solid #f7f0e4;background:repeating-linear-gradient(45deg,#7d1d22 0 8px,#9b262c 8px 16px);box-shadow:0 5px 0 rgba(0,0,0,.45),0 0 0 2px #141414;color:transparent}
+.slot.face{border:3px solid #141414;background:#f7f0e4;box-shadow:0 5px 0 rgba(0,0,0,.45);color:#141414;font-size:104px}
+.slot.face::before{content:"";position:absolute;inset:10px;border:1.5px solid rgba(20,20,20,.5);border-radius:10px}
+.slot.win{outline:6px solid #e23a3a;outline-offset:5px}
+/* 슬롯 상태: 대기(회색 점선) → 내 차례(빨간 실선 "?") → 고름(뒷면) → 공개(앞면, 가로로 뒤집힘) */
+.slot.a.go{opacity:calc(1 - var(--pa))}
+.slot.a.back{opacity:var(--pa);transform:scaleX(max(0, 1 - 2 * var(--f)))}
+.slot.a.face{transform:scaleX(max(0, 2 * var(--f) - 1))}
+.slot.b.wait{opacity:calc((1 - var(--b)) * (1 - var(--pb)));transform:rotate(180deg)}
+.slot.b.go{opacity:calc(var(--b) * (1 - var(--pb)));transform:rotate(180deg)}
+.slot.b.back{opacity:var(--pb);transform:rotate(180deg) scaleX(max(0, 1 - 2 * var(--f)))}
+.slot.b.face{transform:rotate(180deg) scaleX(max(0, 2 * var(--f) - 1))}
+/* "선공" 한 마디: 화면 한가운데, 선공(A) 방향으로 */
+.bn{position:absolute;left:0;top:342px;width:1194px;height:150px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.bt{font-family:"Noto Sans KR",sans-serif;font-weight:900;font-size:150px;line-height:1;letter-spacing:18px;padding-left:18px;-webkit-text-stroke:10px #141414;paint-order:stroke fill;text-shadow:0 8px 0 #141414;white-space:nowrap;color:#e23a3a;opacity:var(--bo);transform:scale(var(--bs))}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style></helmet>
+<div class="stage">
+<div class="cr crB" aria-hidden="true"></div>
+<div class="cr crA" aria-hidden="true"></div>
+<div class="crAll" aria-hidden="true"></div>
+<div class="srOnly" role="status">첫 선공 뽑기: A가 고르고, B가 고른 뒤, 숫자를 공개해 A 7, B 3으로 A 선공.</div>
+<div class="c" style="left:267px;top:341px;z-index:1"></div><div class="c" style="left:399px;top:341px;z-index:2"></div><div class="c gone" style="left:531px;top:341px;z-index:3"></div><div class="c pickA" style="left:531px;top:341px;z-index:3"></div><div class="c" style="left:663px;top:341px;z-index:4"></div><div class="c" style="left:795px;top:341px;z-index:5"></div><div class="c" style="left:927px;top:341px;z-index:6"></div><div class="c" style="left:333px;top:493px;z-index:7"></div><div class="c" style="left:465px;top:493px;z-index:8"></div><div class="c gone" style="left:597px;top:493px;z-index:9"></div><div class="c pickB" style="left:597px;top:493px;z-index:9"></div><div class="c" style="left:729px;top:493px;z-index:10"></div><div class="c" style="left:861px;top:493px;z-index:11"></div>
+<div class="dim" style="z-index:12" aria-hidden="true"></div>
+<div class="slot b wait" style="z-index:13" aria-hidden="true">?</div>
+<div class="slot b go" style="z-index:13" aria-hidden="true">?</div>
+<div class="slot b back" style="z-index:13" aria-hidden="true"></div>
+<div class="slot b face" style="z-index:13" role="img" aria-label="B가 뽑은 카드 3">3</div>
+<div class="slot a go" style="z-index:13" aria-hidden="true">?</div>
+<div class="slot a back" style="z-index:13" aria-hidden="true"></div>
+<div class="slot a face win" style="z-index:13" role="img" aria-label="A가 뽑은 카드 7 · 선공">7</div>
+<div class="bn" style="z-index:14" aria-hidden="true"><span class="bt">선공</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

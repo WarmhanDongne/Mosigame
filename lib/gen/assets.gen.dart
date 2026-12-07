@@ -14,24 +14,18 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart' as _svg;
 import 'package:vector_graphics/vector_graphics.dart' as _vg;
 
-class $AssetsGamesGen {
-  const $AssetsGamesGen();
-
-  /// Directory path: assets/games/final_call
-  $AssetsGamesFinalCallGen get finalCall => const $AssetsGamesFinalCallGen();
-
-  /// Directory path: assets/games/liars_poker
-  $AssetsGamesLiarsPokerGen get liarsPoker => const $AssetsGamesLiarsPokerGen();
-
-  /// Directory path: assets/games/mafia
-  $AssetsGamesMafiaGen get mafia => const $AssetsGamesMafiaGen();
-}
-
 class $AssetsImagesGen {
   const $AssetsImagesGen();
 
+  /// Directory path: assets/images/backgrounds
+  $AssetsImagesBackgroundsGen get backgrounds =>
+      const $AssetsImagesBackgroundsGen();
+
   /// Directory path: assets/images/button
   $AssetsImagesButtonGen get button => const $AssetsImagesButtonGen();
+
+  /// Directory path: assets/images/logo
+  $AssetsImagesLogoGen get logo => const $AssetsImagesLogoGen();
 
   /// Directory path: assets/images/others
   $AssetsImagesOthersGen get others => const $AssetsImagesOthersGen();
@@ -43,54 +37,50 @@ class $AssetsImagesGen {
 class $AssetsL10nGen {
   const $AssetsL10nGen();
 
+  /// File path: assets/l10n/app_en.arb
+  String get appEn => 'assets/l10n/app_en.arb';
+
   /// File path: assets/l10n/app_ko.arb
   String get appKo => 'assets/l10n/app_ko.arb';
 
+  /// File path: assets/l10n/app_zh.arb
+  String get appZh => 'assets/l10n/app_zh.arb';
+
+  /// File path: assets/l10n/app_zh_Hans.arb
+  String get appZhHans => 'assets/l10n/app_zh_Hans.arb';
+
+  /// File path: assets/l10n/app_zh_Hant.arb
+  String get appZhHant => 'assets/l10n/app_zh_Hant.arb';
+
   /// List of all assets
-  List<String> get values => [appKo];
-}
-
-class $AssetsLottieGen {
-  const $AssetsLottieGen();
-
-  /// File path: assets/lottie/.gitkeep
-  String get aGitkeep => 'assets/lottie/.gitkeep';
-
-  /// List of all assets
-  List<String> get values => [aGitkeep];
+  List<String> get values => [appEn, appKo, appZh, appZhHans, appZhHant];
 }
 
 class $AssetsSoundsGen {
   const $AssetsSoundsGen();
 
-  /// File path: assets/sounds/.gitkeep
-  String get aGitkeep => 'assets/sounds/.gitkeep';
+  /// File path: assets/sounds/lobby.m4a
+  String get lobby => 'assets/sounds/lobby.m4a';
+
+  /// File path: assets/sounds/store.m4a
+  String get store => 'assets/sounds/store.m4a';
 
   /// List of all assets
-  List<String> get values => [aGitkeep];
+  List<String> get values => [lobby, store];
 }
 
-class $AssetsGamesFinalCallGen {
-  const $AssetsGamesFinalCallGen();
+class $AssetsImagesBackgroundsGen {
+  const $AssetsImagesBackgroundsGen();
 
-  /// Directory path: assets/games/final_call/images
-  $AssetsGamesFinalCallImagesGen get images =>
-      const $AssetsGamesFinalCallImagesGen();
-}
+  /// File path: assets/images/backgrounds/.gitkeep
+  String get aGitkeep => 'assets/images/backgrounds/.gitkeep';
 
-class $AssetsGamesLiarsPokerGen {
-  const $AssetsGamesLiarsPokerGen();
+  /// File path: assets/images/backgrounds/store_mafia_trailer.webp
+  AssetGenImage get storeMafiaTrailer =>
+      const AssetGenImage('assets/images/backgrounds/store_mafia_trailer.webp');
 
-  /// Directory path: assets/games/liars_poker/images
-  $AssetsGamesLiarsPokerImagesGen get images =>
-      const $AssetsGamesLiarsPokerImagesGen();
-}
-
-class $AssetsGamesMafiaGen {
-  const $AssetsGamesMafiaGen();
-
-  /// Directory path: assets/games/mafia/images
-  $AssetsGamesMafiaImagesGen get images => const $AssetsGamesMafiaImagesGen();
+  /// List of all assets
+  List<dynamic> get values => [aGitkeep, storeMafiaTrailer];
 }
 
 class $AssetsImagesButtonGen {
@@ -100,8 +90,114 @@ class $AssetsImagesButtonGen {
   AssetGenImage get googleLoginButton =>
       const AssetGenImage('assets/images/button/googleLoginButton.png');
 
+  /// File path: assets/images/button/google_g_logo.svg
+  SvgGenImage get googleGLogo =>
+      const SvgGenImage('assets/images/button/google_g_logo.svg');
+
   /// List of all assets
-  List<AssetGenImage> get values => [googleLoginButton];
+  List<dynamic> get values => [googleLoginButton, googleGLogo];
+}
+
+class $AssetsImagesLogoGen {
+  const $AssetsImagesLogoGen();
+
+  /// File path: assets/images/logo/.gitkeep
+  String get aGitkeep => 'assets/images/logo/.gitkeep';
+
+  /// File path: assets/images/logo/google_g.svg
+  SvgGenImage get googleG =>
+      const SvgGenImage('assets/images/logo/google_g.svg');
+
+  /// File path: assets/images/logo/mosigame_app_icon.svg
+  SvgGenImage get mosigameAppIcon =>
+      const SvgGenImage('assets/images/logo/mosigame_app_icon.svg');
+
+  /// File path: assets/images/logo/mosigame_loading_icon.png
+  AssetGenImage get mosigameLoadingIconPng =>
+      const AssetGenImage('assets/images/logo/mosigame_loading_icon.png');
+
+  /// File path: assets/images/logo/mosigame_loading_icon.svg
+  SvgGenImage get mosigameLoadingIconSvg =>
+      const SvgGenImage('assets/images/logo/mosigame_loading_icon.svg');
+
+  /// File path: assets/images/logo/mosigame_logo.png
+  AssetGenImage get mosigameLogoPng =>
+      const AssetGenImage('assets/images/logo/mosigame_logo.png');
+
+  /// File path: assets/images/logo/mosigame_logo.svg
+  SvgGenImage get mosigameLogoSvg =>
+      const SvgGenImage('assets/images/logo/mosigame_logo.svg');
+
+  /// File path: assets/images/logo/mosigame_logo_dark.png
+  AssetGenImage get mosigameLogoDarkPng =>
+      const AssetGenImage('assets/images/logo/mosigame_logo_dark.png');
+
+  /// File path: assets/images/logo/mosigame_logo_dark.svg
+  SvgGenImage get mosigameLogoDarkSvg =>
+      const SvgGenImage('assets/images/logo/mosigame_logo_dark.svg');
+
+  /// File path: assets/images/logo/mosigame_logo_stacked.svg
+  SvgGenImage get mosigameLogoStacked =>
+      const SvgGenImage('assets/images/logo/mosigame_logo_stacked.svg');
+
+  /// File path: assets/images/logo/mosigame_logo_stacked_dark.svg
+  SvgGenImage get mosigameLogoStackedDark =>
+      const SvgGenImage('assets/images/logo/mosigame_logo_stacked_dark.svg');
+
+  /// File path: assets/images/logo/mosigame_symbol.png
+  AssetGenImage get mosigameSymbolPng =>
+      const AssetGenImage('assets/images/logo/mosigame_symbol.png');
+
+  /// File path: assets/images/logo/mosigame_symbol.svg
+  SvgGenImage get mosigameSymbolSvg =>
+      const SvgGenImage('assets/images/logo/mosigame_symbol.svg');
+
+  /// File path: assets/images/logo/mosigame_symbol_dark.svg
+  SvgGenImage get mosigameSymbolDark =>
+      const SvgGenImage('assets/images/logo/mosigame_symbol_dark.svg');
+
+  /// File path: assets/images/logo/mosigame_symbol_loading.png
+  AssetGenImage get mosigameSymbolLoadingPng =>
+      const AssetGenImage('assets/images/logo/mosigame_symbol_loading.png');
+
+  /// File path: assets/images/logo/mosigame_symbol_loading.svg
+  SvgGenImage get mosigameSymbolLoadingSvg =>
+      const SvgGenImage('assets/images/logo/mosigame_symbol_loading.svg');
+
+  /// File path: assets/images/logo/mosigame_symbol_white.svg
+  SvgGenImage get mosigameSymbolWhite =>
+      const SvgGenImage('assets/images/logo/mosigame_symbol_white.svg');
+
+  /// File path: assets/images/logo/mosigame_wordmark.svg
+  SvgGenImage get mosigameWordmark =>
+      const SvgGenImage('assets/images/logo/mosigame_wordmark.svg');
+
+  /// File path: assets/images/logo/mosigame_wordmark_dark.svg
+  SvgGenImage get mosigameWordmarkDark =>
+      const SvgGenImage('assets/images/logo/mosigame_wordmark_dark.svg');
+
+  /// List of all assets
+  List<dynamic> get values => [
+    aGitkeep,
+    googleG,
+    mosigameAppIcon,
+    mosigameLoadingIconPng,
+    mosigameLoadingIconSvg,
+    mosigameLogoPng,
+    mosigameLogoSvg,
+    mosigameLogoDarkPng,
+    mosigameLogoDarkSvg,
+    mosigameLogoStacked,
+    mosigameLogoStackedDark,
+    mosigameSymbolPng,
+    mosigameSymbolSvg,
+    mosigameSymbolDark,
+    mosigameSymbolLoadingPng,
+    mosigameSymbolLoadingSvg,
+    mosigameSymbolWhite,
+    mosigameWordmark,
+    mosigameWordmarkDark,
+  ];
 }
 
 class $AssetsImagesOthersGen {
@@ -111,12 +207,8 @@ class $AssetsImagesOthersGen {
   AssetGenImage get codeExample =>
       const AssetGenImage('assets/images/others/codeExample.png');
 
-  /// File path: assets/images/others/network_unavailable.png
-  AssetGenImage get networkUnavailable =>
-      const AssetGenImage('assets/images/others/network_unavailable.png');
-
   /// List of all assets
-  List<AssetGenImage> get values => [codeExample, networkUnavailable];
+  List<AssetGenImage> get values => [codeExample];
 }
 
 class $AssetsImagesWidgetsGen {
@@ -125,993 +217,27 @@ class $AssetsImagesWidgetsGen {
   /// Directory path: assets/images/widgets/layout
   $AssetsImagesWidgetsLayoutGen get layout =>
       const $AssetsImagesWidgetsLayoutGen();
-
-  /// Directory path: assets/images/widgets/roulette
-  $AssetsImagesWidgetsRouletteGen get roulette =>
-      const $AssetsImagesWidgetsRouletteGen();
-}
-
-class $AssetsGamesFinalCallImagesGen {
-  const $AssetsGamesFinalCallImagesGen();
-
-  /// Directory path: assets/games/final_call/images/background
-  $AssetsGamesFinalCallImagesBackgroundGen get background =>
-      const $AssetsGamesFinalCallImagesBackgroundGen();
-
-  /// Directory path: assets/games/final_call/images/button
-  $AssetsGamesFinalCallImagesButtonGen get button =>
-      const $AssetsGamesFinalCallImagesButtonGen();
-
-  /// Directory path: assets/games/final_call/images/cards
-  $AssetsGamesFinalCallImagesCardsGen get cards =>
-      const $AssetsGamesFinalCallImagesCardsGen();
-
-  /// Directory path: assets/games/final_call/images/icons
-  $AssetsGamesFinalCallImagesIconsGen get icons =>
-      const $AssetsGamesFinalCallImagesIconsGen();
-
-  /// Directory path: assets/games/final_call/images/layout
-  $AssetsGamesFinalCallImagesLayoutGen get layout =>
-      const $AssetsGamesFinalCallImagesLayoutGen();
-
-  /// Directory path: assets/games/final_call/images/modal
-  $AssetsGamesFinalCallImagesModalGen get modal =>
-      const $AssetsGamesFinalCallImagesModalGen();
-
-  /// Directory path: assets/games/final_call/images/other
-  $AssetsGamesFinalCallImagesOtherGen get other =>
-      const $AssetsGamesFinalCallImagesOtherGen();
-}
-
-class $AssetsGamesLiarsPokerImagesGen {
-  const $AssetsGamesLiarsPokerImagesGen();
-
-  /// Directory path: assets/games/liars_poker/images/background
-  $AssetsGamesLiarsPokerImagesBackgroundGen get background =>
-      const $AssetsGamesLiarsPokerImagesBackgroundGen();
-
-  /// Directory path: assets/games/liars_poker/images/button
-  $AssetsGamesLiarsPokerImagesButtonGen get button =>
-      const $AssetsGamesLiarsPokerImagesButtonGen();
-
-  /// Directory path: assets/games/liars_poker/images/cards
-  $AssetsGamesLiarsPokerImagesCardsGen get cards =>
-      const $AssetsGamesLiarsPokerImagesCardsGen();
-
-  /// Directory path: assets/games/liars_poker/images/icons
-  $AssetsGamesLiarsPokerImagesIconsGen get icons =>
-      const $AssetsGamesLiarsPokerImagesIconsGen();
-
-  /// Directory path: assets/games/liars_poker/images/layout
-  $AssetsGamesLiarsPokerImagesLayoutGen get layout =>
-      const $AssetsGamesLiarsPokerImagesLayoutGen();
-
-  /// Directory path: assets/games/liars_poker/images/modal
-  $AssetsGamesLiarsPokerImagesModalGen get modal =>
-      const $AssetsGamesLiarsPokerImagesModalGen();
-
-  /// Directory path: assets/games/liars_poker/images/other
-  $AssetsGamesLiarsPokerImagesOtherGen get other =>
-      const $AssetsGamesLiarsPokerImagesOtherGen();
-
-  /// Directory path: assets/games/liars_poker/images/table
-  $AssetsGamesLiarsPokerImagesTableGen get table =>
-      const $AssetsGamesLiarsPokerImagesTableGen();
-}
-
-class $AssetsGamesMafiaImagesGen {
-  const $AssetsGamesMafiaImagesGen();
-
-  /// Directory path: assets/games/mafia/images/background
-  $AssetsGamesMafiaImagesBackgroundGen get background =>
-      const $AssetsGamesMafiaImagesBackgroundGen();
-
-  /// Directory path: assets/games/mafia/images/cards
-  $AssetsGamesMafiaImagesCardsGen get cards =>
-      const $AssetsGamesMafiaImagesCardsGen();
-
-  /// Directory path: assets/games/mafia/images/icons
-  $AssetsGamesMafiaImagesIconsGen get icons =>
-      const $AssetsGamesMafiaImagesIconsGen();
-
-  /// Directory path: assets/games/mafia/images/other
-  $AssetsGamesMafiaImagesOtherGen get other =>
-      const $AssetsGamesMafiaImagesOtherGen();
 }
 
 class $AssetsImagesWidgetsLayoutGen {
   const $AssetsImagesWidgetsLayoutGen();
 
-  /// File path: assets/images/widgets/layout/ipad.png
+  /// File path: assets/images/widgets/layout/ipad.webp
   AssetGenImage get ipad =>
-      const AssetGenImage('assets/images/widgets/layout/ipad.png');
+      const AssetGenImage('assets/images/widgets/layout/ipad.webp');
 
   /// List of all assets
   List<AssetGenImage> get values => [ipad];
 }
 
-class $AssetsImagesWidgetsRouletteGen {
-  const $AssetsImagesWidgetsRouletteGen();
-
-  /// File path: assets/images/widgets/roulette/border.png
-  AssetGenImage get border =>
-      const AssetGenImage('assets/images/widgets/roulette/border.png');
-
-  /// File path: assets/images/widgets/roulette/centerStone.png
-  AssetGenImage get centerStone =>
-      const AssetGenImage('assets/images/widgets/roulette/centerStone.png');
-
-  /// File path: assets/images/widgets/roulette/lever_bottom.png
-  AssetGenImage get leverBottom =>
-      const AssetGenImage('assets/images/widgets/roulette/lever_bottom.png');
-
-  /// File path: assets/images/widgets/roulette/lever_head.png
-  AssetGenImage get leverHead =>
-      const AssetGenImage('assets/images/widgets/roulette/lever_head.png');
-
-  /// File path: assets/images/widgets/roulette/lever_stick.png
-  AssetGenImage get leverStick =>
-      const AssetGenImage('assets/images/widgets/roulette/lever_stick.png');
-
-  /// File path: assets/images/widgets/roulette/pointer.png
-  AssetGenImage get pointer =>
-      const AssetGenImage('assets/images/widgets/roulette/pointer.png');
-
-  /// List of all assets
-  List<AssetGenImage> get values => [
-    border,
-    centerStone,
-    leverBottom,
-    leverHead,
-    leverStick,
-    pointer,
-  ];
-}
-
-class $AssetsGamesFinalCallImagesBackgroundGen {
-  const $AssetsGamesFinalCallImagesBackgroundGen();
-
-  /// File path: assets/games/final_call/images/background/background.png
-  AssetGenImage get background => const AssetGenImage(
-    'assets/games/final_call/images/background/background.png',
-  );
-
-  /// File path: assets/games/final_call/images/background/phone_background.png
-  AssetGenImage get phoneBackground => const AssetGenImage(
-    'assets/games/final_call/images/background/phone_background.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [background, phoneBackground];
-}
-
-class $AssetsGamesFinalCallImagesButtonGen {
-  const $AssetsGamesFinalCallImagesButtonGen();
-
-  /// File path: assets/games/final_call/images/button/button_basic.png
-  AssetGenImage get buttonBasic => const AssetGenImage(
-    'assets/games/final_call/images/button/button_basic.png',
-  );
-
-  /// File path: assets/games/final_call/images/button/button_basic_wide.png
-  AssetGenImage get buttonBasicWide => const AssetGenImage(
-    'assets/games/final_call/images/button/button_basic_wide.png',
-  );
-
-  /// File path: assets/games/final_call/images/button/button_call.png
-  AssetGenImage get buttonCall => const AssetGenImage(
-    'assets/games/final_call/images/button/button_call.png',
-  );
-
-  /// File path: assets/games/final_call/images/button/button_cardChange.png
-  AssetGenImage get buttonCardChange => const AssetGenImage(
-    'assets/games/final_call/images/button/button_cardChange.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [
-    buttonBasic,
-    buttonBasicWide,
-    buttonCall,
-    buttonCardChange,
-  ];
-}
-
-class $AssetsGamesFinalCallImagesCardsGen {
-  const $AssetsGamesFinalCallImagesCardsGen();
-
-  /// File path: assets/games/final_call/images/cards/card_back.png
-  AssetGenImage get cardBack =>
-      const AssetGenImage('assets/games/final_call/images/cards/card_back.png');
-
-  /// File path: assets/games/final_call/images/cards/card_blue_1.png
-  AssetGenImage get cardBlue1 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_blue_1.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_blue_10.png
-  AssetGenImage get cardBlue10 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_blue_10.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_blue_2.png
-  AssetGenImage get cardBlue2 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_blue_2.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_blue_3.png
-  AssetGenImage get cardBlue3 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_blue_3.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_blue_4.png
-  AssetGenImage get cardBlue4 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_blue_4.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_blue_5.png
-  AssetGenImage get cardBlue5 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_blue_5.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_blue_6.png
-  AssetGenImage get cardBlue6 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_blue_6.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_blue_7.png
-  AssetGenImage get cardBlue7 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_blue_7.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_blue_8.png
-  AssetGenImage get cardBlue8 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_blue_8.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_blue_9.png
-  AssetGenImage get cardBlue9 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_blue_9.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_green_1.png
-  AssetGenImage get cardGreen1 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_green_1.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_green_10.png
-  AssetGenImage get cardGreen10 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_green_10.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_green_2.png
-  AssetGenImage get cardGreen2 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_green_2.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_green_3.png
-  AssetGenImage get cardGreen3 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_green_3.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_green_4.png
-  AssetGenImage get cardGreen4 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_green_4.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_green_5.png
-  AssetGenImage get cardGreen5 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_green_5.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_green_6.png
-  AssetGenImage get cardGreen6 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_green_6.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_green_7.png
-  AssetGenImage get cardGreen7 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_green_7.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_green_8.png
-  AssetGenImage get cardGreen8 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_green_8.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_green_9.png
-  AssetGenImage get cardGreen9 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_green_9.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_red_1.png
-  AssetGenImage get cardRed1 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_red_1.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_red_10.png
-  AssetGenImage get cardRed10 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_red_10.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_red_2.png
-  AssetGenImage get cardRed2 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_red_2.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_red_3.png
-  AssetGenImage get cardRed3 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_red_3.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_red_4.png
-  AssetGenImage get cardRed4 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_red_4.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_red_5.png
-  AssetGenImage get cardRed5 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_red_5.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_red_6.png
-  AssetGenImage get cardRed6 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_red_6.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_red_7.png
-  AssetGenImage get cardRed7 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_red_7.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_red_8.png
-  AssetGenImage get cardRed8 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_red_8.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_red_9.png
-  AssetGenImage get cardRed9 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_red_9.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_yellow_1.png
-  AssetGenImage get cardYellow1 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_yellow_1.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_yellow_10.png
-  AssetGenImage get cardYellow10 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_yellow_10.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_yellow_2.png
-  AssetGenImage get cardYellow2 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_yellow_2.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_yellow_3.png
-  AssetGenImage get cardYellow3 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_yellow_3.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_yellow_4.png
-  AssetGenImage get cardYellow4 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_yellow_4.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_yellow_5.png
-  AssetGenImage get cardYellow5 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_yellow_5.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_yellow_6.png
-  AssetGenImage get cardYellow6 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_yellow_6.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_yellow_7.png
-  AssetGenImage get cardYellow7 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_yellow_7.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_yellow_8.png
-  AssetGenImage get cardYellow8 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_yellow_8.png',
-  );
-
-  /// File path: assets/games/final_call/images/cards/card_yellow_9.png
-  AssetGenImage get cardYellow9 => const AssetGenImage(
-    'assets/games/final_call/images/cards/card_yellow_9.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [
-    cardBack,
-    cardBlue1,
-    cardBlue10,
-    cardBlue2,
-    cardBlue3,
-    cardBlue4,
-    cardBlue5,
-    cardBlue6,
-    cardBlue7,
-    cardBlue8,
-    cardBlue9,
-    cardGreen1,
-    cardGreen10,
-    cardGreen2,
-    cardGreen3,
-    cardGreen4,
-    cardGreen5,
-    cardGreen6,
-    cardGreen7,
-    cardGreen8,
-    cardGreen9,
-    cardRed1,
-    cardRed10,
-    cardRed2,
-    cardRed3,
-    cardRed4,
-    cardRed5,
-    cardRed6,
-    cardRed7,
-    cardRed8,
-    cardRed9,
-    cardYellow1,
-    cardYellow10,
-    cardYellow2,
-    cardYellow3,
-    cardYellow4,
-    cardYellow5,
-    cardYellow6,
-    cardYellow7,
-    cardYellow8,
-    cardYellow9,
-  ];
-}
-
-class $AssetsGamesFinalCallImagesIconsGen {
-  const $AssetsGamesFinalCallImagesIconsGen();
-
-  /// File path: assets/games/final_call/images/icons/icon_again_black.png
-  AssetGenImage get iconAgainBlack => const AssetGenImage(
-    'assets/games/final_call/images/icons/icon_again_black.png',
-  );
-
-  /// File path: assets/games/final_call/images/icons/icon_heart_blue.png
-  AssetGenImage get iconHeartBlue => const AssetGenImage(
-    'assets/games/final_call/images/icons/icon_heart_blue.png',
-  );
-
-  /// File path: assets/games/final_call/images/icons/icon_heart_red.png
-  AssetGenImage get iconHeartRed => const AssetGenImage(
-    'assets/games/final_call/images/icons/icon_heart_red.png',
-  );
-
-  /// File path: assets/games/final_call/images/icons/icon_home_black.png
-  AssetGenImage get iconHomeBlack => const AssetGenImage(
-    'assets/games/final_call/images/icons/icon_home_black.png',
-  );
-
-  /// File path: assets/games/final_call/images/icons/icon_out.png
-  AssetGenImage get iconOut =>
-      const AssetGenImage('assets/games/final_call/images/icons/icon_out.png');
-
-  /// File path: assets/games/final_call/images/icons/icon_role.png
-  AssetGenImage get iconRole =>
-      const AssetGenImage('assets/games/final_call/images/icons/icon_role.png');
-
-  /// File path: assets/games/final_call/images/icons/icon_role_phone.png
-  AssetGenImage get iconRolePhone => const AssetGenImage(
-    'assets/games/final_call/images/icons/icon_role_phone.png',
-  );
-
-  /// File path: assets/games/final_call/images/icons/icon_setting.png
-  AssetGenImage get iconSetting => const AssetGenImage(
-    'assets/games/final_call/images/icons/icon_setting.png',
-  );
-
-  /// File path: assets/games/final_call/images/icons/icon_setting_phone.png
-  AssetGenImage get iconSettingPhone => const AssetGenImage(
-    'assets/games/final_call/images/icons/icon_setting_phone.png',
-  );
-
-  /// File path: assets/games/final_call/images/icons/icon_tip.png
-  AssetGenImage get iconTip =>
-      const AssetGenImage('assets/games/final_call/images/icons/icon_tip.png');
-
-  /// File path: assets/games/final_call/images/icons/icon_tip_black.png
-  AssetGenImage get iconTipBlack => const AssetGenImage(
-    'assets/games/final_call/images/icons/icon_tip_black.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [
-    iconAgainBlack,
-    iconHeartBlue,
-    iconHeartRed,
-    iconHomeBlack,
-    iconOut,
-    iconRole,
-    iconRolePhone,
-    iconSetting,
-    iconSettingPhone,
-    iconTip,
-    iconTipBlack,
-  ];
-}
-
-class $AssetsGamesFinalCallImagesLayoutGen {
-  const $AssetsGamesFinalCallImagesLayoutGen();
-
-  /// File path: assets/games/final_call/images/layout/layout_chair.png
-  AssetGenImage get layoutChair => const AssetGenImage(
-    'assets/games/final_call/images/layout/layout_chair.png',
-  );
-
-  /// File path: assets/games/final_call/images/layout/layout_table.png
-  AssetGenImage get layoutTable => const AssetGenImage(
-    'assets/games/final_call/images/layout/layout_table.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [layoutChair, layoutTable];
-}
-
-class $AssetsGamesFinalCallImagesModalGen {
-  const $AssetsGamesFinalCallImagesModalGen();
-
-  /// File path: assets/games/final_call/images/modal/modal_image_door.png
-  AssetGenImage get modalImageDoor => const AssetGenImage(
-    'assets/games/final_call/images/modal/modal_image_door.png',
-  );
-
-  /// File path: assets/games/final_call/images/modal/modal_message_call.png
-  AssetGenImage get modalMessageCall => const AssetGenImage(
-    'assets/games/final_call/images/modal/modal_message_call.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [modalImageDoor, modalMessageCall];
-}
-
-class $AssetsGamesFinalCallImagesOtherGen {
-  const $AssetsGamesFinalCallImagesOtherGen();
-
-  /// File path: assets/games/final_call/images/other/block_numberHolder.png
-  AssetGenImage get blockNumberHolder => const AssetGenImage(
-    'assets/games/final_call/images/other/block_numberHolder.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [blockNumberHolder];
-}
-
-class $AssetsGamesLiarsPokerImagesBackgroundGen {
-  const $AssetsGamesLiarsPokerImagesBackgroundGen();
-
-  /// File path: assets/games/liars_poker/images/background/A.png
-  AssetGenImage get a =>
-      const AssetGenImage('assets/games/liars_poker/images/background/A.png');
-
-  /// File path: assets/games/liars_poker/images/background/K.png
-  AssetGenImage get k =>
-      const AssetGenImage('assets/games/liars_poker/images/background/K.png');
-
-  /// File path: assets/games/liars_poker/images/background/Q.png
-  AssetGenImage get q =>
-      const AssetGenImage('assets/games/liars_poker/images/background/Q.png');
-
-  /// File path: assets/games/liars_poker/images/background/background.png
-  AssetGenImage get background => const AssetGenImage(
-    'assets/games/liars_poker/images/background/background.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/background/background_phone.png
-  AssetGenImage get backgroundPhone => const AssetGenImage(
-    'assets/games/liars_poker/images/background/background_phone.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [a, k, q, background, backgroundPhone];
-}
-
-class $AssetsGamesLiarsPokerImagesButtonGen {
-  const $AssetsGamesLiarsPokerImagesButtonGen();
-
-  /// File path: assets/games/liars_poker/images/button/button_fold.png
-  AssetGenImage get buttonFold => const AssetGenImage(
-    'assets/games/liars_poker/images/button/button_fold.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/button/button_home.png
-  AssetGenImage get buttonHome => const AssetGenImage(
-    'assets/games/liars_poker/images/button/button_home.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/button/button_liar.png
-  AssetGenImage get buttonLiar => const AssetGenImage(
-    'assets/games/liars_poker/images/button/button_liar.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/button/button_retry.png
-  AssetGenImage get buttonRetry => const AssetGenImage(
-    'assets/games/liars_poker/images/button/button_retry.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/button/button_submit.png
-  AssetGenImage get buttonSubmit => const AssetGenImage(
-    'assets/games/liars_poker/images/button/button_submit.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/button/liar_button_down.png
-  AssetGenImage get liarButtonDown => const AssetGenImage(
-    'assets/games/liars_poker/images/button/liar_button_down.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/button/liar_button_up.png
-  AssetGenImage get liarButtonUp => const AssetGenImage(
-    'assets/games/liars_poker/images/button/liar_button_up.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/button/liar_ring_up.png
-  AssetGenImage get liarRingUp => const AssetGenImage(
-    'assets/games/liars_poker/images/button/liar_ring_up.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [
-    buttonFold,
-    buttonHome,
-    buttonLiar,
-    buttonRetry,
-    buttonSubmit,
-    liarButtonDown,
-    liarButtonUp,
-    liarRingUp,
-  ];
-}
-
-class $AssetsGamesLiarsPokerImagesCardsGen {
-  const $AssetsGamesLiarsPokerImagesCardsGen();
-
-  /// File path: assets/games/liars_poker/images/cards/card_count.png
-  AssetGenImage get cardCount => const AssetGenImage(
-    'assets/games/liars_poker/images/cards/card_count.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/cards/finishCard.png
-  AssetGenImage get finishCard => const AssetGenImage(
-    'assets/games/liars_poker/images/cards/finishCard.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/cards/white A.png
-  AssetGenImage get whiteA =>
-      const AssetGenImage('assets/games/liars_poker/images/cards/white A.png');
-
-  /// File path: assets/games/liars_poker/images/cards/white Joker.png
-  AssetGenImage get whiteJoker => const AssetGenImage(
-    'assets/games/liars_poker/images/cards/white Joker.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/cards/white K.png
-  AssetGenImage get whiteK =>
-      const AssetGenImage('assets/games/liars_poker/images/cards/white K.png');
-
-  /// File path: assets/games/liars_poker/images/cards/white Q.png
-  AssetGenImage get whiteQ =>
-      const AssetGenImage('assets/games/liars_poker/images/cards/white Q.png');
-
-  /// File path: assets/games/liars_poker/images/cards/white back.png
-  AssetGenImage get whiteBack => const AssetGenImage(
-    'assets/games/liars_poker/images/cards/white back.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [
-    cardCount,
-    finishCard,
-    whiteA,
-    whiteJoker,
-    whiteK,
-    whiteQ,
-    whiteBack,
-  ];
-}
-
-class $AssetsGamesLiarsPokerImagesIconsGen {
-  const $AssetsGamesLiarsPokerImagesIconsGen();
-
-  /// File path: assets/games/liars_poker/images/icons/icon_again_black.png
-  AssetGenImage get iconAgainBlack => const AssetGenImage(
-    'assets/games/liars_poker/images/icons/icon_again_black.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/icons/icon_home_black.png
-  AssetGenImage get iconHomeBlack => const AssetGenImage(
-    'assets/games/liars_poker/images/icons/icon_home_black.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/icons/icon_out.png
-  AssetGenImage get iconOut =>
-      const AssetGenImage('assets/games/liars_poker/images/icons/icon_out.png');
-
-  /// File path: assets/games/liars_poker/images/icons/icon_role.png
-  AssetGenImage get iconRole => const AssetGenImage(
-    'assets/games/liars_poker/images/icons/icon_role.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/icons/icon_role_phone.png
-  AssetGenImage get iconRolePhone => const AssetGenImage(
-    'assets/games/liars_poker/images/icons/icon_role_phone.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/icons/icon_setting.png
-  AssetGenImage get iconSetting => const AssetGenImage(
-    'assets/games/liars_poker/images/icons/icon_setting.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/icons/icon_setting_phone.png
-  AssetGenImage get iconSettingPhone => const AssetGenImage(
-    'assets/games/liars_poker/images/icons/icon_setting_phone.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [
-    iconAgainBlack,
-    iconHomeBlack,
-    iconOut,
-    iconRole,
-    iconRolePhone,
-    iconSetting,
-    iconSettingPhone,
-  ];
-}
-
-class $AssetsGamesLiarsPokerImagesLayoutGen {
-  const $AssetsGamesLiarsPokerImagesLayoutGen();
-
-  /// File path: assets/games/liars_poker/images/layout/layout_chair.png
-  AssetGenImage get layoutChair => const AssetGenImage(
-    'assets/games/liars_poker/images/layout/layout_chair.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/layout/layout_table.png
-  AssetGenImage get layoutTable => const AssetGenImage(
-    'assets/games/liars_poker/images/layout/layout_table.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [layoutChair, layoutTable];
-}
-
-class $AssetsGamesLiarsPokerImagesModalGen {
-  const $AssetsGamesLiarsPokerImagesModalGen();
-
-  /// File path: assets/games/liars_poker/images/modal/modal_image_door.png
-  AssetGenImage get modalImageDoor => const AssetGenImage(
-    'assets/games/liars_poker/images/modal/modal_image_door.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [modalImageDoor];
-}
-
-class $AssetsGamesLiarsPokerImagesOtherGen {
-  const $AssetsGamesLiarsPokerImagesOtherGen();
-
-  /// File path: assets/games/liars_poker/images/other/border_crown.png
-  AssetGenImage get borderCrown => const AssetGenImage(
-    'assets/games/liars_poker/images/other/border_crown.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/other/stamp.png
-  AssetGenImage get stamp =>
-      const AssetGenImage('assets/games/liars_poker/images/other/stamp.png');
-
-  /// List of all assets
-  List<AssetGenImage> get values => [borderCrown, stamp];
-}
-
-class $AssetsGamesLiarsPokerImagesTableGen {
-  const $AssetsGamesLiarsPokerImagesTableGen();
-
-  /// File path: assets/games/liars_poker/images/table/table_ace_black.svg
-  SvgGenImage get tableAceBlack => const SvgGenImage(
-    'assets/games/liars_poker/images/table/table_ace_black.svg',
-  );
-
-  /// File path: assets/games/liars_poker/images/table/table_ace_white.png
-  AssetGenImage get tableAceWhite => const AssetGenImage(
-    'assets/games/liars_poker/images/table/table_ace_white.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/table/table_king_black.svg
-  SvgGenImage get tableKingBlack => const SvgGenImage(
-    'assets/games/liars_poker/images/table/table_king_black.svg',
-  );
-
-  /// File path: assets/games/liars_poker/images/table/table_king_white.png
-  AssetGenImage get tableKingWhite => const AssetGenImage(
-    'assets/games/liars_poker/images/table/table_king_white.png',
-  );
-
-  /// File path: assets/games/liars_poker/images/table/table_queen_black.svg
-  SvgGenImage get tableQueenBlack => const SvgGenImage(
-    'assets/games/liars_poker/images/table/table_queen_black.svg',
-  );
-
-  /// File path: assets/games/liars_poker/images/table/table_queen_white.png
-  AssetGenImage get tableQueenWhite => const AssetGenImage(
-    'assets/games/liars_poker/images/table/table_queen_white.png',
-  );
-
-  /// List of all assets
-  List<dynamic> get values => [
-    tableAceBlack,
-    tableAceWhite,
-    tableKingBlack,
-    tableKingWhite,
-    tableQueenBlack,
-    tableQueenWhite,
-  ];
-}
-
-class $AssetsGamesMafiaImagesBackgroundGen {
-  const $AssetsGamesMafiaImagesBackgroundGen();
-
-  /// File path: assets/games/mafia/images/background/background_morning.png
-  AssetGenImage get backgroundMorning => const AssetGenImage(
-    'assets/games/mafia/images/background/background_morning.png',
-  );
-
-  /// File path: assets/games/mafia/images/background/background_morning_phone.png
-  AssetGenImage get backgroundMorningPhone => const AssetGenImage(
-    'assets/games/mafia/images/background/background_morning_phone.png',
-  );
-
-  /// File path: assets/games/mafia/images/background/background_night.png
-  AssetGenImage get backgroundNight => const AssetGenImage(
-    'assets/games/mafia/images/background/background_night.png',
-  );
-
-  /// File path: assets/games/mafia/images/background/background_night_phone.png
-  AssetGenImage get backgroundNightPhone => const AssetGenImage(
-    'assets/games/mafia/images/background/background_night_phone.png',
-  );
-
-  /// Directory path: assets/games/mafia/images/background/bird
-  $AssetsGamesMafiaImagesBackgroundBirdGen get bird =>
-      const $AssetsGamesMafiaImagesBackgroundBirdGen();
-
-  /// List of all assets
-  List<AssetGenImage> get values => [
-    backgroundMorning,
-    backgroundMorningPhone,
-    backgroundNight,
-    backgroundNightPhone,
-  ];
-}
-
-class $AssetsGamesMafiaImagesCardsGen {
-  const $AssetsGamesMafiaImagesCardsGen();
-
-  /// File path: assets/games/mafia/images/cards/role_back.png
-  AssetGenImage get roleBack =>
-      const AssetGenImage('assets/games/mafia/images/cards/role_back.png');
-
-  /// File path: assets/games/mafia/images/cards/role_citizen.png
-  AssetGenImage get roleCitizen =>
-      const AssetGenImage('assets/games/mafia/images/cards/role_citizen.png');
-
-  /// List of all assets
-  List<AssetGenImage> get values => [roleBack, roleCitizen];
-}
-
-class $AssetsGamesMafiaImagesIconsGen {
-  const $AssetsGamesMafiaImagesIconsGen();
-
-  /// File path: assets/games/mafia/images/icons/role_icon.png
-  AssetGenImage get roleIcon =>
-      const AssetGenImage('assets/games/mafia/images/icons/role_icon.png');
-
-  /// File path: assets/games/mafia/images/icons/setting_black.png
-  AssetGenImage get settingBlack =>
-      const AssetGenImage('assets/games/mafia/images/icons/setting_black.png');
-
-  /// File path: assets/games/mafia/images/icons/setting_icon.png
-  AssetGenImage get settingIcon =>
-      const AssetGenImage('assets/games/mafia/images/icons/setting_icon.png');
-
-  /// File path: assets/games/mafia/images/icons/setting_white.png
-  AssetGenImage get settingWhite =>
-      const AssetGenImage('assets/games/mafia/images/icons/setting_white.png');
-
-  /// File path: assets/games/mafia/images/icons/tip.png
-  AssetGenImage get tip =>
-      const AssetGenImage('assets/games/mafia/images/icons/tip.png');
-
-  /// File path: assets/games/mafia/images/icons/tip_light.png
-  AssetGenImage get tipLight =>
-      const AssetGenImage('assets/games/mafia/images/icons/tip_light.png');
-
-  /// List of all assets
-  List<AssetGenImage> get values => [
-    roleIcon,
-    settingBlack,
-    settingIcon,
-    settingWhite,
-    tip,
-    tipLight,
-  ];
-}
-
-class $AssetsGamesMafiaImagesOtherGen {
-  const $AssetsGamesMafiaImagesOtherGen();
-
-  /// File path: assets/games/mafia/images/other/dead_message.png
-  AssetGenImage get deadMessage =>
-      const AssetGenImage('assets/games/mafia/images/other/dead_message.png');
-
-  /// File path: assets/games/mafia/images/other/talk_phone.png
-  AssetGenImage get talkPhone =>
-      const AssetGenImage('assets/games/mafia/images/other/talk_phone.png');
-
-  /// File path: assets/games/mafia/images/other/talk_tablet.png
-  AssetGenImage get talkTablet =>
-      const AssetGenImage('assets/games/mafia/images/other/talk_tablet.png');
-
-  /// File path: assets/games/mafia/images/other/vote_box.png
-  AssetGenImage get voteBox =>
-      const AssetGenImage('assets/games/mafia/images/other/vote_box.png');
-
-  /// List of all assets
-  List<AssetGenImage> get values => [
-    deadMessage,
-    talkPhone,
-    talkTablet,
-    voteBox,
-  ];
-}
-
-class $AssetsGamesMafiaImagesBackgroundBirdGen {
-  const $AssetsGamesMafiaImagesBackgroundBirdGen();
-
-  /// File path: assets/games/mafia/images/background/bird/night_bird0.png
-  AssetGenImage get nightBird0 => const AssetGenImage(
-    'assets/games/mafia/images/background/bird/night_bird0.png',
-  );
-
-  /// File path: assets/games/mafia/images/background/bird/night_bird1.png
-  AssetGenImage get nightBird1 => const AssetGenImage(
-    'assets/games/mafia/images/background/bird/night_bird1.png',
-  );
-
-  /// File path: assets/games/mafia/images/background/bird/night_bird2.png
-  AssetGenImage get nightBird2 => const AssetGenImage(
-    'assets/games/mafia/images/background/bird/night_bird2.png',
-  );
-
-  /// File path: assets/games/mafia/images/background/bird/night_bird3.png
-  AssetGenImage get nightBird3 => const AssetGenImage(
-    'assets/games/mafia/images/background/bird/night_bird3.png',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [
-    nightBird0,
-    nightBird1,
-    nightBird2,
-    nightBird3,
-  ];
-}
-
 abstract final class Assets {
-  static const $AssetsGamesGen games = $AssetsGamesGen();
   static const $AssetsImagesGen images = $AssetsImagesGen();
   static const $AssetsL10nGen l10n = $AssetsL10nGen();
-  static const $AssetsLottieGen lottie = $AssetsLottieGen();
   static const $AssetsSoundsGen sounds = $AssetsSoundsGen();
+  static const String shorebird = 'shorebird.yaml';
+
+  /// List of all assets
+  static List<String> get values => [shorebird];
 }
 
 class AssetGenImage {

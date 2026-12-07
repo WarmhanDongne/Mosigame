@@ -1,5 +1,5 @@
 name: project00
-description: "A new Flutter project."
+description: "Mosigame 앱 셸과 고정 플랫폼·게임 패키지를 조립하는 Flutter 앱입니다."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
@@ -16,10 +16,21 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.3+11
 
 environment:
   sdk: ^3.12.2
+
+workspace:
+  - packages/game_kit
+  - packages/game_template
+  - packages/game_liars_poker
+  - packages/game_final_call
+  - packages/game_mafia
+  - packages/game_holdem
+  - packages/game_yut
+  - packages/game_russian_roulette
+  - packages/game_eleven
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -32,22 +43,27 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  game_kit: any
+  game_liars_poker: any
+  game_final_call: any
+  game_mafia: any
+  game_holdem: any
+  game_yut: any
+  game_russian_roulette: any
+  game_eleven: any
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-  firebase_core: ^4.12.1
-  flutter_dotenv: ^6.0.1
-  firebase_database: ^12.4.6
+  firebase_core: ^4.14.0
+  firebase_database: ^12.5.0
   intl: ^0.20.2
-  firebase_auth: ^6.5.6
-  mask_text_input_formatter: ^2.9.0
-  cloud_firestore: ^6.7.1
-  cloud_functions: ^6.3.5
+  firebase_auth: ^6.6.1
+  firebase_app_check: ^0.4.9
+  cloud_firestore: ^6.9.0
+  cloud_functions: ^6.4.0
   google_sign_in: ^7.2.0
 
   image_picker: ^1.2.3
-  firebase_storage: ^13.4.5
+  path_provider: ^2.1.6
+  firebase_storage: ^13.5.0
   qr_flutter: ^4.1.0
   video_player: ^2.10.0
   flutter_markdown: ^0.7.7
@@ -57,12 +73,21 @@ dependencies:
   provider: ^6.1.5+1
   flutter_riverpod: ^3.4.2
   shared_preferences: ^2.5.5
+  app_links: ^7.2.1
   roulette: ^0.3.2
-  dev: ^1.0.0
-  flutter_gen_runner: ^5.15.0
   flutter_svg: ^2.3.0
+  vector_graphics: ^1.2.3
   youtube_player_iframe: ^6.0.2
+  sign_in_with_apple: ^8.1.0
+  crypto: ^3.0.7
+  wakelock_plus: ^1.7.0
+  firebase_crashlytics: ^5.3.0
+  package_info_plus: ^10.2.1
+  url_launcher: ^6.3.2
+  shorebird_code_push: ^2.0.7
+  firebase_messaging: ^16.7.1
 dev_dependencies:
+  flutter_gen_runner: ^5.15.0
   flutter_test:
     sdk: flutter
 
@@ -73,6 +98,8 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   build_runner: ^2.15.1
+  shared_preferences_platform_interface: ^2.4.2
+  flutter_launcher_icons: ^0.13.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -86,35 +113,18 @@ flutter:
   uses-material-design: true
 
   assets:
-    # - .env.dev
-    - assets/images/
+    - assets/images/backgrounds/
     - assets/images/button/
+    - assets/images/logo/
     - assets/images/others/
     - assets/images/widgets/layout/
-    - assets/images/widgets/roulette/
-    - assets/games/liars_poker/images/background/
-    - assets/games/liars_poker/images/button/
-    - assets/games/liars_poker/images/cards/
-    - assets/games/liars_poker/images/icons/
-    - assets/games/liars_poker/images/layout/
-    - assets/games/liars_poker/images/table/
-    - assets/games/liars_poker/images/modal/
-    - assets/games/liars_poker/images/other/
-    - assets/games/mafia/images/background/
-    - assets/games/mafia/images/background/bird/
-    - assets/games/mafia/images/cards/
-    - assets/games/mafia/images/icons/
-    - assets/games/mafia/images/other/
-    - assets/games/final_call/images/background/
-    - assets/games/final_call/images/button/
-    - assets/games/final_call/images/cards/
-    - assets/games/final_call/images/icons/
-    - assets/games/final_call/images/layout/
-    - assets/games/final_call/images/modal/
-    - assets/games/final_call/images/other/
-    - assets/sounds/
-    - assets/lottie/
+    - assets/lobby_cinematic/liars/
+    - assets/lobby_cinematic/final_call/
+    - assets/lobby_cinematic/russian_roulette/
+    - assets/lobby_cinematic/eleven/
     - assets/l10n/
+    - assets/sounds/
+    - shorebird.yaml
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -153,8 +163,35 @@ flutter:
     - family: BebasNeue
       fonts:
         - asset: assets/fonts/BebasNeue-Regular.ttf
+    - family: Caprasimo
+      fonts:
+        - asset: assets/fonts/Caprasimo-Regular.ttf
+    - family: BodoniModa
+      fonts:
+        - asset: assets/fonts/BodoniModa-Variable.ttf
+    - family: Rye
+      fonts:
+        - asset: assets/fonts/Rye-Regular.ttf
+    - family: BlackHanSans
+      fonts:
+        - asset: assets/fonts/BlackHanSans-Regular.ttf
+    - family: DoHyeon
+      fonts:
+        - asset: assets/fonts/DoHyeon-Regular.ttf
+    - family: SongMyung
+      fonts:
+        - asset: assets/fonts/SongMyung-Regular.ttf
+    - family: StardosStencil
+      fonts:
+        - asset: assets/fonts/StardosStencil-Bold.ttf
+          weight: 700
 
 flutter_gen: 
   output: lib/gen/
   integrations:
     flutter_svg: true
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/icons/app_icon.png"
