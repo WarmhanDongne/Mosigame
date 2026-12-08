@@ -241,6 +241,14 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
   Future<void> _leaveRoom() async {
     if (_leaving || _exitModalOpen) return;
     _exitModalOpen = true;
+    final args = _args;
+    final characterId = args == null
+        ? null
+        : ref
+              .read(elevenSessionProvider(args))
+              .public
+              .players[args.uid]
+              ?.characterId;
     final leave = await SharedPhoneExitModal.show(
       context,
       doorImage: const Icon(
@@ -248,6 +256,7 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
         size: 96,
         color: ElevenColors.ink,
       ),
+      characterId: characterId,
       surfaceColor: ElevenColors.background,
       primaryColor: ElevenColors.blackTile,
       titleColor: ElevenColors.ink,

@@ -21,7 +21,6 @@ import 'package:game_liars_poker/phone/widgets/hand_card_stack.dart';
 import 'package:game_liars_poker/phone/widgets/liar_accusation.dart';
 import 'package:game_liars_poker/phone/widgets/penalty_status.dart';
 import 'package:game_liars_poker/phone/widgets/exit_modal.dart';
-import 'package:game_liars_poker/phone/widgets/settings_dialog.dart';
 import 'package:game_liars_poker/phone/widgets/turn_timer.dart';
 import 'package:game_liars_poker/phone/widgets/top_bar.dart';
 import 'package:game_liars_poker/phone/widgets/my_profile_plate.dart';
@@ -227,7 +226,13 @@ class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
     // 두 개 쌓입니다.
     if (_isExitModalOpen) return;
     _isExitModalOpen = true;
-    final shouldExit = await PhoneExitModal.show(context, origin: origin);
+    final controller = widget.controller;
+    final me = controller == null ? null : controller.players[controller.uid];
+    final shouldExit = await PhoneExitModal.show(
+      context,
+      origin: origin,
+      characterId: me?.characterId,
+    );
     _isExitModalOpen = false;
     if (!mounted || shouldExit != true) return;
 

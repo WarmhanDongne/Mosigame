@@ -272,6 +272,10 @@ class _MafiaPhoneGameState extends ConsumerState<MafiaPhoneGame> {
     // 두 개 쌓인 뒤 두 번째 확인이 삼켜집니다.
     if (_isLeavingRoom || _isExitModalOpen) return;
     _isExitModalOpen = true;
+    final args = sessionArgs;
+    final characterId = args == null
+        ? null
+        : ref.read(mafiaSessionProvider(args)).players[args.uid]?.characterId;
     final leave = await SharedPhoneExitModal.show(
       context,
       doorImage: const _ExitBadge(color: _mafiaExitColor),
@@ -281,6 +285,7 @@ class _MafiaPhoneGameState extends ConsumerState<MafiaPhoneGame> {
       titleColor: Colors.black,
       descriptionColor: Colors.black,
       primaryColor: _mafiaExitColor,
+      characterId: characterId,
     );
     _isExitModalOpen = false;
     if (leave != true || !mounted) return;

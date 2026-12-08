@@ -3,4 +3,3 @@ export 'exit_modal.dart';
 export 'game_top_bar.dart';
 export 'result_dialog.dart';
 export 'ripple_dialog.dart';
-export 'rule_dialog.dart';

@@ -60,6 +60,7 @@ export {
 } from "./auth/cleanup-incomplete-accounts.js";
 
 // ---------------------------------------------- 플랫폼 운영 공지
+export {updateOperationsGameVisibility} from "./operations/game-visibility.js";
 export {
   updatePlatformAnnouncement,
 } from "./operations/announcements.js";

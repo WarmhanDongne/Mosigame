@@ -24,6 +24,7 @@ import 'package:project00/game_assets/game_asset_bootstrap.dart';
 import 'package:project00/games/game_registry.dart';
 import 'package:project00/platform/startup/startup_single_flight.dart';
 import 'package:project00/platform/update/app_update_gate.dart';
+import 'package:project00/platform/analytics/analytics_consent.dart';
 
 // ============================================================
 
@@ -109,6 +110,11 @@ class StartupBoot extends ChangeNotifier {
       _fail(generation, error);
       return;
     }
+    if (generation != _generation) return;
+
+    // Analytics는 선택 동의 상태를 확인한 뒤에만 수집을 켭니다. 초기화가
+    // 실패해도 앱 시작을 막지 않고, 사용자가 동의할 때 다시 적용합니다.
+    await _guard(initializeMosigameAnalytics, '익명 통계 초기화');
     if (generation != _generation) return;
 
     // 2. 오류 수집. 이 뒤에 나는 오류는 화면·Crashlytics로 올라갑니다.

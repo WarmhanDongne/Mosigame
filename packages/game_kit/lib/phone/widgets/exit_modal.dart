@@ -1,24 +1,25 @@
-// [exit_modal.dart] 는 휴대폰 게임 화면의 퇴장 확인 UI를 구성하는 파일이다.
+// [exit_modal.dart] 휴대폰 게임 공용 퇴장 확인 전체 화면입니다.
 //
-// - [Package] : 게임 공통 기반
-// - [Widget] : 게임 화면에서 반복 사용하는 공통 UI를 구성함
-//
-// 즉, 같은 표시와 조작 방식을 여러 화면에서 재사용하기 위해 필요한 파일이다.
+// 게임별 퇴장 호출 API는 유지하고, 실제 확인 화면과 길게 누르기 동작을
+// 이 파일에서 공통으로 관리합니다.
 
-// ========================[ import ]==========================
-import 'dart:math' as math;
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/phone/widgets/ripple_dialog.dart';
 
-// ============================================================
+const _exitPurple = Color(0xFF5A3FF0);
+const _exitYellow = Color(0xFFF2E14C);
+const _exitProgress = Color(0xFFA4D65E);
+const _exitNavy = Color(0xFF0E0A3D);
+const _exitInk = Color(0xFF111111);
 
-/// 공용 휴대폰 퇴장 모달입니다(시안: 크림 판 위 동그란 얼굴 + '정말 갈 거예요?').
+/// 휴대폰 게임의 전체 화면 퇴장 확인입니다.
 ///
-/// [characterId]를 주면 내 포커페이스 얼굴을, 없으면 게임이 넘긴 [doorImage]를
-/// 동그라미 안에 그립니다. 색 인자는 예전 호출과의 호환을 위해 받기만 합니다.
-class SharedPhoneExitModal extends StatelessWidget {
+/// 나가기 버튼은 1.5초 동안 누르고 있어야 완료됩니다. 누르는 동안 초록색
+/// 진행 표시가 차고, 손을 떼면 다시 비워집니다.
+class SharedPhoneExitModal extends StatefulWidget {
   const SharedPhoneExitModal({
     super.key,
     required this.doorImage,
@@ -41,12 +42,7 @@ class SharedPhoneExitModal extends StatelessWidget {
   final Color descriptionColor;
   final bool showSurface;
   final bool showText;
-
-  /// 그림 자리의 높이입니다. 큰 삽화 대신 작은 표시를 쓰는 게임은 이 값을
-  /// 줄여 모달이 화면을 가득 채우지 않게 합니다. null이면 삽화 기준 높이.
   final double? imageHeight;
-
-  /// 세로 화면에서 모달의 최대 너비입니다.
   final double maxWidth;
 
   static Future<bool?> show(
@@ -63,309 +59,232 @@ class SharedPhoneExitModal extends StatelessWidget {
     double maxWidth = 380,
     String? characterId,
   }) {
-    final screenSize = MediaQuery.sizeOf(context);
-    return showPhoneRippleDialog<bool>(
+    return showGeneralDialog<bool>(
       context: context,
-      origin: origin ?? Offset(screenSize.width - 28, 28),
-      builder: (_) => SharedPhoneExitModal(
-        doorImage: doorImage,
-        characterId: characterId,
-        surfaceColor: surfaceColor,
-        primaryColor: primaryColor,
-        titleColor: titleColor,
-        descriptionColor: descriptionColor,
-        showSurface: showSurface,
-        showText: showText,
-        imageHeight: imageHeight,
-        maxWidth: maxWidth,
+      // 여는 버튼의 같은 터치가 새 전체 화면의 투명 barrier로 전달되어
+      // 열리자마자 닫히지 않게 합니다. 취소는 '더 놀래요' 또는 시스템 뒤로가기로
+      // 명시적으로 처리합니다.
+      barrierDismissible: false,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 260),
+      pageBuilder: (_, _, _) => Material(
+        color: Colors.transparent,
+        child: SharedPhoneExitModal(
+          doorImage: doorImage,
+          characterId: characterId,
+          surfaceColor: surfaceColor,
+          primaryColor: primaryColor,
+          titleColor: titleColor,
+          descriptionColor: descriptionColor,
+          showSurface: showSurface,
+          showText: showText,
+          imageHeight: imageHeight,
+          maxWidth: maxWidth,
+        ),
+      ),
+      transitionBuilder: (_, animation, _, child) => FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+        child: child,
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      shadowColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      child: OrientationBuilder(
-        builder: (context, orientation) {
-          return orientation == Orientation.landscape
-              ? _buildLandscape(context)
-              : _buildPortrait(context);
-        },
-      ),
-    );
-  }
-
-  Widget _avatar(double size) {
-    final inner = size * 0.82;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: MosiColors.white,
-        shape: BoxShape.circle,
-        border: Border.all(color: MosiColors.ink, width: 3),
-      ),
-      child: characterId != null
-          ? MosiFace(characterId: characterId, size: inner)
-          : ClipOval(
-              child: SizedBox(width: inner, height: inner, child: doorImage),
-            ),
-    );
-  }
-
-  Widget _bubble() => Transform.rotate(
-    angle: 6 * math.pi / 180,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: MosiColors.white,
-        border: Border.all(color: MosiColors.ink, width: 2.5),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
-          bottomRight: Radius.circular(12),
-          bottomLeft: Radius.circular(2),
-        ),
-      ),
-      child: Text(
-        GameLocale.select(
-          ko: '정말 갈 거예요?',
-          en: 'Are you sure you want to leave?',
-          zhHans: '确定要离开吗？',
-          zhHant: '確定要離開嗎？',
-        ),
-        style: MosiFonts.sans(
-          size: 13,
-          weight: FontWeight.w700,
-          color: MosiColors.ink,
-        ),
-      ),
-    ),
-  );
-
-  BoxDecoration get _surface => BoxDecoration(
-    color: MosiColors.cream,
-    borderRadius: BorderRadius.circular(24),
-    border: Border.all(color: MosiColors.ink, width: 3),
-    boxShadow: const [BoxShadow(color: MosiColors.ink, offset: Offset(0, 8))],
-  );
-
-  //=======================세로 화면==============================
-  Widget _buildPortrait(BuildContext context) {
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: math.max(maxWidth, 350)),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 58),
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.topCenter,
-          children: [
-            Container(
-              decoration: _surface,
-              padding: const EdgeInsets.fromLTRB(22, 70, 22, 22),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (showText) _buildTextContent(),
-                    const SizedBox(height: 18),
-                    const _ExitWarning(),
-                    const SizedBox(height: 20),
-                    _buildButtons(context),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(top: -58, child: _avatar(116)),
-            Positioned(
-              top: -48,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Transform.translate(
-                  offset: const Offset(100, 0),
-                  child: _bubble(),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  //=======================가로 화면==============================
-  Widget _buildLandscape(BuildContext context) {
-    final screenSize = MediaQuery.sizeOf(context);
-    final modalWidth = math.min(screenSize.width - 40, 680.0);
-    final modalHeight = math.min(
-      math.max(0.0, screenSize.height - 32),
-      showText ? 320.0 : 250.0,
-    );
-
-    return SizedBox(
-      width: modalWidth,
-      height: modalHeight,
-      child: Container(
-        decoration: _surface,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              width: 200,
-              decoration: const BoxDecoration(
-                border: Border(
-                  right: BorderSide(color: Color(0x40111111), width: 2),
-                ),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  _avatar(126),
-                  Positioned(left: 92, top: 24, child: _bubble()),
-                ],
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (showText) _buildTextContent(align: TextAlign.left),
-                    const SizedBox(height: 10),
-                    const _ExitWarning(),
-                    const SizedBox(height: 14),
-                    _buildButtons(context),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTextContent({TextAlign align = TextAlign.center}) {
-    final crossAxis = align == TextAlign.center
-        ? CrossAxisAlignment.center
-        : CrossAxisAlignment.start;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: crossAxis,
-      children: [
-        MosiBalancedText(
-          GameLocale.select(
-            ko: '게임과 그룹에서 나갈까요?',
-            en: 'Leave the game and room?',
-            zhHans: '要离开游戏和房间吗？',
-            zhHant: '要離開遊戲和房間嗎？',
-          ),
-          textAlign: align,
-          maxLines: 2,
-          style: MosiFonts.sans(
-            color: MosiColors.navy,
-            size: 22,
-            weight: FontWeight.w700,
-            letterSpacing: -0.5,
-            height: 1.25,
-          ),
-        ),
-        const SizedBox(height: 8),
-        MosiBalancedText(
-          GameLocale.select(
-            ko: '지금 나가면 이번 게임은 종료되고\n그룹에서도 빠져요.',
-            en: 'Leaving now ends this game for you\nand removes you from the room.',
-            zhHans: '现在离开会结束你的本局游戏，\n并退出房间。',
-            zhHant: '現在離開會結束你的本局遊戲，\n並退出房間。',
-          ),
-          textAlign: align,
-          maxLines: 3,
-          style: MosiFonts.sans(
-            color: MosiColors.muted,
-            size: 14,
-            height: 1.55,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildButtons(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          flex: 10,
-          child: MosiButton(
-            label: '나가기'.localized,
-            background: MosiColors.white,
-            foreground: MosiColors.ink,
-            borderWidth: 2,
-            height: 56,
-            radius: 14,
-            expand: true,
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          flex: 14,
-          child: MosiButton(
-            label: '더 놀래요'.localized,
-            background: MosiColors.lime,
-            foreground: MosiColors.ink,
-            height: 56,
-            fontSize: 17,
-            radius: 14,
-            expand: true,
-            onPressed: () => Navigator.of(context).pop(false),
-          ),
-        ),
-      ],
-    );
-  }
+  State<SharedPhoneExitModal> createState() => _SharedPhoneExitModalState();
 }
 
-class _ExitWarning extends StatelessWidget {
-  const _ExitWarning();
+class _SharedPhoneExitModalState extends State<SharedPhoneExitModal> {
+  Timer? _holdTimer;
+  double _holdProgress = 0;
+  bool _longPressRecognized = false;
+
+  @override
+  void dispose() {
+    _holdTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startHold() {
+    _holdTimer?.cancel();
+    _longPressRecognized = false;
+    setState(() => _holdProgress = 0);
+    _holdTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
+      if (!mounted) return timer.cancel();
+      final next = _holdProgress + 16 / 1500;
+      if (next >= 1) {
+        timer.cancel();
+        _holdTimer = null;
+        setState(() => _holdProgress = 1);
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() => _holdProgress = next);
+      }
+    });
+  }
+
+  void _cancelHold() {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    if (mounted) setState(() => _holdProgress = 0);
+  }
 
   @override
   Widget build(BuildContext context) {
-    const red = Color(0xFFC2283C);
+    return Scaffold(
+      backgroundColor: _exitPurple,
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final landscape = constraints.maxWidth > constraints.maxHeight;
+            return Stack(
+              children: [
+                const Positioned.fill(child: _ExitBackdrop()),
+                Positioned.fill(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      landscape ? 28 : 24,
+                      landscape ? 18 : 66,
+                      landscape ? 28 : 24,
+                      landscape ? 96 : 122,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: widget.maxWidth,
+                          minHeight: landscape
+                              ? constraints.maxHeight - 114
+                              : 0,
+                        ),
+                        child: _buildContent(landscape),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: landscape ? 28 : 20,
+                  right: landscape ? 28 : 20,
+                  bottom: 26,
+                  height: 58,
+                  child: _buildActions(),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(bool landscape) {
+    final iconSize = landscape ? 112.0 : 150.0;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildAvatar(iconSize),
+        SizedBox(height: landscape ? 14 : 28),
+        Text(
+          '게임과 그룹에서 나갈까요?'.localized,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: MosiFonts.sans(
+            size: landscape ? 24 : 28,
+            weight: FontWeight.w900,
+            height: 1.3,
+            color: Colors.white,
+          ),
+        ),
+        SizedBox(height: landscape ? 18 : 24),
+        _buildWarning(),
+      ],
+    );
+  }
+
+  Widget _buildAvatar(double size) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: _exitYellow,
+            shape: BoxShape.circle,
+            border: Border.all(color: _exitInk, width: 3),
+            boxShadow: const [
+              BoxShadow(color: Color(0x73000000), offset: Offset(5, 5)),
+            ],
+          ),
+          child: widget.characterId == null
+              ? Icon(
+                  Icons.person_outline_rounded,
+                  size: size * .61,
+                  color: _exitNavy,
+                )
+              : MosiFace(characterId: widget.characterId, size: size * .82),
+        ),
+        Positioned(
+          right: -70,
+          top: -6,
+          child: Transform.rotate(
+            angle: .105,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border.fromBorderSide(
+                  BorderSide(color: _exitInk, width: 2.5),
+                ),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(12),
+                  topRight: Radius.circular(12),
+                  bottomRight: Radius.circular(12),
+                  bottomLeft: Radius.circular(2),
+                ),
+              ),
+              child: Text(
+                '정말 갈 거예요?',
+                style: TextStyle(
+                  fontFamily: 'IBMPlexSansKR',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: _exitInk,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWarning() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
       decoration: BoxDecoration(
-        color: MosiColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: MosiColors.ink, width: 2),
+        color: Colors.white.withValues(alpha: .08),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: .30),
+          width: 2,
+        ),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_rounded, color: red, size: 22),
+          const Icon(Icons.error_rounded, color: _exitYellow, size: 21),
           const SizedBox(width: 10),
           Expanded(
-            child: MosiBalancedText(
-              GameLocale.select(
-                ko: '나가면 이 게임에 다시 들어올 수 없어요.\n그룹에 다시 들어오려면 방 코드를 입력해야 해요.',
-                en: 'You cannot rejoin this game after leaving.\nEnter the room code to join the room again.',
-                zhHans: '离开后无法重新加入本局游戏。\n再次加入房间需要输入房间码。',
-                zhHant: '離開後無法重新加入本局遊戲。\n再次加入房間需要輸入房間碼。',
-              ),
-              maxLines: 3,
+            child: Text(
+              '나가면 이 게임에 다시 들어올 수 없어요. 그룹에 다시 들어오려면 방 코드를 입력해야 해요.'.localized,
               style: MosiFonts.sans(
                 size: 13,
                 weight: FontWeight.w700,
-                color: red,
-                height: 1.45,
+                height: 1.5,
+                color: Colors.white.withValues(alpha: .88),
               ),
             ),
           ),
@@ -373,4 +292,170 @@ class _ExitWarning extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildActions() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 나가기 버튼을 flex로 나누면 좁은 휴대폰에서 오른쪽 버튼에 밀려
+        // 한글이 세로로 찌그러집니다. 시안처럼 고정 너비를 확보하고,
+        // 남은 공간만 계속하기 버튼이 사용하도록 합니다.
+        SizedBox(width: 104, child: _buildHoldExitButton()),
+        const SizedBox(width: 12),
+        Expanded(child: _buildStayButton()),
+      ],
+    );
+  }
+
+  Widget _buildHoldExitButton() {
+    return Semantics(
+      button: true,
+      label: '길게 눌러 나가기'.localized,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _startHold(),
+        onTapUp: (_) {
+          _longPressRecognized = false;
+          _cancelHold();
+        },
+        // Tap recognizer가 길게 누르기 전 취소된 경우에만 진행을 되돌립니다.
+        // 길게 누르기가 시작된 뒤의 종료는 LongPress 이벤트에서 처리합니다.
+        onTapCancel: () {
+          Future<void>.microtask(() {
+            if (mounted && !_longPressRecognized) _cancelHold();
+          });
+        },
+        onLongPressStart: (_) => _longPressRecognized = true,
+        onLongPressEnd: (_) {
+          _longPressRecognized = false;
+          _cancelHold();
+        },
+        onLongPressCancel: () {
+          _longPressRecognized = false;
+          _cancelHold();
+        },
+        child: Builder(
+          builder: (context) {
+            return Container(
+              height: 58,
+              alignment: Alignment.center,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: Colors.transparent,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: .65),
+                  width: 2,
+                ),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: _holdProgress,
+                    child: const ColoredBox(color: _exitProgress),
+                  ),
+                  Center(
+                    child: Text(
+                      '나가기'.localized,
+                      style: MosiFonts.sans(
+                        size: 16,
+                        weight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStayButton() {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).pop(false),
+      child: Container(
+        height: 58,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFFA4D65E),
+          border: Border.all(color: _exitInk, width: 3),
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: const [BoxShadow(color: _exitInk, offset: Offset(4, 4))],
+        ),
+        child: Text(
+          '더 놀래요'.localized,
+          style: MosiFonts.sans(
+            size: 17,
+            weight: FontWeight.w700,
+            color: _exitInk,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExitBackdrop extends StatelessWidget {
+  const _ExitBackdrop();
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _ExitBackdropPainter());
+}
+
+class _ExitBackdropPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    _mark(canvas, const Offset(-96, -72), 300, -.24, .16);
+    _mark(canvas, Offset(size.width - 118, size.height - 228), 360, .14, .11);
+  }
+
+  void _mark(
+    Canvas canvas,
+    Offset origin,
+    double size,
+    double angle,
+    double opacity,
+  ) {
+    final paint = Paint()..color = Colors.white.withValues(alpha: opacity);
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, size * .714, size * .238),
+          Radius.circular(size * .071),
+        ),
+      )
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(size * .762, 0, size * .238, size * .714),
+          Radius.circular(size * .071),
+        ),
+      )
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(size * .286, size * .762, size * .714, size * .238),
+          Radius.circular(size * .071),
+        ),
+      )
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, size * .286, size * .238, size * .714),
+          Radius.circular(size * .071),
+        ),
+      );
+    canvas.save();
+    canvas.translate(origin.dx, origin.dy);
+    canvas.rotate(angle);
+    canvas.drawPath(path, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

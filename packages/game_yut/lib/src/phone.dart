@@ -209,6 +209,10 @@ class _YutPhoneScreenState extends ConsumerState<YutPhoneScreen>
     if (_leaving || _exitOpen) return;
     _exitOpen = true;
     final edition = widget.gameId == 'strategy_yut_edition';
+    final game = YutGameView.fromPublic(
+      widget.gameId,
+      ref.read(yutSessionProvider(_args)).publicState,
+    );
     final leave = await SharedPhoneExitModal.show(
       context,
       origin: origin,
@@ -217,6 +221,7 @@ class _YutPhoneScreenState extends ConsumerState<YutPhoneScreen>
         size: 96,
         color: edition ? YutColors.lilac : YutColors.blue,
       ),
+      characterId: game.player(_uid)?.characterId,
       imageHeight: 130,
       maxWidth: 340,
       surfaceColor: edition ? YutColors.nightPanel : YutColors.paperLight,

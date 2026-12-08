@@ -27,11 +27,19 @@ const _iconBarRatio = 0.47;
 
 /// 아이콘 모서리 비율입니다(1024 기준 229.07).
 
-/// 장면이 바뀌는 시각입니다.
-const _grow = 780;
-const _spinEnd = 1900;
-const _wordEnd = 2450;
-const _introEnd = 3000;
+/// 첨부된 시작 애니메이션의 타임라인입니다.
+///
+/// HTML 시안과 같은 4.4초 반복 프리뷰에서 실제 진입 연출에 해당하는
+/// 0–3.2초를 그대로 사용합니다. 0–120ms는 네이티브 아이콘과 같은 정지
+/// 구간이고, 120–1,140ms 동안 네 개의 막대가 휴대폰으로 변했다가 로고로
+/// 맞물립니다.
+const _hold = 120;
+const _spread = 500;
+const _show = 820;
+const _grow = 1140;
+const _spinEnd = 2200;
+const _wordEnd = 2700;
+const _introEnd = 3200;
 
 /// 준비가 늦어질 때 안내가 붙는 시각입니다.
 const _waitingAt = Duration(milliseconds: 3600);
@@ -202,37 +210,59 @@ class _StartupSplashState extends State<StartupSplash>
   /// 로고 막대 넷입니다. 펼쳐지며 커지고, 그다음 90도씩 돕니다.
   Widget _logo(double logo, double exit) {
     final elapsed = _intro.value * _introEnd;
-    final growT = Curves.easeInOutCubic.transform(
-      (elapsed / _grow).clamp(0.0, 1.0),
-    );
     final startScale = _startSize * _iconBarRatio / logo;
-    final scale = startScale + (1 - startScale) * growT;
-    final spinT = Curves.easeOut.transform(
-      ((elapsed - _grow) / (_spinEnd - _grow)).clamp(0.0, 1.0),
-    );
-    // 90도마다 같은 모양이라 이어 돌아도 끊겨 보이지 않습니다.
-    // repeat()을 멈춰도 마지막 값이 남아 각도가 튀지 않습니다.
-    final loopT = const Cubic(
-      0.45,
-      0.05,
-      0.3,
-      1,
-    ).transform((_spin.value / 0.8).clamp(0.0, 1.0));
+    final scale = _logoScale(elapsed, startScale);
+    final introRotation = _introRotation(elapsed);
+    // 90도 회전 대칭인 로고라 대기 회전이 다시 0으로 돌아와도 튀지
+    // 않습니다. HTML 시안의 950ms · 90도 대기 회전과 같은 속도입니다.
+    final loopT = const Cubic(0.45, 0.05, 0.3, 1).transform(_spin.value);
     return Center(
       child: Transform.translate(
         offset: Offset(0, -24 * exit),
         child: Transform.scale(
           scale: scale * (1 - 0.06 * exit),
-          child: Transform.rotate(
-            angle: (spinT + loopT) * math.pi / 2,
-            child: CustomPaint(
-              size: Size.square(logo),
-              painter: const _LogoBarsPainter(),
+          child: CustomPaint(
+            size: Size.square(logo),
+            painter: _LogoBarsPainter(
+              elapsed: elapsed,
+              rotationDegrees:
+                  introRotation + (widget.exiting ? 0 : loopT * 90),
             ),
           ),
         ),
       ),
     );
+  }
+
+  double _logoScale(double elapsed, double startScale) {
+    if (elapsed <= _hold) return startScale;
+    if (elapsed <= _spread) {
+      final t = const Cubic(
+        0.22,
+        1,
+        0.36,
+        1,
+      ).transform(((elapsed - _hold) / (_spread - _hold)).clamp(0.0, 1.0));
+      return startScale + (0.92 - startScale) * t;
+    }
+    if (elapsed <= _show) {
+      return 0.92 + 0.02 * ((elapsed - _spread) / (_show - _spread));
+    }
+    if (elapsed <= _grow) {
+      final t = Curves.easeInOutCubic.transform(
+        ((elapsed - _show) / (_grow - _show)).clamp(0.0, 1.0),
+      );
+      return 0.94 + 0.06 * t;
+    }
+    return 1;
+  }
+
+  double _introRotation(double elapsed) {
+    if (elapsed <= _grow) return 0;
+    final t = Curves.easeOut.transform(
+      ((elapsed - _grow) / (_spinEnd - _grow)).clamp(0.0, 1.0),
+    );
+    return 90 * t;
   }
 
   /// 로고 아래 칸입니다. 워드마크·한 줄 설명·안내·실패 문구가 여기 들어갑니다.
@@ -437,27 +467,199 @@ class _StartupSplashState extends State<StartupSplash>
 /// 그림 파일을 쓰지 않는 이유: 첫 프레임이 네이티브 시작 화면과 정확히 같아야
 /// 하는데, 파일을 읽어 그리면 한 프레임 비어 보일 수 있습니다.
 class _LogoBarsPainter extends CustomPainter {
-  const _LogoBarsPainter();
+  const _LogoBarsPainter({
+    required this.elapsed,
+    required this.rotationDegrees,
+  });
+
+  final double elapsed;
+  final double rotationDegrees;
 
   static const _bars = [
-    Rect.fromLTWH(0, 0, 60, 20),
-    Rect.fromLTWH(64, 0, 20, 60),
-    Rect.fromLTWH(24, 64, 60, 20),
-    Rect.fromLTWH(0, 24, 20, 60),
+    Rect.fromLTWH(0, 0, 100, 33.3333),
+    Rect.fromLTWH(106.6667, 0, 33.3333, 100),
+    Rect.fromLTWH(40, 106.6667, 100, 33.3333),
+    Rect.fromLTWH(0, 40, 33.3333, 100),
+  ];
+
+  static const _phoneBars = [
+    Rect.fromLTWH(3.3333, -5, 93.3334, 43.3333),
+    Rect.fromLTWH(101.6667, 3.3333, 43.3333, 93.3334),
+    Rect.fromLTWH(43.3333, 101.6667, 93.3334, 43.3333),
+    Rect.fromLTWH(-5, 43.3333, 43.3333, 93.3334),
+  ];
+
+  static const _phoneTranslations = [
+    Offset(-15.4, -41.36),
+    Offset(41.36, -15.4),
+    Offset(15.4, 41.36),
+    Offset(-41.36, 15.4),
   ];
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 84);
-    final paint = Paint()..color = MosiColors.white;
-    for (final bar in _bars) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(bar, const Radius.circular(6)),
-        paint,
-      );
+    canvas.scale(size.width / 140);
+    canvas.save();
+    canvas.translate(70, 70);
+    canvas.rotate(rotationDegrees * math.pi / 180);
+    canvas.translate(-70, -70);
+
+    final phoneT = _phoneProgress(elapsed);
+    final shadow = Paint()..color = const Color.fromRGBO(17, 17, 17, 0.5);
+    final fill = Paint()..color = MosiColors.white;
+    for (var i = 0; i < _bars.length; i++) {
+      final rect = Rect.lerp(_bars[i], _phoneBars[i], phoneT)!;
+      final radius = Radius.circular(10 - 4.83 * phoneT);
+      final center = _bars[i].center;
+      final translation = _phoneTranslations[i] * phoneT;
+      final localRotation = -6 * phoneT * math.pi / 180;
+
+      canvas.save();
+      canvas.translate(center.dx + translation.dx, center.dy + translation.dy);
+      canvas.rotate(localRotation);
+      canvas.translate(-center.dx, -center.dy);
+      if (phoneT > 0) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(rect.shift(const Offset(2.6, 2.6)), radius),
+          shadow,
+        );
+      }
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), fill);
+      if (phoneT > 0) {
+        _drawPhoneDetails(canvas, rect, i.isOdd, _screenOpacity(elapsed));
+      }
+      canvas.restore();
+    }
+    canvas.restore();
+  }
+
+  double _phoneProgress(double elapsed) {
+    if (elapsed <= _hold) return 0;
+    if (elapsed <= _spread) {
+      return const Cubic(
+        0.22,
+        1,
+        0.36,
+        1,
+      ).transform(((elapsed - _hold) / (_spread - _hold)).clamp(0.0, 1.0));
+    }
+    if (elapsed <= _show) return 1;
+    if (elapsed <= _grow) {
+      return 1 -
+          const Cubic(
+            0.33,
+            0,
+            0.67,
+            1,
+          ).transform(((elapsed - _show) / (_grow - _show)).clamp(0.0, 1.0));
+    }
+    return 0;
+  }
+
+  double _screenOpacity(double elapsed) {
+    if (elapsed <= _hold) return 0;
+    if (elapsed <= 400) {
+      return const Cubic(
+        0,
+        0,
+        0.58,
+        1,
+      ).transform(((elapsed - _hold) / (400 - _hold)).clamp(0.0, 1.0));
+    }
+    if (elapsed <= _show) return 1;
+    if (elapsed <= 1000) {
+      return 1 -
+          const Cubic(
+            0.33,
+            0,
+            0.67,
+            1,
+          ).transform(((elapsed - _show) / (1000 - _show)).clamp(0.0, 1.0));
+    }
+    return 0;
+  }
+
+  void _drawPhoneDetails(
+    Canvas canvas,
+    Rect rect,
+    bool vertical,
+    double opacity,
+  ) {
+    if (opacity <= 0) return;
+    final ink = Paint()
+      ..color = const Color(0xFF111111).withValues(alpha: opacity)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(5.17)),
+      ink,
+    );
+    final solid = Paint()
+      ..color = const Color(0xFF111111).withValues(alpha: opacity);
+    final softWhite = Paint()
+      ..color = Colors.white.withValues(alpha: 0.30 * opacity);
+    final camera = Paint()
+      ..color = Colors.white.withValues(alpha: 0.42 * opacity);
+    if (vertical) {
+      _rrect(canvas, rect, 12.5, 1.5, 18.33, 4.33, 2.17, solid);
+      _rrect(canvas, rect, 12.67, 86.58, 18, 2.08, 1.04, solid);
+      _rrect(canvas, rect, -1.17, 14.17, 1.67, 5.67, 0.83, solid);
+      _rrect(canvas, rect, -1.17, 23.33, 1.67, 10.33, 0.83, solid);
+      _rrect(canvas, rect, -1.17, 36, 1.67, 10.33, 0.83, solid);
+      _rrect(canvas, rect, 42.83, 25, 1.67, 15.67, 0.83, solid);
+      _rrect(canvas, rect, 4.5, 1.65, 7.33, 1.03, 0.5, softWhite);
+      _circle(canvas, rect, 14.25, 1.38, 1.58, camera);
+    } else {
+      _rrect(canvas, rect, 1.5, 12.5, 4.33, 18.33, 2.17, solid);
+      _rrect(canvas, rect, 86.58, 12.67, 2.08, 18, 1.04, solid);
+      _rrect(canvas, rect, 14.17, 42.83, 5.67, 1.67, 0.83, solid);
+      _rrect(canvas, rect, 23.33, 42.83, 10.33, 1.67, 0.83, solid);
+      _rrect(canvas, rect, 36, 42.83, 10.33, 1.67, 0.83, solid);
+      _rrect(canvas, rect, 25, -1.17, 15.67, 1.67, 0.83, solid);
+      _rrect(canvas, rect, 1.65, 6.5, 1.03, 7.33, 0.5, softWhite);
+      _circle(canvas, rect, 1.38, 2.5, 1.58, camera);
     }
   }
 
+  void _rrect(
+    Canvas canvas,
+    Rect parent,
+    double left,
+    double top,
+    double width,
+    double height,
+    double radius,
+    Paint paint,
+  ) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(parent.left + left, parent.top + top, width, height),
+        Radius.circular(radius),
+      ),
+      paint,
+    );
+  }
+
+  void _circle(
+    Canvas canvas,
+    Rect parent,
+    double left,
+    double top,
+    double diameter,
+    Paint paint,
+  ) {
+    canvas.drawCircle(
+      Offset(
+        parent.left + left + diameter / 2,
+        parent.top + top + diameter / 2,
+      ),
+      diameter / 2,
+      paint,
+    );
+  }
+
   @override
-  bool shouldRepaint(covariant _LogoBarsPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _LogoBarsPainter oldDelegate) =>
+      oldDelegate.elapsed != elapsed ||
+      oldDelegate.rotationDegrees != rotationDegrees;
 }

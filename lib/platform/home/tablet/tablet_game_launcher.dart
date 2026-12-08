@@ -28,6 +28,7 @@ import 'package:project00/platform/home/room/services/room_restore_to_waiting.da
 import 'package:project00/platform/home/tablet/tablet_game_start.dart';
 import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:project00/platform/analytics/analytics_consent.dart';
 
 /// 로비를 유지한 채 자리 배치에서 게임으로 이어지는 기존 시작 흐름입니다.
 Future<void> launchTabletGame({
@@ -465,7 +466,25 @@ class _TabletGameLauncher {
             for (final player in completedLayout.players)
               player.uid: player.seatIndex,
           }, seatLayoutMode: completedLayout.seatLayoutMode),
-          startGame: () => templateGame.startGame(roomCode, options: options),
+          startGame: () async {
+            try {
+              await templateGame.startGame(roomCode, options: options);
+              unawaited(
+                MosigameAnalytics.instance.log(
+                  MosigameAnalyticsEvent.gameStart,
+                  parameters: {'game_id': templateGame.id},
+                ),
+              );
+            } catch (_) {
+              unawaited(
+                MosigameAnalytics.instance.log(
+                  MosigameAnalyticsEvent.roomActionFailure,
+                  parameters: const {'action': 'game_start'},
+                ),
+              );
+              rethrow;
+            }
+          },
           isCurrent: sameAttempt,
           // 처음 하는 사람이 있으면 시작 명령 전에 태블릿·휴대폰 튜토리얼을 띄웁니다.
           beforeStart: () => runTabletTutorialIfNeeded(
