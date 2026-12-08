@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:project00/app.dart';
 import 'package:project00/platform/startup/startup_boot.dart';
 import 'package:project00/platform/startup/startup_splash.dart';
+import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:provider/provider.dart';
 
 void main() async {
@@ -63,7 +64,8 @@ class StartupShell extends StatefulWidget {
   State<StartupShell> createState() => _StartupShellState();
 }
 
-class _StartupShellState extends State<StartupShell> {
+class _StartupShellState extends State<StartupShell>
+    with WidgetsBindingObserver {
   /// 걷어내는 움직임까지 끝났는지입니다. 그 전까지는 앱 위에 덮여 있습니다.
   bool _splashGone = false;
   bool _soundStarted = false;
@@ -71,13 +73,25 @@ class _StartupShellState extends State<StartupShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.boot.addListener(_onBootChanged);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.boot.removeListener(_onBootChanged);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(MosigameAnalytics.instance.resumeSession());
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(MosigameAnalytics.instance.endSession());
+    }
   }
 
   void _onBootChanged() {

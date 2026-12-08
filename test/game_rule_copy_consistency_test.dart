@@ -32,7 +32,7 @@ void _expectTabletOnlyStepHeadings(
 void main() {
   setUp(() => GameLocale.current = const Locale('ko'));
 
-  test('파이널콜 긴 설명 3개는 모든 기기에서 지정된 두 줄을 사용한다', () {
+  test('파이널콜 긴 설명 4개는 모든 기기에서 지정된 두 줄을 사용한다', () {
     final tablet = finalCallRuleContent(GameRuleSize.tablet);
     final portrait = finalCallRuleContent(GameRuleSize.phonePortrait);
     final landscape = finalCallRuleContent(GameRuleSize.phoneLandscape);
@@ -52,7 +52,7 @@ void main() {
       _mainCopy(landscape).map((text) => text.replaceAll('\n', ' ')).toList(),
       _mainCopy(portrait).map((text) => text.replaceAll('\n', ' ')).toList(),
     );
-    expect(_mainCopy(tablet).where((text) => text.contains('\n')).length, 3);
+    expect(_mainCopy(tablet).where((text) => text.contains('\n')).length, 4);
 
     final tabletSurvival = tablet.notes.last as GameRuleNote;
     final phoneSurvival = portrait.notes.last as GameRuleNote;
@@ -113,16 +113,16 @@ void main() {
     await pumpNote(tablet.notes.last, GameRuleSize.tablet);
     expect(
       tester
-          .widgetList<MosiBalancedText>(find.byType(MosiBalancedText))
-          .any((text) => text.data == copy),
+          .widgetList<Text>(find.byType(Text))
+          .any((text) => text.data?.replaceAll('\u2060', '') == copy),
       isTrue,
     );
 
     await pumpNote(phone.notes.single, GameRuleSize.phonePortrait);
     expect(
       tester
-          .widgetList<MosiBalancedText>(find.byType(MosiBalancedText))
-          .any((text) => text.data == copy),
+          .widgetList<Text>(find.byType(Text))
+          .any((text) => text.data?.replaceAll('\u2060', '') == copy),
       isTrue,
     );
   });

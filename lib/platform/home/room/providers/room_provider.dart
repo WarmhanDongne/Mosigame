@@ -29,6 +29,7 @@ import 'package:project00/platform/home/gamelist/service/game_list_service.dart'
 import 'package:project00/platform/home/room/services/room_service.dart';
 import 'package:project00/platform/home/room/services/room_action_timing.dart';
 import 'package:project00/platform/home/room/providers/room_command_executor.dart';
+import 'package:project00/platform/analytics/analytics_consent.dart';
 
 //==============================================================================
 //
@@ -333,6 +334,17 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
         _startControllerHeartbeat(code);
         // 화면에 상태 변경 알림
         notifyListeners();
+        unawaited(
+          MosigameAnalytics.instance.log(MosigameAnalyticsEvent.roomCreate),
+        );
+      }
+      if (code == null) {
+        unawaited(
+          MosigameAnalytics.instance.log(
+            MosigameAnalyticsEvent.roomActionFailure,
+            parameters: const {'action': 'create'},
+          ),
+        );
       }
       return code != null;
     });
@@ -2476,6 +2488,19 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
         characterId: characterId,
       );
       listenRoom();
+      unawaited(
+        MosigameAnalytics.instance.log(
+          MosigameAnalyticsEvent.roomJoin,
+          parameters: const {'result': 'success'},
+        ),
+      );
+    } else {
+      unawaited(
+        MosigameAnalytics.instance.log(
+          MosigameAnalyticsEvent.roomActionFailure,
+          parameters: const {'action': 'join'},
+        ),
+      );
     }
     return result ?? false;
   }

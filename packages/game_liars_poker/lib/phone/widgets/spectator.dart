@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:game_liars_poker/shared/widgets/wood_table_background.dart';
 import 'package:game_liars_poker/phone/widgets/exit_modal.dart';
-import 'package:game_liars_poker/phone/widgets/settings_dialog.dart';
 import 'package:game_liars_poker/phone/widgets/top_bar.dart';
 import 'package:game_kit/errors/widgets/leave_failure_notice.dart';
 import 'package:game_kit/models/game_room_context.dart';
@@ -300,10 +299,9 @@ class PhoneSpectator extends StatelessWidget {
   Widget _buildTopBar(BuildContext context, bool isLandscape) {
     return PhoneGameTopBar(
       isLandscape: isLandscape,
-      onSettingPressed: () => showDialog<void>(
-        context: context,
-        builder: (_) => const PhoneSettingsDialog(),
-      ),
+      onTipPressed: () => _showRules(context, Offset.zero),
+      onOutPressed: () =>
+          unawaited(_showExitModal(context, origin: Offset.zero)),
       onTipPressedAt: (origin) => _showRules(context, origin),
       onOutPressedAt: (origin) =>
           unawaited(_showExitModal(context, origin: origin)),

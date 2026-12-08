@@ -40,6 +40,9 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- Analytics는 사용자가 선택 동의한 뒤 Dart에서만 켭니다. -->
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<false/>
 	<!-- HTTPS 등 Apple 면제 대상 암호화만 사용합니다. 이 키가 있으면
 	     제출할 때마다 수출 규정 질문에 답하지 않아도 됩니다. -->
 	<key>ITSAppUsesNonExemptEncryption</key>

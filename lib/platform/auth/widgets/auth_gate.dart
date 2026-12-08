@@ -17,6 +17,7 @@ import 'package:project00/platform/auth/widgets/auth_design.dart';
 import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
 import 'package:project00/platform/home/home.dart';
 import 'package:project00/platform/notifications/push_notification_host.dart';
+import 'package:project00/platform/analytics/widgets/analytics_consent_ui.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,6 +32,7 @@ class AuthGate extends StatefulWidget {
     this.authService,
     this.onAuthRestoreTimeout,
     this.gameCatalog = const EmptyGameCatalog(),
+    this.showAnalyticsConsent = false,
   });
 
   final Stream<User?>? userChanges;
@@ -39,6 +41,10 @@ class AuthGate extends StatefulWidget {
   final OnboardingService? onboardingService;
   final FirebaseAuthService? authService;
   final GameCatalog gameCatalog;
+
+  /// 실제 앱에서만 최초 Analytics 동의 모달을 띄웁니다. 인증·화면 단위
+  /// 테스트는 기존처럼 Home을 바로 검증할 수 있도록 기본값을 끕니다.
+  final bool showAnalyticsConsent;
 
   /// 저장된 로그인 정보를 제때 복원하지 못했을 때 할 일입니다.
   ///
@@ -147,11 +153,13 @@ class _AuthGateState extends State<AuthGate> {
         if (view is _AppInitializingView) {
           return AppStartupSurface(child: view);
         }
-        if (view is Home) _authEntranceFromGuide = false;
+        if (view is Home || view is AnalyticsConsentGate) {
+          _authEntranceFromGuide = false;
+        }
         return _AuthSurfaceTransition(
           child: KeyedSubtree(
             key: ValueKey(switch (view) {
-              Home() => 'home',
+              Home() || AnalyticsConsentGate() => 'home',
               FirstLaunchGuide() => 'guide',
               _ => 'auth',
             }),
@@ -159,6 +167,7 @@ class _AuthGateState extends State<AuthGate> {
             // 화면 전체를 쓰므로 틀 없이 둡니다.
             child:
                 view is Home ||
+                    view is AnalyticsConsentGate ||
                     view is _GateErrorView ||
                     view is FirstLaunchGuide
                 ? view
@@ -350,9 +359,9 @@ class _AuthGateState extends State<AuthGate> {
       OnboardingStatus.settingProfile => ProfileSetupScreen(
         passwordFirst: onboarding.provider == OnboardingProvider.legacyPassword,
       ),
-      OnboardingStatus.complete => Home(
-        gameCatalog: widget.gameCatalog,
-        pushUid: user.uid,
+      OnboardingStatus.complete => AnalyticsConsentGate(
+        enabled: widget.showAnalyticsConsent,
+        child: Home(gameCatalog: widget.gameCatalog, pushUid: user.uid),
       ),
     };
   }

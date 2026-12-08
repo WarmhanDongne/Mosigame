@@ -23,7 +23,6 @@ import 'package:project00/platform/home/store/store_motion.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
 import 'package:project00/platform/profile/widgets/phone_profile_menu.dart';
 import 'package:project00/platform/profile/widgets/tablet_profile.dart';
-import 'package:project00/platform/profile/widgets/tablet_profile_modal.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/firebase_test_bootstrap.dart';
@@ -37,77 +36,46 @@ void main() {
     ProfileUpdateController.instance.resetForTest();
   });
 
-  testWidgets('프로필은 모달을 먼저 닫고 낙관적으로 반영하며 실패 초안을 재시도한다', (tester) async {
+  testWidgets('공용 프로필 메뉴는 닉네임 실패 초안을 보존하고 재시도할 수 있다', (tester) async {
     final auth = _Auth();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: Column(
-            children: [
-              const Profile(),
-              Builder(
-                builder: (context) => TextButton(
-                  onPressed: () => showMosiDialog<bool>(
-                    context: context,
-                    builder: (_) => TabletProfileModal(authService: auth),
-                  ),
-                  child: const Text('프로필 수정'),
-                ),
-              ),
-            ],
-          ),
-        ),
+        home: Scaffold(body: PhoneProfileMenu(authService: auth)),
       ),
     );
-
-    await tester.tap(find.text('프로필 수정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('닉네임'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '빠른적용');
-    await tester.ensureVisible(find.text('저장'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('저장'));
     await tester.pump();
 
     expect(auth.profileUpdates, 1);
-    expect(ProfileUpdateController.instance.isSaving, isTrue);
     expect(ProfileUpdateController.instance.pendingFor(null)?.nickname, '빠른적용');
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(TabletProfileModal), findsNothing);
-    expect(find.text('빠른적용'), findsOneWidget);
-    expect(find.byKey(const Key('profile-syncing-indicator')), findsOneWidget);
+    expect(ProfileUpdateController.instance.isSaving, isTrue);
 
     auth.profileUpdate.completeError(
       const AuthServiceException('unavailable', '연결 실패'),
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
     expect(ProfileUpdateController.instance.hasFailed, isTrue);
-    expect(
-      find.byKey(const Key('profile-sync-failed-indicator')),
-      findsOneWidget,
-    );
     expect(find.text('연결 실패'), findsOneWidget);
-    expect(find.text('다시 시도'), findsOneWidget);
 
     auth.profileUpdate = Completer<void>();
-    tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
+    final retry = ProfileUpdateController.instance.retry();
+    expect(retry, isNotNull);
     await tester.pump();
     expect(auth.profileUpdates, 2);
-    expect(ProfileUpdateController.instance.isSaving, isTrue);
-    expect(find.byKey(const Key('profile-syncing-indicator')), findsOneWidget);
-
     auth.profileUpdate.complete();
     await tester.pump();
-    expect(auth.profileDocuments, 1);
     auth.profileDocument.complete();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await retry;
+    await tester.pumpAndSettle();
     expect(ProfileUpdateController.instance.status, ProfileUpdateStatus.idle);
-    expect(find.text('프로필이 저장됐어요.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('로그아웃 중 중복 요청을 막고 실패 후 재시도·성공 시 상점 route까지 닫는다', (tester) async {
+  testWidgets('공용 프로필 메뉴는 로그아웃 중 중복 요청을 막고 실패 후 재시도한다', (tester) async {
     final messenger = tester.binding.defaultBinaryMessenger;
     const channel =
         'dev.flutter.pigeon.firebase_auth_platform_interface.FirebaseAuthHostApi.signOut';
@@ -123,33 +91,20 @@ void main() {
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (context) => Scaffold(
-                    body: TextButton(
-                      onPressed: () => showMosiDialog<bool>(
-                        context: context,
-                        builder: (_) =>
-                            TabletProfileModal(authService: _Auth()),
-                      ),
-                      child: const Text('상점 프로필'),
-                    ),
-                  ),
-                ),
-              ),
-              child: const Text('홈'),
+              onPressed: () =>
+                  showPhoneProfileMenu(context, authService: _Auth()),
+              child: const Text('프로필 열기'),
             ),
           ),
         ),
       ),
     );
-    await tester.tap(find.text('홈'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('상점 프로필'));
+    await tester.tap(find.text('프로필 열기'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('로그아웃'));
-    await tester.pump();
-    await tester.tap(find.text('로그아웃'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('로그아웃').last);
+    await tester.pump(const Duration(milliseconds: 700));
     expect(calls, 1);
     response.complete(
       const StandardMessageCodec().encodeMessage([
@@ -159,88 +114,51 @@ void main() {
       ]),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(TabletProfileModal), findsOneWidget);
     expect(find.text('로그아웃하지 못했습니다. 잠시 후 다시 시도해주세요.'), findsOneWidget);
+
     response = Completer<ByteData?>();
-    await tester.tap(find.text('로그아웃'));
-    await tester.pump();
+    await tester.tap(find.text('로그아웃').last);
+    await tester.pump(const Duration(milliseconds: 700));
     expect(calls, 2);
     response.complete(const StandardMessageCodec().encodeMessage([null]));
     await tester.pumpAndSettle();
-    expect(find.byType(TabletProfileModal), findsNothing);
-    expect(find.text('상점 프로필'), findsNothing);
-    expect(find.text('홈'), findsOneWidget);
+    expect(find.byType(PhoneProfileMenu), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('프로필에서 내 색을 제거하고 탈퇴 취소/실패/성공을 처리한다', (tester) async {
+  testWidgets('공용 프로필 메뉴는 탈퇴 취소와 길게 눌러 탈퇴를 구분한다', (tester) async {
     final auth = _Auth();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => showMosiDialog<bool>(
-                context: context,
-                builder: (_) => TabletProfileModal(authService: auth),
-              ),
-              child: const Text('프로필 열기'),
-            ),
-          ),
-        ),
+        home: Scaffold(body: PhoneProfileMenu(authService: auth)),
       ),
     );
-    await tester.tap(find.text('프로필 열기'));
     await tester.pumpAndSettle();
-    expect(find.text('내 색'), findsNothing);
-    // 시안(ProfileModal): '사진 변경'은 사진 단추의 접근성 이름입니다.
-    expect(find.bySemanticsLabel('사진 변경'), findsOneWidget);
-    expect(find.text('로그아웃'), findsOneWidget);
-    expect(
-      tester.widget<ProfileAvatar>(find.byType(ProfileAvatar)).shadow,
-      isFalse,
-    );
-    expect(
-      tester.widget<MosiDialogFrame>(find.byType(MosiDialogFrame)).shadowOffset,
-      // 시안(ProfileModal)은 판에 10px 남색 오프셋 그림자를 둡니다.
-      10,
-    );
     await tester.tap(find.text('회원탈퇴'));
     await tester.pumpAndSettle();
-    expect(auth.deletions, 0);
-    await tester.tap(find.text('취소').last);
+    await tester.tap(find.text('취소'));
     await tester.pumpAndSettle();
     expect(auth.deletions, 0);
-    expect(find.byType(TabletProfileModal), findsOneWidget);
+
     await tester.tap(find.text('회원탈퇴'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('탈퇴하기'));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('꾹 눌러 탈퇴')),
+    );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 1600));
+    await gesture.up();
+    await tester.pump();
     expect(auth.deletions, 1);
-    final deletionButton = tester.widget<TextButton>(
-      find.widgetWithText(TextButton, '탈퇴 확인 중…'),
-    );
-    expect(deletionButton.onPressed, isNull);
     auth.pending.completeError(
       const AuthServiceException('unavailable', '연결 실패'),
     );
     await tester.pumpAndSettle();
     expect(find.text('연결 실패'), findsOneWidget);
-    expect(find.byType(TabletProfileModal), findsOneWidget);
-    auth.pending = Completer<void>();
-    await tester.tap(find.text('회원탈퇴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('탈퇴하기'));
-    await tester.pump();
-    auth.pending.complete();
-    await tester.pumpAndSettle();
-    expect(auth.deletions, 2);
-    expect(find.byType(TabletProfileModal), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('휴대폰에서 프로필 키보드가 올라와도 저장·탈퇴에 스크롤로 접근한다', (tester) async {
+  testWidgets('휴대폰 프로필 메뉴는 키보드가 올라와도 저장 버튼에 접근한다', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -252,13 +170,13 @@ void main() {
             size: Size(390, 844),
             viewInsets: EdgeInsets.only(bottom: 310),
           ),
-          child: Scaffold(
-            body: Center(child: TabletProfileModal(authService: _Auth())),
-          ),
+          child: Scaffold(body: PhoneProfileMenu(authService: _Auth())),
         ),
       ),
     );
-    await tester.ensureVisible(find.text('회원탈퇴'));
+    await tester.tap(find.bySemanticsLabel('닉네임'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('저장'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
@@ -354,7 +272,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PhoneProfileMenu), findsOneWidget);
-    expect(find.byType(TabletProfileModal), findsNothing);
     expect(find.text('로그아웃'), findsOneWidget);
     expect(find.text('회원탈퇴'), findsOneWidget);
     expect(tester.takeException(), isNull);

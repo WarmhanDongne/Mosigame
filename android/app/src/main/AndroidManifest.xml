@@ -9,6 +9,16 @@
         android:appCategory="game"
         android:allowBackup="false"
         android:fullBackupContent="false">
+        <!-- Analytics는 사용자가 선택 동의한 뒤 Dart에서만 켭니다. -->
+        <meta-data
+            android:name="google_analytics_default_allow_analytics_storage"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_default_allow_ad_storage"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

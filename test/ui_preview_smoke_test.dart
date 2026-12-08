@@ -108,11 +108,16 @@ void main() {
     final initialDecoration =
         tester.widget<Container>(card).decoration! as BoxDecoration;
 
-    await tester.pump(const Duration(milliseconds: 1760));
+    // 안내는 2초 동안 갔다가 돌아오므로, 움직이는 순간을 찾아 확인합니다.
+    var moved = false;
+    for (var i = 0; i < 100 && !moved; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      moved = tester.getTopLeft(card) != initialPosition;
+    }
 
     final movingDecoration =
         tester.widget<Container>(card).decoration! as BoxDecoration;
-    expect(tester.getTopLeft(card), isNot(initialPosition));
+    expect(moved, isTrue);
     expect(movingDecoration.color, initialDecoration.color);
     expect(movingDecoration.boxShadow, initialDecoration.boxShadow);
     expect(find.text('물안경'), findsOneWidget);
