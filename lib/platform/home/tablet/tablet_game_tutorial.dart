@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
+import 'package:project00/platform/analytics/analytics_consent.dart';
 
 // ============================================================
 
@@ -44,6 +45,13 @@ Future<bool> runTabletTutorialIfNeeded({
   }
   if (!needed) return true;
   if (!context.mounted) return false;
+
+  unawaited(
+    MosigameAnalytics.instance.log(
+      MosigameAnalyticsEvent.tutorialStart,
+      parameters: {'game_id': tutorial.progressId},
+    ),
+  );
 
   try {
     await service.open(gameId: tutorial.progressId, players: uids);
@@ -83,9 +91,21 @@ Future<bool> runTabletTutorialIfNeeded({
     ),
   );
   if (started != true) {
+    unawaited(
+      MosigameAnalytics.instance.log(
+        MosigameAnalyticsEvent.tutorialSkip,
+        parameters: {'game_id': tutorial.progressId},
+      ),
+    );
     unawaited(service.close().catchError((Object _) {}));
     return false;
   }
+  unawaited(
+    MosigameAnalytics.instance.log(
+      MosigameAnalyticsEvent.tutorialComplete,
+      parameters: {'game_id': tutorial.progressId},
+    ),
+  );
   return true;
 }
 

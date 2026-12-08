@@ -24,6 +24,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:project00/platform/auth/models/nickname_policy.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
+import 'package:project00/platform/analytics/widgets/analytics_consent_ui.dart';
 import 'package:project00/platform/home/room/services/player_room_session_store.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
 import 'package:project00/platform/notifications/push_notification_host.dart';
@@ -639,6 +640,8 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             highlight: true,
             onTap: () => _go(_Panel.link),
           ),
+        const Divider(height: 1.5, thickness: 1.5, color: _dashLine),
+        const AnalyticsConsentSettingsRow(compact: true),
         _MenuRow(
           icon: const _DoorIcon(),
           label: context.l10n.logout,

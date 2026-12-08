@@ -754,25 +754,15 @@ class _RoomBody extends StatelessWidget {
                 key: showActiveRoom
                     ? const Key('active-room-qr-expand')
                     : const Key('invite-room-qr-expand'),
-                onTap: () => _showExpandedQr(context, roomCode),
-                // 방이 생기면 코드 글자 뒤에 QR이 나타나고, 누르면 바로 이
-                // QR이 커져 확대 창이 됩니다(로비 연출 6번).
-                child: Builder(
-                  // 확대 창이 이 QR 자리에서 커져 나옵니다.
-                  builder: (qrContext) => GestureDetector(
-                    onTap: () => _showExpandedQr(
-                      qrContext,
-                      roomCode,
-                      origin: mosiOriginOf(qrContext),
-                    ),
-                    child: _QrEntrance(
-                      roomCode: roomCode,
-                      child: RoomQrCard(
-                        roomCode: roomCode,
-                        size: side,
-                        framed: false,
-                      ),
-                    ),
+                onTap: () => _showRoomQrOverlay(context, roomCode),
+                // 방이 생기면 코드 글자 뒤에 QR이 나타나고, 누르면 현재
+                // 화면 위에 전체 화면 QR 안내를 엽니다.
+                child: _QrEntrance(
+                  roomCode: roomCode,
+                  child: RoomQrCard(
+                    roomCode: roomCode,
+                    size: side,
+                    framed: false,
                   ),
                 ),
               ),
@@ -1171,115 +1161,176 @@ class _QrEntrance extends StatelessWidget {
   );
 }
 
-Future<void> _showExpandedQr(
-  BuildContext context,
-  String roomCode, {
-  Rect? origin,
-}) {
-  return showMosiDialog<void>(
+Future<void> _showRoomQrOverlay(BuildContext context, String roomCode) {
+  return showGeneralDialog<void>(
     context: context,
-    origin: origin,
-    builder: (_) => _ExpandedRoomQrDialog(roomCode: roomCode),
+    barrierDismissible: true,
+    barrierLabel: GameLocale.select(
+      ko: 'QR 전체화면 닫기',
+      en: 'Close full-screen QR code',
+      zhHans: '关闭全屏二维码',
+      zhHant: '關閉全螢幕 QR Code',
+    ),
+    barrierColor: const Color(0xE60E0A3D),
+    transitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (context, _, _) => Material(
+      // showGeneralDialog의 페이지는 Scaffold 밖에서 그려질 수 있으므로
+      // 투명 Material로 감싸 앱의 경고용 텍스트 장식이 상속되지 않게 합니다.
+      type: MaterialType.transparency,
+      child: SafeArea(child: _FullScreenRoomQr(roomCode: roomCode)),
+    ),
+    transitionBuilder: (context, animation, _, child) => FadeTransition(
+      opacity: CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOut,
+        reverseCurve: Curves.easeIn,
+      ),
+      child: child,
+    ),
   );
 }
 
-class _ExpandedRoomQrDialog extends StatelessWidget {
-  const _ExpandedRoomQrDialog({required this.roomCode});
+/// 태블릿 방 패널 위에 표시되는 QR 전체 화면입니다.
+///
+/// 흰색 카드 모달을 새로 띄우지 않고 현재 화면을 남색으로 어둡게 덮은 뒤,
+/// 시안처럼 중앙에 `JOIN ROOM`·QR·방 코드만 배치합니다.
+class _FullScreenRoomQr extends StatelessWidget {
+  const _FullScreenRoomQr({required this.roomCode});
 
   final String roomCode;
 
   @override
   Widget build(BuildContext context) {
-    final shortestSide = MediaQuery.sizeOf(context).shortestSide;
-    final qrSize = (shortestSide * 0.52).clamp(240.0, 360.0);
-    return ConstrainedBox(
-      key: const Key('expanded-room-qr-dialog'),
-      constraints: BoxConstraints(
-        maxWidth: 460,
-        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+    final size = MediaQuery.sizeOf(context);
+    final qrSize = math.min(
+      400.0,
+      math.max(220.0, math.min(size.width * 0.46, size.height * 0.58)),
+    );
+    return Semantics(
+      scopesRoute: true,
+      explicitChildNodes: true,
+      namesRoute: true,
+      label: GameLocale.select(
+        ko: '방 QR 전체화면',
+        en: 'Full-screen room QR code',
+        zhHans: '全屏房间二维码',
+        zhHant: '全螢幕房間 QR Code',
       ),
-      child: MosiDialogFrame(
-        width: null,
-        padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
-        semanticLabel: GameLocale.select(
-          ko: '방 QR',
-          en: 'Room QR code',
-          zhHans: '房间二维码',
-          zhHant: '房間 QR Code',
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
+      child: Stack(
+        key: const Key('full-screen-room-qr-overlay'),
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            top: 8,
+            right: 8,
+            child: IconButton(
+              key: const Key('full-screen-room-qr-close'),
+              tooltip: GameLocale.select(
+                ko: 'QR 전체화면 닫기',
+                en: 'Close full-screen QR code',
+                zhHans: '关闭全屏二维码',
+                zhHant: '關閉全螢幕 QR Code',
+              ),
+              icon: const Icon(
+                Icons.close_rounded,
+                color: MosiColors.white,
+                size: 34,
+              ),
+              iconSize: 56,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 56, height: 56),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     'JOIN ROOM',
                     style: MosiFonts.grotesk(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 13,
-                      color: MosiColors.navy,
-                      letterSpacing: 2.5,
+                      size: 14,
+                      weight: FontWeight.w700,
+                      color: MosiColors.white.withValues(alpha: 0.72),
+                      letterSpacing: 3,
                     ),
                   ),
-                  const Spacer(),
-                  MosiIconButton(
-                    icon: Icons.close_rounded,
-                    tooltip: GameLocale.select(
-                      ko: 'QR 확대 닫기',
-                      en: 'Close enlarged QR code',
-                      zhHans: '关闭放大的二维码',
-                      zhHant: '關閉放大的 QR Code',
+                  const SizedBox(height: 18),
+                  _FullScreenQrCard(roomCode: roomCode, size: qrSize),
+                  const SizedBox(height: 26),
+                  Text(
+                    GameLocale.select(
+                      ko: '방 코드',
+                      en: 'Room code',
+                      zhHans: '房间码',
+                      zhHant: '房間碼',
                     ),
-                    onPressed: () => Navigator.of(context).pop(),
+                    style: MosiFonts.sans(
+                      locale: Localizations.maybeLocaleOf(context),
+                      size: 15,
+                      weight: FontWeight.w600,
+                      color: MosiColors.white.withValues(alpha: 0.72),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  _CopyableRoomCode(
+                    roomCode: roomCode,
+                    fontSize: 88,
+                    alignment: Alignment.center,
+                    color: MosiColors.white,
+                    letterSpacing: 6,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    GameLocale.select(
+                      ko: 'QR을 스캔하거나 방 코드를 입력하세요.',
+                      en: 'Scan the QR code or enter the room code.',
+                      zhHans: '扫描二维码或输入房间码。',
+                      zhHant: '掃描 QR Code 或輸入房間碼。',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: MosiFonts.sans(
+                      locale: Localizations.maybeLocaleOf(context),
+                      size: 16,
+                      color: MosiColors.white.withValues(alpha: 0.72),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              RoomQrCard(
-                key: const Key('expanded-room-qr'),
-                roomCode: roomCode,
-                size: qrSize,
-              ),
-              const SizedBox(height: 18),
-              Text(
-                GameLocale.select(
-                  ko: '방 코드',
-                  en: 'Room code',
-                  zhHans: '房间码',
-                  zhHant: '房間碼',
-                ),
-                style: MosiFonts.sans(
-                  locale: Localizations.maybeLocaleOf(context),
-                  size: 14,
-                  weight: FontWeight.w600,
-                  color: MosiColors.navy,
-                ),
-              ),
-              const SizedBox(height: 4),
-              _CopyableRoomCode(
-                roomCode: roomCode,
-                fontSize: 64,
-                alignment: Alignment.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                GameLocale.select(
-                  ko: 'QR을 스캔하거나 방 코드를 눌러 복사하세요.',
-                  en: 'Scan the QR code or tap the room code to copy it.',
-                  zhHans: '扫描二维码，或点击房间码复制。',
-                  zhHant: '掃描 QR Code，或點擊房間碼複製。',
-                ),
-                textAlign: TextAlign.center,
-                style: MosiFonts.sans(
-                  locale: Localizations.maybeLocaleOf(context),
-                  size: 13,
-                  color: MosiColors.muted,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FullScreenQrCard extends StatelessWidget {
+  const _FullScreenQrCard({required this.roomCode, required this.size});
+
+  final String roomCode;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    const outerPadding = 18.0;
+    return Container(
+      key: const Key('full-screen-room-qr'),
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(outerPadding),
+      decoration: BoxDecoration(
+        color: MosiColors.white,
+        border: Border.all(color: MosiColors.ink, width: 4),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: RoomQrCard(
+        roomCode: roomCode,
+        size: size - outerPadding * 2,
+        framed: false,
       ),
     );
   }
@@ -1600,6 +1651,8 @@ class _CopyableRoomCode extends StatelessWidget {
     required this.fontSize,
     this.alignment = Alignment.centerLeft,
     this.staggered = false,
+    this.color = MosiColors.navy,
+    this.letterSpacing,
   });
 
   final String roomCode;
@@ -1608,14 +1661,16 @@ class _CopyableRoomCode extends StatelessWidget {
 
   /// 새 방 코드가 생기면 글자가 한 자씩 차례로 또렷해집니다.
   final bool staggered;
+  final Color color;
+  final double? letterSpacing;
 
   @override
   Widget build(BuildContext context) {
     final style = MosiFonts.grotesk(
       locale: Localizations.maybeLocaleOf(context),
       size: fontSize,
-      color: MosiColors.navy,
-      letterSpacing: fontSize * 0.18,
+      color: color,
+      letterSpacing: letterSpacing ?? fontSize * 0.18,
       height: 1,
     );
     return Semantics(

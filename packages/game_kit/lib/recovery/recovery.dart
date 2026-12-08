@@ -19,4 +19,3 @@ export 'widgets/game_interruption_layer.dart';
 export 'widgets/game_reconnect_screen.dart';
 export 'widgets/game_recovery_layer.dart';
 export 'widgets/game_request_notice.dart';
-export 'widgets/network_unavailable_modal.dart';

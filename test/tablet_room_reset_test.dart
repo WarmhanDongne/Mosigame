@@ -615,7 +615,7 @@ void main() {
       provider.dispose();
     });
 
-    testWidgets('구성원 참여 후 작은 QR을 누르면 중앙에 확대한다', (tester) async {
+    testWidgets('구성원 참여 후 작은 QR을 누르면 전체 화면 안내를 연다', (tester) async {
       final service = _FakeRoomService();
       final provider = _provider(service)
         ..roomCode = 'ABCDE'
@@ -636,19 +636,31 @@ void main() {
       await tester.tap(find.byKey(const Key('active-room-qr-expand')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('expanded-room-qr-dialog')), findsOneWidget);
+      expect(
+        find.byKey(const Key('full-screen-room-qr-overlay')),
+        findsOneWidget,
+      );
       expect(find.text('참여 QR'), findsNothing);
       expect(find.text('ABCDE'), findsNWidgets(2));
+      for (final text in ['JOIN ROOM', '방 코드', 'QR을 스캔하거나 방 코드를 입력하세요.']) {
+        final style = DefaultTextStyle.of(
+          tester.element(find.text(text)),
+        ).style;
+        expect(style.decoration, isNot(TextDecoration.underline), reason: text);
+      }
       expect(
-        tester.getSize(find.byKey(const Key('expanded-room-qr'))).width,
+        tester.getSize(find.byKey(const Key('full-screen-room-qr'))).width,
         greaterThan(92),
       );
       expect(service.createCalls, 0);
       expect(service.closeCalls, 0);
 
-      await tester.tap(find.byTooltip('QR 확대 닫기'));
+      await tester.tap(find.byTooltip('QR 전체화면 닫기'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('expanded-room-qr-dialog')), findsNothing);
+      expect(
+        find.byKey(const Key('full-screen-room-qr-overlay')),
+        findsNothing,
+      );
       provider.dispose();
     });
 
@@ -662,7 +674,10 @@ void main() {
       expect(find.byKey(const Key('active-room-qr-expand')), findsNothing);
       await tester.tap(find.byKey(const Key('invite-room-qr-expand')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('expanded-room-qr-dialog')), findsOneWidget);
+      expect(
+        find.byKey(const Key('full-screen-room-qr-overlay')),
+        findsOneWidget,
+      );
       expect(service.createCalls, 0);
       expect(service.closeCalls, 0);
       provider.dispose();

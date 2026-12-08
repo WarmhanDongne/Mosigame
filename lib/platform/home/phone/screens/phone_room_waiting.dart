@@ -57,6 +57,7 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
   PhoneGameOrientation? _roomOrientation;
   bool _isHandlingForcedExit = false;
   OverlayEntry? _forcedExitOverlay;
+  final Set<OverlayEntry> _removedForcedExitOverlays = <OverlayEntry>{};
   PhoneRoomLeaveStage _leaveStage = PhoneRoomLeaveStage.idle;
   String? _leaveError;
   late final AnimationController _leaveTransition = AnimationController(
@@ -234,10 +235,7 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
         await Future<void>.delayed(routeExitMotion);
       }
     } finally {
-      if (overlay.mounted) overlay.remove();
-      if (identical(_forcedExitOverlay, overlay)) {
-        _forcedExitOverlay = null;
-      }
+      _removeForcedExitOverlay(overlay);
     }
   }
 
@@ -269,10 +267,18 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
         await Future<void>.delayed(routeExitMotion);
       }
     } finally {
-      if (overlay.mounted) overlay.remove();
-      if (identical(_forcedExitOverlay, overlay)) {
-        _forcedExitOverlay = null;
-      }
+      _removeForcedExitOverlay(overlay);
+    }
+  }
+
+  /// 강퇴 안내는 타이머·라우트 dispose·강퇴 스트림이 같은 프레임에 끝낼 수
+  /// 있습니다. OverlayEntry.mounted는 remove 직후 한 프레임 동안 true일 수
+  /// 있으므로 mounted만 확인하면 두 번째 remove가 발생합니다.
+  void _removeForcedExitOverlay(OverlayEntry overlay) {
+    if (!_removedForcedExitOverlays.add(overlay)) return;
+    if (overlay.mounted) overlay.remove();
+    if (identical(_forcedExitOverlay, overlay)) {
+      _forcedExitOverlay = null;
     }
   }
 
@@ -575,7 +581,9 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
     _gameStatusSubscription?.cancel();
     final forcedExitOverlay = _forcedExitOverlay;
     _forcedExitOverlay = null;
-    if (forcedExitOverlay?.mounted ?? false) forcedExitOverlay!.remove();
+    if (forcedExitOverlay != null) {
+      _removeForcedExitOverlay(forcedExitOverlay);
+    }
     _forcedExitTransition.dispose();
     _leaveTransition.dispose();
     if (_roomOrientation == PhoneGameOrientation.landscapeOnly) {

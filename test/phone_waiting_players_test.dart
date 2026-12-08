@@ -419,6 +419,56 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('강퇴 안내가 dispose와 종료 처리를 동시에 만나도 Overlay를 한 번만 제거한다', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final provider = _provider();
+    addTearDown(provider.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PlatformTheme.light(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                PhoneFlowRoute<void>(
+                  builder: (_) => PhoneRoomWaiting(provider: provider),
+                ),
+              ),
+              child: const Text('홈'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('홈'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    provider
+      ..roomCode = null
+      ..wasKicked = true
+      ..notifyListeners();
+    await tester.pump();
+    expect(
+      find.byKey(const Key('phone-room-forced-exit-overlay')),
+      findsOneWidget,
+    );
+
+    // 라우트 dispose가 먼저 Overlay를 제거해도, 진행 중인 종료 작업의 finally가
+    // 같은 엔트리를 다시 제거하지 않아야 합니다.
+    await tester.pumpWidget(const MaterialApp(home: Text('홈')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final gameId in ['liars_poker', 'final_call', 'mafia', 'holdem']) {
     testWidgets('$gameId 자리 배치 대기는 테이블 면 색을 공유하고 자리 찾기·상단 프로필을 숨긴다', (
       tester,

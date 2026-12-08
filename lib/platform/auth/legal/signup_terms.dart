@@ -320,9 +320,10 @@ const _privacyPolicyKo = LegalDocument(
           '• 프로필: 닉네임, 프로필 사진(선택), 보유 게임 정보 (이용자가 직접 입력·선택)\n'
           '• 게임 이용(방): 방 코드, 방에서 사용하는 닉네임과 캐릭터 아이콘, 접속 상태와 마지막 접속 시각, 게임 진행 정보 (서비스 이용 중 자동 생성)\n'
           '• 오류·장애 대응: 오류 보고서(앱 오류 정보, 기기 모델과 운영체제 버전, 회원 식별값), 서버 처리 기록(회원 식별값, 방 코드, 처리 결과) (서비스 이용 중 자동 생성·수집)\n'
+          '• 선택적 익명 사용 통계: 앱 실행·세션 시간, 기기 종류·운영체제·앱 버전, 방 생성·입장 결과, 게임별 시작·종료·중도 종료·다시 하기·이용 시간·참가 인원, 튜토리얼·룰북 이용 횟수 (이용자가 별도 동의한 경우에만 수집)\n'
           '• 앱 무결성 확인: 앱 변조 여부와 기기 무결성을 확인하기 위한 신호 (Google Firebase App Check가 자동으로 확인)\n'
           '기기에는 방에 다시 접속하기 위한 식별 정보, 이메일 인증 대기 정보, 언어·사운드 설정이 저장됩니다. 이 정보는 이용자의 기기에만 저장되며 운영자의 서버로 전송되지 않습니다.\n'
-          '서비스는 위치정보를 수집하지 않고, 광고나 맞춤형 서비스를 위한 행태정보를 수집하지 않습니다.',
+          '서비스는 위치정보를 수집하지 않고, 광고나 맞춤형 서비스를 위한 행태정보를 수집하지 않습니다. 선택적 익명 사용 통계는 광고 목적이 아닙니다.',
     ),
     (
       '2. 개인정보의 이용 목적',
@@ -330,7 +331,8 @@ const _privacyPolicyKo = LegalDocument(
           '2. 방 생성·입장과 게임 진행 등 서비스 제공\n'
           '3. 같은 방 참가자에게 닉네임을 표시하는 등 게임 이용 환경 제공\n'
           '4. 오류 분석과 서비스 안정화, 앱 변조·비정상 접속 방지\n'
-          '5. 이용자의 문의·민원 처리, 약관 위반 행위에 대한 조치와 공지·통지',
+          '5. 선택 동의한 경우 익명 사용 통계를 분석해 게임과 사용성을 개선\n'
+          '6. 이용자의 문의·민원 처리, 약관 위반 행위에 대한 조치와 공지·통지',
     ),
     (
       '3. 개인정보의 보유 및 이용 기간',
@@ -340,6 +342,7 @@ const _privacyPolicyKo = LegalDocument(
           '• 가입 미완료 정보(가입 진행 상태): 가입을 완료하지 않은 경우 가입 진행 상태 정보(회원 식별값, 로그인 방식, 진행 상태)를 보관하며, 이용자가 삭제를 요청하면 지체 없이 삭제합니다.\n'
           '• 방과 게임 진행 정보: 호스트가 방을 닫으면 약 1분 뒤, 게임이 끝났거나 연결이 끊긴 방은 마지막 활동 후 15분이 지나면 자동 삭제합니다. 게임 기록은 별도로 보관하지 않습니다.\n'
           '• 오류 보고서·서버 처리 기록: 제공 서비스의 기본 보관 기간 동안만 보관합니다(Firebase Crashlytics 약 90일, Google Cloud Logging 기본 30일).\n'
+          '• 선택적 익명 사용 통계: 동의한 날부터 14개월. 기간이 지나면 통계를 삭제하고 다시 동의를 받습니다. 동의를 철회하면 이후 수집을 중단합니다.\n'
           '관련 법령에 따라 보관해야 하는 정보는 해당 법령이 정한 기간 동안 보관합니다.',
     ),
     (
@@ -349,9 +352,9 @@ const _privacyPolicyKo = LegalDocument(
     (
       '5. 개인정보 처리 위탁 및 국외 이전',
       '서비스 제공을 위해 다음 업체의 서비스를 이용하며, 이 과정에서 개인정보가 처리되거나 국외로 이전될 수 있습니다.\n'
-          '• Google LLC(Firebase: 인증, Firestore, Realtime Database, Storage, Cloud Functions, App Check, Crashlytics)\n'
+          '• Google LLC(Firebase: 인증, Firestore, Realtime Database, Storage, Cloud Functions, App Check, Crashlytics, Analytics)\n'
           '  - 항목: 위 1.의 수집 항목 전체\n'
-          '  - 목적: 회원 인증, 데이터 저장, 게임 서버 운영, 앱 무결성 확인, 오류 보고\n'
+          '  - 목적: 회원 인증, 데이터 저장, 게임 서버 운영, 앱 무결성 확인, 오류 보고, 동의한 경우 익명 사용 통계 분석\n'
           '  - 국가: 싱가포르(Realtime Database), 미국(Storage, 인증, 오류 보고). Firestore와 서버 기능은 서울에 있습니다.\n'
           '  - 시기·방법: 서비스 이용 시 네트워크(암호화 통신)를 통해 수시 전송\n'
           '  - 기간: 위 3.의 보유 기간과 같음\n'
@@ -1012,9 +1015,10 @@ const _privacyPolicyEn = LegalDocument(
           '• Profile: nickname, profile photo (optional), owned games (entered or selected by the user)\n'
           '• Game use (rooms): room code, nickname and character icon used in the room, connection status and last connection time, game progress (generated during use)\n'
           '• Error and outage handling: crash reports (app error information, device model and OS version, member ID) and server processing logs (member ID, room code, result) (generated or collected during use)\n'
+          '• Optional anonymous usage statistics: app launches and session time, device type, OS and app version, room creation/join results, per-game starts, finishes, abandons, replays, play time and participant count, and tutorial/rulebook use (collected only after separate consent)\n'
           '• App integrity checks: signals used to check whether the app was modified and the device\'s integrity (checked automatically by Google Firebase App Check)\n'
           'The device stores information for reconnecting to rooms, pending email verification, and language and sound settings. This stays on the device and is not sent to the Operator\'s servers.\n'
-          'The Service does not collect location information or behavioral information for advertising or personalization.',
+          'The Service does not collect location information or behavioral information for advertising or personalization. Optional anonymous usage statistics are not used for advertising.',
     ),
     (
       '2. Purposes',
@@ -1022,7 +1026,8 @@ const _privacyPolicyEn = LegalDocument(
           '2. Providing the Service, such as creating and joining rooms and running games\n'
           '3. Providing the game environment, such as showing nicknames to participants in the same room\n'
           '4. Analyzing errors, stabilizing the Service, and preventing modified apps and abnormal access\n'
-          '5. Handling inquiries and complaints, acting on violations of the terms, and sending notices',
+          '5. Improving the games and usability by analyzing optional anonymous usage statistics when consented\n'
+          '6. Handling inquiries and complaints, acting on violations of the terms, and sending notices',
     ),
     (
       '3. Retention',
@@ -1032,6 +1037,7 @@ const _privacyPolicyEn = LegalDocument(
           '• Incomplete sign-up information: if sign-up is not completed, sign-up progress information (member ID, sign-in method, progress) is kept and deleted without delay on request.\n'
           '• Room and game progress: deleted automatically about 1 minute after the host closes the room, or 15 minutes after the last activity for rooms whose game ended or that were disconnected. Game records are not kept separately.\n'
           '• Crash reports and server logs: kept only for the providers\' default retention periods (Firebase Crashlytics about 90 days, Google Cloud Logging 30 days by default).\n'
+          '• Optional anonymous usage statistics: 14 months from consent. They are deleted and consent is requested again after that period; collection stops after consent is withdrawn.\n'
           'Information that must be kept by law is kept for the period the law requires.',
     ),
     (
@@ -1041,9 +1047,9 @@ const _privacyPolicyEn = LegalDocument(
     (
       '5. Processors and international transfers',
       'We use the following services to provide the Service, and personal information may be processed or transferred abroad in the process.\n'
-          '• Google LLC (Firebase: Authentication, Firestore, Realtime Database, Storage, Cloud Functions, App Check, Crashlytics)\n'
+          '• Google LLC (Firebase: Authentication, Firestore, Realtime Database, Storage, Cloud Functions, App Check, Crashlytics, Analytics)\n'
           '  - Items: all items in section 1\n'
-          '  - Purpose: authentication, data storage, game server operation, app integrity checks, crash reporting\n'
+          '  - Purpose: authentication, data storage, game server operation, app integrity checks, crash reporting, and consented anonymous usage statistics\n'
           '  - Country: Singapore (Realtime Database), United States (Storage, Authentication, crash reporting). Firestore and server functions are in Seoul.\n'
           '  - When and how: sent over encrypted network connections whenever the Service is used\n'
           '  - Period: same as section 3\n'
@@ -1135,9 +1141,10 @@ const _privacyPolicyZhHans = LegalDocument(
           '• 个人资料：昵称、头像（可选）、已拥有的游戏信息（由用户输入或选择）\n'
           '• 游戏使用（房间）：房间代码、房间内使用的昵称和角色图标、连接状态及最后连接时间、游戏进行信息（使用服务时自动生成）\n'
           '• 错误与故障处理：错误报告（应用错误信息、设备型号与操作系统版本、会员标识）、服务器处理记录（会员标识、房间代码、处理结果）（使用服务时自动生成或收集）\n'
+          '• 可选的匿名使用统计：应用启动与会话时间、设备类型、操作系统与应用版本、房间创建与加入结果、各游戏开始、结束、中途退出、再次开始、游戏时间与参与人数，以及教程和规则书使用情况（仅在单独同意后收集）\n'
           '• 应用完整性检查：用于检查应用是否被篡改及设备完整性的信号（由 Google Firebase App Check 自动检查）\n'
           '设备上会保存用于重新加入房间的识别信息、邮箱验证等待信息以及语言和声音设置。这些信息仅保存在用户设备上，不会发送到运营方服务器。\n'
-          '服务不收集位置信息，也不收集用于广告或个性化服务的行为信息。',
+          '服务不收集位置信息，也不收集用于广告或个性化服务的行为信息。可选的匿名使用统计不用于广告。',
     ),
     (
       '2. 个人信息的使用目的',
@@ -1145,7 +1152,8 @@ const _privacyPolicyZhHans = LegalDocument(
           '2. 提供创建与加入房间、进行游戏等服务\n'
           '3. 提供游戏环境，例如向同一房间的参与者显示昵称\n'
           '4. 分析错误与稳定服务、防止应用篡改和异常访问\n'
-          '5. 处理用户咨询与投诉、对违反条款的行为采取措施以及发送公告和通知',
+          '5. 在用户同意时分析匿名使用统计，以改善游戏和使用体验\n'
+          '6. 处理用户咨询与投诉、对违反条款的行为采取措施以及发送公告和通知',
     ),
     (
       '3. 个人信息的保存与使用期间',
@@ -1155,15 +1163,16 @@ const _privacyPolicyZhHans = LegalDocument(
           '• 未完成注册的信息：未完成注册时，保存注册进度信息（会员标识、登录方式、进度状态），用户要求删除时立即删除。\n'
           '• 房间与游戏进行信息：房主关闭房间约1分钟后，或游戏已结束、连接已中断的房间在最后一次活动15分钟后自动删除。游戏记录不另行保存。\n'
           '• 错误报告与服务器处理记录：仅在服务提供方的默认保存期间内保存（Firebase Crashlytics 约90天，Google Cloud Logging 默认30天）。\n'
+          '• 可选的匿名使用统计：自同意之日起保存14个月。期满后删除统计并再次征求同意；撤回同意后停止收集。\n'
           '依法需要保存的信息，将在相关法律规定的期间内保存。',
     ),
     ('4. 向第三方提供个人信息', '运营方不向第三方提供用户的个人信息。但有法律依据或调查机关依法定程序要求时除外。'),
     (
       '5. 委托处理与境外传输',
       '为提供服务，我们使用下列公司的服务，在此过程中个人信息可能被处理或传输至境外。\n'
-          '• Google LLC（Firebase：认证、Firestore、Realtime Database、Storage、Cloud Functions、App Check、Crashlytics）\n'
+          '• Google LLC（Firebase：认证、Firestore、Realtime Database、Storage、Cloud Functions、App Check、Crashlytics、Analytics）\n'
           '  - 项目：第1项所列全部收集项目\n'
-          '  - 目的：会员认证、数据存储、游戏服务器运行、应用完整性检查、错误报告\n'
+          '  - 目的：会员认证、数据存储、游戏服务器运行、应用完整性检查、错误报告以及经同意的匿名使用统计分析\n'
           '  - 国家：新加坡（Realtime Database）、美国（Storage、认证、错误报告）。Firestore 和服务器功能位于首尔。\n'
           '  - 时间与方式：使用服务时通过网络（加密通信）随时传输\n'
           '  - 期间：与第3项的保存期间相同\n'
@@ -1255,9 +1264,10 @@ const _privacyPolicyZhHant = LegalDocument(
           '• 個人資料：暱稱、頭像（可選）、已擁有的遊戲資訊（由使用者輸入或選擇）\n'
           '• 遊戲使用（房間）：房間代碼、房間內使用的暱稱和角色圖示、連線狀態及最後連線時間、遊戲進行資訊（使用服務時自動生成）\n'
           '• 錯誤與故障處理：錯誤報告（應用錯誤資訊、裝置型號與作業系統版本、會員標識）、伺服器處理記錄（會員標識、房間代碼、處理結果）（使用服務時自動生成或收集）\n'
+          '• 可選的匿名使用統計：應用啟動與工作階段時間、裝置類型、作業系統與應用程式版本、房間建立與加入結果、各遊戲開始、結束、中途退出、再次開始、遊戲時間與參與人數，以及教學與規則書使用情況（僅在單獨同意後收集）\n'
           '• 應用完整性檢查：用於檢查應用是否被篡改及裝置完整性的訊號（由 Google Firebase App Check 自動檢查）\n'
           '裝置上會儲存用於重新加入房間的識別資訊、電子郵件信箱驗證等待資訊以及語言和聲音設定。這些資訊僅儲存在使用者裝置上，不會傳送到營運方伺服器。\n'
-          '服務不收集位置資訊，也不收集用於廣告或個性化服務的行為資訊。',
+          '服務不收集位置資訊，也不收集用於廣告或個人化服務的行為資訊。可選的匿名使用統計不適用於廣告。',
     ),
     (
       '2. 個人資訊的使用目的',
@@ -1265,7 +1275,8 @@ const _privacyPolicyZhHant = LegalDocument(
           '2. 提供建立與加入房間、進行遊戲等服務\n'
           '3. 提供遊戲環境，例如向同一房間的參與者顯示暱稱\n'
           '4. 分析錯誤與穩定服務、防止應用篡改和異常存取\n'
-          '5. 處理使用者諮詢與投訴、對違反條款的行為採取措施以及傳送公告和通知',
+          '5. 在使用者同意時分析匿名使用統計，以改善遊戲和使用體驗\n'
+          '6. 處理使用者諮詢與投訴、對違反條款的行為採取措施以及傳送公告和通知',
     ),
     (
       '3. 個人資訊的儲存與使用期間',
@@ -1275,15 +1286,16 @@ const _privacyPolicyZhHant = LegalDocument(
           '• 未完成註冊的資訊：未完成註冊時，儲存註冊進度資訊（會員標識、登入方式、進度狀態），使用者要求刪除時立即刪除。\n'
           '• 房間與遊戲進行資訊：房主關閉房間約1分鐘後，或遊戲已結束、連線已中斷的房間在最後一次活動15分鐘後自動刪除。遊戲記錄不另行儲存。\n'
           '• 錯誤報告與伺服器處理記錄：僅在服務提供方的預設儲存期間內儲存（Firebase Crashlytics 約90天，Google Cloud Logging 預設30天）。\n'
+          '• 可選的匿名使用統計：自同意之日起儲存14個月。期滿後刪除統計並再次徵求同意；撤回同意後停止收集。\n'
           '依法需要儲存的資訊，將在相關法律規定的期間內儲存。',
     ),
     ('4. 向第三方提供個人資訊', '營運方不向第三方提供使用者的個人資訊。但有法律依據或調查機關依法定程式要求時除外。'),
     (
       '5. 委託處理與境外傳輸',
       '為提供服務，我們使用下列公司的服務，在此過程中個人資訊可能被處理或傳輸至境外。\n'
-          '• Google LLC（Firebase：認證、Firestore、Realtime Database、Storage、Cloud Functions、App Check、Crashlytics）\n'
+          '• Google LLC（Firebase：認證、Firestore、Realtime Database、Storage、Cloud Functions、App Check、Crashlytics、Analytics）\n'
           '  - 項目：第1項所列全部收集項目\n'
-          '  - 目的：會員認證、資料儲存、遊戲伺服器執行、應用完整性檢查、錯誤報告\n'
+          '  - 目的：會員認證、資料儲存、遊戲伺服器執行、應用完整性檢查、錯誤報告以及經同意的匿名使用統計分析\n'
           '  - 國家：新加坡（Realtime Database）、美國（Storage、認證、錯誤報告）。Firestore 和伺服器功能位於首爾。\n'
           '  - 時間與方式：使用服務時透過網路（加密通訊）隨時傳輸\n'
           '  - 期間：與第3項的儲存期間相同\n'

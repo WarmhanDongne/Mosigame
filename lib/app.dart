@@ -85,6 +85,7 @@ class App extends StatelessWidget {
                 : ShorebirdPatchGate(
                     child: AuthGate(
                       gameCatalog: const GameRegistry(),
+                      showAnalyticsConsent: true,
                       userChanges: userChanges,
                       emailLinks: emailLinks,
                       initialEmailLink: initialEmailLink,
