@@ -1,0 +1,262 @@
+{
+  "eleven_phone_draw.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_phone_draw_reveal.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_phone_early_end.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_phone_final.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_phone_first.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_phone_game_draw.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_phone_result.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_phone_second.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_tablet_draw.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_tablet_draw_reveal.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_tablet_early_end.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_tablet_final.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_tablet_first.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_tablet_game_draw.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_tablet_result.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "eleven_tablet_second.webp": {
+    "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_phone_call.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_phone_dealing.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_phone_draw.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_phone_result.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_phone_turn.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_phone_winner.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_tablet_call.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_tablet_dealing.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_tablet_draw.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_tablet_result.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_tablet_turn.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "final_tablet_winner.webp": {
+    "source": "./test/system_map/final_call_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_phone_challenge.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_phone_deal.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_phone_penalty.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_phone_start.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_phone_turn.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_phone_winner.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_tablet_challenge.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_tablet_deal.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_tablet_penalty.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_tablet_start.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_tablet_turn.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "liars_tablet_winner.webp": {
+    "source": "./test/system_map/liars_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_phone_finished.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_phone_firing.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_phone_outcome.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_phone_revealing.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_phone_rotating.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_phone_selecting.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_tablet_finished.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_tablet_firing.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_tablet_outcome.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_tablet_revealing.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_tablet_rotating.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  },
+  "russian_tablet_selecting.webp": {
+    "source": "./test/system_map/russian_roulette_shots_test.dart",
+    "capturedAt": "2026-12-10",
+    "baseCommit": "c764e074"
+  }
+}
