@@ -6,7 +6,7 @@ import {withTransactionRandom} from '../lib/common/transaction-random.js';
 import {runGameCommandTransaction} from '../lib/game-interruption/game-command-transaction.js';
 import {excludeElevenPlayer, finishElevenForInsufficientPlayers, finishElevenGame,
   createElevenGame, pickElevenTile, submitElevenTile, timeoutElevenTurn,
-  completeElevenPhase} from '../lib/eleven/game.js';
+  completeElevenPhase, endElevenGameByController} from '../lib/eleven/game.js';
 
 const players = [
   {uid: 'a', nickname: 'A', characterId: 'bear', seatIndex: 0},
@@ -192,6 +192,29 @@ test('exclude, insufficient-player finish and manual end have no winner', () => 
     assert.equal(game.public.finishReason, reason);
     assert.equal(game.public.winnerUid, null);
   }
+});
+
+test('controller end on a finished result switches to manual so phones leave the result', () => {
+  for (const [reason, winnerUid] of [['winner', 'a'], ['draw', null]]) {
+    const game = makeGame();
+    finishElevenGame(game, 5000, reason, winnerUid, 'allRounds');
+    const revision = game.public.revision;
+    endElevenGameByController(game, 6000);
+    assert.equal(game.public.status, 'finished');
+    assert.equal(game.public.finishReason, 'manual');
+    assert.equal(game.public.winnerUid, null);
+    assert.equal(game.public.finishDetail, undefined);
+    assert.equal(game.public.finishedAt, 5000);
+    assert.equal(game.public.revision, revision + 1);
+    // 이미 수동 종료면 다시 눌러도 바뀌지 않습니다.
+    endElevenGameByController(game, 7000);
+    assert.equal(game.public.revision, revision + 1);
+  }
+  const playing = makeGame();
+  endElevenGameByController(playing, 5000);
+  assert.equal(playing.public.status, 'finished');
+  assert.equal(playing.public.finishReason, 'manual');
+  assert.equal(playing.public.winnerUid, null);
 });
 
 test('old instance command cannot mutate a restarted game; duplicate command replays', async () => {

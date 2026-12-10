@@ -6,7 +6,7 @@ import {assertStartGameSnapshot, startGameFingerprint} from "../common/start-gam
 import {leaveSessionRequest} from "../game-interruption/leave-request.js";
 import {replayGameCommand, runGameCommandTransaction} from "../game-interruption/game-command-transaction.js";
 import {
-  canRestartElevenGame, completeElevenPhase, createElevenGame, finishElevenGame,
+  canRestartElevenGame, completeElevenPhase, createElevenGame, endElevenGameByController,
   normalizeElevenGame, pickElevenTile, submitElevenTile, timeoutElevenTurn,
 } from "./game.js";
 import {ELEVEN_DRAW_TILES} from "./rules.js";
@@ -82,7 +82,7 @@ export const game_eleven_complete_phase = onCall<Data>({region: REGION}, (reques
 
 export const game_eleven_end_game = onCall<Data>({region: REGION}, (request) =>
   mutate(request, "game_eleven_end_game", true, (game, _data, _uid, now) => {
-    finishElevenGame(game, now);
+    endElevenGameByController(game, now);
     return {success: true, revision: game.public.revision};
   }));
 

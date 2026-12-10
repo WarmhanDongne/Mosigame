@@ -330,7 +330,7 @@
 </head>
 <body>
   <div class="shell">
-    <div class="topline"><div class="mark"><span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 84 84"><rect x="0" y="0" width="60" height="20" rx="6"/><rect x="64" y="0" width="20" height="60" rx="6"/><rect x="24" y="64" width="60" height="20" rx="6"/><rect x="0" y="24" width="20" height="60" rx="6"/></svg></span>모시겜 <small>/ 개발자용 코드 안내</small></div><div class="meta-control"><button id="meta-trigger" type="button" aria-label="현재 페이지 선택" aria-expanded="false" aria-controls="page-menu"><span id="page-current-label">프론트</span><span class="meta-stamp">확인일 2026.12.06 · 앱 1.0.1+9</span><span class="meta-chevron" aria-hidden="true">⌄</span></button><nav id="page-menu" aria-label="페이지 선택" hidden><button type="button" data-sheet="front" aria-current="page">01 · 프론트</button><button type="button" data-sheet="game">02 · 게임</button><button type="button" data-sheet="backend">03 · 백엔드·파이어베이스</button><button type="button" data-sheet="other">04 · 기타</button><button type="button" data-sheet="recovery">05 · 재연결·복구</button></nav></div></div>
+    <div class="topline"><div class="mark"><span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 84 84"><rect x="0" y="0" width="60" height="20" rx="6"/><rect x="64" y="0" width="20" height="60" rx="6"/><rect x="24" y="64" width="60" height="20" rx="6"/><rect x="0" y="24" width="20" height="60" rx="6"/></svg></span>모시겜 <small>/ 개발자용 코드 안내</small></div><div class="meta-control"><button id="meta-trigger" type="button" aria-label="현재 페이지 선택" aria-expanded="false" aria-controls="page-menu"><span id="page-current-label">프론트</span><span class="meta-stamp">확인일 2026.12.10 · 앱 1.0.1+9</span><span class="meta-chevron" aria-hidden="true">⌄</span></button><nav id="page-menu" aria-label="페이지 선택" hidden><button type="button" data-sheet="front" aria-current="page">01 · 프론트</button><button type="button" data-sheet="game">02 · 게임</button><button type="button" data-sheet="backend">03 · 백엔드·파이어베이스</button><button type="button" data-sheet="other">04 · 기타</button><button type="button" data-sheet="recovery">05 · 재연결·복구</button></nav></div></div>
     <header class="hero">
       <div class="hero-copy">
         <div class="eyebrow">개발자 참고 문서</div>
@@ -637,7 +637,7 @@
         ['후공 제출','phase: secondSubmit','선공 제출 완료 P04 / 후공 P05 / 자동 제출 P06(1.5초 뒤 P04 또는 G6)','선공 색 공개, 후공 60초 T05-N·자동 제출 카드 진입 T06-N·T06-N-A','game_eleven_submit_tile / timeout_turn','functions/src/eleven/callables.ts'],
         ['라운드 결과','phase: roundResult','결과 확인 안내 G6(두 휴대폰 공통)','딤 → 두 제출 카드 모으기 → 승리·패배 또는 동점 → 카드 복귀 → 언딤 T07-N-D·T08-N-D(4.0초), 전적 칸에 각자 결과와 선 표식','game_eleven_complete_phase','functions/src/eleven/callables.ts'],
         ['조기 종료','status: finished · finishDetail: earlyEnd','조기 종료 안내 G7','점수 차가 남은 라운드보다 큼, 종료 연출 × 2 T10-N-D','서버가 결과 반영 때 결정','functions/src/eleven/game.ts'],
-        ['최종 결과','status: finished · finishReason: winner | draw','이긴 사람 P08 / 진 사람 P09 / 무승부 P10','11라운드 종료 연출 T11-N-D → 가로 마주 앉기 최종 점수·다시하기·HOME T13-N, 동점이면 무승부 T13-D-N(방 자동 복귀 없음)','game_eleven_start_game(재시작) / end_game','functions/src/eleven/callables.ts']
+        ['최종 결과','status: finished · finishReason: winner | draw','이긴 사람 P08 / 진 사람 P09 / 무승부 P10','11라운드 종료 연출 T11-N-D → 가로 마주 앉기 최종 점수·다시하기·HOME T13-N, 동점이면 무승부 T13-D-N(방 자동 복귀 없음). 태블릿 HOME·설정 게임 종료는 end_game 성공 뒤 exitGameRoute로 닫고, 서버가 manual로 바꿔 휴대폰도 방으로 복귀(#344)','game_eleven_start_game(재시작) / end_game','functions/src/eleven/callables.ts']
       ]}
     };
     const functionData=JSON.parse(document.getElementById('function-data').textContent);
@@ -751,7 +751,7 @@
       game_eleven_submit_tile:['휴대폰에서 차례인 사람이 타일을 제출','본인·차례(선공/후공)·라운드·남은 타일·deadline을 확인','같은 transaction에서 private.played에 덧붙이고 색만 공개하고 후공 차례로 넘기거나, 두 번째 제출이면 판정해 roundResult로 전환'],
       game_eleven_timeout_turn:['마감 약 1초 뒤 태블릿이, 3초 뒤 휴대폰이 예비로 요청','서버 시각이 deadline 이후인지와 현재 phase·round를 확인','첫 요청만 반영해 남은 타일 중 무작위 하나를 자동 제출(private.played에도 기록)'],
       game_eleven_complete_phase:['태블릿이 공개(1.83초)·결과(2.95초) 연출을 끝낼 때','controller 세션과 revision 일치를 확인','다음 라운드·조기 종료·11라운드 승부 종료·무승부 종료 중 하나로 진행. 배포 전 옛 finalTie 뽑기 상태는 무승부로 정리'],
-      game_eleven_end_game:['태블릿 설정에서 수동 종료할 때','controller 세션과 현재 게임 인스턴스를 확인','승자 없이 manual로 종료'],
+      game_eleven_end_game:['태블릿 설정 게임 종료 또는 결과 화면 HOME','controller 세션과 현재 게임 인스턴스를 확인','진행 중이면 승자 없이 manual로 종료. 이미 승부·무승부로 끝났으면 finishReason을 manual·winnerUid를 null로 한 번 바꿔 휴대폰도 결과 화면을 닫음(#344)'],
       game_eleven_leave_game:['플레이어가 직접 나갈 때','현재 방 참가·게임 인스턴스를 확인','공용 이탈 처리, 2인 게임이라 승자 없이 인원 부족 종료']
     };
     const sharedDesign={

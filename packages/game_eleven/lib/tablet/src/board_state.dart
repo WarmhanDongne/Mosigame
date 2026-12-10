@@ -30,6 +30,9 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
   bool _roundMoveReady = true;
   bool _creamReady = true;
   Timer? _closingTimer;
+
+  /// HOME·설정 종료가 서버 응답을 기다리는 중인지입니다(중복 호출 방지).
+  bool _endingGame = false;
   Timer? _resultRevealTimer;
   Timer? _resultEmphasisTimer;
   Timer? _gameEndTimer;
@@ -494,12 +497,22 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
     );
   }
 
+  /// 결과 화면 HOME과 설정의 '게임 종료'가 함께 쓰는 종료 흐름입니다.
+  ///
+  /// 이미 끝난 결과 화면이어도 서버에 종료를 보냅니다. 서버가 종료 사유를
+  /// 수동 종료로 바꿔야 휴대폰도 결과 화면을 닫고 방으로 돌아갑니다. 서버
+  /// 확정 뒤에는 [exitGameRoute]로 닫습니다. `maybePop()`은 맨 위 라우트
+  /// 하나만 닫아 게임 화면에 갇힐 수 있습니다(라이어스포커·홀덤과 같은 흐름).
+  /// 실패하면 결과 화면에 남고 재시도 안내로 다시 보낼 수 있습니다.
   Future<void> _endAndExit() async {
-    if (!_game.isFinished) {
+    if (_endingGame) return;
+    _endingGame = true;
+    try {
       final ended = await _controller.endGame();
-      if (!ended) return;
+      if (ended && mounted) exitGameRoute(context);
+    } finally {
+      _endingGame = false;
     }
-    if (mounted) await Navigator.of(context).maybePop();
   }
 
   void _openRules() {
@@ -582,7 +595,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
           onRules: _openRules,
           onSettings: () => unawaited(_openSettings()),
           onRestart: () => unawaited(controller.restartGame()),
-          onHome: () => unawaited(Navigator.of(context).maybePop()),
+          onHome: () => unawaited(_endAndExit()),
         ),
       ),
     );
