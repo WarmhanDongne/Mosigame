@@ -25,6 +25,7 @@ import 'package:project00/platform/home/store/screens/tablet_store_screen.dart';
 import 'package:project00/platform/home/tablet/screens/tablet_game_detail.dart';
 import 'package:project00/platform/sound/lobby_music.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_game_shelf.dart';
+import 'package:project00/platform/home/tablet/widgets/tablet_lobby_return_guard.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_layout.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_content_transition.dart';
 import 'package:project00/platform/home/tablet/tablet_lobby_selection.dart';
@@ -352,10 +353,15 @@ class _TabletHomeState extends State<TabletHome>
     final cleanupTarget = await roomProvider.captureGameTarget();
     if (!mounted) return;
     final gameRoute = GameExitMaterialPageRoute<void>(
-      builder: (_) => game.buildTabletScreen(
-        playerLayout: layout,
-        provider: roomProvider,
-        roomCode: roomCode,
+      // 결과 화면에서 인원이 부족해져 서버가 방을 대기실로 되돌리면 로비로 돌아갑니다.
+      builder: (_) => TabletLobbyReturnGuard(
+        listenable: roomProvider,
+        isReturnedToLobby: () => isRoomReturnedToLobby(roomProvider),
+        child: game.buildTabletScreen(
+          playerLayout: layout,
+          provider: roomProvider,
+          roomCode: roomCode,
+        ),
       ),
     );
     Navigator.of(context).push(gameRoute);

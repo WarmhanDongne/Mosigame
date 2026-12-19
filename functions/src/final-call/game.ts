@@ -3,6 +3,7 @@
 import {gameRandomInt as randomInt} from "../common/transaction-random.js";
 
 import {HttpsError} from "firebase-functions/v2/https";
+import {assertRestartPlayerCount, compactSeatIndexes} from "../common/restart-players.js";
 
 import {
   FINAL_CALL_CARDS_PER_PLAYER,
@@ -36,6 +37,7 @@ export function createFinalCallDeck(): FinalCallCard[] {
 /** 로비 참가자를 Final Call 공개 플레이어로 변환합니다. */
 export async function createFinalCallPlayers(
   roomPlayers: FinalCallRoom["players"],
+  options: {restart?: boolean} = {},
 ): Promise<Record<string, FinalCallPlayer>> {
   if (!roomPlayers) {
     throw new HttpsError("failed-precondition", "참가 플레이어가 없습니다.");
@@ -43,21 +45,32 @@ export async function createFinalCallPlayers(
 
   const activeEntries = Object.entries(roomPlayers)
     .filter(([, value]) => value.role === "player" && value.status === "active");
-  const players: Record<string, FinalCallPlayer> = {};
-  for (const [uid, value] of activeEntries) {
+  for (const [, value] of activeEntries) {
     if (!Number.isInteger(value.seatIndex)) {
       throw new HttpsError(
         "failed-precondition",
         "모든 플레이어의 자리를 먼저 지정해주세요.",
       );
     }
+  }
+  const seated = activeEntries.map(([uid, value]) => ({
+    uid,
+    value,
+    seatIndex: value.seatIndex as number,
+  }));
+  // 다시 하기는 자리 배치를 건너뛰므로, 결과 화면에서 누가 나가도 남은
+  // 사람의 앉은 순서를 유지한 채 자리 번호와 팀을 다시 매깁니다.
+  if (options.restart) assertRestartPlayerCount("final_call", seated.length);
+  const ordered = options.restart ? compactSeatIndexes(seated) : seated;
+  const players: Record<string, FinalCallPlayer> = {};
+  for (const {uid, value, seatIndex} of ordered) {
     players[uid] = {
       uid,
       nickname: typeof value.nickname === "string" ? value.nickname : "Player",
       characterId: typeof value.characterId === "string" ?
         value.characterId : "frog",
-      seatIndex: value.seatIndex as number,
-      team: finalCallTeamForSeat(value.seatIndex as number, activeEntries.length),
+      seatIndex,
+      team: finalCallTeamForSeat(seatIndex, activeEntries.length),
       status: "alive",
       lives: 3,
     };

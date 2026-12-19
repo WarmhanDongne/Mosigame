@@ -37,6 +37,7 @@ import {
 } from "./cleanup-signal.js";
 import {RecoveryRoom, registerRecoveryFailure} from "../game-interruption/recovery-state.js";
 import {randomUUID} from "node:crypto";
+import {isRoomShowingResult, returnFinishedRoomIfInsufficient} from "./finished-room-return.js";
 import {
   allocateRoomConnection, assertRoomTarget,
   parseSessionId, recordRoomOperation, roomOperationResult, SessionRoom,
@@ -528,6 +529,7 @@ export const removeRealtimeRoomPlayer = onCall<RemovePlayerData>(
       assertControllerSession(room, uid, request.data?.controllerSessionId);
       assertRoomTarget(room as SessionRoom, request.data?.roomInstanceId, request.data?.presenceProtocol);
       if (room.players?.[playerUid]) {
+        const wasShowingResult = isRoomShowingResult(room);
         const playing = room.status === "playing" ||
           room.game?.public?.status === "playing";
         if (playing) {
@@ -561,6 +563,7 @@ export const removeRealtimeRoomPlayer = onCall<RemovePlayerData>(
         }
         delete room.players[playerUid];
         room.membershipRevision = (room.membershipRevision ?? 0) + 1;
+        returnFinishedRoomIfInsufficient(room, wasShowingResult, now);
       }
       return room;
     });
