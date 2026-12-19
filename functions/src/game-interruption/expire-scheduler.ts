@@ -6,6 +6,7 @@ import {findGhostPlayers} from "../room/ghost-player-policy.js";
 import {advanceCleanupCursor, cleanupScanPage} from "../room/room-cleanup.js";
 import {runPrimedTransaction} from "../room/room-transaction.js";
 import {expireRecoveryCauses, RecoveryRoom} from "./recovery-state.js";
+import {isRoomShowingResult, returnFinishedRoomIfInsufficient} from "../room/finished-room-return.js";
 const REGION = "asia-northeast3";
 
 /** Reuse the existing scan; never exclude players or manufacture game progress. */
@@ -80,8 +81,10 @@ export const cleanupGhostRoomPlayers = onSchedule(
               now,
             });
             if (ghosts.length === 0) return;
+            const wasShowingResult = isRoomShowingResult(room);
             for (const uid of ghosts) delete room.players?.[uid];
             room.membershipRevision = (room.membershipRevision ?? 0) + 1;
+            returnFinishedRoomIfInsufficient(room, wasShowingResult, now);
             count = ghosts.length;
             return room;
           });
@@ -104,6 +107,7 @@ interface GhostRoom {
   connections?: import("../room/session-contract.js").SessionRoom["connections"];
   membershipRevision?: number;
   status?: string;
+  selectedGame?: string;
   players?: Record<string, Record<string, unknown>>;
   game?: {public?: {status?: string}};
 }

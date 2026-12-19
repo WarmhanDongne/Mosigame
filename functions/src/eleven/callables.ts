@@ -3,6 +3,7 @@ import {getDatabase} from "firebase-admin/database";
 import {CallableRequest, HttpsError, onCall} from "firebase-functions/v2/https";
 import {assertControllerSession} from "../room/controller-session.js";
 import {assertStartGameSnapshot, startGameFingerprint} from "../common/start-game-transaction.js";
+import {assertRestartPlayerCount, assertRoomCanRestart, compactSeatIndexes} from "../common/restart-players.js";
 import {leaveSessionRequest} from "../game-interruption/leave-request.js";
 import {replayGameCommand, runGameCommandTransaction} from "../game-interruption/game-command-transaction.js";
 import {
@@ -26,14 +27,17 @@ export const game_eleven_start_game = onCall<Data>({region: REGION}, async (requ
   if (!snapshot) throw new HttpsError("not-found", "방을 찾을 수 없습니다.");
   const fingerprint = startGameFingerprint(snapshot);
   assertControllerSession(snapshot, uid, request.data?.controllerSessionId);
-  if (snapshot.selectedGame !== "eleven") throw new HttpsError("failed-precondition", "선택한 게임과 일치하지 않습니다.");
   const restart = request.data?.restart === true;
+  // 결과 화면 퇴장으로 방이 이미 대기실로 돌아갔으면 새 판을 만들지 않습니다.
+  if (restart) assertRoomCanRestart(snapshot);
+  if (snapshot.selectedGame !== "eleven") throw new HttpsError("failed-precondition", "선택한 게임과 일치하지 않습니다.");
   if (!restart && snapshot.status !== "seating") throw new HttpsError("failed-precondition", "자리 배치를 먼저 완료해주세요.");
   if (restart && !canRestartElevenGame(snapshot.game)) throw new HttpsError("failed-precondition", "다시 시작할 게임이 없습니다.");
   const result = await runGameCommandTransaction(ref, request, "game_eleven_start_game", (raw, now) => {
     if (!raw) return raw;
     const room = raw as ElevenRoom;
     assertControllerSession(room, uid, request.data?.controllerSessionId);
+    if (restart) assertRoomCanRestart(room);
     assertStartGameSnapshot(fingerprint, room);
     if (room.selectedGame !== "eleven" || (restart ? !canRestartElevenGame(room.game) : room.status !== "seating")) {
       throw new HttpsError("failed-precondition", "게임 시작 상태가 바뀌었습니다.");
@@ -44,10 +48,12 @@ export const game_eleven_start_game = onCall<Data>({region: REGION}, async (requ
       characterId: String(player.characterId ?? ""),
       seatIndex: Number(player.seatIndex),
     }));
+    if (restart) assertRestartPlayerCount("eleven", players.length);
     if (players.length !== 2 || players.some((p) => !Number.isInteger(p.seatIndex))) {
       throw new HttpsError("failed-precondition", "두 참가자의 좌석이 필요합니다.");
     }
-    room.game = createElevenGame(players, now);
+    // 다시 하기는 자리 배치를 건너뛰므로 앉은 순서를 유지한 채 자리 번호를 0, 1로 다시 매깁니다.
+    room.game = createElevenGame(restart ? compactSeatIndexes(players) : players, now);
     return room;
   }, () => ({success: true, roomCode}));
   if (!result.committed) throw new HttpsError("aborted", "게임을 시작하지 못했습니다.");

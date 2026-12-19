@@ -3,6 +3,7 @@ import {getDatabase} from "firebase-admin/database";
 import {CallableRequest, HttpsError, onCall} from "firebase-functions/v2/https";
 import {assertControllerSession} from "../room/controller-session.js";
 import {assertStartGameSnapshot, startGameFingerprint} from "../common/start-game-transaction.js";
+import {assertRestartPlayerCount, assertRoomCanRestart, compactSeatIndexes} from "../common/restart-players.js";
 import {leaveSessionRequest} from "../game-interruption/leave-request.js";
 import {replayGameCommandFromRoom, runGameCommandTransaction} from "../game-interruption/game-command-transaction.js";
 import {
@@ -30,8 +31,10 @@ export const game_russian_roulette_start_game = onCall<Data>({region: REGION}, a
   if (!snapshot) throw new HttpsError("not-found", "방을 찾을 수 없습니다.");
   const fingerprint = startGameFingerprint(snapshot);
   assertControllerSession(snapshot, uid, request.data?.controllerSessionId);
-  if (snapshot.selectedGame !== "russian_roulette") throw new HttpsError("failed-precondition", "선택한 게임과 일치하지 않습니다.");
   const restart = request.data?.restart === true;
+  // 결과 화면 퇴장으로 방이 이미 대기실로 돌아갔으면 새 판을 만들지 않습니다.
+  if (restart) assertRoomCanRestart(snapshot);
+  if (snapshot.selectedGame !== "russian_roulette") throw new HttpsError("failed-precondition", "선택한 게임과 일치하지 않습니다.");
   if (!restart && snapshot.status !== "seating") throw new HttpsError("failed-precondition", "자리 배치를 먼저 완료해주세요.");
   if (restart && !canRestartRussianRouletteGame(snapshot.game)) {
     throw new HttpsError("failed-precondition", "다시 시작할 러시안 룰렛 게임을 찾을 수 없습니다.");
@@ -41,6 +44,7 @@ export const game_russian_roulette_start_game = onCall<Data>({region: REGION}, a
     if (!raw) return raw;
     const room = raw as RussianRouletteRoom;
     assertControllerSession(room, uid, request.data?.controllerSessionId);
+    if (restart) assertRoomCanRestart(room);
     assertStartGameSnapshot(fingerprint, room);
     if (restart && !canRestartRussianRouletteGame(room.game)) {
       throw new HttpsError("failed-precondition", "다시 시작할 러시안 룰렛 게임을 찾을 수 없습니다.");
@@ -51,7 +55,9 @@ export const game_russian_roulette_start_game = onCall<Data>({region: REGION}, a
       characterId: String(player.characterId ?? ""),
       seatIndex: Number(player.seatIndex),
     })).filter((player) => Number.isInteger(player.seatIndex)).sort((a, b) => a.seatIndex - b.seatIndex);
-    room.game = createRussianRouletteGame(players, now);
+    // 다시 하기는 자리 배치를 건너뛰므로 남은 사람의 앉은 순서를 유지한 채 자리 번호를 다시 매깁니다.
+    if (restart) assertRestartPlayerCount("russian_roulette", players.length);
+    room.game = createRussianRouletteGame(restart ? compactSeatIndexes(players) : players, now);
     targetUid = room.game.public.targetUid;
     return room;
   }, () => ({success: true, roomCode, targetUid}));

@@ -346,6 +346,11 @@ const _commonUiCopy = <String, (String, String, String)>{
     '人数不足，游戏即将结束',
     '人數不足，遊戲即將結束',
   ),
+  '인원 부족으로 로비로 이동합니다': (
+    'Returning to the lobby because there are too few players',
+    '人数不足，正在返回大厅',
+    '人數不足，正在返回大廳',
+  ),
   '계속 진행 동의를 얻지 못해 게임을 종료합니다': (
     'The game is ending because consent to continue was not received',
     '未获得继续游戏的同意，游戏即将结束',
