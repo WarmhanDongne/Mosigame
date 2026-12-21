@@ -53,6 +53,11 @@ import firebase_messaging
           result(FlutterError(code: "alternate_icons_unavailable", message: "Alternate icons are unavailable", details: nil))
           return
         }
+        // 같은 아이콘을 다시 지정하면 iOS가 변경 알림을 또 띄우므로 건너뜁니다.
+        if UIApplication.shared.alternateIconName == iconName {
+          result(nil)
+          return
+        }
         UIApplication.shared.setAlternateIconName(iconName) { error in
           if let error = error {
             result(FlutterError(code: "icon_change_failed", message: error.localizedDescription, details: nil))
