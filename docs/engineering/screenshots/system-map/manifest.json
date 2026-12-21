@@ -16,8 +16,8 @@
   },
   "eleven_phone_final.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-19",
+    "baseCommit": "7b7c362c"
   },
   "eleven_phone_first.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
@@ -26,8 +26,8 @@
   },
   "eleven_phone_game_draw.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-19",
+    "baseCommit": "7b7c362c"
   },
   "eleven_phone_result.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",

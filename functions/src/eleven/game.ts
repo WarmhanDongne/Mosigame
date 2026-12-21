@@ -222,6 +222,26 @@ export function finishElevenForInsufficientPlayers(game: ElevenGameState, now: n
   if (game.public.status === "playing") finishElevenGame(game, now, "insufficientPlayers");
 }
 
+/**
+ * 태블릿의 게임 종료 명령입니다. 진행 중이면 수동 종료하고, 이미 승부·무승부로
+ * 끝난 결과 화면이면 종료 사유를 수동 종료로 한 번 바꿉니다. 그래야 휴대폰도
+ * '정상 결과가 아님'으로 판단해 결과 화면을 닫고 방으로 돌아갑니다
+ * (라이어스포커 등 다른 게임과 같은 정책).
+ */
+export function endElevenGameByController(game: ElevenGameState, now: number): void {
+  normalizeElevenGame(game);
+  const pub = game.public;
+  if (pub.status !== "finished") {
+    finishElevenGame(game, now, "manual");
+    return;
+  }
+  if (pub.finishReason === "manual") return;
+  pub.finishReason = "manual";
+  pub.winnerUid = null;
+  delete pub.finishDetail;
+  touch(game, now);
+}
+
 export function finishElevenGame(game: ElevenGameState, now: number,
   reason: "winner" | "draw" | "manual" | "insufficientPlayers" = "manual",
   winnerUid: string | null = null,

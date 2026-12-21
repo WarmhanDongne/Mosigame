@@ -109,14 +109,18 @@ class ElevenPhoneNoirView extends StatelessWidget {
                   children: [
                     if (isTurnStage && !isEnd)
                       Positioned.fill(child: ColoredBox(color: turnBackground)),
-                    _topBar(
-                      mySeat: mySeat,
-                      opponentUid: opponentUid,
-                      myScore: myScore,
-                      theirScore: theirScore,
-                      status: isEnd ? null : status,
-                      reducedMotion: MediaQuery.disableAnimationsOf(context),
-                    ),
+                    // 게임 종료 화면(P08·P09·P10)은 시안대로 상단 줄(점수 칩·?·나가기)이
+                    // 없습니다. 휴대폰은 결과 화면에서 스스로 나가지 않는 것이 다른
+                    // 게임과 같은 정책입니다(#365).
+                    if (!isEnd)
+                      _topBar(
+                        mySeat: mySeat,
+                        opponentUid: opponentUid,
+                        myScore: myScore,
+                        theirScore: theirScore,
+                        status: status,
+                        reducedMotion: MediaQuery.disableAnimationsOf(context),
+                      ),
                     if (screen == ElevenPhoneScreen.p10Draw) ...[
                       ..._drawConfetti(mosiTheme: MosiColorTheme.of(context)),
                       _drawEnd(
@@ -278,13 +282,13 @@ class ElevenPhoneNoirView extends StatelessWidget {
         );
 
   /// 상단 줄(시안 P05-W): [점수 칩] [상태 칩 flex:1] [?] [나가기], 간격 14.
-  /// 결과 화면(P08–P10)은 상태 칩 자리를 비운다.
+  /// 결과 화면(P08–P10)에는 상단 줄이 없다.
   Widget _topBar({
     required int mySeat,
     required String opponentUid,
     required int myScore,
     required int theirScore,
-    required (String, String)? status,
+    required (String, String) status,
     required bool reducedMotion,
   }) {
     final players = game.public.players;
@@ -305,21 +309,18 @@ class ElevenPhoneNoirView extends StatelessWidget {
             opponentSeat: opponentSeat,
           ),
           const SizedBox(width: ElevenNoirSpacing.topBarGap),
-          if (status == null)
-            const Spacer()
-          else
-            Expanded(
-              child: Transform.translate(
-                offset: Offset(reducedMotion ? 0 : _shakeX, 0),
-                child: ElevenPhoneStatusChip(
-                  tag: status.$1,
-                  message: status.$2,
-                  color: _turnColor,
-                  textColor: _turnTextColor,
-                  timer: _timerChip(),
-                ),
+          Expanded(
+            child: Transform.translate(
+              offset: Offset(reducedMotion ? 0 : _shakeX, 0),
+              child: ElevenPhoneStatusChip(
+                tag: status.$1,
+                message: status.$2,
+                color: _turnColor,
+                textColor: _turnTextColor,
+                timer: _timerChip(),
               ),
             ),
+          ),
           const SizedBox(width: ElevenNoirSpacing.topBarGap),
           _menuButton(true, ElevenScreenCopy.rules, onRules),
           const SizedBox(width: ElevenNoirSpacing.topBarGap),
