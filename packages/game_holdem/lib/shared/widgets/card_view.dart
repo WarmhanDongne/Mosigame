@@ -3,6 +3,7 @@ import 'package:game_holdem/game_assets.dart';
 import 'package:game_holdem/game_theme.dart';
 import 'package:game_holdem/shared/models/game_models.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 /// 카드 앞면의 배치 방식입니다.
 enum HoldemCardLayout {
@@ -44,7 +45,7 @@ class HoldemCardView extends StatelessWidget {
     final radius = BorderRadius.circular(width * .115);
     final face = card;
     final shadow = BoxShadow(
-      color: Colors.black.withValues(alpha: .45),
+      color: MosiRuntimeColors.resolve(Colors.black.withValues(alpha: .45)),
       blurRadius: width * .18,
       offset: Offset(0, width * .075),
     );
@@ -63,7 +64,7 @@ class HoldemCardView extends StatelessWidget {
           height: height,
           decoration: BoxDecoration(
             borderRadius: radius,
-            color: Colors.white,
+            color: MosiRuntimeColors.resolve(Colors.white),
             boxShadow: [shadow],
           ),
           clipBehavior: Clip.antiAlias,
@@ -71,19 +72,27 @@ class HoldemCardView extends StatelessWidget {
             width: width,
             height: height,
             fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const ColoredBox(color: Colors.white),
+            errorBuilder: (_, _, _) =>
+                ColoredBox(color: MosiRuntimeColors.resolve(Colors.white)),
           ),
         ),
       );
     }
     final suit = HoldemSuit.from(face.suit);
-    final color = suit.red ? HoldemColors.cardRed : HoldemColors.cardBlack;
+    final color = MosiRuntimeColors.resolve(
+      suit.red ? HoldemColors.cardRed : HoldemColors.cardBlack,
+    );
     final rank = holdemRankLabel(face.rank);
     final shadows = [
       if (emphasis == HoldemCardEmphasis.win) ...[
-        const BoxShadow(color: HoldemColors.ivory, spreadRadius: 3),
         BoxShadow(
-          color: HoldemColors.ivory.withValues(alpha: .65),
+          color: MosiRuntimeColors.resolve(HoldemColors.ivory),
+          spreadRadius: 3,
+        ),
+        BoxShadow(
+          color: MosiRuntimeColors.resolve(
+            HoldemColors.ivory.withValues(alpha: .65),
+          ),
           blurRadius: 24,
           spreadRadius: 3,
         ),
@@ -94,9 +103,11 @@ class HoldemCardView extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: HoldemColors.cardFace,
+        color: MosiRuntimeColors.resolve(HoldemColors.cardFace),
         borderRadius: radius,
-        border: Border.all(color: HoldemColors.cardEdge),
+        border: Border.all(
+          color: MosiRuntimeColors.resolve(HoldemColors.cardEdge),
+        ),
         boxShadow: shadows,
       ),
       child: switch (layout) {

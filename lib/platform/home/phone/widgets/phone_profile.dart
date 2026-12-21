@@ -5,6 +5,7 @@ import 'package:project00/platform/localization/platform_localizations.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
 import 'package:project00/platform/profile/widgets/tablet_profile.dart';
 import 'package:project00/platform/profile/widgets/phone_profile_menu.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 
 class PhoneProfile extends StatelessWidget {
   const PhoneProfile({super.key});
@@ -31,7 +32,8 @@ class PhoneProfile extends StatelessWidget {
               onTap: openProfile,
               child: ProfileAvatar(
                 user: user,
-                size: 40,
+                size: PlatformUiDimensions.lobbyHeaderCircleDiameter,
+                characterId: updates.characterIdFor(user?.uid),
                 name: pending?.nickname,
                 image: pending?.imageBytes == null
                     ? null

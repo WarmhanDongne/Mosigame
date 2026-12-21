@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [lobby_cinematic.dart] 는 로비 1인칭 규칙 연출에서 바닥에 놓인 태블릿 화면을 그리는 파일이다.
 //
 // - [Package] : ELEVEN
@@ -956,10 +957,11 @@ class _DrawSlot extends StatelessWidget {
     );
     return switch (kind) {
       0 => CustomPaint(
-        painter: const ElevenDashedBorderPainter(
+        painter: ElevenDashedBorderPainter(
           radius: radius,
           width: 2,
           color: ElevenV2Colors.mutedOnDim,
+          mosiTheme: MosiColorTheme.of(context),
         ),
         child: Center(child: mark(ElevenV2Colors.mutedOnDim, 66, '?')),
       ),
@@ -1395,8 +1397,10 @@ class _FinalLayer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        const Positioned.fill(
-          child: CustomPaint(painter: _TableStripePainter()),
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _TableStripePainter(mosiTheme: MosiColorTheme.of(context)),
+          ),
         ),
         Positioned(
           left: 24,
@@ -1429,13 +1433,19 @@ class _FinalLayer extends StatelessWidget {
 
 /// 최종 결과 판 바탕(#262524 + 135° 옅은 줄무늬)입니다.
 class _TableStripePainter extends CustomPainter {
-  const _TableStripePainter();
+  final MosiColorTheme mosiTheme;
+
+  const _TableStripePainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = ElevenNoirColors.table,
+      Paint()
+        ..color = mosiTheme.pick(
+          MosiColorRole.darkSurface,
+          ElevenNoirColors.table,
+        ),
     );
     final paint = Paint()
       ..color = const Color(0x09FFFFFF)
@@ -1451,7 +1461,8 @@ class _TableStripePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TableStripePainter oldDelegate) => false;
+  bool shouldRepaint(_TableStripePainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 /// 가운데 점선입니다.

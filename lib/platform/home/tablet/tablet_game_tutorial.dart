@@ -1,3 +1,4 @@
+import 'package:project00/platform/theme/game_visual_scope.dart';
 // [tablet_game_tutorial.dart] 는 자리 배치가 끝난 뒤, 게임 시작 명령을 보내기
 // 전에 첫 플레이 튜토리얼을 띄울지 정하고 띄우는 파일이다.
 //
@@ -10,6 +11,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_transitions.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
@@ -46,13 +48,6 @@ Future<bool> runTabletTutorialIfNeeded({
   if (!needed) return true;
   if (!context.mounted) return false;
 
-  unawaited(
-    MosigameAnalytics.instance.log(
-      MosigameAnalyticsEvent.tutorialStart,
-      parameters: {'game_id': tutorial.progressId},
-    ),
-  );
-
   try {
     await service.open(gameId: tutorial.progressId, players: uids);
   } catch (error) {
@@ -60,6 +55,13 @@ Future<bool> runTabletTutorialIfNeeded({
     return true;
   }
   if (!context.mounted) return false;
+
+  unawaited(
+    MosigameAnalytics.instance.log(
+      MosigameAnalyticsEvent.tutorialStart,
+      parameters: {'game_id': tutorial.progressId, 'source': 'automatic'},
+    ),
+  );
 
   final players = [
     for (final player in layout.players)
@@ -71,30 +73,28 @@ Future<bool> runTabletTutorialIfNeeded({
       ),
   ];
   final started = await Navigator.of(context).push<bool>(
-    PageRouteBuilder<bool>(
-      transitionDuration: const Duration(milliseconds: 420),
-      reverseTransitionDuration: const Duration(milliseconds: 280),
-      pageBuilder: (routeContext, _, _) => PopScope(
+    MosiPageRoute<bool>(
+      builder: (routeContext) => PopScope(
         // 뒤로 가기 한 번으로 모두의 튜토리얼이 사라지지 않게 막습니다.
         canPop: false,
-        child: GameTutorialTabletHost(
-          tutorial: tutorial,
-          service: service,
-          players: players,
-          onFinished: (start) {
-            if (routeContext.mounted) Navigator.of(routeContext).pop(start);
-          },
+        child: GameVisualScope(
+          child: GameTutorialTabletHost(
+            tutorial: tutorial,
+            service: service,
+            players: players,
+            onFinished: (start) {
+              if (routeContext.mounted) Navigator.of(routeContext).pop(start);
+            },
+          ),
         ),
       ),
-      transitionsBuilder: (_, animation, _, child) =>
-          FadeTransition(opacity: animation, child: child),
     ),
   );
   if (started != true) {
     unawaited(
       MosigameAnalytics.instance.log(
         MosigameAnalyticsEvent.tutorialSkip,
-        parameters: {'game_id': tutorial.progressId},
+        parameters: {'game_id': tutorial.progressId, 'source': 'automatic'},
       ),
     );
     unawaited(service.close().catchError((Object _) {}));
@@ -103,7 +103,7 @@ Future<bool> runTabletTutorialIfNeeded({
   unawaited(
     MosigameAnalytics.instance.log(
       MosigameAnalyticsEvent.tutorialComplete,
-      parameters: {'game_id': tutorial.progressId},
+      parameters: {'game_id': tutorial.progressId, 'source': 'automatic'},
     ),
   );
   return true;

@@ -21,8 +21,22 @@ const REGION = "asia-northeast3";
 type ProfileData = {
   nickname?: unknown;
   profileImageUrl?: unknown;
+  profileCharacterId?: unknown;
   consents?: unknown;
 };
+
+const PROFILE_CHARACTER_IDS = new Set([
+  "cat", "bear", "bee", "kindbear", "hedgehog", "elephant", "shark", "owl",
+]);
+
+/**
+ * Returns the normalized key used by the nickname index.
+ * @param {string} value Nickname to normalize.
+ * @return {string} Normalized nickname key.
+ */
+function nicknameKey(value: string): string {
+  return value.trim().toLocaleLowerCase("ko-KR");
+}
 
 /**
  * Requires an authenticated callable request.
@@ -155,19 +169,31 @@ export const completeOnboardingProfile = onCall<ProfileData>(
     }
     const nickname = rawNickname.trim();
     const profileImageUrl = optionalProfileUrl(request.data?.profileImageUrl);
+    const profileCharacterId =
+      typeof request.data?.profileCharacterId === "string" &&
+        PROFILE_CHARACTER_IDS.has(request.data.profileCharacterId) ?
+        request.data.profileCharacterId : "cat";
     // 처음 가입을 마칠 때는 약관 동의(필수 세 가지·지금 버전)가 있어야 합니다.
     // 동의 기록은 서버 시각으로 남깁니다.
     const consents = parseSignupConsents(request.data?.consents);
     const db = getFirestore();
     const onboardingRef = db.collection("userOnboarding").doc(uid);
     const userRef = db.collection("users").doc(uid);
+    const nicknameIndexRef = db
+      .collection("nicknameIndex")
+      .doc(nicknameKey(nickname));
     const authUser = await getAuth().getUser(uid);
 
     await db.runTransaction(async (transaction) => {
-      const [onboarding, userSnapshot] = await Promise.all([
+      const [onboarding, userSnapshot, nicknameIndex] = await Promise.all([
         transaction.get(onboardingRef),
         transaction.get(userRef),
+        transaction.get(nicknameIndexRef),
       ]);
+      const indexedUid = nicknameIndex.data()?.uid;
+      if (typeof indexedUid === "string" && indexedUid !== uid) {
+        throw new HttpsError("already-exists", "이미 사용 중인 닉네임입니다.");
+      }
       const status = parseOnboardingStatus(onboarding.data()?.status);
       if (onboarding.data()?.provider === "legacyPassword" &&
           !authUser.emailVerified) {
@@ -192,6 +218,8 @@ export const completeOnboardingProfile = onCall<ProfileData>(
         uid,
         email: authUser.email ?? null,
         nickname,
+        nicknameKey: nicknameKey(nickname),
+        profileCharacterId,
         profileImageUrl,
         updatedAt: FieldValue.serverTimestamp(),
         ...(!userSnapshot.exists ? {
@@ -206,6 +234,11 @@ export const completeOnboardingProfile = onCall<ProfileData>(
             agreedAt: FieldValue.serverTimestamp(),
           },
         } : {}),
+      }, {merge: true});
+      transaction.set(nicknameIndexRef, {
+        uid,
+        nickname,
+        updatedAt: FieldValue.serverTimestamp(),
       }, {merge: true});
       transaction.set(onboardingRef, {
         uid,

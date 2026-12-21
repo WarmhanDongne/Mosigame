@@ -37,6 +37,7 @@ flutter:
     - assets/images/patch/
     - assets/images/others/
     - assets/images/character/
+    - assets/images/character/christmas/
     - assets/images/covers/
   fonts:
     - family: IBMPlexSansKR

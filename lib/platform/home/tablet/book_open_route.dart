@@ -1,3 +1,4 @@
+import 'package:project00/platform/theme/platform_paints.dart';
 // [book_open_route.dart] 는 선반의 책을 중심으로 자리 배치 화면이 퍼지는 전환을 구성하는 파일이다.
 //
 // - [Platform] : 태블릿 로비
@@ -10,7 +11,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 
-const bookOpenTransitionDuration = Duration(milliseconds: 920);
+/// 책이 먼저 중앙에 모이는 전용 시간표를 사용합니다.
+const bookOpenTransitionDuration = MosiTransitions.bookOpen;
 
 /// 선택한 책이 이동을 마치는 화면 중앙 자리입니다.
 ///
@@ -137,7 +139,10 @@ class BookOpenRoute<T> extends PageRouteBuilder<T> {
                               decoration: BoxDecoration(
                                 color: coverColor,
                                 border: Border.all(
-                                  color: MosiColors.ink,
+                                  color: PlatformPaints.resolve(
+                                    MosiColorTheme.of(context),
+                                    MosiColors.ink,
+                                  ),
                                   width: 3,
                                 ),
                               ),

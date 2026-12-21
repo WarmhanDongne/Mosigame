@@ -808,7 +808,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       constraints: const BoxConstraints(maxWidth: 696),
       child: AnimatedContainer(
         key: const Key('seat-layout-hint-pill'),
-        duration: const Duration(milliseconds: 160),
+        duration: MosiMotion.state,
         height: _bannerHeight,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -1877,7 +1877,7 @@ class _SeatCardState extends State<_SeatCard> with TickerProviderStateMixin {
           ),
           child: AnimatedScale(
             scale: widget.isDragging ? 1.06 : 1,
-            duration: const Duration(milliseconds: 120),
+            duration: MosiMotion.press,
             child: Stack(
               clipBehavior: Clip.none,
               children: [

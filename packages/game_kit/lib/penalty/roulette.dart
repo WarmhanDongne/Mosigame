@@ -18,6 +18,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:game_kit/core/diagnostics/game_communication_log.dart';
 import 'package:game_kit/game_feedback.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/sound/sound_effects.dart';
@@ -453,10 +454,14 @@ class _PenaltyRouletteState extends State<PenaltyRoulette>
                           vertical: 14,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xE6171518),
+                          color: MosiColorTheme.of(
+                            context,
+                          ).resolve(const Color(0xE6171518)),
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(
-                            color: const Color(0xFFF2E14C),
+                            color: MosiColorTheme.of(
+                              context,
+                            ).resolve(const Color(0xFFF2E14C)),
                             width: 3,
                           ),
                         ),
@@ -468,8 +473,10 @@ class _PenaltyRouletteState extends State<PenaltyRoulette>
                             zhHant: '再用力甩一下',
                           ),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Color(0xFFF7F0DF),
+                          style: TextStyle(
+                            color: MosiColorTheme.of(
+                              context,
+                            ).resolve(const Color(0xFFF7F0DF)),
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
                           ),
@@ -564,18 +571,22 @@ class RouletteWheel extends StatelessWidget {
         ambient: ambient,
         result: result,
         resultAnimation: resultAnimation,
+        mosiTheme: MosiColorTheme.of(context),
       ),
     ),
   );
 }
 
 class _SaloonWheelPainter extends CustomPainter {
+  final MosiColorTheme mosiTheme;
+
   _SaloonWheelPainter({
     required this.angle,
     required this.sections,
     required this.ambient,
     required this.result,
     required this.resultAnimation,
+    this.mosiTheme = MosiColorTheme.base,
   }) : super(repaint: Listenable.merge([angle, ?ambient, ?resultAnimation]));
 
   final ValueListenable<double> angle;
@@ -591,6 +602,8 @@ class _SaloonWheelPainter extends CustomPainter {
   static const _abyss = Color(0xFF0D0912);
   static const _neon = Color(0xFFFF3B4E);
 
+  Color _theme(Color color) => mosiTheme.resolve(color);
+
   @override
   void paint(Canvas canvas, Size size) {
     final scale = size.shortestSide / 1000;
@@ -603,10 +616,14 @@ class _SaloonWheelPainter extends CustomPainter {
       _WheelGeometry.outer * 2,
       _WheelGeometry.outer * 2,
     );
-    final goldShader = const RadialGradient(
+    final goldShader = RadialGradient(
       center: Alignment(-.3, -.5),
       radius: .9,
-      colors: [_goldLight, Color(0xFFE2C27E), _goldDeep],
+      colors: [
+        _theme(_goldLight),
+        _theme(const Color(0xFFE2C27E)),
+        _theme(_goldDeep),
+      ],
       stops: [0, .4, 1],
     ).createShader(outerRect);
 
@@ -615,28 +632,31 @@ class _SaloonWheelPainter extends CustomPainter {
       c + const Offset(13, 21),
       340 * _k,
       Paint()
-        ..color = const Color(0x8C000000)
+        ..color = _theme(const Color(0x8C000000))
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 21),
     );
     canvas.drawCircle(
       c,
       _WheelGeometry.outer,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF3A2A22), Color(0xFF140C09)],
+          colors: [
+            _theme(const Color(0xFF3A2A22)),
+            _theme(const Color(0xFF140C09)),
+          ],
         ).createShader(outerRect),
     );
     canvas.drawCircle(
       c,
       _WheelGeometry.outer,
       Paint()
-        ..color = _gold
+        ..color = _theme(_gold)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4 * _k,
     );
-    canvas.drawCircle(c, _WheelGeometry.inner, Paint()..color = _abyss);
+    canvas.drawCircle(c, _WheelGeometry.inner, Paint()..color = _theme(_abyss));
 
     // 전구 24개: 짝·홀이 번갈아 반짝입니다.
     final blink = ambient?.value ?? 0;
@@ -659,7 +679,7 @@ class _SaloonWheelPainter extends CustomPainter {
       c,
       _WheelGeometry.inner,
       Paint()
-        ..color = _gold
+        ..color = _theme(_gold)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4 * _k,
     );
@@ -677,22 +697,22 @@ class _SaloonWheelPainter extends CustomPainter {
     canvas.drawPath(
       triangle(84, 38, -2),
       Paint()
-        ..color = const Color(0x8CFFD84A)
+        ..color = _theme(const Color(0x8CFFD84A))
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
     );
     final pointer = triangle(82, 34, 0);
-    canvas.drawPath(pointer, Paint()..color = const Color(0xFFFFE27A));
+    canvas.drawPath(pointer, Paint()..color = _theme(const Color(0xFFFFE27A)));
     canvas.drawPath(
       pointer,
       Paint()
-        ..color = const Color(0xFF17110F)
+        ..color = _theme(const Color(0xFF17110F))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 6 * _k
         ..strokeJoin = StrokeJoin.round,
     );
     canvas.drawPath(
       triangle(62, 16, 16),
-      Paint()..color = const Color(0xFFFFF6C8),
+      Paint()..color = _theme(const Color(0xFFFFF6C8)),
     );
     final bulbCenter = top + const Offset(0, -8 * _k);
     _bulb(canvas, bulbCenter, 18 * _k, 1);
@@ -700,7 +720,7 @@ class _SaloonWheelPainter extends CustomPainter {
       bulbCenter,
       18 * _k,
       Paint()
-        ..color = const Color(0xFF17110F)
+        ..color = _theme(const Color(0xFF17110F))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3 * _k,
     );
@@ -731,16 +751,16 @@ class _SaloonWheelPainter extends CustomPainter {
       _WheelGeometry.hub,
       Paint()
         ..color = out
-            ? const Color(0xFFB3141F)
+            ? _theme(const Color(0xFFB3141F))
             : safe
-            ? const Color(0xFF0F2A1C)
-            : _abyss,
+            ? _theme(const Color(0xFF0F2A1C))
+            : _theme(_abyss),
     );
     final ring = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 7 * _k;
     if (done) {
-      final glowColor = out ? _neon : const Color(0xFFA4D65E);
+      final glowColor = out ? _theme(_neon) : _theme(const Color(0xFFA4D65E));
       canvas.drawCircle(
         Offset.zero,
         _WheelGeometry.hub,
@@ -754,10 +774,14 @@ class _SaloonWheelPainter extends CustomPainter {
     } else {
       // 금색 그라데이션은 원판 기준이라 가운데로 옮긴 좌표에 맞춰 다시 만듭니다.
       ring.shader =
-          const RadialGradient(
+          RadialGradient(
             center: Alignment(-.3, -.5),
             radius: .9,
-            colors: [_goldLight, Color(0xFFE2C27E), _goldDeep],
+            colors: [
+              _theme(_goldLight),
+              _theme(const Color(0xFFE2C27E)),
+              _theme(_goldDeep),
+            ],
             stops: [0, .4, 1],
           ).createShader(
             Rect.fromCircle(center: Offset.zero, radius: _WheelGeometry.hub),
@@ -772,8 +796,8 @@ class _SaloonWheelPainter extends CustomPainter {
         GameLocale.select(ko: '탈락', en: 'OUT', zhHans: '淘汰', zhHant: '淘汰'),
         const Offset(0, -2 * _k),
         size: 54 * _k,
-        color: const Color(0xFFFFF1F2),
-        glow: _neon,
+        color: _theme(const Color(0xFFFFF1F2)),
+        glow: _theme(_neon),
         family: 'BlackHanSans',
       );
       _text(
@@ -781,7 +805,7 @@ class _SaloonWheelPainter extends CustomPainter {
         'OUT',
         const Offset(0, 40 * _k),
         size: 16 * _k,
-        color: const Color(0xFFFFD0D5),
+        color: _theme(const Color(0xFFFFD0D5)),
         letterSpacing: 3 * _k,
         glow: _neon,
       );
@@ -791,8 +815,8 @@ class _SaloonWheelPainter extends CustomPainter {
         GameLocale.select(ko: '생존', en: 'SAFE', zhHans: '生存', zhHant: '生存'),
         const Offset(0, -2 * _k),
         size: 54 * _k,
-        color: const Color(0xFFC8F08A),
-        glow: const Color(0xFF6BBF3A),
+        color: _theme(const Color(0xFFC8F08A)),
+        glow: _theme(const Color(0xFF6BBF3A)),
         family: 'BlackHanSans',
       );
       _text(
@@ -800,9 +824,9 @@ class _SaloonWheelPainter extends CustomPainter {
         'SAFE',
         const Offset(0, 40 * _k),
         size: 16 * _k,
-        color: const Color(0xFFA4D65E),
+        color: _theme(const Color(0xFFA4D65E)),
         letterSpacing: 3 * _k,
-        glow: const Color(0xFF6BBF3A),
+        glow: _theme(const Color(0xFF6BBF3A)),
       );
     } else {
       _text(
@@ -810,16 +834,16 @@ class _SaloonWheelPainter extends CustomPainter {
         'LIAR',
         const Offset(0, -6 * _k),
         size: 38 * _k,
-        color: const Color(0xFFE2C27E),
+        color: _theme(const Color(0xFFE2C27E)),
       );
       _text(
         canvas,
         'WHEEL',
         const Offset(0, 24 * _k),
         size: 16 * _k,
-        color: const Color(0xFFFF8A96),
+        color: _theme(const Color(0xFFFF8A96)),
         letterSpacing: 3 * _k,
-        glow: _neon,
+        glow: _theme(_neon),
       );
     }
     canvas.restore();
@@ -840,8 +864,10 @@ class _SaloonWheelPainter extends CustomPainter {
         true,
         Paint()
           ..color = bad
-              ? const Color(0xFF3A0712)
-              : (i.isEven ? const Color(0xFF160C1F) : const Color(0xFF22122F)),
+              ? _theme(const Color(0xFF3A0712))
+              : (i.isEven
+                    ? _theme(const Color(0xFF160C1F))
+                    : _theme(const Color(0xFF22122F))),
       );
       final mid = start + sweep / 2;
       if (bad) {
@@ -863,7 +889,7 @@ class _SaloonWheelPainter extends CustomPainter {
         canvas.drawPath(
           outline,
           Paint()
-            ..color = _neon.withValues(alpha: .8)
+            ..color = _theme(_neon).withValues(alpha: .8)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 9 * _k
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
@@ -871,7 +897,7 @@ class _SaloonWheelPainter extends CustomPainter {
         canvas.drawPath(
           outline,
           Paint()
-            ..color = _neon
+            ..color = _theme(_neon)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 5 * _k
             ..strokeJoin = StrokeJoin.round,
@@ -884,20 +910,20 @@ class _SaloonWheelPainter extends CustomPainter {
           'X',
           Offset.zero,
           size: 30 * _k,
-          color: const Color(0xFFFFB3BC),
-          glow: _neon,
+          color: _theme(const Color(0xFFFFB3BC)),
+          glow: _theme(_neon),
         );
         canvas.restore();
       } else {
         canvas.drawCircle(
           Offset(math.cos(mid), math.sin(mid)) * (196 * _k),
           4 * _k,
-          Paint()..color = _gold.withValues(alpha: .55),
+          Paint()..color = _theme(_gold).withValues(alpha: .55),
         );
       }
     }
     final divider = Paint()
-      ..color = _gold.withValues(alpha: .55)
+      ..color = _theme(_gold).withValues(alpha: .55)
       ..strokeWidth = 2 * _k;
     for (var i = 0; i < n; i++) {
       final a = -math.pi / 2 + i * sweep;
@@ -914,7 +940,9 @@ class _SaloonWheelPainter extends CustomPainter {
       p,
       r * 1.6,
       Paint()
-        ..color = const Color(0xFFFFD27A).withValues(alpha: .55 * opacity)
+        ..color = _theme(
+          const Color(0xFFFFD27A),
+        ).withValues(alpha: .55 * opacity)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * .9),
     );
     canvas.drawCircle(
@@ -925,8 +953,10 @@ class _SaloonWheelPainter extends CustomPainter {
           center: const Alignment(-.2, -.3),
           colors: [
             Colors.white.withValues(alpha: opacity),
-            const Color(0xFFFFE7A3).withValues(alpha: opacity),
-            const Color(0xFFE2A43A).withValues(alpha: math.max(.6, opacity)),
+            _theme(const Color(0xFFFFE7A3)).withValues(alpha: opacity),
+            _theme(
+              const Color(0xFFE2A43A),
+            ).withValues(alpha: math.max(.6, opacity)),
           ],
           stops: const [0, .35, 1],
         ).createShader(Rect.fromCircle(center: p, radius: r)),
@@ -935,7 +965,7 @@ class _SaloonWheelPainter extends CustomPainter {
       p,
       r,
       Paint()
-        ..color = const Color(0xFF3A2408)
+        ..color = _theme(const Color(0xFF3A2408))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
@@ -997,11 +1027,12 @@ class _SaloonWheelPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SaloonWheelPainter oldDelegate) =>
-      oldDelegate.sections != sections ||
-      oldDelegate.angle != angle ||
-      oldDelegate.ambient != ambient ||
-      oldDelegate.result != result ||
-      oldDelegate.resultAnimation != resultAnimation;
+      oldDelegate.mosiTheme != mosiTheme ||
+      (oldDelegate.sections != sections ||
+          oldDelegate.angle != angle ||
+          oldDelegate.ambient != ambient ||
+          oldDelegate.result != result ||
+          oldDelegate.resultAnimation != resultAnimation);
 }
 
 // ================================================================
@@ -1021,20 +1052,31 @@ class _DragHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final hand = animation;
     if (hand == null) {
-      return const CustomPaint(painter: _SwipePainter(.3));
+      return CustomPaint(
+        painter: _SwipePainter(.3, mosiTheme: MosiColorTheme.of(context)),
+      );
     }
     return AnimatedBuilder(
       animation: hand,
-      builder: (context, _) => CustomPaint(painter: _SwipePainter(hand.value)),
+      builder: (context, _) => CustomPaint(
+        painter: _SwipePainter(
+          hand.value,
+          mosiTheme: MosiColorTheme.of(context),
+        ),
+      ),
     );
   }
 }
 
 /// 원판 위쪽 호를 따라 손가락이 왼쪽에서 오른쪽으로 쓸고 지나갑니다.
 class _SwipePainter extends CustomPainter {
-  const _SwipePainter(this.t);
+  final MosiColorTheme mosiTheme;
+
+  const _SwipePainter(this.t, {this.mosiTheme = MosiColorTheme.base});
 
   final double t;
+
+  Color _theme(Color color) => mosiTheme.resolve(color);
 
   static const _k = _WheelGeometry.k;
 
@@ -1049,7 +1091,7 @@ class _SwipePainter extends CustomPainter {
     const arcRadius = 286 * _k;
     const half = 41.6 * math.pi / 180;
     final dash = Paint()
-      ..color = const Color(0xBFF2EADB)
+      ..color = _theme(const Color(0xBFF2EADB))
       ..style = PaintingStyle.stroke
       ..strokeWidth = 7 * _k
       ..strokeCap = StrokeCap.round;
@@ -1101,8 +1143,8 @@ class _SwipePainter extends CustomPainter {
       const Offset(0, -232 * _k),
       34 * _k * math.max(.4, tap),
       Paint()
-        ..color = const Color(
-          0xFFF2E14C,
+        ..color = _theme(
+          const Color(0xFFF2E14C),
         ).withValues(alpha: .35 * opacity * (tap > 0 ? 1 : 0)),
     );
     final icon = TextPainter(
@@ -1136,5 +1178,6 @@ class _SwipePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SwipePainter oldDelegate) => oldDelegate.t != t;
+  bool shouldRepaint(covariant _SwipePainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (oldDelegate.t != t);
 }

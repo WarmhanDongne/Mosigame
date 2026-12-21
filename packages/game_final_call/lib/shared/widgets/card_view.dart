@@ -12,6 +12,7 @@ import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -54,18 +55,23 @@ class FinalCallCardView extends StatelessWidget {
 /// 시안 104px 카드를 기준으로 테두리·모서리·그림자를 비례해서 줄입니다.
 double _cardUnit(double width) => width / 104;
 
-BoxDecoration _cardDecoration(Color color, double width, {double? depth}) {
+BoxDecoration _cardDecoration(
+  Color color,
+  double width, {
+  double? depth,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) {
   final unit = _cardUnit(width);
   return BoxDecoration(
     color: color,
     borderRadius: BorderRadius.circular(16 * unit),
     border: Border.all(
-      color: FinalCallColors.ink,
+      color: mosiTheme.pick(MosiColorRole.text, FinalCallColors.ink),
       width: math.max(1.5, 4 * unit),
     ),
     boxShadow: [
       BoxShadow(
-        color: FinalCallColors.ink,
+        color: mosiTheme.pick(MosiColorRole.text, FinalCallColors.ink),
         offset: Offset(0, depth ?? math.max(2, 6 * unit)),
       ),
     ],
@@ -90,7 +96,11 @@ class FinalCallCardFace extends StatelessWidget {
         width: width,
         height: width * finalCallCardHeightRatio,
         alignment: Alignment.center,
-        decoration: _cardDecoration(finalCallCardColor(card.color), width),
+        decoration: _cardDecoration(
+          finalCallCardColor(card.color),
+          width,
+          mosiTheme: MosiColorTheme.of(context),
+        ),
         // 두 자리 숫자(10)도 테두리에 붙지 않게 좌우 여백을 남깁니다.
         padding: EdgeInsets.symmetric(horizontal: 16 * unit),
         child: FittedBox(
@@ -99,9 +109,16 @@ class FinalCallCardFace extends StatelessWidget {
             '${card.value}',
             style: finalCallPopText(
               (card.value >= 10 ? 54 : 76) * unit,
-              color: yellow ? FinalCallColors.ink : Colors.white,
+              color: yellow
+                  ? MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.text, FinalCallColors.ink)
+                  : Colors.white,
               height: 1,
-              shadows: yellow ? null : finalCallPopOutline(3 * unit),
+              shadows: yellow
+                  ? null
+                  : finalCallPopOutline(3 * unit, MosiColorTheme.of(context)),
+              mosiTheme: MosiColorTheme.of(context),
             ),
           ),
         ),
@@ -122,7 +139,13 @@ class FinalCallCardBack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unit = _cardUnit(width);
-    final decoration = _cardDecoration(FinalCallColors.violet, width);
+    final decoration = _cardDecoration(
+      MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.primary, FinalCallColors.violet),
+      width,
+      mosiTheme: MosiColorTheme.of(context),
+    );
     return Semantics(
       label: GameLocale.select(
         ko: '카드 뒷면',
@@ -141,15 +164,22 @@ class FinalCallCardBack extends StatelessWidget {
         child: Container(
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: FinalCallColors.violetDeep,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.primaryStrong, FinalCallColors.violetDeep),
             borderRadius: BorderRadius.circular(10 * unit),
             border: Border.all(
-              color: FinalCallColors.lilac,
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, FinalCallColors.lilac),
               width: math.max(1, 2.5 * unit),
             ),
           ),
           child: CustomPaint(
-            painter: _CardBackPainter(unit: unit),
+            painter: _CardBackPainter(
+              unit: unit,
+              mosiTheme: MosiColorTheme.of(context),
+            ),
             child: const SizedBox.expand(),
           ),
         ),
@@ -160,7 +190,12 @@ class FinalCallCardBack extends StatelessWidget {
 
 /// 뒷면 창 안의 사선 줄무늬입니다(굵은 보라 줄과 옅은 연보라 줄이 번갈아 지나감).
 class _CardBackPainter extends CustomPainter {
-  const _CardBackPainter({required this.unit});
+  final MosiColorTheme mosiTheme;
+
+  const _CardBackPainter({
+    required this.unit,
+    this.mosiTheme = MosiColorTheme.base,
+  });
 
   final double unit;
 
@@ -179,13 +214,18 @@ class _CardBackPainter extends CustomPainter {
         Paint()
           ..strokeWidth = gap * .5
           ..color = index.isEven
-              ? FinalCallColors.violet.withValues(alpha: .8)
-              : FinalCallColors.lilac.withValues(alpha: .3),
+              ? mosiTheme
+                    .pick(MosiColorRole.primary, FinalCallColors.violet)
+                    .withValues(alpha: .8)
+              : mosiTheme
+                    .pick(MosiColorRole.surface, FinalCallColors.lilac)
+                    .withValues(alpha: .3),
       );
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_CardBackPainter oldDelegate) => oldDelegate.unit != unit;
+  bool shouldRepaint(_CardBackPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (oldDelegate.unit != unit);
 }

@@ -1,3 +1,5 @@
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'dart:async';
@@ -10,17 +12,19 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/widgets/game_exit_route.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_common.dart';
+import 'package:project00/platform/home/tablet/widgets/tablet_lobby_layout.dart';
+import 'package:project00/platform/theme/platform_theme.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:game_kit/recovery/services/controller_room_session_store.dart';
 
 //=======================태블릿 방 카드==============================
 // 선반과 게임 상세 오른쪽에 같은 카드가 놓입니다: 위에 QR·방 코드, 가운데
 // 플레이어 명단, 아래 시작 버튼.
-const _playerMotionDuration = Duration(milliseconds: 260);
+const _playerMotionDuration = MosiMotion.disappear;
 
 /// 새 참가자가 오른쪽 끝에서 미끄러져 들어오는 시간입니다. 자리가 먼저 벌어지고
 /// 카드가 그 자리로 부드럽게 감속하며 들어옵니다.
-const _playerEntranceDuration = Duration(milliseconds: 560);
+const _playerEntranceDuration = MosiMotion.appear;
 
 /// 초대하기·초기화를 누르면 무늬 덮개가 방 목록 블록을 덮는 시간입니다.
 const _roomCoverDuration = Duration(milliseconds: 300);
@@ -29,8 +33,18 @@ const _roomCoverDuration = Duration(milliseconds: 300);
 /// (전체 960ms의 절반)과 같습니다.
 const _roomRevealDuration = Duration(milliseconds: 480);
 
-/// 자리 벌어짐은 들어오기보다 짧게 끝내 카드가 빈자리로 미끄러져 들어가게 합니다.
-const _playerSlotOpenDuration = Duration(milliseconds: 300);
+/// 초대하기로 방이 생긴 뒤 점 네 개가 QR로 모이고 코드·명단이 차례로 올라오는
+/// 전체 시간입니다(시안 B · 점이 모여 QR로). 특수 연출 길이에 맞춥니다.
+///
+/// 연출 안의 구간 값(0~2.9)은 시안의 초 단위 그대로 두고 이 길이에 맞게
+/// 줄여 재생합니다.
+const _roomAssembleDuration = MosiTransitions.special;
+
+/// 방 만들기 로딩이 너무 빨리 끝나 깜빡이지 않도록 최소로 보여 주는 시간입니다.
+const _roomCreatingMinimum = Duration(milliseconds: 900);
+
+/// 자리 벌어짐은 들어오기보다 짧게 끝내 새 참가자 카드가 자연스럽게 들어오게 합니다.
+const _playerSlotOpenDuration = MosiMotion.appear;
 
 /// 방 패널은 참가자 수와 무관하게 처음부터 네 줄을 확보합니다.
 ///
@@ -98,7 +112,8 @@ class TabletRoomPanel extends StatefulWidget {
   final Color startBackground;
   final Color startForeground;
 
-  /// 빈 자리를 몇 칸까지 그릴지 정합니다. null이면 빈 자리를 그리지 않습니다.
+  /// 선택한 게임의 최대 참가 인원입니다. 목록은 이 값과 무관하게 실제 참가자만
+  /// 표시하고, 값은 플레이어 수 표기의 최대 인원에만 사용합니다.
   final int? maxSlots;
 
   /// 시작 버튼을 눌렀을 때입니다. null이면 시작 버튼을 숨깁니다.
@@ -130,6 +145,24 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
   late bool _showActiveRoom;
   late final Set<String> _staticUids;
   bool _isResetting = false;
+
+  /// 초대하기를 누른 뒤 서버가 방을 만드는 동안 도는 점 네 개입니다.
+  late final AnimationController _creatingSpin = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  /// 방이 생긴 뒤 점이 QR로 모이는 연출입니다. 1이면 끝난 상태입니다.
+  late final AnimationController _assemble = AnimationController(
+    vsync: this,
+    duration: _roomAssembleDuration,
+    value: 1,
+  );
+  bool _creating = false;
+
+  /// 모이는 연출을 보여 준 방 코드와, 넘겨받을 때 점들의 회전 각도입니다.
+  String? _assembledCode;
+  double _assembleAngle = 0;
 
   RoomProvider get provider => widget.provider;
 
@@ -180,14 +213,26 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
     }
   }
 
+  /// 초기화는 기존 방을 닫고 바로 새 방을 만듭니다.
+  ///
+  /// 로비 시작(`TabletHome._restorePreviousControllerSession`)과 이전 방 종료
+  /// (`_declinePreviousSession`)처럼 닫기가 서버에서 확인된 뒤에만 만들어,
+  /// 닫기에 실패한 방 위에 새 방이 생기지 않게 합니다. 닫는 동안은 무늬
+  /// 덮개, 만드는 동안은 초대하기와 같은 하얀 카드·점 연출을 쓰고, 실패하면
+  /// 다시 시도 카드가 나옵니다.
   Future<void> _resetRoom() async {
     if (_isResetting || provider.isLoading) return;
     setState(() => _isResetting = true);
+    var closed = false;
     try {
-      await _runCovered(provider.closeRoom);
+      await _runCovered(() async {
+        await provider.closeRoom();
+        closed = provider.roomCode == null && provider.errorMessage == null;
+      });
     } finally {
       if (mounted) setState(() => _isResetting = false);
     }
+    if (closed && mounted) await _invite();
   }
 
   void _handleRoomChange() {
@@ -233,8 +278,52 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
     provider.removeListener(_handleRoomChange);
     _cover.dispose();
     _startFeedback.dispose();
+    _creatingSpin.dispose();
+    _assemble.dispose();
     super.dispose();
   }
+
+  /// 초대하기: 오른쪽 카드를 하얗게 비우고 점 네 개를 돌리다가, 방이 생기면
+  /// 그 점들이 QR 모서리와 가운데 로고로 모입니다.
+  Future<void> _invite() async {
+    if (_creating || provider.isLoading) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      await provider.createRoom();
+      return;
+    }
+    setState(() => _creating = true);
+    unawaited(_creatingSpin.repeat());
+    final watch = Stopwatch()..start();
+    try {
+      await provider.createRoom();
+    } finally {
+      final rest = _roomCreatingMinimum - watch.elapsed;
+      if (rest > Duration.zero) await Future<void>.delayed(rest);
+      if (mounted) {
+        final code = provider.roomCode;
+        _assembleAngle = _creatingSpin.value * math.pi * 2;
+        _creatingSpin.stop();
+        // setState로 방 카드를 다시 그리는 순간에도 이전 완료값(1)이
+        // 한 프레임 보이지 않도록, 조립 애니메이션의 시작값을 먼저
+        // 고정합니다. 이후 코드·QR은 조립이 끝날 때만 완전히 드러납니다.
+        if (code != null) _assemble.value = 0;
+        setState(() {
+          _creating = false;
+          if (code != null) _assembledCode = code;
+        });
+        if (code != null) unawaited(_assemble.forward());
+      }
+    }
+  }
+
+  /// 새 방 만들기가 실패해 다시 시도를 기다리는 상태입니다. 이전 방을 복구하는
+  /// 중의 실패는 기존 복구 화면(다시 시도·초기화)이 맡습니다.
+  bool get _createFailed =>
+      !_creating &&
+      !provider.isLoading &&
+      provider.roomCode == null &&
+      provider.errorMessage != null &&
+      ControllerRoomSessionStore.instance.roomCode == null;
 
   @override
   Widget build(BuildContext context) {
@@ -244,6 +333,7 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
       body = _EmptyRoom(
         provider: provider,
         runCovered: _runCovered,
+        onInvite: () => unawaited(_invite()),
         resetting: _isResetting,
         onReset: _resetRoom,
         primaryBackground: widget.startBackground,
@@ -267,6 +357,8 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
         staticUids: _staticUids,
         resetting: _isResetting,
         onReset: _resetRoom,
+        assemble: _assembledCode == code ? _assemble : null,
+        assembleAngle: _assembleAngle,
         start: widget.onStart == null
             ? null
             // 시작할 수 있게 되는 순간 한 번만 가볍게 들립니다(로비 연출 4번).
@@ -296,17 +388,7 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
     return Stack(
       fit: StackFit.passthrough,
       children: [
-        MosiBox(
-          padding: const EdgeInsets.all(20),
-          shadowColor: widget.deep,
-          child: DefaultTextStyle(
-            style: MosiFonts.sans(
-              locale: Localizations.maybeLocaleOf(context),
-              color: MosiColors.navy,
-            ),
-            child: body,
-          ),
-        ),
+        _RoomPanelSurface(deep: widget.deep, child: body),
         // 방 목록 블록(테두리 안쪽 전체)을 덮는 무늬 덮개입니다.
         Positioned.fill(
           child: IgnorePointer(
@@ -322,7 +404,10 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
                     children: [
                       GameExitPatternLayer(
                         coverage: Curves.easeInOutCubic.transform(_cover.value),
-                        color: Colors.white,
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          Colors.white,
+                        ),
                         diamondColor: widget.coverGemColor,
                         dotColor: Colors.transparent,
                         spacing: 34,
@@ -332,7 +417,13 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
                       DecoratedBox(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: MosiColors.ink, width: 3),
+                          border: Border.all(
+                            color: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.ink,
+                            ),
+                            width: 3,
+                          ),
                         ),
                       ),
                     ],
@@ -342,9 +433,120 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
             ),
           ),
         ),
+        // 초대하기를 누르면 카드 전체가 하얗게 비고 QR 자리에서 점 네 개가 돕니다.
+        if (_creating)
+          Positioned.fill(
+            child: _CreatingRoomCover(
+              spin: _creatingSpin,
+              hasStart: widget.onStart != null,
+            ),
+          ),
+        // 방 만들기가 실패하면 같은 하얀 카드에서 점이 떨어지고 다시 시도
+        // 안내가 떠오릅니다(디자인 'B · 실패하면 다시 시도').
+        if (_createFailed)
+          Positioned.fill(
+            child: _RoomCreateFailedCover(
+              message: provider.errorMessage,
+              hasStart: widget.onStart != null,
+              onRetry: () => unawaited(_invite()),
+              retryBackground: widget.startBackground,
+              retryForeground: widget.startForeground,
+              retryShadow: widget.deep,
+            ),
+          ),
       ],
     );
   }
+}
+
+/// 방 패널 바탕입니다.
+///
+/// 로비 오른쪽 끝에 붙는 자리([TabletLobbyRoomSlot.edge])면 화면 위아래로
+/// 꽉 찬 판(내비게이션 바탕색, 본문 쪽 테두리)을 깔고 글자를 그 위 색으로
+/// 바꿉니다. 그 밖(세로 화면·미리보기)에는 기존 흰 카드를 씁니다.
+class _RoomPanelSurface extends StatelessWidget {
+  const _RoomPanelSurface({required this.deep, required this.child});
+
+  final Color deep;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final slot = TabletLobbyRoomSlot.maybeOf(context);
+    if (slot == null || !slot.edge) {
+      return MosiBox(
+        padding: const EdgeInsets.all(20),
+        shadowColor: deep,
+        child: DefaultTextStyle(
+          style: MosiFonts.sans(
+            locale: Localizations.maybeLocaleOf(context),
+            color: TabletRoomPanelInk.textOf(context),
+          ),
+          child: child,
+        ),
+      );
+    }
+    final colors = context.platformColors;
+    final ink = colors.onNavigationSurface;
+    return AnimatedContainer(
+      key: const ValueKey('room-panel-edge'),
+      duration: MosiMotion.fade,
+      curve: MosiMotion.curve,
+      padding: slot.padding,
+      decoration: BoxDecoration(
+        color: colors.navigationSurface,
+        border: Border(
+          left: BorderSide(
+            color: colors.border,
+            width: PlatformUiDimensions.tabletLobbyRailBorderWidth,
+          ),
+        ),
+      ),
+      child: TabletRoomPanelInk(
+        text: ink,
+        muted: ink.withValues(alpha: TabletRoomPanelInk.mutedAlpha),
+        child: DefaultTextStyle(
+          style: MosiFonts.sans(
+            locale: Localizations.maybeLocaleOf(context),
+            color: ink,
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// 방 패널 위 글자·선 색입니다. 흰 카드면 남색·회보라, 진한 판이면 그 판
+/// 위에서 읽히는 색을 씁니다. 참가자 줄·방 코드·점선이 함께 따라갑니다.
+class TabletRoomPanelInk extends InheritedWidget {
+  const TabletRoomPanelInk({
+    super.key,
+    required this.text,
+    required this.muted,
+    required super.child,
+  });
+
+  final Color text;
+  final Color muted;
+
+  /// 진한 판 위 보조 글자의 불투명도입니다.
+  static const double mutedAlpha = .78;
+
+  static TabletRoomPanelInk? _of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TabletRoomPanelInk>();
+
+  static Color textOf(BuildContext context) =>
+      _of(context)?.text ??
+      PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.navy);
+
+  static Color mutedOf(BuildContext context) =>
+      _of(context)?.muted ??
+      PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.muted);
+
+  @override
+  bool updateShouldNotify(TabletRoomPanelInk oldWidget) =>
+      text != oldWidget.text || muted != oldWidget.muted;
 }
 
 class _StartButtonFeedback extends StatelessWidget {
@@ -402,11 +604,14 @@ class _StartButtonFeedback extends StatelessWidget {
               busyLabel: busyLabel,
               background: background,
               foreground: foreground.withValues(alpha: 1 - labelStrength),
-              borderColor: MosiColors.ink,
+              borderColor: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.ink,
+              ),
               shadowColor: shadowColor,
-              shadowOffset: 5,
-              height: 56,
-              fontSize: 18,
+              shadowOffset: PlatformUiDimensions.buttonShadowOffset5,
+              height: PlatformUiDimensions.buttonHeight56,
+              fontSize: PlatformUiDimensions.buttonFontSize18,
               expand: true,
             ),
             if (redStrength > 0.001)
@@ -426,10 +631,19 @@ class _StartButtonFeedback extends StatelessWidget {
                           gradient: LinearGradient(
                             begin: Alignment(-1.8 + sweep, -1),
                             end: Alignment(0.8 + sweep, 1),
-                            colors: const [
-                              Color(0xFFC91F3B),
-                              Color(0xFFFF6B62),
-                              Color(0xFFE72D42),
+                            colors: [
+                              PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                PlatformPaints.roomDanger,
+                              ),
+                              PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                PlatformPaints.roomDangerLight,
+                              ),
+                              PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                PlatformPaints.roomActionDanger,
+                              ),
                             ],
                             stops: const [0, 0.52, 1],
                           ),
@@ -457,9 +671,12 @@ class _StartButtonFeedback extends StatelessWidget {
                           maxLines: 1,
                           style: MosiFonts.sans(
                             locale: Localizations.maybeLocaleOf(context),
-                            size: 18,
+                            size: PlatformUiDimensions.text18,
                             weight: FontWeight.w700,
-                            color: Colors.white,
+                            color: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              Colors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -479,6 +696,7 @@ class _EmptyRoom extends StatelessWidget {
   const _EmptyRoom({
     required this.provider,
     required this.runCovered,
+    required this.onInvite,
     required this.resetting,
     required this.onReset,
     required this.primaryBackground,
@@ -488,6 +706,9 @@ class _EmptyRoom extends StatelessWidget {
 
   final RoomProvider provider;
   final Future<void> Function(Future<void> Function()) runCovered;
+
+  /// 초대하기(방 만들기)를 누를 때입니다. 하얀 카드와 로딩 점을 띄웁니다.
+  final VoidCallback onInvite;
   final bool resetting;
   final VoidCallback onReset;
   final Color primaryBackground;
@@ -513,7 +734,9 @@ class _EmptyRoom extends StatelessWidget {
                   child: Icon(
                     Icons.qr_code_2_rounded,
                     size: 56,
-                    color: MosiColors.navy.withValues(alpha: 0.35),
+                    color: TabletRoomPanelInk.textOf(
+                      context,
+                    ).withValues(alpha: 0.35),
                   ),
                 ),
               ),
@@ -527,8 +750,8 @@ class _EmptyRoom extends StatelessWidget {
                     'JOIN ROOM',
                     style: MosiFonts.grotesk(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 12,
-                      color: MosiColors.navy,
+                      size: PlatformUiDimensions.text12,
+                      color: TabletRoomPanelInk.textOf(context),
                       letterSpacing: 2.5,
                     ),
                   ),
@@ -537,9 +760,9 @@ class _EmptyRoom extends StatelessWidget {
                     context.l10n.members,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 17,
+                      size: PlatformUiDimensions.text17,
                       weight: FontWeight.w700,
-                      color: MosiColors.navy,
+                      color: TabletRoomPanelInk.textOf(context),
                     ),
                   ),
                 ],
@@ -548,16 +771,16 @@ class _EmptyRoom extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        const MosiDashedDivider(),
+        MosiDashedDivider(color: TabletRoomPanelInk.textOf(context)),
         const Spacer(),
         Text(
           restoring ? context.l10n.reconnecting : context.l10n.noPlayers,
           textAlign: TextAlign.center,
           style: MosiFonts.sans(
             locale: Localizations.maybeLocaleOf(context),
-            size: 18,
+            size: PlatformUiDimensions.text18,
             weight: FontWeight.w700,
-            color: MosiColors.navy,
+            color: TabletRoomPanelInk.textOf(context),
           ),
         ),
         const SizedBox(height: 8),
@@ -567,22 +790,26 @@ class _EmptyRoom extends StatelessWidget {
             textAlign: TextAlign.center,
             style: MosiFonts.sans(
               locale: Localizations.maybeLocaleOf(context),
-              size: 14,
-              color: MosiColors.muted,
+              size: PlatformUiDimensions.text14,
+              color: TabletRoomPanelInk.mutedOf(context),
               height: 1.45,
             ),
           ),
         const Spacer(),
-        if (provider.errorMessage != null) ...[
+        // 새 방 만들기 실패는 위의 다시 시도 카드가 보여 줍니다.
+        if (restoring && provider.errorMessage != null) ...[
           Text(
             provider.errorMessage!.localized,
             key: const Key('room-create-error'),
             textAlign: TextAlign.center,
             style: MosiFonts.sans(
               locale: Localizations.maybeLocaleOf(context),
-              size: 13,
+              size: PlatformUiDimensions.text13,
               weight: FontWeight.w600,
-              color: MosiColors.red,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.red,
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -596,12 +823,10 @@ class _EmptyRoom extends StatelessWidget {
               : restoring
               ? context.l10n.retry
               : context.l10n.invite,
-          onPressed: provider.isLoading
-              ? null
-              : () => unawaited(runCovered(provider.createRoom)),
-          height: 56,
-          fontSize: 18,
-          shadowOffset: 5,
+          onPressed: provider.isLoading ? null : onInvite,
+          height: PlatformUiDimensions.buttonHeight56,
+          fontSize: PlatformUiDimensions.buttonFontSize18,
+          shadowOffset: PlatformUiDimensions.buttonShadowOffset5,
           background: primaryBackground,
           foreground: primaryForeground,
           shadowColor: primaryShadow,
@@ -616,7 +841,7 @@ class _EmptyRoom extends StatelessWidget {
             background: primaryBackground,
             foreground: primaryForeground,
             shadowColor: primaryShadow,
-            height: 48,
+            height: PlatformUiDimensions.buttonHeight48,
             expand: true,
           ),
         ],
@@ -626,6 +851,67 @@ class _EmptyRoom extends StatelessWidget {
 }
 
 //=======================방이 열려 있을 때==============================
+/// 방 패널의 QR 크기·위 간격·코드 글자 크기와 명단 줄 높이입니다.
+/// 방 화면과 방 만들기 로딩 덮개가 같은 자리를 쓰도록 한곳에서 계산합니다.
+typedef _RoomQrMetrics = ({
+  double side,
+  double topGap,
+  double codeSize,
+  double rowHeight,
+  double rowGap,
+});
+
+_RoomQrMetrics _roomQrMetrics(
+  BoxConstraints constraints, {
+  required bool hasStart,
+}) {
+  // QR은 패널 폭과 높이에 맞춘 크기로 가운데에 둡니다.
+  // 위 간격은 좌우 간격과 같게 두되 28을 넘지 않습니다.
+  // 참가자 수가 아니라 기기 크기만으로 계산해, 입장할 때마다 QR과
+  // 명단이 움직이지 않도록 합니다. 낮은 태블릿에서도 네 줄을 먼저
+  // 확보하고 남는 높이만 QR에 사용합니다.
+  final short = constraints.maxHeight.isFinite && constraints.maxHeight < 560;
+  final dense = constraints.maxHeight.isFinite && constraints.maxHeight < 500;
+  final codeSize = dense ? 28.0 : (short ? 32.0 : 40.0);
+  final rowHeight = dense ? _densePlayerRowHeight : _playerRowHeight;
+  final rowGap = dense ? _densePlayerRowGap : _playerRowGap;
+  final playerListHeight = (rowHeight + rowGap) * _visiblePlayerRows;
+  final wanted = constraints.maxWidth >= 240 ? 176.0 : 148.0;
+  var topGap = short
+      ? 0.0
+      : math.max(0.0, math.min(28.0, (constraints.maxWidth - wanted) / 2));
+  // QR 아래 코드·구분선·플레이어 머리줄·시작 버튼과 목록 네 줄 자리입니다.
+  // 글꼴의 실제 line-height와 Wrap 여유 높이도 함께 예약해야 작은 화면에서
+  // 계산값보다 목록 viewport가 줄어들지 않습니다.
+  const measuredVerticalOverhead = 33.0;
+  final below =
+      12 +
+      codeSize +
+      31 +
+      34 +
+      10 +
+      playerListHeight +
+      (hasStart ? 68 : 0) +
+      measuredVerticalOverhead;
+  final byHeight = constraints.maxHeight.isFinite
+      ? constraints.maxHeight - below - topGap
+      : double.infinity;
+  final side = math.max(
+    48.0,
+    math.min(math.min(wanted, constraints.maxWidth), byHeight),
+  );
+  if (!short) {
+    topGap = math.max(0.0, math.min(28.0, (constraints.maxWidth - side) / 2));
+  }
+  return (
+    side: side,
+    topGap: topGap,
+    codeSize: codeSize,
+    rowHeight: rowHeight,
+    rowGap: rowGap,
+  );
+}
+
 class _RoomBody extends StatelessWidget {
   const _RoomBody({
     required this.provider,
@@ -638,11 +924,19 @@ class _RoomBody extends StatelessWidget {
     required this.staticUids,
     required this.resetting,
     required this.onReset,
+    this.assemble,
+    this.assembleAngle = 0,
   });
 
   final Set<String> staticUids;
   final bool resetting;
   final VoidCallback onReset;
+
+  /// 초대하기로 방이 막 생겼을 때 점이 QR로 모이는 연출입니다. null이면 없습니다.
+  final Animation<double>? assemble;
+
+  /// 로딩 점이 넘겨받을 때 돌고 있던 각도입니다.
+  final double assembleAngle;
   final RoomProvider provider;
   final String roomCode;
   final List<RoomPlayer> players;
@@ -654,66 +948,17 @@ class _RoomBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final capacity = maxSlots ?? RoomLimits.defaultMaxPlayers;
-    final emptySlots = maxSlots == null
-        ? 0
-        : math.max(0, maxSlots! - players.length);
     return LayoutBuilder(
       builder: (context, constraints) {
-        // QR은 패널 폭과 높이에 맞춘 크기로 가운데에 둡니다.
-        // 위 간격은 좌우 간격과 같게 두되 28을 넘지 않습니다.
-        // 참가자 수가 아니라 기기 크기만으로 계산해, 입장할 때마다 QR과
-        // 명단이 움직이지 않도록 합니다. 낮은 태블릿에서도 네 줄을 먼저
-        // 확보하고 남는 높이만 QR에 사용합니다.
-        final short =
-            constraints.maxHeight.isFinite && constraints.maxHeight < 560;
-        final dense =
-            constraints.maxHeight.isFinite && constraints.maxHeight < 500;
-        final codeSize = dense ? 28.0 : (short ? 32.0 : 40.0);
-        final rowHeight = dense ? _densePlayerRowHeight : _playerRowHeight;
-        final rowGap = dense ? _densePlayerRowGap : _playerRowGap;
-        final playerListHeight = (rowHeight + rowGap) * _visiblePlayerRows;
-        final wanted = constraints.maxWidth >= 240 ? 176.0 : 148.0;
-        var topGap = short
-            ? 0.0
-            : math.max(
-                0.0,
-                math.min(28.0, (constraints.maxWidth - wanted) / 2),
-              );
-        // QR 아래 코드·구분선·플레이어 머리줄·시작 버튼과 목록 네 줄 자리입니다.
-        // 글꼴의 실제 line-height와 Wrap 여유 높이도 함께 예약해야 작은 화면에서
-        // 계산값보다 목록 viewport가 줄어들지 않습니다.
-        const measuredVerticalOverhead = 33.0;
-        final below =
-            12 +
-            codeSize +
-            31 +
-            34 +
-            10 +
-            playerListHeight +
-            (start == null ? 0 : 68) +
-            measuredVerticalOverhead;
-        final byHeight = constraints.maxHeight.isFinite
-            ? constraints.maxHeight - below - topGap
-            : double.infinity;
-        final side = math.max(
-          48.0,
-          math.min(math.min(wanted, constraints.maxWidth), byHeight),
-        );
-        if (!short) {
-          topGap = math.max(
-            0.0,
-            math.min(28.0, (constraints.maxWidth - side) / 2),
-          );
-        }
+        final m = _roomQrMetrics(constraints, hasStart: start != null);
         return _buildBody(
           context,
           capacity,
-          emptySlots,
-          side,
-          topGap,
-          codeSize,
-          rowHeight,
-          rowGap,
+          m.side,
+          m.topGap,
+          m.codeSize,
+          m.rowHeight,
+          m.rowGap,
         );
       },
     );
@@ -722,7 +967,6 @@ class _RoomBody extends StatelessWidget {
   Widget _buildBody(
     BuildContext context,
     int capacity,
-    int emptySlots,
     double side,
     double topGap,
     double codeSize,
@@ -754,84 +998,114 @@ class _RoomBody extends StatelessWidget {
                 key: showActiveRoom
                     ? const Key('active-room-qr-expand')
                     : const Key('invite-room-qr-expand'),
-                onTap: () => _showRoomQrOverlay(context, roomCode),
+                onTapUp: (details) => _showRoomQrOverlay(
+                  context,
+                  roomCode,
+                  origin: details.globalPosition,
+                ),
                 // 방이 생기면 코드 글자 뒤에 QR이 나타나고, 누르면 현재
                 // 화면 위에 전체 화면 QR 안내를 엽니다.
-                child: _QrEntrance(
-                  roomCode: roomCode,
-                  child: RoomQrCard(
-                    roomCode: roomCode,
-                    size: side,
-                    framed: false,
-                  ),
-                ),
+                child: assemble == null
+                    ? _QrEntrance(
+                        roomCode: roomCode,
+                        child: RoomQrCard(
+                          roomCode: roomCode,
+                          size: side,
+                          framed: false,
+                        ),
+                      )
+                    : _QrAssembly(
+                        animation: assemble!,
+                        angle: assembleAngle,
+                        roomCode: roomCode,
+                        side: side,
+                      ),
               ),
             ),
           ),
         ),
         const SizedBox(height: 12),
         Center(
-          child: _CopyableRoomCode(
-            roomCode: roomCode,
-            fontSize: codeSize,
-            alignment: Alignment.center,
-            staggered: true,
+          child: _AssembleReveal(
+            key: const Key('room-code-reveal'),
+            animation: assemble,
+            // 조립 중에는 방 코드가 먼저 비치지 않도록 숨기고, QR 점
+            // 연출이 끝난 뒤 한 번에 표시합니다.
+            from: 2.9,
+            slide: 0,
+            child: _CopyableRoomCode(
+              roomCode: roomCode,
+              fontSize: codeSize,
+              alignment: Alignment.center,
+              staggered: false,
+              color: TabletRoomPanelInk.textOf(context),
+            ),
           ),
         ),
         const SizedBox(height: 14),
-        const MosiDashedDivider(),
+        _AssembleReveal(
+          animation: assemble,
+          from: 2.05,
+          slide: 0,
+          wipe: true,
+          child: MosiDashedDivider(color: TabletRoomPanelInk.textOf(context)),
+        ),
         const SizedBox(height: 14),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 10,
-          runSpacing: 8,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  GameLocale.select(
-                    ko: '플레이어',
-                    en: 'Players',
-                    zhHans: '玩家',
-                    zhHant: '玩家',
+        _AssembleReveal(
+          animation: assemble,
+          from: 2.2,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    GameLocale.select(
+                      ko: '플레이어',
+                      en: 'Players',
+                      zhHans: '玩家',
+                      zhHant: '玩家',
+                    ),
+                    style: MosiFonts.sans(
+                      locale: Localizations.maybeLocaleOf(context),
+                      size: PlatformUiDimensions.text17,
+                      weight: FontWeight.w700,
+                      color: TabletRoomPanelInk.textOf(context),
+                    ),
                   ),
-                  style: MosiFonts.sans(
-                    locale: Localizations.maybeLocaleOf(context),
-                    size: 17,
-                    weight: FontWeight.w700,
-                    color: MosiColors.navy,
+                  const SizedBox(width: 10),
+                  Text(
+                    '${players.length} / $capacity',
+                    style: MosiFonts.grotesk(
+                      locale: Localizations.maybeLocaleOf(context),
+                      size: PlatformUiDimensions.text15,
+                      color: TabletRoomPanelInk.textOf(context),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  '${players.length} / $capacity',
-                  style: MosiFonts.grotesk(
-                    locale: Localizations.maybeLocaleOf(context),
-                    size: 15,
-                    color: MosiColors.navy,
-                  ),
-                ),
-              ],
-            ),
-            MosiButton(
-              key: const Key('room-reset-button'),
-              label: resetting ? context.l10n.resetting : context.l10n.reset,
-              variant: MosiButtonVariant.outline,
-              foreground: MosiColors.navy,
-              height: 34,
-              fontSize: 13,
-              radius: 999,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              onPressed:
-                  provider.isLoading ||
-                      resetting ||
-                      provider.isRemovingAnyPlayer
-                  ? null
-                  : onReset,
-            ),
-          ],
+                ],
+              ),
+              MosiButton(
+                key: const Key('room-reset-button'),
+                label: resetting ? context.l10n.resetting : context.l10n.reset,
+                variant: MosiButtonVariant.outline,
+                foreground: TabletRoomPanelInk.textOf(context),
+                height: PlatformUiDimensions.buttonHeight34,
+                fontSize: PlatformUiDimensions.buttonFontSize13,
+                radius: PlatformUiDimensions.buttonRadius999,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                onPressed:
+                    provider.isLoading ||
+                        resetting ||
+                        provider.isRemovingAnyPlayer
+                    ? null
+                    : onReset,
+              ),
+            ],
+          ),
         ),
         if (provider.errorMessage != null && players.isEmpty) ...[
           const SizedBox(height: 8),
@@ -839,44 +1113,59 @@ class _RoomBody extends StatelessWidget {
             provider.errorMessage!.localized,
             style: MosiFonts.sans(
               locale: Localizations.maybeLocaleOf(context),
-              size: 13,
+              size: PlatformUiDimensions.text13,
               weight: FontWeight.w600,
-              color: MosiColors.red,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.red,
+              ),
             ),
           ),
         ],
         const SizedBox(height: 10),
         Expanded(
-          child: !showActiveRoom && emptySlots == 0
-              ? Center(
-                  key: const Key('room-waiting-for-players'),
-                  child: Text(
-                    GameLocale.select(
-                      ko: '친구들이 QR을 찍으면\n여기에 이름이 떠요',
-                      en: 'Names appear here\nwhen friends scan the QR code',
-                      zhHans: '朋友扫描二维码后\n姓名会显示在这里',
-                      zhHant: '朋友掃描 QR Code 後\n姓名會顯示在這裡',
+          child: _AssembleReveal(
+            animation: assemble,
+            from: 2.3,
+            slide: 18,
+            child: !showActiveRoom
+                ? Center(
+                    key: const Key('room-waiting-for-players'),
+                    child: Text(
+                      GameLocale.select(
+                        ko: '친구들이 QR을 찍으면\n여기에 이름이 떠요',
+                        en: 'Names appear here\nwhen friends scan the QR code',
+                        zhHans: '朋友扫描二维码后\n姓名会显示在这里',
+                        zhHant: '朋友掃描 QR Code 後\n姓名會顯示在這裡',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: MosiFonts.sans(
+                        locale: Localizations.maybeLocaleOf(context),
+                        size: PlatformUiDimensions.text14,
+                        weight: FontWeight.w600,
+                        color: TabletRoomPanelInk.mutedOf(context),
+                        height: 1.45,
+                      ),
                     ),
-                    textAlign: TextAlign.center,
-                    style: MosiFonts.sans(
-                      locale: Localizations.maybeLocaleOf(context),
-                      size: 14,
-                      weight: FontWeight.w600,
-                      color: MosiColors.muted,
-                      height: 1.45,
-                    ),
+                  )
+                : _AnimatedPlayerList(
+                    provider: provider,
+                    players: players,
+                    staticUids: staticUids,
+                    rowHeight: rowHeight,
+                    rowGap: rowGap,
                   ),
-                )
-              : _AnimatedPlayerList(
-                  provider: provider,
-                  players: players,
-                  emptySlots: emptySlots,
-                  staticUids: staticUids,
-                  rowHeight: rowHeight,
-                  rowGap: rowGap,
-                ),
+          ),
         ),
-        if (start != null) ...[const SizedBox(height: 12), start!],
+        if (start != null) ...[
+          const SizedBox(height: 12),
+          _AssembleReveal(
+            animation: assemble,
+            from: 2.5,
+            slide: 16,
+            child: start!,
+          ),
+        ],
       ],
     );
   }
@@ -886,7 +1175,6 @@ class _AnimatedPlayerList extends StatefulWidget {
   const _AnimatedPlayerList({
     required this.provider,
     required this.players,
-    required this.emptySlots,
     required this.staticUids,
     required this.rowHeight,
     required this.rowGap,
@@ -894,7 +1182,6 @@ class _AnimatedPlayerList extends StatefulWidget {
 
   final RoomProvider provider;
   final List<RoomPlayer> players;
-  final int emptySlots;
   final double rowHeight;
   final double rowGap;
 
@@ -1004,46 +1291,7 @@ class _AnimatedPlayerListState extends State<_AnimatedPlayerList> {
             );
           },
         ),
-        SliverList.builder(
-          itemCount: widget.emptySlots,
-          itemBuilder: (context, index) => Padding(
-            padding: EdgeInsets.only(bottom: widget.rowGap),
-            child: _EmptySeatRow(height: widget.rowHeight),
-          ),
-        ),
       ],
-    );
-  }
-}
-
-class _EmptySeatRow extends StatelessWidget {
-  const _EmptySeatRow({required this.height});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return MosiDashedBorder(
-      color: MosiColors.navyFaint,
-      child: Container(
-        height: height,
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Text(
-          GameLocale.select(
-            ko: '빈 자리',
-            en: 'Empty seat',
-            zhHans: '空位',
-            zhHant: '空位',
-          ),
-          style: MosiFonts.sans(
-            locale: Localizations.maybeLocaleOf(context),
-            size: 14,
-            weight: FontWeight.w600,
-            color: MosiColors.navyDim,
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1161,31 +1409,30 @@ class _QrEntrance extends StatelessWidget {
   );
 }
 
-Future<void> _showRoomQrOverlay(BuildContext context, String roomCode) {
-  return showGeneralDialog<void>(
+Future<void> _showRoomQrOverlay(
+  BuildContext context,
+  String roomCode, {
+  Offset? origin,
+}) {
+  // 통일안 팝업: 누른 QR 자리에서 원으로 퍼집니다.
+  return showMosiRippleDialog<void>(
     context: context,
-    barrierDismissible: true,
+    origin: origin,
     barrierLabel: GameLocale.select(
       ko: 'QR 전체화면 닫기',
       en: 'Close full-screen QR code',
       zhHans: '关闭全屏二维码',
       zhHant: '關閉全螢幕 QR Code',
     ),
-    barrierColor: const Color(0xE60E0A3D),
-    transitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (context, _, _) => Material(
-      // showGeneralDialog의 페이지는 Scaffold 밖에서 그려질 수 있으므로
-      // 투명 Material로 감싸 앱의 경고용 텍스트 장식이 상속되지 않게 합니다.
+    barrierColor: PlatformPaints.resolve(
+      MosiColorTheme.of(context),
+      PlatformPaints.navyAlphaE6,
+    ),
+    builder: (context) => Material(
+      // 팝업 페이지는 Scaffold 밖에서 그려질 수 있으므로 투명 Material로
+      // 감싸 앱의 경고용 텍스트 장식이 상속되지 않게 합니다.
       type: MaterialType.transparency,
       child: SafeArea(child: _FullScreenRoomQr(roomCode: roomCode)),
-    ),
-    transitionBuilder: (context, animation, _, child) => FadeTransition(
-      opacity: CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOut,
-        reverseCurve: Curves.easeIn,
-      ),
-      child: child,
     ),
   );
 }
@@ -1223,23 +1470,31 @@ class _FullScreenRoomQr extends StatelessWidget {
           Positioned(
             top: 8,
             right: 8,
-            child: IconButton(
-              key: const Key('full-screen-room-qr-close'),
-              tooltip: GameLocale.select(
-                ko: 'QR 전체화면 닫기',
-                en: 'Close full-screen QR code',
-                zhHans: '关闭全屏二维码',
-                zhHant: '關閉全螢幕 QR Code',
+            child: MosiPressSink(
+              child: IconButton(
+                key: const Key('full-screen-room-qr-close'),
+                tooltip: GameLocale.select(
+                  ko: 'QR 전체화면 닫기',
+                  en: 'Close full-screen QR code',
+                  zhHans: '关闭全屏二维码',
+                  zhHant: '關閉全螢幕 QR Code',
+                ),
+                icon: Icon(
+                  Icons.close_rounded,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.white,
+                  ),
+                  size: 34,
+                ),
+                iconSize: 56,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 56,
+                  height: 56,
+                ),
+                onPressed: () => Navigator.of(context).pop(),
               ),
-              icon: const Icon(
-                Icons.close_rounded,
-                color: MosiColors.white,
-                size: 34,
-              ),
-              iconSize: 56,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 56, height: 56),
-              onPressed: () => Navigator.of(context).pop(),
             ),
           ),
           Center(
@@ -1252,9 +1507,12 @@ class _FullScreenRoomQr extends StatelessWidget {
                     'JOIN ROOM',
                     style: MosiFonts.grotesk(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 14,
+                      size: PlatformUiDimensions.text14,
                       weight: FontWeight.w700,
-                      color: MosiColors.white.withValues(alpha: 0.72),
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.white,
+                      ).withValues(alpha: 0.72),
                       letterSpacing: 3,
                     ),
                   ),
@@ -1270,17 +1528,23 @@ class _FullScreenRoomQr extends StatelessWidget {
                     ),
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 15,
+                      size: PlatformUiDimensions.text15,
                       weight: FontWeight.w600,
-                      color: MosiColors.white.withValues(alpha: 0.72),
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.white,
+                      ).withValues(alpha: 0.72),
                     ),
                   ),
                   const SizedBox(height: 6),
                   _CopyableRoomCode(
                     roomCode: roomCode,
-                    fontSize: 88,
+                    fontSize: PlatformUiDimensions.text88,
                     alignment: Alignment.center,
-                    color: MosiColors.white,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.white,
+                    ),
                     letterSpacing: 6,
                   ),
                   const SizedBox(height: 16),
@@ -1294,8 +1558,11 @@ class _FullScreenRoomQr extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 16,
-                      color: MosiColors.white.withValues(alpha: 0.72),
+                      size: PlatformUiDimensions.text16,
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.white,
+                      ).withValues(alpha: 0.72),
                     ),
                   ),
                 ],
@@ -1323,8 +1590,17 @@ class _FullScreenQrCard extends StatelessWidget {
       height: size,
       padding: const EdgeInsets.all(outerPadding),
       decoration: BoxDecoration(
-        color: MosiColors.white,
-        border: Border.all(color: MosiColors.ink, width: 4),
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.white,
+        ),
+        border: Border.all(
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.ink,
+          ),
+          width: 4,
+        ),
         borderRadius: BorderRadius.circular(22),
       ),
       child: RoomQrCard(
@@ -1422,8 +1698,10 @@ class _PlayerTileState extends State<_PlayerTile> {
                       size: compact ? 14 : 16,
                       weight: FontWeight.w700,
                       color: player.isConnected
-                          ? MosiColors.navy
-                          : MosiColors.navyDim,
+                          ? TabletRoomPanelInk.textOf(context)
+                          : TabletRoomPanelInk.textOf(
+                              context,
+                            ).withValues(alpha: .5),
                     ),
                   ),
                 ),
@@ -1433,23 +1711,27 @@ class _PlayerTileState extends State<_PlayerTile> {
                 width: compact ? 30 : 36,
                 height: compact ? 30 : 36,
                 child: widget.isRemoving
-                    ? const Padding(
-                        padding: EdgeInsets.all(7),
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : IconButton(
-                        tooltip: GameLocale.select(
-                          ko: '내보내기',
-                          en: 'Remove player',
-                          zhHans: '移出玩家',
-                          zhHant: '移出玩家',
+                    ? Center(
+                        child: MosiLoadingDots(
+                          color: TabletRoomPanelInk.textOf(context),
+                          size: 6,
                         ),
-                        padding: EdgeInsets.zero,
-                        onPressed: widget.onRemove,
-                        icon: Icon(
-                          Icons.close_rounded,
-                          size: compact ? 18 : 20,
-                          color: MosiColors.muted,
+                      )
+                    : MosiPressSink(
+                        child: IconButton(
+                          tooltip: GameLocale.select(
+                            ko: '내보내기',
+                            en: 'Remove player',
+                            zhHans: '移出玩家',
+                            zhHant: '移出玩家',
+                          ),
+                          padding: EdgeInsets.zero,
+                          onPressed: widget.onRemove,
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: compact ? 18 : 20,
+                            color: TabletRoomPanelInk.mutedOf(context),
+                          ),
                         ),
                       ),
               ),
@@ -1523,12 +1805,23 @@ class _PlayerFace extends StatelessWidget {
             // 독립 라벨로 읽습니다. 참가자 이름은 같은 행에서 따로 읽힙니다.
             excludeSemantics: true,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+              duration: MosiMotion.state,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: MosiColors.white,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.white,
+                ),
                 border: Border.all(
-                  color: connected ? MosiColors.ink : MosiColors.red,
+                  color: connected
+                      ? PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.ink,
+                        )
+                      : PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.red,
+                        ),
                   width: borderWidth,
                 ),
               ),
@@ -1542,15 +1835,24 @@ class _PlayerFace extends StatelessWidget {
             child: AnimatedScale(
               key: ValueKey('player-new-${player.uid}'),
               scale: showDot ? 1 : 0,
-              duration: const Duration(milliseconds: 220),
+              duration: MosiMotion.appear,
               curve: showDot ? Curves.easeOutBack : Curves.easeIn,
               child: Container(
                 width: size * .37,
                 height: size * .37,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: MosiColors.red,
-                  border: Border.all(color: MosiColors.ink, width: 2),
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.red,
+                  ),
+                  border: Border.all(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.ink,
+                    ),
+                    width: 2,
+                  ),
                 ),
               ),
             ),
@@ -1575,6 +1877,7 @@ class RoomQrCard extends StatelessWidget {
     required this.roomCode,
     required this.size,
     this.framed = true,
+    this.borderOpacity = 1,
   });
 
   final String roomCode;
@@ -1582,6 +1885,9 @@ class RoomQrCard extends StatelessWidget {
 
   /// false면 검정 테두리 대신 연보라 얇은 테두리로 그립니다(로비 방 패널).
   final bool framed;
+
+  /// 테두리 불투명도입니다. 방이 생기는 연출에서 테두리를 마지막에 켭니다.
+  final double borderOpacity;
 
   @override
   Widget build(BuildContext context) {
@@ -1601,10 +1907,25 @@ class RoomQrCard extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.all(side * (framed ? 0.07 : 0.04)),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                Colors.white,
+              ),
               border: framed
-                  ? Border.all(color: MosiColors.ink, width: 3)
-                  : Border.all(color: const Color(0xFFE2DBFD), width: 2),
+                  ? Border.all(
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.ink,
+                      ),
+                      width: 3,
+                    )
+                  : Border.all(
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.roomBrandSoft,
+                      ).withValues(alpha: borderOpacity.clamp(0.0, 1.0)),
+                      width: 2,
+                    ),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Stack(
@@ -1614,13 +1935,19 @@ class RoomQrCard extends StatelessWidget {
                   data: roomCode,
                   padding: EdgeInsets.zero,
                   errorCorrectionLevel: QrErrorCorrectLevel.H,
-                  eyeStyle: const QrEyeStyle(
+                  eyeStyle: QrEyeStyle(
                     eyeShape: QrEyeShape.square,
-                    color: MosiColors.navy,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.navy,
+                    ),
                   ),
-                  dataModuleStyle: const QrDataModuleStyle(
+                  dataModuleStyle: QrDataModuleStyle(
                     dataModuleShape: QrDataModuleShape.square,
-                    color: MosiColors.navy,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.navy,
+                    ),
                   ),
                 ),
                 // 오류 정정 H 단계라 가운데를 가려도 읽힙니다.
@@ -1628,7 +1955,10 @@ class RoomQrCard extends StatelessWidget {
                   key: const Key('room-qr-logo'),
                   width: clearSpace,
                   height: clearSpace,
-                  color: Colors.white,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    Colors.white,
+                  ),
                   alignment: Alignment.center,
                   child: SvgPicture.asset(
                     'assets/images/logo/mosigame_symbol.svg',
@@ -1669,11 +1999,12 @@ class _CopyableRoomCode extends StatelessWidget {
     final style = MosiFonts.grotesk(
       locale: Localizations.maybeLocaleOf(context),
       size: fontSize,
-      color: color,
+      color: context.mosiColor(color),
       letterSpacing: letterSpacing ?? fontSize * 0.18,
       height: 1,
     );
     return Semantics(
+      key: const Key('room-code-display'),
       button: true,
       label: GameLocale.select(
         ko: '방 코드 $roomCode 복사',
@@ -1706,6 +2037,607 @@ class _CopyableRoomCode extends StatelessWidget {
           child: staggered
               ? MosiStaggeredText(text: roomCode, style: style)
               : Text(roomCode, style: style),
+        ),
+      ),
+    );
+  }
+}
+
+//=======================초대하기 · 방 만들기 연출==============================
+// 시안 'B · 점이 모여 QR로': 초대하기를 누르면 카드가 하얗게 비고 QR 자리에서
+// 점 네 개가 돕니다. 방이 생기면 점 셋은 QR 세 모서리로, 하나는 가운데 로고로
+// 날아가 자리를 잡고, 초록 줄이 위에서 아래로 훑으며 나머지 QR 점을 찍습니다.
+// 이어서 연보라 테두리 → 방 코드 → 구분선·명단·시작 버튼 순서로 나타납니다.
+
+double _seg(double t, double a, double b) =>
+    ((t - a) / (b - a)).clamp(0.0, 1.0);
+
+/// 로딩 점의 궤도 반지름과 점 크기입니다.
+const _orbitRadius = 22.0;
+const _orbitDot = 10.0;
+
+/// 궤도의 가운데는 QR 가운데보다 조금 위입니다(아래에 안내 글자가 놓입니다).
+const _orbitLift = 6.0;
+
+/// 로딩 중 점 네 개의 각도입니다. 넘겨받을 때도 같은 식을 이어 씁니다.
+double _orbitAngle(double base, int index) => base + index * math.pi / 2;
+
+class _CreatingRoomCover extends StatelessWidget {
+  const _CreatingRoomCover({required this.spin, required this.hasStart});
+
+  final Animation<double> spin;
+  final bool hasStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final white = PlatformPaints.resolve(
+      MosiColorTheme.of(context),
+      Colors.white,
+    );
+    final navy = PlatformPaints.resolve(
+      MosiColorTheme.of(context),
+      MosiColors.navy,
+    );
+    return TweenAnimationBuilder<double>(
+      key: const Key('room-creating-cover'),
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOut,
+      builder: (context, fade, child) => Opacity(opacity: fade, child: child),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.ink,
+              ),
+              width: 3,
+            ),
+          ),
+          // 카드 안쪽 여백(20)과 테두리(3)만큼 들어가 방 화면의 QR 자리와 맞춥니다.
+          child: Padding(
+            padding: const EdgeInsets.all(23),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final m = _roomQrMetrics(constraints, hasStart: hasStart);
+                final center = Offset(
+                  constraints.maxWidth / 2,
+                  m.topGap + m.side / 2 - _orbitLift,
+                );
+                return AnimatedBuilder(
+                  animation: spin,
+                  builder: (context, _) {
+                    final base = spin.value * math.pi * 2;
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        for (var i = 0; i < 4; i++)
+                          Builder(
+                            builder: (context) {
+                              final a = _orbitAngle(base, i);
+                              final pulse =
+                                  1 + 0.25 * math.sin(base * 2 + i * 1.3);
+                              final size = _orbitDot * pulse;
+                              return Positioned(
+                                left:
+                                    center.dx +
+                                    _orbitRadius * math.cos(a) -
+                                    size / 2,
+                                top:
+                                    center.dy +
+                                    _orbitRadius * math.sin(a) -
+                                    size / 2,
+                                child: Container(
+                                  width: size,
+                                  height: size,
+                                  decoration: BoxDecoration(
+                                    color: navy,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: center.dy + _orbitRadius + 30,
+                          child: Text(
+                            GameLocale.select(
+                              ko: '방을 만들고 있어요',
+                              en: 'Creating your room',
+                              zhHans: '正在创建房间',
+                              zhHant: '正在建立房間',
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: MosiFonts.sans(
+                              locale: Localizations.maybeLocaleOf(context),
+                              size: PlatformUiDimensions.text14,
+                              weight: FontWeight.w600,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                MosiColors.muted,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 로딩 점이 QR의 세 모서리와 가운데 로고로 모이며 QR이 찍히는 장면입니다.
+/// [animation]이 1이면 평소의 QR 카드와 같습니다.
+class _QrAssembly extends StatelessWidget {
+  const _QrAssembly({
+    required this.animation,
+    required this.angle,
+    required this.roomCode,
+    required this.side,
+  });
+
+  final Animation<double> animation;
+  final double angle;
+  final String roomCode;
+  final double side;
+
+  /// 방 코드 QR은 21×21 칸(버전 1)입니다.
+  static const _modules = 21;
+
+  @override
+  Widget build(BuildContext context) {
+    final navy = PlatformPaints.resolve(
+      MosiColorTheme.of(context),
+      MosiColors.navy,
+    );
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) {
+        final card = RoomQrCard(
+          roomCode: roomCode,
+          size: side,
+          framed: false,
+          borderOpacity: animation.value >= 1
+              ? 1
+              : Curves.easeOut.transform(
+                  _seg(animation.value * 2.9, 1.35, 1.65),
+                ),
+        );
+        if (animation.value >= 1) return card;
+        final t = animation.value * 2.9;
+        final fly = Curves.easeInOutCubic.transform(_seg(t, 0, 0.65));
+        final settle = Curves.easeOutCubic.transform(_seg(t, 0.5, 0.8));
+        final rings = Curves.easeOutCubic.transform(_seg(t, 0.65, 0.95));
+        final wipe = Curves.easeInOutCubic.transform(_seg(t, 0.75, 1.55));
+        final logoFade = 1 - _seg(t, 1.2, 1.45);
+
+        // RoomQrCard와 같은 안쪽 여백(4%)과 테두리(2)를 뺀 QR 칸 크기입니다.
+        final inset = side * 0.04 + 2;
+        final module = (side - inset * 2) / _modules;
+        final finders = [
+          Offset(inset + 3.5 * module, inset + 3.5 * module),
+          Offset(side - inset - 3.5 * module, inset + 3.5 * module),
+          Offset(inset + 3.5 * module, side - inset - 3.5 * module),
+        ];
+        final logoCenter = Offset(side / 2, side / 2);
+        final orbitCenter = Offset(side / 2, side / 2 - _orbitLift);
+        final logoSize = side * 0.16;
+
+        Widget dot(int i) {
+          final isLogo = i == 3;
+          final target = isLogo ? logoCenter : finders[i];
+          final a = _orbitAngle(angle + t * 5.2, i);
+          final from =
+              orbitCenter +
+              Offset(_orbitRadius * math.cos(a), _orbitRadius * math.sin(a));
+          final at = Offset.lerp(from, target, fly)!;
+          final end = isLogo ? logoSize : module * 3;
+          final size = _orbitDot + (end - _orbitDot) * settle;
+          final radius = isLogo
+              ? _orbitDot / 2 + (logoSize * 0.22 - _orbitDot / 2) * settle
+              : _orbitDot / 2 * (1 - settle);
+          return Positioned(
+            left: at.dx - size / 2,
+            top: at.dy - size / 2,
+            child: Opacity(
+              opacity: isLogo ? logoFade : 1,
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  color: Color.lerp(
+                    navy,
+                    isLogo ? MosiColors.violet : navy,
+                    settle,
+                  ),
+                  borderRadius: BorderRadius.circular(radius),
+                ),
+              ),
+            ),
+          );
+        }
+
+        return SizedBox(
+          width: side,
+          height: side,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // 초록 줄이 지나간 위쪽만 QR이 찍혀 보입니다.
+              ClipRect(clipper: _TopReveal(wipe), child: card),
+              // 점이 닿으면 모서리 네모 테두리가 펼쳐집니다(실제 QR 모서리와 같은 자리).
+              for (final center in finders)
+                Positioned(
+                  left: center.dx - module * 3.5,
+                  top: center.dy - module * 3.5,
+                  child: Opacity(
+                    opacity: rings,
+                    child: Transform.scale(
+                      scale: 0.45 + 0.55 * rings,
+                      child: Container(
+                        width: module * 7,
+                        height: module * 7,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: navy, width: module),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              for (var i = 0; i < 4; i++) dot(i),
+              if (wipe > 0 && wipe < 1)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: side * wipe - 1.5,
+                  height: 3,
+                  child: const ColoredBox(color: MosiColors.lime),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 위에서부터 [fraction]만큼만 보여 줍니다.
+class _TopReveal extends CustomClipper<Rect> {
+  const _TopReveal(this.fraction);
+
+  final double fraction;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTWH(0, 0, size.width, size.height * fraction);
+
+  @override
+  bool shouldReclip(_TopReveal oldClipper) => oldClipper.fraction != fraction;
+}
+
+/// 왼쪽에서부터 [fraction]만큼만 보여 줍니다.
+class _LeftReveal extends CustomClipper<Rect> {
+  const _LeftReveal(this.fraction);
+
+  final double fraction;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTWH(0, 0, size.width * fraction, size.height);
+
+  @override
+  bool shouldReclip(_LeftReveal oldClipper) => oldClipper.fraction != fraction;
+}
+
+/// 방이 막 생긴 연출 중에 [from]초부터 0.4초 동안 아래에서 올라오며 나타납니다.
+/// [animation]이 null이면 그대로 그립니다.
+class _AssembleReveal extends StatelessWidget {
+  const _AssembleReveal({
+    super.key,
+    required this.animation,
+    required this.from,
+    required this.child,
+    this.slide = 10,
+    this.wipe = false,
+  });
+
+  final Animation<double>? animation;
+  final double from;
+  final double slide;
+
+  /// true면 왼쪽에서 오른쪽으로 그어지듯 나타납니다(구분선).
+  final bool wipe;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final animation = this.animation;
+    if (animation == null) return child;
+    return AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (context, child) {
+        if (animation.value >= 1) return child!;
+        final p = Curves.easeOutCubic.transform(
+          _seg(animation.value * 2.9, from, from + 0.4),
+        );
+        if (wipe) return ClipRect(clipper: _LeftReveal(p), child: child);
+        return Opacity(
+          opacity: p,
+          child: Transform.translate(
+            offset: Offset(0, (1 - p) * slide),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 방 만들기 실패 카드입니다. 로딩 점이 멈춰 떨어지며 사라지고, 같은 자리에
+/// ! 표시·안내·다시 시도 버튼이 요소 등장 규칙(280ms, 0.92배·8px)으로
+/// 떠오릅니다. 다시 시도 버튼은 방 패널의 색 테마를 그대로 씁니다.
+class _RoomCreateFailedCover extends StatefulWidget {
+  const _RoomCreateFailedCover({
+    required this.message,
+    required this.hasStart,
+    required this.onRetry,
+    required this.retryBackground,
+    required this.retryForeground,
+    required this.retryShadow,
+  });
+
+  final String? message;
+  final bool hasStart;
+  final VoidCallback onRetry;
+  final Color retryBackground;
+  final Color retryForeground;
+  final Color retryShadow;
+
+  @override
+  State<_RoomCreateFailedCover> createState() => _RoomCreateFailedCoverState();
+}
+
+class _RoomCreateFailedCoverState extends State<_RoomCreateFailedCover>
+    with SingleTickerProviderStateMixin {
+  // 점이 떨어지는 0.4초 + 안내가 차례로 떠오르는 0.5초입니다.
+  late final AnimationController _play = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _play.value = 1;
+      } else {
+        unawaited(_play.forward());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _play.dispose();
+    super.dispose();
+  }
+
+  /// [startMs]부터 [MosiMotion.appear] 동안 0.92배·8px 아래에서 떠오릅니다.
+  Widget _appear(int startMs, Widget child) => AnimatedBuilder(
+    animation: _play,
+    child: child,
+    builder: (context, child) {
+      final total = _play.duration!.inMilliseconds;
+      final p = MosiMotion.curve.transform(
+        ((_play.value * total - startMs) / MosiMotion.appear.inMilliseconds)
+            .clamp(0.0, 1.0),
+      );
+      return Opacity(
+        opacity: p,
+        child: Transform.translate(
+          offset: Offset(0, MosiMotion.appearRise * (1 - p)),
+          child: Transform.scale(
+            scale: MosiMotion.appearScale + (1 - MosiMotion.appearScale) * p,
+            child: child,
+          ),
+        ),
+      );
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = MosiColorTheme.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final white = PlatformPaints.resolve(theme, Colors.white);
+    final ink = PlatformPaints.resolve(theme, MosiColors.ink);
+    final navy = PlatformPaints.resolve(theme, MosiColors.navy);
+    final muted = PlatformPaints.resolve(theme, MosiColors.muted);
+    final coral = PlatformPaints.resolve(theme, MosiColors.coral);
+    final message = widget.message;
+    return ClipRRect(
+      key: const Key('room-create-failed-cover'),
+      borderRadius: BorderRadius.circular(10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: ink, width: 3),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(23),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final m = _roomQrMetrics(constraints, hasStart: widget.hasStart);
+              final center = Offset(
+                constraints.maxWidth / 2,
+                m.topGap + m.side / 2 - _orbitLift,
+              );
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // 멈춘 로딩 점이 주황으로 바뀌며 아래로 떨어져 사라집니다.
+                  AnimatedBuilder(
+                    animation: _play,
+                    builder: (context, _) {
+                      final fall = Curves.easeInCubic.transform(
+                        (_play.value * 900 / 400).clamp(0.0, 1.0),
+                      );
+                      if (fall >= 1) return const SizedBox.shrink();
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (var i = 0; i < 4; i++)
+                            Builder(
+                              builder: (context) {
+                                final a = _orbitAngle(0, i);
+                                return Positioned(
+                                  left:
+                                      center.dx +
+                                      _orbitRadius * math.cos(a) -
+                                      _orbitDot / 2,
+                                  top:
+                                      center.dy +
+                                      _orbitRadius * math.sin(a) -
+                                      _orbitDot / 2 +
+                                      46 * fall,
+                                  child: Opacity(
+                                    opacity: 1 - fall,
+                                    child: Container(
+                                      width: _orbitDot,
+                                      height: _orbitDot,
+                                      decoration: BoxDecoration(
+                                        color: Color.lerp(
+                                          navy,
+                                          coral,
+                                          (fall * 3).clamp(0.0, 1.0),
+                                        ),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: center.dy - 34,
+                    child: Column(
+                      children: [
+                        _appear(
+                          350,
+                          Container(
+                            width: 60,
+                            height: 60,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: coral.withValues(alpha: 0.22),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: ink, width: 3),
+                            ),
+                            child: Text(
+                              '!',
+                              style: MosiFonts.grotesk(
+                                locale: locale,
+                                size: 30,
+                                weight: FontWeight.w700,
+                                color: navy,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _appear(
+                          450,
+                          Column(
+                            children: [
+                              Text(
+                                GameLocale.select(
+                                  ko: '방을 만들지 못했어요',
+                                  en: "Couldn't create the room",
+                                  zhHans: '无法创建房间',
+                                  zhHant: '無法建立房間',
+                                ),
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: MosiFonts.sans(
+                                  locale: locale,
+                                  size: PlatformUiDimensions.text18,
+                                  weight: FontWeight.w700,
+                                  color: navy,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              MosiBalancedText(
+                                message?.localized ??
+                                    GameLocale.select(
+                                      ko: '인터넷 연결을 확인하고 다시 시도해 주세요',
+                                      en: 'Check your connection and try again',
+                                      zhHans: '请检查网络连接后重试',
+                                      zhHant: '請檢查網路連線後再試一次',
+                                    ),
+                                key: const Key('room-create-error'),
+                                textAlign: TextAlign.center,
+                                style: MosiFonts.sans(
+                                  locale: locale,
+                                  size: PlatformUiDimensions.text14,
+                                  color: muted,
+                                  height: 1.45,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: _appear(
+                      550,
+                      MosiButton(
+                        key: const Key('room-create-retry'),
+                        label: context.l10n.retry,
+                        onPressed: widget.onRetry,
+                        height: PlatformUiDimensions.buttonHeight56,
+                        fontSize: PlatformUiDimensions.buttonFontSize18,
+                        shadowOffset: PlatformUiDimensions.buttonShadowOffset5,
+                        background: widget.retryBackground,
+                        foreground: widget.retryForeground,
+                        shadowColor: widget.retryShadow,
+                        expand: true,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

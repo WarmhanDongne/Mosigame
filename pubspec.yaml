@@ -114,6 +114,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/images/seasonal/
     - assets/images/backgrounds/
     - assets/images/button/
     - assets/images/logo/

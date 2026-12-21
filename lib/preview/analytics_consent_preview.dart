@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:project00/platform/analytics/widgets/analytics_consent_ui.dart';
+
+final _previewStore = AnalyticsConsentStore(
+  accountScope: () => 'analytics-preview-account',
+);
+final _previewTracker = MosigameAnalytics(
+  store: _previewStore,
+  useFirebase: false,
+);
 
 void main() => runApp(const AnalyticsConsentPreview());
 
@@ -13,6 +22,8 @@ class AnalyticsConsentPreview extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       home: AnalyticsConsentGate(
+        tracker: _previewTracker,
+        store: _previewStore,
         child: Scaffold(
           backgroundColor: const Color(0xFF5A3FF0),
           appBar: AppBar(
@@ -30,7 +41,10 @@ class AnalyticsConsentPreview extends StatelessWidget {
               const SizedBox(height: 12),
               Card(
                 clipBehavior: Clip.antiAlias,
-                child: const AnalyticsConsentSettingsRow(),
+                child: AnalyticsConsentSettingsRow(
+                  tracker: _previewTracker,
+                  store: _previewStore,
+                ),
               ),
               const SizedBox(height: 20),
               const Text(

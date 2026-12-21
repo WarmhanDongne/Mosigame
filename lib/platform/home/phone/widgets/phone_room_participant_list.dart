@@ -1,3 +1,5 @@
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/localization/game_locale.dart';
@@ -20,6 +22,13 @@ class PhoneRoomParticipantList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final navy = context.mosiColor(MosiColors.navy);
+    final violet = context.mosiColor(MosiColors.violet);
+    final navyFaint = context.mosiColor(MosiColors.navyFaint);
+    final muted = context.mosiColor(MosiColors.muted);
+    final paper = context.mosiColor(MosiColors.paper);
+    final ink = context.mosiColor(MosiColors.ink);
+    final red = context.mosiColor(MosiColors.red);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -28,9 +37,9 @@ class PhoneRoomParticipantList extends StatelessWidget {
             Text(
               '참여자'.localized,
               style: MosiFonts.sans(
-                size: 18,
+                size: PlatformUiDimensions.text18,
                 weight: FontWeight.w700,
-                color: MosiColors.navy,
+                color: navy,
               ),
             ),
             const SizedBox(width: 8),
@@ -42,9 +51,9 @@ class PhoneRoomParticipantList extends StatelessWidget {
                 zhHant: '${players.length} 人',
               ),
               style: MosiFonts.grotesk(
-                size: 14,
+                size: PlatformUiDimensions.text14,
                 weight: FontWeight.w700,
-                color: MosiColors.violet,
+                color: violet,
               ),
             ),
           ],
@@ -52,14 +61,17 @@ class PhoneRoomParticipantList extends StatelessWidget {
         const SizedBox(height: 10),
         if (players.isEmpty)
           MosiDashedBorder(
-            color: MosiColors.navyFaint,
+            color: navyFaint,
             radius: 10,
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               child: Text(
                 '아직 참가자가 없습니다.'.localized,
-                style: MosiFonts.sans(size: 13, color: MosiColors.muted),
+                style: MosiFonts.sans(
+                  size: PlatformUiDimensions.text13,
+                  color: muted,
+                ),
               ),
             ),
           )
@@ -70,8 +82,8 @@ class PhoneRoomParticipantList extends StatelessWidget {
               vertical: compact ? 6 : 10,
             ),
             decoration: BoxDecoration(
-              color: MosiColors.paper,
-              border: Border.all(color: MosiColors.ink, width: 2),
+              color: paper,
+              border: Border.all(color: ink, width: 2),
               borderRadius: BorderRadius.circular(14),
             ),
             // 새 참가자는 작게 나타나 안착하고, 나간 자리는 접혀 남은 사람들이
@@ -110,14 +122,14 @@ class PhoneRoomParticipantList extends StatelessWidget {
                         style: MosiFonts.sans(
                           size: compact ? 14 : 16,
                           weight: FontWeight.w700,
-                          color: MosiColors.navy,
+                          color: navy,
                         ),
                       ),
                     ),
                     if (!player.isConnected)
                       MosiPill(
                         label: '연결 끊김'.localized,
-                        color: MosiColors.red,
+                        color: red,
                         padding: EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 3,
@@ -141,9 +153,12 @@ class _MeBadge extends StatelessWidget {
   Widget build(BuildContext context) => MosiPill(
     key: const Key('participant-me-badge'),
     label: '나'.localized,
-    color: MosiColors.ink,
-    background: MosiColors.lime,
-    fontSize: 9,
+    color: PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.ink),
+    background: PlatformPaints.resolve(
+      MosiColorTheme.of(context),
+      MosiColors.lime,
+    ),
+    fontSize: PlatformUiDimensions.text9,
     padding: const EdgeInsets.symmetric(horizontal: 5),
   );
 }

@@ -5,6 +5,7 @@
 library;
 
 // ========================[ import ]==========================
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'dart:async';
 import 'package:game_liars_poker/shared/widgets/card_face_view.dart';
@@ -295,6 +296,7 @@ class LiarsPokerTabletGameLayer extends StatelessWidget {
     required this.onRestartGame,
     required this.onExitToLobby,
     required this.winnerPlayer,
+    this.analyticsInstanceId,
   });
 
   final LiarsPokerTabletStage stage;
@@ -317,6 +319,7 @@ class LiarsPokerTabletGameLayer extends StatelessWidget {
   final VoidCallback onRestartGame;
   final VoidCallback onExitToLobby;
   final PlayerLayoutPlayer? winnerPlayer;
+  final String? analyticsInstanceId;
   @override
   Widget build(BuildContext context) {
     return switch (stage) {
@@ -363,10 +366,18 @@ class LiarsPokerTabletGameLayer extends StatelessWidget {
       // 룰렛 진행 중에는 배경 위에 룰렛만 남기고 테이블과 잔여 카드는
       // 그리지 않습니다. 룰렛은 상위 LiarsPokerTabletGamePenalty 레이어가 담당합니다.
       LiarsPokerTabletStage.penalty => const SizedBox.shrink(),
-      LiarsPokerTabletStage.result => Result(
-        winnerPlayer: winnerPlayer,
-        onRestartGame: onRestartGame,
-        onExitToLobby: onExitToLobby,
+      LiarsPokerTabletStage.result => UsageTelemetryView(
+        event: MosigameAnalyticsEvent.gameResult,
+        gameId: 'liars_poker',
+        device: 'tablet',
+        onceKey: analyticsInstanceId == null
+            ? null
+            : '$analyticsInstanceId/result',
+        child: Result(
+          winnerPlayer: winnerPlayer,
+          onRestartGame: onRestartGame,
+          onExitToLobby: onExitToLobby,
+        ),
       ),
       LiarsPokerTabletStage.finished => GameAnnouncementLayer(
         announcement: flowConfig.stepFor(stage).buildAnnouncement(),

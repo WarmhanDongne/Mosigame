@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_holdem/game_theme.dart';
 
 /// 세라믹 중심과 밝은 에지 인서트가 있는 클래식 카지노 칩입니다.
@@ -27,15 +27,18 @@ class _ChipPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final radius = diameter / 2;
-    const rim = Color(0xFF09271E);
-    const clay = Color(0xFF14523D);
-    const inset = Color(0xFFF5EAD2);
-    const gold = Color(0xFFD8AF69);
+    final rim = MosiRuntimeColors.resolve(const Color(0xFF09271E));
+    final clay = MosiRuntimeColors.resolve(const Color(0xFF14523D));
+    final inset = MosiRuntimeColors.resolve(const Color(0xFFF5EAD2));
+    final gold = MosiRuntimeColors.resolve(const Color(0xFFD8AF69));
     canvas
       ..drawCircle(
         center.translate(0, math.max(2, diameter * .11)),
         radius + 1.5,
-        Paint()..color = Colors.black.withValues(alpha: .48),
+        Paint()
+          ..color = MosiRuntimeColors.resolve(
+            Colors.black.withValues(alpha: .48),
+          ),
       )
       ..drawCircle(center, radius + 1, Paint()..color = rim)
       ..drawCircle(

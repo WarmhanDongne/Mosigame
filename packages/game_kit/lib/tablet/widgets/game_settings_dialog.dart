@@ -39,7 +39,9 @@ class TabletGameSettingsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = MosiGameModalTheme.fromName(provider.selectedGame?.name);
+    final theme = MosiGameModalTheme.fromName(
+      provider.selectedGame?.name,
+    ).resolve(context);
     final code = provider.roomCode ?? '';
     return MosiGameModalFrame(
       theme: theme,
@@ -487,7 +489,7 @@ class _RoomInfoState extends State<_RoomInfo> {
               ),
               const SizedBox(height: 12),
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
+                duration: MosiMotion.fade,
                 child: _notice == null
                     ? Text(
                         GameLocale.select(
@@ -704,11 +706,9 @@ class _RemoveButton extends StatelessWidget {
     if (pending) {
       label = const SizedBox(
         key: ValueKey('pending'),
-        width: 18,
         height: 18,
-        child: CircularProgressIndicator(
-          strokeWidth: 2.5,
-          color: Color(0xFFA82E40),
+        child: Center(
+          child: MosiLoadingDots(color: Color(0xFFA82E40), size: 5),
         ),
       );
     } else {
@@ -751,8 +751,8 @@ class _RemoveButton extends StatelessWidget {
         child: GestureDetector(
           onTap: pending ? null : onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutBack,
+            duration: MosiMotion.state,
+            curve: MosiMotion.curve,
             width: confirming ? 92 : 40,
             height: 40,
             alignment: Alignment.center,
@@ -767,7 +767,7 @@ class _RemoveButton extends StatelessWidget {
                     ],
             ),
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 150),
+              duration: MosiMotion.fade,
               child: label,
             ),
           ),

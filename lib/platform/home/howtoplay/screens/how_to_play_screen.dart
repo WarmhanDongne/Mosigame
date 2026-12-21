@@ -1,10 +1,14 @@
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/platform/home/howtoplay/models/how_to_play_step.dart';
 import 'package:project00/platform/home/howtoplay/widgets/how_to_play_scenes.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
+import 'package:project00/platform/theme/seasonal_theme_art.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 import 'package:project00/platform/widgets/platform_components.dart';
 
 //=======================플레이 방식 안내 전체 화면==============================
@@ -85,28 +89,32 @@ class _HowToPlayScreenState extends State<HowToPlayScreen>
   @override
   Widget build(BuildContext context) {
     final colors = context.platformColors;
+    final seasonal = SpecialDayThemeScope.of(context).enabled;
     final isLast = _index == howToPlaySteps.length - 1;
 
     return Scaffold(
-      backgroundColor: colors.canvas,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(colors),
-            _buildProgress(colors),
-            Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: howToPlaySteps.length,
-                onPageChanged: _handlePageChanged,
-                itemBuilder: (context, index) => _StepPage(
-                  step: howToPlaySteps[index],
-                  scene: _scene(index),
+      backgroundColor: seasonal ? Colors.transparent : colors.canvas,
+      body: SeasonalScene(
+        scene: 'generic',
+        child: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(colors, seasonal),
+              _buildProgress(colors),
+              Expanded(
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: howToPlaySteps.length,
+                  onPageChanged: _handlePageChanged,
+                  itemBuilder: (context, index) => _StepPage(
+                    step: howToPlaySteps[index],
+                    scene: _scene(index),
+                  ),
                 ),
               ),
-            ),
-            _buildFooter(colors, isLast),
-          ],
+              _buildFooter(colors, isLast, seasonal),
+            ],
+          ),
         ),
       ),
     );
@@ -123,7 +131,7 @@ class _HowToPlayScreenState extends State<HowToPlayScreen>
     );
   }
 
-  Widget _buildHeader(PlatformColors colors) {
+  Widget _buildHeader(PlatformColors colors, bool seasonal) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
       child: Row(
@@ -133,16 +141,18 @@ class _HowToPlayScreenState extends State<HowToPlayScreen>
           Text(
             '이렇게 플레이해요'.localized,
             style: TextStyle(
-              color: colors.text,
-              fontSize: 20,
+              color: seasonal ? SeasonalThemeArt.onDarkText : colors.text,
+              fontSize: PlatformUiDimensions.text20,
               fontWeight: FontWeight.w900,
             ),
           ),
           const Spacer(),
-          IconButton.filledTonal(
-            tooltip: '닫기'.localized,
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.close, size: 20),
+          MosiPressSink(
+            child: IconButton.filledTonal(
+              tooltip: '닫기'.localized,
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(Icons.close, size: 20),
+            ),
           ),
         ],
       ),
@@ -162,7 +172,7 @@ class _HowToPlayScreenState extends State<HowToPlayScreen>
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 260),
+                    duration: MosiMotion.state,
                     height: 4,
                     margin: EdgeInsets.only(
                       right: index == howToPlaySteps.length - 1 ? 0 : 6,
@@ -182,7 +192,7 @@ class _HowToPlayScreenState extends State<HowToPlayScreen>
     );
   }
 
-  Widget _buildFooter(PlatformColors colors, bool isLast) {
+  Widget _buildFooter(PlatformColors colors, bool isLast, bool seasonal) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
       child: Row(
@@ -191,13 +201,17 @@ class _HowToPlayScreenState extends State<HowToPlayScreen>
             width: 96,
             child: _index == 0
                 ? const SizedBox.shrink()
-                : TextButton(
-                    onPressed: () => _goTo(_index - 1, byUser: true),
-                    child: Text(
-                      '이전'.localized,
-                      style: TextStyle(
-                        color: colors.textMuted,
-                        fontWeight: FontWeight.w800,
+                : MosiPressSink(
+                    child: TextButton(
+                      onPressed: () => _goTo(_index - 1, byUser: true),
+                      child: Text(
+                        '이전'.localized,
+                        style: TextStyle(
+                          color: seasonal
+                              ? SeasonalThemeArt.onDarkMuted
+                              : colors.textMuted,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
@@ -207,8 +221,10 @@ class _HowToPlayScreenState extends State<HowToPlayScreen>
               '${_index + 1} / ${howToPlaySteps.length}',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: colors.textMuted,
-                fontSize: 12,
+                color: seasonal
+                    ? SeasonalThemeArt.onDarkMuted
+                    : colors.textMuted,
+                fontSize: PlatformUiDimensions.text12,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -283,6 +299,7 @@ class _StepText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.platformColors;
+    final seasonal = SpecialDayThemeScope.of(context).enabled;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,7 +316,7 @@ class _StepText extends StatelessWidget {
                 step.badge,
                 style: TextStyle(
                   color: colors.primary,
-                  fontSize: 12,
+                  fontSize: PlatformUiDimensions.text12,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1,
                 ),
@@ -311,7 +328,7 @@ class _StepText extends StatelessWidget {
         Text(
           step.title,
           style: TextStyle(
-            color: colors.text,
+            color: seasonal ? SeasonalThemeArt.onDarkText : colors.text,
             fontSize: compact ? 20 : 26,
             fontWeight: FontWeight.w900,
             height: 1.25,
@@ -321,7 +338,7 @@ class _StepText extends StatelessWidget {
         Text(
           step.description,
           style: TextStyle(
-            color: colors.textMuted,
+            color: seasonal ? SeasonalThemeArt.onDarkMuted : colors.textMuted,
             fontSize: compact ? 13 : 15,
             height: 1.6,
           ),
@@ -345,7 +362,7 @@ class _StepText extends StatelessWidget {
                   step.tip,
                   style: TextStyle(
                     color: colors.primary,
-                    fontSize: 12,
+                    fontSize: PlatformUiDimensions.text12,
                     fontWeight: FontWeight.w800,
                     height: 1.4,
                   ),

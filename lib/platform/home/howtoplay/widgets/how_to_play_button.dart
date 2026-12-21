@@ -1,3 +1,4 @@
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
 import 'dart:async';
 
@@ -22,17 +23,11 @@ class HowToPlayButton extends StatelessWidget {
   /// 테두리와 아이콘 색입니다. 머리 바탕에 맞춰 바꿉니다.
   final Color foreground;
 
-  void _open(BuildContext context) {
-    // 눌린 아이콘의 화면상 중심에서 연출이 시작되도록 좌표를 넘깁니다.
-    final box = context.findRenderObject() as RenderBox?;
-    final origin = box == null || !box.hasSize
-        ? null
-        : box.localToGlobal(box.size.center(Offset.zero));
-    unawaited(openHowToPlay(context, origin: origin));
-  }
+  void _open(BuildContext context) => unawaited(openHowToPlay(context));
 
   @override
   Widget build(BuildContext context) {
+    final resolvedForeground = context.mosiColor(foreground);
     return Semantics(
       button: true,
       label: context.l10n.howToPlay,
@@ -47,21 +42,25 @@ class HowToPlayButton extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: foreground, width: 2),
+              border: Border.all(color: resolvedForeground, width: 2),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.play_circle_outline, size: 20, color: foreground),
+                Icon(
+                  Icons.play_circle_outline,
+                  size: 20,
+                  color: resolvedForeground,
+                ),
                 if (!compact) ...[
                   const SizedBox(width: 6),
                   Text(
                     context.l10n.howToPlay,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 13,
+                      size: PlatformUiDimensions.text13,
                       weight: FontWeight.w700,
-                      color: foreground,
+                      color: resolvedForeground,
                     ),
                   ),
                 ],

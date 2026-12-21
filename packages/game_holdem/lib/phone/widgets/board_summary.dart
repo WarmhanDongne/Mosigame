@@ -6,6 +6,7 @@ import 'package:game_holdem/game_copy.dart';
 import 'package:game_holdem/shared/models/game_models.dart';
 import 'package:game_holdem/shared/widgets/card_view.dart';
 import 'package:game_holdem/shared/widgets/table_ui.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 /// 휴대폰 상단에서 공개 카드, 팟, 내 남은 칩을 함께 보여 줍니다.
 class HoldemBoardSummary extends StatelessWidget {
@@ -23,9 +24,11 @@ class HoldemBoardSummary extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     decoration: BoxDecoration(
-      color: HoldemColors.panel(.55),
+      color: MosiRuntimeColors.resolve(HoldemColors.panel(.55)),
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: HoldemColors.line(.14)),
+      border: Border.all(
+        color: MosiRuntimeColors.resolve(HoldemColors.line(.14)),
+      ),
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -56,7 +59,11 @@ class HoldemBoardSummary extends StatelessWidget {
                 child: _BoardChipCount(label: 'POT', amount: potTotal),
               ),
             ),
-            Container(width: 1, height: 28, color: HoldemColors.line(.2)),
+            Container(
+              width: 1,
+              height: 28,
+              color: MosiRuntimeColors.resolve(HoldemColors.line(.2)),
+            ),
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -166,8 +173,8 @@ class HoldemTimerRing extends StatelessWidget {
           width: 38,
           height: 38,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: HoldemColors.night,
+          decoration: BoxDecoration(
+            color: MosiRuntimeColors.resolve(HoldemColors.night),
             shape: BoxShape.circle,
           ),
           // 숫자 글꼴의 줄 높이가 원보다 커서 위아래가 잘리지 않게 맞춥니다.
@@ -177,7 +184,9 @@ class HoldemTimerRing extends StatelessWidget {
               '$seconds',
               style: HoldemFonts.numbers(
                 size: 22,
-                color: seconds <= 5 ? HoldemColors.danger : HoldemColors.ivory,
+                color: MosiRuntimeColors.resolve(
+                  seconds <= 5 ? HoldemColors.danger : HoldemColors.ivory,
+                ),
               ).copyWith(height: 1),
             ),
           ),
@@ -198,14 +207,14 @@ class _RingPainter extends CustomPainter {
       ..drawCircle(
         rect.center,
         size.width / 2,
-        Paint()..color = HoldemColors.line(.18),
+        Paint()..color = MosiRuntimeColors.resolve(HoldemColors.line(.18)),
       )
       ..drawArc(
         rect,
         -math.pi / 2,
         math.pi * 2 * fraction,
         true,
-        Paint()..color = HoldemColors.ivory,
+        Paint()..color = MosiRuntimeColors.resolve(HoldemColors.ivory),
       );
   }
 

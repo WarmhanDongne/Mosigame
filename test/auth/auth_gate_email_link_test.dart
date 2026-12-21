@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/screens/register_screen.dart';
 import 'package:project00/platform/auth/models/onboarding_state.dart';
 import 'package:project00/platform/auth/services/pending_email_store.dart';
@@ -53,7 +54,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('비밀번호 재입력'), findsNWidgets(2));
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(MosiLoadingDots), findsNothing);
       expect(service.calls, 1);
       expect(await PendingEmailStore().read(), isNull);
       expect(tester.takeException(), isNull);
@@ -110,7 +111,7 @@ void main() {
 
     expect(find.text('cover'), findsNothing);
     expect(find.byType(RegisterScreen), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(MosiLoadingDots), findsOneWidget);
   });
 }
 

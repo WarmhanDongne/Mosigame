@@ -10,9 +10,11 @@ import 'package:game_kit/template_game.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/phone/screens/phone_room_join.dart';
+import 'package:project00/platform/home/phone/screens/phone_room_waiting.dart';
 import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
 import 'package:project00/platform/home/phone/widgets/phone_join_scanner.dart';
 import 'package:project00/platform/home/phone/widgets/phone_own_game_list.dart';
+import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'support/firebase_test_bootstrap.dart';
 
 void main() {
@@ -20,7 +22,7 @@ void main() {
   TestFirebaseCoreHostApi.setUp(FirebaseTestCore());
   setUpAll(initializeFirebaseAppsForTest);
 
-  testWidgets('휴대폰 로비 단계는 기존 화면을 밀지 않고 대각선 그라데이션으로 덮는다', (tester) async {
+  testWidgets('휴대폰 로비 단계는 기존 화면을 밀지 않고 앱 기본 대각 와이프로 덮는다', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -55,7 +57,7 @@ void main() {
     expect(
       find.ancestor(
         of: next,
-        matching: find.byKey(const Key('phone-flow-background-reveal')),
+        matching: find.byKey(const Key('mosi-page-wipe')),
       ),
       findsOneWidget,
     );
@@ -285,6 +287,115 @@ void main() {
     });
   }
 
+  testWidgets('유효한 방 코드는 프로필 확인 없이 저장 프로필로 바로 입장한다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final original = MobileScannerPlatform.instance;
+    final camera = FakeEntryCamera();
+    final provider = _DirectJoinProvider();
+    MobileScannerPlatform.instance = camera;
+    addTearDown(() {
+      MobileScannerPlatform.instance = original;
+      camera.captures.close();
+      provider.dispose();
+    });
+    var finished = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PhoneJoinScanner(
+            gameCatalog: const EmptyGameCatalog(),
+            busy: false,
+            onJoinFinished: () => finished++,
+            roomProvider: provider,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byKey(const ValueKey('lobby-room-code-boxes')));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'ABCDE');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('그룹 참여'));
+    await tester.pump();
+
+    expect(provider.validations, 1);
+    expect(provider.joins, 1);
+    expect(provider.nickname, '사용자');
+    expect(provider.characterId, isNotEmpty);
+    expect(find.text('프로필 확인'), findsNothing);
+
+    // 입장 응답을 기다리는 동안 다시 눌러도 요청은 한 번만 갑니다.
+    await tester.tap(find.text('그룹 참여'));
+    await tester.pump();
+    expect(provider.joins, 1);
+
+    provider.completeJoin(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(PhoneRoomWaiting), findsOneWidget);
+    expect(find.text('프로필 확인'), findsNothing);
+
+    Navigator.of(tester.element(find.byType(PhoneRoomWaiting))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(finished, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('직접 입장이 거절되면 스캐너에서 오류를 보여 주고 대기실을 열지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final original = MobileScannerPlatform.instance;
+    final camera = FakeEntryCamera();
+    final provider = _DirectJoinProvider();
+    MobileScannerPlatform.instance = camera;
+    addTearDown(() {
+      MobileScannerPlatform.instance = original;
+      camera.captures.close();
+      provider.dispose();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PhoneJoinScanner(
+            gameCatalog: const EmptyGameCatalog(),
+            busy: false,
+            onJoinFinished: () {},
+            roomProvider: provider,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byKey(const ValueKey('lobby-room-code-boxes')));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'ABCDE');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('그룹 참여'));
+    await tester.pump();
+    provider.completeJoin(false, error: '인원이 초과되었습니다.');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(provider.joins, 1);
+    expect(find.byType(PhoneRoomWaiting), findsNothing);
+    expect(find.text('프로필 확인'), findsNothing);
+    expect(find.text('이 그룹은 정원을 초과했습니다.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('로비 카메라 거절은 버튼으로 재시도하고 설정 복귀 후 다시 시작한다', (tester) async {
     final original = MobileScannerPlatform.instance;
     final camera = FakeEntryCamera()..denied = true;
@@ -507,4 +618,45 @@ class FakeEntryCamera extends MobileScannerPlatform {
   Future<void> dispose() async {}
   @override
   Future<void> updateScanWindow(Rect? window) async {}
+}
+
+class _DirectJoinProvider extends RoomProvider {
+  _DirectJoinProvider() : super(gameCatalog: const EmptyGameCatalog());
+
+  final _result = Completer<bool>();
+  int validations = 0;
+  int joins = 0;
+  String? nickname;
+  String? characterId;
+
+  @override
+  Future<bool> validateRoomJoin(String rawRoomCode) async {
+    validations++;
+    return true;
+  }
+
+  @override
+  Future<bool> joinRoom(
+    String rawRoomCode,
+    String nickname, {
+    required String characterId,
+    String analyticsSource = 'unknown',
+  }) {
+    joins++;
+    this.nickname = nickname;
+    this.characterId = characterId;
+    return _result.future;
+  }
+
+  void completeJoin(bool joined, {String? error}) {
+    if (joined) roomCode = 'ABCDE';
+    errorMessage = error;
+    _result.complete(joined);
+  }
+
+  @override
+  Stream<bool> watchServerConnection() => Stream<bool>.value(true);
+
+  @override
+  Stream<String?> watchGameStatus(String code) => const Stream<String?>.empty();
 }

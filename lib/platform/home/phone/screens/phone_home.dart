@@ -16,6 +16,7 @@ import 'package:game_kit/template_game.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 
 class PhoneHome extends StatefulWidget {
   const PhoneHome({
@@ -157,7 +158,6 @@ class _PhoneHomeState extends State<PhoneHome> {
     if (!mounted) return;
     setState(() {
       _restoreInFlight = false;
-      if (restored) _restorable = RestorableSession.none;
       if (!restored) {
         _returnNavigationPending = false;
         _checkingPreviousRoom = false;
@@ -223,7 +223,7 @@ class _PhoneHomeState extends State<PhoneHome> {
     }
   }
 
-  /// 닉네임 화면에서 돌아오면 방 상태를 다시 확인합니다.
+  /// 직접 입장한 대기실에서 돌아오면 방 상태를 다시 확인합니다.
   void _handleJoinFinished() {
     // 방금 직접 입장했다면 묻지 않고 그 방을 씁니다. 새로 들어간 방을 두고
     // '돌아가시겠어요?'를 묻는 것은 말이 되지 않습니다.
@@ -240,16 +240,27 @@ class _PhoneHomeState extends State<PhoneHome> {
 
   @override
   Widget build(BuildContext context) {
+    final lobbyBackground = context.mosiColor(phoneScannerLobbyBackground);
+    final seasonal = SpecialDayThemeScope.of(context).enabled;
+    final white = context.mosiColor(MosiColors.white);
+    // 복귀 버튼을 누른 뒤에는 서버 복원이 끝나 대기실 route가 화면을 덮을 때까지
+    // 같은 안내를 유지합니다. 초기화 배경으로 교체하면 시즌 키 컬러(빨강)가
+    // 대기실로 넘어가기 직전에 한 프레임 드러납니다.
+    if (_restorable != RestorableSession.none) {
+      return SessionReturnPrompt(
+        session: _restorable,
+        isBusy: _restoreInFlight,
+        onReturn: () => unawaited(_acceptReturn()),
+        onDecline: () => unawaited(_declineReturn()),
+      );
+    }
     if (_checkingPreviousRoom) return const AppStartupSurface();
     if (_detectionFailed) {
       return AppStartupSurface(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              '이전 게임을 확인하지 못했어요.'.localized,
-              style: const TextStyle(color: Colors.white),
-            ),
+            Text('이전 게임을 확인하지 못했어요.'.localized, style: TextStyle(color: white)),
             const SizedBox(height: 16),
             MosiButton(
               label: '다시 시도'.localized,
@@ -257,14 +268,6 @@ class _PhoneHomeState extends State<PhoneHome> {
             ),
           ],
         ),
-      );
-    }
-    if (_restorable != RestorableSession.none) {
-      return SessionReturnPrompt(
-        session: _restorable,
-        isBusy: _restoreInFlight,
-        onReturn: () => unawaited(_acceptReturn()),
-        onDecline: () => unawaited(_declineReturn()),
       );
     }
     return PlatformAnnouncementHost(
@@ -277,23 +280,27 @@ class _PhoneHomeState extends State<PhoneHome> {
           child: child!,
         ),
         child: Scaffold(
-          backgroundColor: phoneScannerLobbyBackground,
-          body: SafeArea(
-            top: false,
-            bottom: false,
-            // 휴대폰은 방에 참여하는 기기라 보유 게임 책장 대신 스캐너 화면을
-            // 보여 줍니다. 보유 게임 책장은 태블릿 로비에만 둡니다.
-            child: Column(
-              children: [
-                const PhoneHeader(),
-                Expanded(
-                  child: PhoneJoinScanner(
-                    gameCatalog: widget.gameCatalog,
-                    busy: _restoreInFlight || _waitingRoomOpen,
-                    onJoinFinished: _handleJoinFinished,
+          backgroundColor: seasonal ? Colors.transparent : lobbyBackground,
+          body: SeasonalScene(
+            scene: 'lobby',
+            phone: true,
+            child: SafeArea(
+              top: false,
+              bottom: false,
+              // 휴대폰은 방에 참여하는 기기라 보유 게임 책장 대신 스캐너 화면을
+              // 보여 줍니다. 보유 게임 책장은 태블릿 로비에만 둡니다.
+              child: Column(
+                children: [
+                  const PhoneHeader(),
+                  Expanded(
+                    child: PhoneJoinScanner(
+                      gameCatalog: widget.gameCatalog,
+                      busy: _restoreInFlight || _waitingRoomOpen,
+                      onJoinFinished: _handleJoinFinished,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

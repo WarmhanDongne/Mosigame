@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [eleven_tutorial.dart] 는 ELEVEN 튜토리얼 두 개(1분 요약·첫 플레이)와 공용 부품을 담는 파일이다.
 //
 // - [Package] : ELEVEN
@@ -102,7 +103,10 @@ class _PhoneEdgeBackground extends StatelessWidget {
     builder: (context, value, _) {
       const dim = ColoredBox(color: _phoneDim, child: SizedBox.expand());
       // 테이블 바탕은 그림처럼 사선 무늬까지 이어 그립니다.
-      if (value.$1 == ElevenNoirColors.table) {
+      if (value.$1 ==
+          MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table)) {
         return ElevenNoirStage(child: value.$2 ? dim : null);
       }
       return ColoredBox(
@@ -616,7 +620,12 @@ class _PhoneChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xE0141414),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ElevenNoirColors.mutedText, width: 3),
+        border: Border.all(
+          color: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.textMuted, ElevenNoirColors.mutedText),
+          width: 3,
+        ),
       ),
       child: Text(
         text,
@@ -625,7 +634,9 @@ class _PhoneChip extends StatelessWidget {
         style: ElevenNoirText.body(
           26,
           weight: FontWeight.w900,
-          color: ElevenNoirColors.greyBeige,
+          color: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.textMuted, ElevenNoirColors.greyBeige),
         ),
       ),
     ),

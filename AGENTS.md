@@ -150,6 +150,46 @@ production RTDB 조회·서버 로그는 각각
 [`Mosigame Implement and Validate`](.agents/skills/mosigame-implement-and-validate/SKILL.md)
 Skill을 사용한다. 질문, 조사, 계획, 독립 검토, 문서 전용·Git 전용 작업에는 사용하지 않는다.
 
+### 공용 UI와 테마
+
+- 로비부터 모달까지 공통으로 쓰는 버튼·배경·색상·그림자는 테마와 공용 위젯 파라미터에
+  연결한다. 공통 값은 한 곳에서 바꾸면 같은 역할의 모든 화면에 반영되어야 한다.
+- 버튼이나 앱 UI를 통일할 때는 기존 공용 위젯을 먼저 재사용하고, 반복되는 UI는 공용 위젯으로
+  묶는다. 화면별 문구·아이콘·상태·동작은 파라미터로 전달한다.
+- **하드코딩 금지.** 화면이나 위젯에 색상 코드·그림자 수치 같은 디자인 값을 직접 넣지 않는다.
+  하드코딩이 필요해 보이면 이유·영향 범위·대안을 설명하고 사용자에게 처리 방법을 물어본 뒤,
+  답을 받기 전까지 해당 부분의 적용을 보류한다.
+
+세부 기준은 [Engineering Contract의 공용 UI와 테마](docs/engineering/ENGINEERING_CONTRACT.md#공용-ui와-테마)를 따른다.
+
+### 새 UI·디자인 변경의 구조화 규칙
+
+Claude, Codex 등 AI가 새 UI를 만들거나 기존 디자인을 바꿀 때도 다음 순서를 지킨다.
+세부 위젯 위치·토큰·코드 예시는 [`AI_UI_DESIGN_GUIDE.md`](docs/engineering/AI_UI_DESIGN_GUIDE.md)를
+먼저 읽고 따른다.
+
+- 먼저 같은 역할의 기존 위젯·모달·버튼·테마 토큰·애니메이션을 검색한다. 기존 부품으로
+  해결할 수 있으면 새 구현을 만들지 않고 기존 위젯을 재사용한다.
+- 같은 모양이나 동작이 두 화면 이상에서 필요하거나 다시 사용될 가능성이 있으면 공용
+  위젯으로 추출한다. 문구·아이콘·상태·크기·색상·콜백은 파라미터로 받고, 화면별 구현을
+  복사하지 않는다.
+- 새 디자인은 `PlatformButton`, `MosiButton`, `MosiPressable`, 공용 모달 프레임처럼 현재
+  공용 기반에 맞춘다. 단순히 비슷한 위젯을 새 이름으로 추가하지 말고, 기존 위젯에 명확한
+  스타일 변형이나 옵션을 추가할 수 있는지 먼저 판단한다.
+- 색상은 `ColorScheme`, `PlatformColors`, `MosiColorTheme`의 의미 있는 역할 토큰을 사용한다.
+  기존 색상값과 같은지 비교해 테마를 추측하지 말고, `primary`, `surface`, `text`, `border`,
+  `danger`처럼 역할을 직접 전달한다.
+- 화면 코드에 색상 코드, 그림자 수치, 버튼 크기, 모서리 반지름, 애니메이션 시간을 직접
+  반복해서 쓰지 않는다. 디자인 값은 테마·공용 스타일·위젯 파라미터에 둔다.
+- 국기·브랜드 로고·게임 카드·캐릭터 같은 고정 일러스트의 픽셀 색상과 게임 고유 연출은
+  앱 공용 키컬러로 임의 변환하지 않는다. UI 토큰과 고정 에셋의 경계를 문서에 남긴다.
+- 공용화가 오히려 게임 패키지 경계를 깨거나 거대한 만능 위젯을 만들게 되면 중단하고,
+  재사용할 범위·파라미터·패키지 위치·대안을 완료 보고에 설명한다.
+- 변경한 UI는 실제 화면과 같은 위젯을 사용하는 Preview와 회귀 테스트에서 기본·활성·비활성·
+  로딩·오류·다국어·휴대폰·태블릿 상태를 확인한다.
+- 변경 후 `MOSIGAME_SYSTEM_MAP.html`에 공용 위젯, 테마 역할, 화면 흐름과 파일 위치를
+  갱신한다.
+
 ### UI Preview 계약
 
 UI를 추가하거나 시각·동작을 변경하는 작업은 변경한 UI마다 앱 전체와 독립적으로 실행 가능한
@@ -198,6 +238,7 @@ dart run :mosigame validate --full
 | 현재 제품·공개 계획 | [`CURRENT_PROJECT.md`](docs/CURRENT_PROJECT.md) |
 | 공통 완료·승인 계약 | [`ENGINEERING_CONTRACT.md`](docs/engineering/ENGINEERING_CONTRACT.md) |
 | 구조·패키지·게임 경계 | [`ARCHITECTURE.md`](docs/engineering/ARCHITECTURE.md)와 관련 코드·테스트 |
+| 공용 UI·버튼·모달·테마·폰트 | [`AI_UI_DESIGN_GUIDE.md`](docs/engineering/AI_UI_DESIGN_GUIDE.md)와 관련 코드·Preview |
 | 개발환경·TEST/local 실행 | [`DEVELOPMENT_GUIDE.md`](docs/development/DEVELOPMENT_GUIDE.md) |
 | Cloud Functions | [`CLOUD_FUNCTIONS.md`](docs/engineering/CLOUD_FUNCTIONS.md), `functions/src/index.ts` |
 | 새 게임 | [`NEW_GAME_GUIDE.md`](docs/engineering/NEW_GAME_GUIDE.md), `packages/game_template/` |

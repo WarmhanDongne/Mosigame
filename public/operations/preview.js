@@ -4,7 +4,7 @@ import {usageFixture} from './preview-fixtures.js';
 const initialPanel=document.body.dataset.previewPanel;
 const params=new URLSearchParams(location.search);
 const fixtureState=params.get('state')??(initialPanel==='login'?'locked':'ready');
-const templatePage=initialPanel==='usage'||initialPanel==='login'?'index':initialPanel;
+const templatePage=initialPanel==='usage'||initialPanel==='login'||initialPanel==='seasonal'?'index':initialPanel;
 const html=await fetch(`./${templatePage}.html`).then(response=>{if(!response.ok)throw new Error('Preview template failed');return response.text();});
 const template=new DOMParser().parseFromString(html,'text/html');
 document.body.append(document.importNode(template.querySelector('main'),true));
@@ -19,6 +19,7 @@ const timestamp={toDate:()=>new Date('2026-12-06T01:30:00Z')};
 const auths=new Map(), observers=new Set();
 const catalog=[['liars_poker','라이어스'],['final_call','파이널 콜'],['holdem','텍사스 홀덤'],['mafia','마피아'],['russian_roulette','러시안 룰렛'],['eleven','일레븐'],['yut','윷놀이'],['strategy_yut','전략 윷놀이'],['strategy_yut_edition','전략 윷놀이 에디션']].map(([id,name],order)=>({id,name,order,enabled:order<6,storeVisible:order>2&&order!==6,accessType:order<3?'free':'paid',minAppVersion:order<3?'':'1.3.0'}));
 function seed(){return {
+ 'appConfig/seasonalThemes':fixtureState==='empty'?null:{revision:4,themes:{christmas:{enabled:true,override:null},halloween:{enabled:false,override:null},'new-year':{enabled:true,override:{year:2026,startDate:'2026-12-29',endDate:'2027-01-03'}}}},
  'games':fixtureState==='empty'?[]:structuredClone(catalog),
  'platformAnnouncements/notice':{active:true,showStoreButton:true,localized:localized('모시겜 새로운 게임 출시','친구들과 함께 새로운 게임을 즐겨 보세요.')},
  'platformAnnouncements/maintenance':{active:false,maintenancePeriod:'12월 7일 02:00–03:00 (KST)',localized:localized('서버 점검 안내','더 나은 서비스를 위해 잠시 점검 중입니다.')},
@@ -51,7 +52,11 @@ const sdk={
  httpsCallable:(app,name)=>async payload=>{
    await new Promise(resolve=>setTimeout(resolve,350));
    if(fixtureState==='save-error')throw new Error('Preview 저장 오류 — 변경 사항은 저장되지 않았습니다.');
-   if(fixtureState==='conflict'&&name==='updateOperationsGameVisibility')throw Object.assign(new Error('다른 운영자가 변경했습니다. 다시 조회해주세요.'),{code:'functions/aborted'});
+   if(fixtureState==='conflict'&&(name==='updateOperationsGameVisibility'||name==='updateSeasonalThemes'))throw Object.assign(new Error('다른 운영자가 변경했습니다. 다시 조회해주세요.'),{code:'functions/aborted'});
+   if(name==='updateSeasonalThemes'){
+     const current=data[app.env]['appConfig/seasonalThemes'];const revision=(current?.revision??0)+1;
+     data[app.env]['appConfig/seasonalThemes']={themes:structuredClone(payload.themes),revision};notify({env:app.env,path:'appConfig/seasonalThemes'});return {data:{revision}};
+   }
    if(name==='updatePlatformAnnouncement'){
      data[app.env]['platformAnnouncements/'+payload.kind]=structuredClone(payload);notify({env:app.env,path:'platformAnnouncements/'+payload.kind});return {data:{}};
    }

@@ -42,6 +42,7 @@ final _games = [
   GameInfo.fromJson({
     'id': 'liars_poker',
     'name': '라이어스 포커',
+    'localizedNames': {'en': 'Liars'},
     'description': '카드를 내고, 거짓말이다 싶으면 LIAR를 외치세요.',
     'minPlayers': 2,
     'maxPlayers': 6,
@@ -376,7 +377,7 @@ void main() {
           final detailButton = tester.widget<MosiButton>(
             find.descendant(of: content, matching: find.byType(MosiButton)),
           );
-          if (detailButton.fontSize < 17) {
+          if ((detailButton.fontSize ?? 0) < 17) {
             problems.add('$where: 자세히 보기 기준 크기가 17보다 작음');
           }
           await tester.pumpWidget(const SizedBox.shrink());
@@ -409,6 +410,18 @@ void main() {
             }
             await _settle(tester);
             final where = '상세 $size ${game.id} ${parts ? '구성품' : '미리보기'}';
+            final localizedTitle = game.localizedName(locale);
+            if (game.englishName.toUpperCase() !=
+                localizedTitle.toUpperCase()) {
+              expect(
+                find.descendant(
+                  of: find.byKey(const Key('tablet-game-detail-metadata')),
+                  matching: find.text(game.englishName),
+                ),
+                findsNothing,
+                reason: '$where: 현지화 제목 아래 영문 게임명을 중복 표시하면 안 됨',
+              );
+            }
             final tutorialButton = tester.widget<FilledButton>(
               find.byKey(const ValueKey('tablet-game-detail-tutorial')),
             );

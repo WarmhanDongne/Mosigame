@@ -16,6 +16,7 @@ import 'package:game_final_call/game_copy.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -153,7 +154,11 @@ class _CallIntro extends StatelessWidget {
           children: [
             Opacity(
               opacity: (fadeIn * (1 - leave) * .62).clamp(0.0, 1.0),
-              child: const ColoredBox(color: FinalCallColors.ink),
+              child: ColoredBox(
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.text, FinalCallColors.ink),
+              ),
             ),
             Positioned(
               left: focus.dx - 380 * scale * shrink,
@@ -166,7 +171,11 @@ class _CallIntro extends StatelessWidget {
                   angle: t * math.pi * .6,
                   child: Transform.scale(
                     scale: .6 + .4 * fadeIn,
-                    child: const CustomPaint(painter: _RaysPainter()),
+                    child: CustomPaint(
+                      painter: _RaysPainter(
+                        mosiTheme: MosiColorTheme.of(context),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -207,7 +216,10 @@ class _CallIntro extends StatelessWidget {
                           child: Text(
                             callerName,
                             maxLines: 1,
-                            style: finalCallPopText(24 * scale),
+                            style: finalCallPopText(
+                              24 * scale,
+                              mosiTheme: MosiColorTheme.of(context),
+                            ),
                           ),
                         ),
                       ),
@@ -225,12 +237,16 @@ class _CallIntro extends StatelessWidget {
                                 color: FinalCallColors.red,
                                 height: 1,
                                 shadows: [
-                                  ...finalCallPopOutline(6 * scale),
+                                  ...finalCallPopOutline(
+                                    6 * scale,
+                                    MosiColorTheme.of(context),
+                                  ),
                                   Shadow(
                                     color: FinalCallColors.yellow,
                                     blurRadius: 24 * scale,
                                   ),
                                 ],
+                                mosiTheme: MosiColorTheme.of(context),
                               ),
                             ),
                           ),
@@ -250,7 +266,9 @@ class _CallIntro extends StatelessWidget {
 
 /// 가운데에서 바깥으로 뻗는 빨강·노랑 햇살입니다.
 class _RaysPainter extends CustomPainter {
-  const _RaysPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _RaysPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -274,10 +292,14 @@ class _RaysPainter extends CustomPainter {
         Paint()
           ..shader = RadialGradient(
             colors: [
-              (i.isEven ? FinalCallColors.yellow : FinalCallColors.red)
-                  .withValues(alpha: .9),
-              (i.isEven ? FinalCallColors.yellow : FinalCallColors.red)
-                  .withValues(alpha: 0),
+              mosiTheme.resolve(
+                (i.isEven ? FinalCallColors.yellow : FinalCallColors.red)
+                    .withValues(alpha: .9),
+              ),
+              mosiTheme.resolve(
+                (i.isEven ? FinalCallColors.yellow : FinalCallColors.red)
+                    .withValues(alpha: 0),
+              ),
             ],
           ).createShader(Rect.fromCircle(center: center, radius: radius)),
       );
@@ -285,7 +307,8 @@ class _RaysPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RaysPainter oldDelegate) => false;
+  bool shouldRepaint(_RaysPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 /// 시안의 노란 별 폭발 모양입니다.
@@ -297,7 +320,7 @@ class _CallBurst extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const _BurstPainter(),
+    painter: _BurstPainter(mosiTheme: MosiColorTheme.of(context)),
     child: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -306,7 +329,10 @@ class _CallBurst extends StatelessWidget {
             FinalCallCopy.callerOf(callerName),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: finalCallPopText(18 * scale),
+            style: finalCallPopText(
+              18 * scale,
+              mosiTheme: MosiColorTheme.of(context),
+            ),
           ),
           Text(
             'CALL!',
@@ -314,7 +340,11 @@ class _CallBurst extends StatelessWidget {
               58 * scale,
               color: FinalCallColors.red,
               height: 1,
-              shadows: finalCallPopOutline(3 * scale),
+              shadows: finalCallPopOutline(
+                3 * scale,
+                MosiColorTheme.of(context),
+              ),
+              mosiTheme: MosiColorTheme.of(context),
             ),
           ),
         ],
@@ -324,7 +354,9 @@ class _CallBurst extends StatelessWidget {
 }
 
 class _BurstPainter extends CustomPainter {
-  const _BurstPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _BurstPainter({this.mosiTheme = MosiColorTheme.base});
 
   static const _points = <Offset>[
     Offset(.50, .00),
@@ -365,12 +397,20 @@ class _BurstPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     canvas
-      ..drawPath(_path(rect.inflate(8)), Paint()..color = FinalCallColors.ink)
-      ..drawPath(_path(rect), Paint()..color = FinalCallColors.yellow);
+      ..drawPath(
+        _path(rect.inflate(8)),
+        Paint()
+          ..color = mosiTheme.pick(MosiColorRole.text, FinalCallColors.ink),
+      )
+      ..drawPath(
+        _path(rect),
+        Paint()..color = mosiTheme.resolve(FinalCallColors.yellow),
+      );
   }
 
   @override
-  bool shouldRepaint(_BurstPainter oldDelegate) => false;
+  bool shouldRepaint(_BurstPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 /// 교체 완료 후 버려진 카드가 해당 플레이어 자리에서 중앙 공개 카드 위치로

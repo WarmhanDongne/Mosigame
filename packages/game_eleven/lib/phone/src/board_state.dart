@@ -300,11 +300,17 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
     final error = _initializationError;
     if (error != null || _args == null) {
       return Scaffold(
-        backgroundColor: ElevenNoirColors.table,
+        backgroundColor: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
         body: Center(
           child: Text(
             error ?? GameFlowCopy.gameOpenFailed,
-            style: ElevenNoirText.topBar(color: ElevenNoirColors.cream),
+            style: ElevenNoirText.topBar(
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, ElevenNoirColors.cream),
+            ),
           ),
         ),
       );
@@ -332,7 +338,9 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
       drawResultRevealed: _drawResultRevealed,
     );
     return Scaffold(
-      backgroundColor: ElevenNoirColors.table,
+      backgroundColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
       body: GameRecoveryLayer(
         session: controller.recoverySession,
         onExit: () => unawaited(_leaveRoom()),

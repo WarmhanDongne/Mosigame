@@ -9,6 +9,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
 
@@ -221,7 +222,7 @@ class _GameReconnectScreenState extends State<GameReconnectScreen>
                             height: _homeSlotHeight(unit),
                             child: Center(
                               child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 320),
+                                duration: MosiMotion.fade,
                                 child: _showsHomeButton
                                     ? _buildHomeButton(unit: unit)
                                     : _buildDots(unit: unit),

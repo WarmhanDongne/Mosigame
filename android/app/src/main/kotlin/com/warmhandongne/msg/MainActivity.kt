@@ -1,7 +1,9 @@
 package com.warmhandongne.msg
 
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -16,6 +18,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private val appIconChannel = "mosigame/app_icon"
     private var motionChannel: EventChannel? = null
     private var motionListener: SensorEventListener? = null
 
@@ -41,6 +44,36 @@ class MainActivity : FlutterActivity() {
                     } catch (error: Exception) {
                         result.error("settings_unavailable", error.message, null)
                     }
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, appIconChannel)
+            .setMethodCallHandler { call, result ->
+                if (call.method != "setIcon") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val icon = call.arguments as? String ?: "default"
+                val aliases = mapOf(
+                    "default" to "${packageName}.MainActivityDefault",
+                    "christmas" to "${packageName}.MainActivityChristmas",
+                    "new-year" to "${packageName}.MainActivityNewYear",
+                )
+                val selected = aliases[icon] ?: aliases.getValue("default")
+                try {
+                    aliases.values.forEach { className ->
+                        packageManager.setComponentEnabledSetting(
+                            ComponentName(this, className),
+                            if (className == selected) {
+                                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                            } else {
+                                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                            },
+                            PackageManager.DONT_KILL_APP,
+                        )
+                    }
+                    result.success(null)
+                } catch (error: Exception) {
+                    result.error("icon_change_failed", error.message, null)
                 }
             }
         val sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager

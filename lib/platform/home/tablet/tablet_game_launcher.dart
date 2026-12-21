@@ -1,3 +1,4 @@
+import 'package:project00/platform/theme/game_visual_scope.dart';
 import 'dart:async';
 
 import 'package:game_kit/firebase/firebase_backend.dart';
@@ -10,6 +11,7 @@ import 'package:game_kit/core/diagnostics/crash_reporting.dart';
 import 'package:game_kit/core/layout/app_orientation.dart';
 import 'package:game_kit/core/layout/app_system_ui.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/player_layouts/player_layout_editor.dart';
 import 'package:game_kit/player_layouts/player_layout_factory.dart';
@@ -27,8 +29,10 @@ import 'package:project00/platform/home/room/services/room_common.dart';
 import 'package:project00/platform/home/room/services/room_restore_to_waiting.dart';
 import 'package:project00/platform/home/tablet/tablet_game_start.dart';
 import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
+import 'package:project00/platform/home/tablet/widgets/seasonal_seat_layout.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
+import 'package:project00/platform/sound/lobby_music.dart';
 
 /// 로비를 유지한 채 자리 배치에서 게임으로 이어지는 기존 시작 흐름입니다.
 Future<void> launchTabletGame({
@@ -333,7 +337,7 @@ class _TabletGameLauncher {
       roomCode: roomCode,
     );
     final PageRoute<void> setupRoute = origin == null
-        ? MaterialPageRoute(builder: buildSetup)
+        ? MosiPageRoute<void>(builder: buildSetup)
         : BookOpenRoute(
             origin: origin,
             coverColor: MosiGameArt.of(
@@ -356,9 +360,10 @@ class _TabletGameLauncher {
             ),
             builder: buildSetup,
           );
-    Navigator.of(
+    LobbyMusic.keepPlayingDuringRoute(
       context,
-    ).push<void>(setupRoute).whenComplete(() => _cleanup?.invalidate());
+      () => Navigator.of(context).push<void>(setupRoute),
+    ).whenComplete(() => _cleanup?.invalidate());
 
     // 상세→선반 교체와 선택 상태 정리는 책이 화면을 완전히 덮은 뒤에만
     // 수행합니다. 전환 중 뒤쪽 로비가 먼저 재배치되면 길이와 위치가 흔들려
@@ -469,12 +474,6 @@ class _TabletGameLauncher {
           startGame: () async {
             try {
               await templateGame.startGame(roomCode, options: options);
-              unawaited(
-                MosigameAnalytics.instance.log(
-                  MosigameAnalyticsEvent.gameStart,
-                  parameters: {'game_id': templateGame.id},
-                ),
-              );
             } catch (_) {
               unawaited(
                 MosigameAnalytics.instance.log(
@@ -609,10 +608,12 @@ class _TabletGameLauncher {
         BuildContext _,
         Animation<double> _,
         Animation<double> _,
-      ) => templateGame.buildTabletScreen(
-        playerLayout: completedLayout,
-        provider: provider,
-        roomCode: roomCode,
+      ) => GameVisualScope(
+        child: templateGame.buildTabletScreen(
+          playerLayout: completedLayout,
+          provider: provider,
+          roomCode: roomCode,
+        ),
       );
       // 윷놀이처럼 자기 입장 연출이 있는 게임은 창호문이 닫혔다 열리며 들어갑니다.
       final PageRoute<void> gameRoute = templateGame.usesDoorEntrance
@@ -645,28 +646,31 @@ class _TabletGameLauncher {
             onComplete: complete,
             onCancel: cancel,
           ) ??
-          PlayerLayoutEditor(
-            initialLayout: initialLayout,
-            previousLayout: previousLayout,
-            tableColor: templateGame.tableColor,
-            tableBackgroundImage: templateGame.tableBackgroundImage,
-            tableImage: templateGame.layoutTableImage,
-            chairImage: templateGame.layoutChairImage,
-            tableBuilder: templateGame.buildLayoutTable,
-            chairBuilder: templateGame.buildLayoutChair,
-            slotPositionsBuilder: templateGame.layoutSeatPositionsBuilder,
-            showShuffleButton: templateGame.showSeatShuffleButton,
-            showSeatLayoutModeButton: templateGame.showSeatLayoutModeButton,
+          SeasonalSeatLayout(
             seatTheme: MosiSeatTheme.of(templateGame.id),
-            zoomHandoff: !templateGame.usesDoorEntrance,
-            tabletMarkerQuarterTurns:
-                templateGame.layoutTabletMarkerQuarterTurns,
-            showSeatLayoutTools: templateGame.layoutShowsSeatTools,
-            edgeMargin: templateGame.layoutEdgeMargin,
-            tourViewerUid: FirebaseBackend.auth.currentUser?.uid,
-            onCancel: cancel,
-            onPrepare: prepare,
-            onComplete: complete,
+            builder: (seatTheme) => PlayerLayoutEditor(
+              initialLayout: initialLayout,
+              previousLayout: previousLayout,
+              tableColor: context.mosiColor(templateGame.tableColor),
+              tableBackgroundImage: templateGame.tableBackgroundImage,
+              tableImage: templateGame.layoutTableImage,
+              chairImage: templateGame.layoutChairImage,
+              tableBuilder: templateGame.buildLayoutTable,
+              chairBuilder: templateGame.buildLayoutChair,
+              slotPositionsBuilder: templateGame.layoutSeatPositionsBuilder,
+              showShuffleButton: templateGame.showSeatShuffleButton,
+              showSeatLayoutModeButton: templateGame.showSeatLayoutModeButton,
+              seatTheme: seatTheme,
+              zoomHandoff: !templateGame.usesDoorEntrance,
+              tabletMarkerQuarterTurns:
+                  templateGame.layoutTabletMarkerQuarterTurns,
+              showSeatLayoutTools: templateGame.layoutShowsSeatTools,
+              edgeMargin: templateGame.layoutEdgeMargin,
+              tourViewerUid: FirebaseBackend.auth.currentUser?.uid,
+              onCancel: cancel,
+              onPrepare: prepare,
+              onComplete: complete,
+            ),
           ),
     );
   }

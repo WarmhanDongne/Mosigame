@@ -9,16 +9,18 @@ void main() {
     bool exiting = false,
     StartupFailure? failure,
     VoidCallback? onExitDone,
+    bool showPendingRetry = true,
   }) => MaterialApp(
     home: StartupSplash(
       failure: failure,
       onRetry: () {},
       exiting: exiting,
       onExitDone: onExitDone ?? () {},
+      showPendingRetry: showPendingRetry,
     ),
   );
 
-  testWidgets('휴대폰 블록 변형 타임라인이 모든 구간에서 오버플로 없이 그려진다', (tester) async {
+  testWidgets('막대 진입과 회전 타임라인이 모든 구간에서 오버플로 없이 그려진다', (tester) async {
     await tester.pumpWidget(host());
     for (final duration in const [
       Duration(milliseconds: 100),
@@ -52,5 +54,11 @@ void main() {
 
     expect(exited, isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('방 준비 중에는 부트 재시도 버튼을 표시하지 않는다', (tester) async {
+    await tester.pumpWidget(host(showPendingRetry: false));
+    await tester.pump(const Duration(seconds: 9));
+    expect(find.byType(MosiButton), findsNothing);
   });
 }

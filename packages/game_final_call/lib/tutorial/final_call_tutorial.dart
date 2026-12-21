@@ -15,7 +15,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_final_call/game_sounds.dart';
 import 'package:game_final_call/game_theme.dart';
@@ -103,6 +103,7 @@ Widget _chip(
   required Color background,
   Color color = _white,
   double size = 18,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
 }) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
   decoration: BoxDecoration(
@@ -111,17 +112,25 @@ Widget _chip(
     border: Border.all(color: _ink, width: 3),
     boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 3))],
   ),
-  child: Text(text, style: finalCallPopText(size, color: color)),
+  child: Text(
+    text,
+    style: finalCallPopText(size, color: color, mosiTheme: mosiTheme),
+  ),
 );
 
 /// 시안 Jua 제목입니다(글자에 먹색 테두리).
-TextStyle _jua(double size, Color color, {double stroke = 2}) =>
-    finalCallPopText(
-      size,
-      color: color,
-      height: 1.1,
-      shadows: finalCallPopRing(stroke),
-    );
+TextStyle _jua(
+  double size,
+  Color color, {
+  double stroke = 2,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) => finalCallPopText(
+  size,
+  color: color,
+  height: 1.1,
+  shadows: finalCallPopRing(stroke, mosiTheme),
+  mosiTheme: mosiTheme,
+);
 
 /// 시간이 흐르는 장면입니다. [builder]에 흐른 초를 건네줍니다.
 class _Scene extends StatefulWidget {
@@ -237,9 +246,18 @@ class FinalCallTutorial extends GameTutorial {
     accent: _gold,
     goBg: const Color(0xFFA4D65E),
     shade: const Color(0xD1080418),
-    numStyle: finalCallPopText(26, color: _ink),
-    labelStyle: finalCallPopText(20, color: _ink),
-    goStyle: finalCallPopText(38, color: _ink, height: 1.2),
+    numStyle: finalCallPopText(26, color: _ink, mosiTheme: MosiColorTheme.base),
+    labelStyle: finalCallPopText(
+      20,
+      color: _ink,
+      mosiTheme: MosiColorTheme.base,
+    ),
+    goStyle: finalCallPopText(
+      38,
+      color: _ink,
+      height: 1.2,
+      mosiTheme: MosiColorTheme.base,
+    ),
   );
 
   @override
@@ -266,6 +284,7 @@ class FinalCallTutorial extends GameTutorial {
       color: _lilac,
       height: 1.25,
       shadows: const [Shadow(color: _ink, offset: Offset(0, 4))],
+      mosiTheme: MosiColorTheme.of(context),
     ),
   );
 
@@ -288,18 +307,28 @@ class _Dots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const _DotsPainter(),
+    painter: _DotsPainter(mosiTheme: MosiColorTheme.of(context)),
     child: child ?? const SizedBox.expand(),
   );
 }
 
 class _DotsPainter extends CustomPainter {
-  const _DotsPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _DotsPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = FinalCallColors.night);
-    final dot = Paint()..color = _white.withValues(alpha: .08);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..color = mosiTheme.pick(
+          MosiColorRole.darkSurface,
+          FinalCallColors.night,
+        ),
+    );
+    final dot = Paint()
+      ..color = mosiTheme.resolve(_white.withValues(alpha: .08));
     // 점을 가장자리(0)에서 시작하면 반쪽 점이 화면 끝에 줄지어 연한 테두리처럼
     // 보이므로, 반 칸(14) 안쪽에서 시작합니다.
     for (var y = 14.0; y < size.height; y += 28) {
@@ -310,7 +339,8 @@ class _DotsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DotsPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _DotsPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 /// 시안 '태블릿을 봐 주세요'입니다(태블릿 그림 + 제목 + 설명).
@@ -348,6 +378,7 @@ class _LookAtTablet extends StatelessWidget {
                   color: _lilac,
                   height: 1.2,
                   shadows: const [Shadow(color: _ink, offset: Offset(0, 3))],
+                  mosiTheme: MosiColorTheme.of(context),
                 ),
               ),
               const SizedBox(height: 10),
@@ -359,6 +390,7 @@ class _LookAtTablet extends StatelessWidget {
                     21,
                     color: _lilac.withValues(alpha: .9),
                     height: 1.45,
+                    mosiTheme: MosiColorTheme.of(context),
                   ),
                 ),
             ],
@@ -433,7 +465,7 @@ class _FcTablet extends StatelessWidget {
                     ),
                   ),
                   for (var i = 0; i < 4; i++) _seat(i, t),
-                  ..._scene(t),
+                  ..._scene(t, mosiTheme: MosiColorTheme.of(context)),
                 ],
               ),
             ),
@@ -458,6 +490,7 @@ class _FcTablet extends StatelessWidget {
                       ],
                       radius: 74,
                       feather: 96,
+                      mosiTheme: MosiColorTheme.of(context),
                     ),
                   ),
                 ),
@@ -570,6 +603,7 @@ class _FcTablet extends StatelessWidget {
     double t,
     double on, [
     double? off,
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
   ]) {
     final (o, s) = _pop(t, on, .4);
     return _centered(
@@ -584,7 +618,10 @@ class _FcTablet extends StatelessWidget {
             border: Border.all(color: _ink, width: 4),
             boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 5))],
           ),
-          child: Text(text, style: finalCallPopText(24, color: _white)),
+          child: Text(
+            text,
+            style: finalCallPopText(24, color: _white, mosiTheme: mosiTheme),
+          ),
         ),
       ),
     );
@@ -612,26 +649,32 @@ class _FcTablet extends StatelessWidget {
   //======================================================================
   // 태블릿 장면
   //======================================================================
-  List<Widget> _scene(double t) => switch (step) {
-    0 => _intro(t),
-    1 => _teams(t),
+  List<Widget> _scene(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => switch (step) {
+    0 => _intro(t, mosiTheme: mosiTheme),
+    1 => _teams(t, mosiTheme: mosiTheme),
     2 => _deal(t),
-    3 => _combo(t),
-    4 => _turn(t),
-    5 => _swapOne(t),
-    6 => _call(t),
-    7 => _othersSwap(t),
-    8 => _reveal(t),
-    9 => _fourCard(t),
-    10 => _fourCall(t),
-    11 => _ignored(t),
-    12 => _teamOut(t),
-    13 => _win(t),
-    _ => _remember(t),
+    3 => _combo(t, mosiTheme: mosiTheme),
+    4 => _turn(t, mosiTheme: mosiTheme),
+    5 => _swapOne(t, mosiTheme: mosiTheme),
+    6 => _call(t, mosiTheme: mosiTheme),
+    7 => _othersSwap(t, mosiTheme: mosiTheme),
+    8 => _reveal(t, mosiTheme: mosiTheme),
+    9 => _fourCard(t, mosiTheme: mosiTheme),
+    10 => _fourCall(t, mosiTheme: mosiTheme),
+    11 => _ignored(t, mosiTheme: mosiTheme),
+    12 => _teamOut(t, mosiTheme: mosiTheme),
+    13 => _win(t, mosiTheme: mosiTheme),
+    _ => _remember(t, mosiTheme: mosiTheme),
   };
 
   //=======================0 · 시작==============================
-  List<Widget> _intro(double t) {
+  List<Widget> _intro(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final (o, s) = _pop(t, 0, .45);
     const colors = ['red', 'blue', 'green', 'yellow'];
     const tilt = [-10.0, -3.0, 4.0, 11.0];
@@ -671,7 +714,11 @@ class _FcTablet extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 'FINAL CALL',
-                style: _jua(50, _red).copyWith(letterSpacing: 2),
+                style: _jua(
+                  50,
+                  _red,
+                  mosiTheme: mosiTheme,
+                ).copyWith(letterSpacing: 2),
               ),
             ],
           ),
@@ -681,7 +728,10 @@ class _FcTablet extends StatelessWidget {
   }
 
   //=======================1 · 팀==============================
-  List<Widget> _teams(double t) => [
+  List<Widget> _teams(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => [
     _mid(
       _t(
         '빨강 팀 · 택배 + 후드',
@@ -693,6 +743,7 @@ class _FcTablet extends StatelessWidget {
       t,
       .4,
       2.2,
+      mosiTheme,
     ),
     _mid(
       _t(
@@ -704,6 +755,8 @@ class _FcTablet extends StatelessWidget {
       _blue,
       t,
       2.5,
+      null,
+      mosiTheme,
     ),
   ];
 
@@ -736,7 +789,10 @@ class _FcTablet extends StatelessWidget {
   }
 
   //=======================3 · 점수 계산==============================
-  List<Widget> _combo(double t) {
+  List<Widget> _combo(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     const hand = [('red', 7), ('red', 3), ('blue', 7), ('yellow', 2)];
     return [
       _centered(
@@ -797,6 +853,7 @@ class _FcTablet extends StatelessWidget {
                       ),
                       background: _red,
                       size: 22,
+                      mosiTheme: mosiTheme,
                     ),
                   ),
                   _popChip(
@@ -813,6 +870,7 @@ class _FcTablet extends StatelessWidget {
                       background: _gold,
                       color: _ink,
                       size: 22,
+                      mosiTheme: mosiTheme,
                     ),
                   ),
                   _popChip(
@@ -830,7 +888,11 @@ class _FcTablet extends StatelessWidget {
                             ),
                           ],
                         ),
-                        style: finalCallPopText(34, color: _ink),
+                        style: finalCallPopText(
+                          34,
+                          color: _ink,
+                          mosiTheme: mosiTheme,
+                        ),
                       ),
                       padding: 22,
                     ),
@@ -877,8 +939,17 @@ class _FcTablet extends StatelessWidget {
   );
 
   //=======================4 · 내 차례==============================
-  List<Widget> _turn(double t) {
-    Widget pile(Widget card, String label, double appear, double ringAt) {
+  List<Widget> _turn(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
+    Widget pile(
+      Widget card,
+      String label,
+      double appear,
+      double ringAt, {
+      MosiColorTheme mosiTheme = MosiColorTheme.base,
+    }) {
       final (o, s) = _pop(t, appear, .45);
       final ring = _at(t, ringAt, .4) * _out(t, 3.0);
       return _fx(
@@ -894,7 +965,14 @@ class _FcTablet extends StatelessWidget {
                 card,
                 // 점선 테두리(카드 아래 8)가 이름을 가로지르지 않도록 띄웁니다.
                 const SizedBox(height: 14),
-                Text(label, style: finalCallPopText(15, color: _sub)),
+                Text(
+                  label,
+                  style: finalCallPopText(
+                    15,
+                    color: _sub,
+                    mosiTheme: mosiTheme,
+                  ),
+                ),
               ],
             ),
             Positioned(
@@ -917,7 +995,13 @@ class _FcTablet extends StatelessWidget {
       _atCenter(
         -104,
         -96,
-        pile(_back(88), _t('덱', 'Deck', '牌堆', '牌堆'), .3, 1.0),
+        pile(
+          _back(88),
+          _t('덱', 'Deck', '牌堆', '牌堆'),
+          .3,
+          1.0,
+          mosiTheme: mosiTheme,
+        ),
       ),
       _atCenter(
         16,
@@ -927,6 +1011,7 @@ class _FcTablet extends StatelessWidget {
           _t('공개 카드', 'Open card', '明牌', '明牌'),
           .45,
           1.2,
+          mosiTheme: mosiTheme,
         ),
       ),
       _atCenter(
@@ -935,14 +1020,17 @@ class _FcTablet extends StatelessWidget {
         _fx(
           opacity: callO,
           scale: callS,
-          child: Text('CALL!', style: _jua(44, _red)),
+          child: Text('CALL!', style: _jua(44, _red, mosiTheme: mosiTheme)),
         ),
       ),
     ];
   }
 
   //=======================5 · 카드 바꾸기==============================
-  List<Widget> _swapOne(double t) {
+  List<Widget> _swapOne(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     // 움직이는 카드는 항상 다른 카드 위로 지나갑니다.
     // 1) 공개 카드가 바꿀 카드(2) 바로 위 빈 곳까지 옵니다(겹치지 않음).
     // 2) 버리는 카드(2)가 그 위로 지나 공개 자리로 갑니다.
@@ -980,7 +1068,7 @@ class _FcTablet extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               _t('덱', 'Deck', '牌堆', '牌堆'),
-              style: finalCallPopText(14, color: _sub),
+              style: finalCallPopText(14, color: _sub, mosiTheme: mosiTheme),
             ),
           ],
         ),
@@ -1002,7 +1090,7 @@ class _FcTablet extends StatelessWidget {
           child: Text(
             _t('공개 카드', 'Open card', '明牌', '明牌'),
             textAlign: TextAlign.center,
-            style: finalCallPopText(14, color: _sub),
+            style: finalCallPopText(14, color: _sub, mosiTheme: mosiTheme),
           ),
         ),
       ),
@@ -1037,7 +1125,7 @@ class _FcTablet extends StatelessWidget {
                   ),
                 ],
               ),
-              style: finalCallPopText(28, color: _ink),
+              style: finalCallPopText(28, color: _ink, mosiTheme: mosiTheme),
             ),
             padding: 14,
           ),
@@ -1069,7 +1157,10 @@ class _FcTablet extends StatelessWidget {
   }
 
   //=======================6 · CALL==============================
-  List<Widget> _call(double t) {
+  List<Widget> _call(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final (o, s) = _pop(t, 2.0, .5);
     return [
       _centered(
@@ -1077,14 +1168,20 @@ class _FcTablet extends StatelessWidget {
         child: _fx(
           opacity: o,
           scale: s,
-          child: Text('CALL!', style: _jua(64, _red, stroke: 2.5)),
+          child: Text(
+            'CALL!',
+            style: _jua(64, _red, stroke: 2.5, mosiTheme: mosiTheme),
+          ),
         ),
       ),
     ];
   }
 
   //=======================7 · 나머지가 한 번씩 더==============================
-  List<Widget> _othersSwap(double t) {
+  List<Widget> _othersSwap(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     // (시작 시각, 덱 → 자리 이동, 자리 쪽 회전, 버리는 카드, 자리 → 공개 자리 이동)
     const swaps = [
       (.5, Offset(-176, 0), 90.0, ('red', 1), Offset(-264, 0)),
@@ -1150,6 +1247,7 @@ class _FcTablet extends StatelessWidget {
         child: _chip(
           _t('CALL · 교체 없음', 'CALL · no swap', 'CALL · 不换牌', 'CALL · 不換牌'),
           background: _red,
+          mosiTheme: mosiTheme,
         ),
       ),
       _atCenter(
@@ -1171,6 +1269,7 @@ class _FcTablet extends StatelessWidget {
             _t('모두 공개!', 'Reveal!', '全部公开！', '全部公開！'),
             background: _violet,
             size: 24,
+            mosiTheme: mosiTheme,
           ),
         ),
       ),
@@ -1178,7 +1277,10 @@ class _FcTablet extends StatelessWidget {
   }
 
   //=======================8 · 카드 공개==============================
-  List<Widget> _reveal(double t) {
+  List<Widget> _reveal(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     const rows = [
       (.50, .65, 0.0, [('red', 7), ('blue', 7), ('green', 7)], 21, .8),
       (.31, .50, 90.0, [('blue', 9), ('blue', 6)], 15, 2.0),
@@ -1224,7 +1326,11 @@ class _FcTablet extends StatelessWidget {
                           ),
                           child: Text(
                             'CALL',
-                            style: finalCallPopText(12, color: _white),
+                            style: finalCallPopText(
+                              12,
+                              color: _white,
+                              mosiTheme: mosiTheme,
+                            ),
                           ),
                         ),
                       ),
@@ -1238,6 +1344,7 @@ class _FcTablet extends StatelessWidget {
                             30,
                             color: score <= 13 ? _red : _violet,
                             height: 1.25,
+                            mosiTheme: mosiTheme,
                           ),
                         ),
                         padding: 14,
@@ -1257,7 +1364,11 @@ class _FcTablet extends StatelessWidget {
                           ),
                           child: Text(
                             '♥ −1',
-                            style: finalCallPopText(16, color: _white),
+                            style: finalCallPopText(
+                              16,
+                              color: _white,
+                              mosiTheme: mosiTheme,
+                            ),
                           ),
                         ),
                       ),
@@ -1306,7 +1417,10 @@ class _FcTablet extends StatelessWidget {
   }
 
   //=======================9 · 포카드 완성==============================
-  List<Widget> _fourCard(double t) {
+  List<Widget> _fourCard(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final (badgeO, badgeS) = _pop(t, .1, .45);
     final (titleO, titleS) = _pop(t, 1.0, .5);
     return [
@@ -1320,6 +1434,7 @@ class _FcTablet extends StatelessWidget {
             background: _gold,
             color: _ink,
             size: 24,
+            mosiTheme: mosiTheme,
           ),
         ),
       ),
@@ -1333,7 +1448,10 @@ class _FcTablet extends StatelessWidget {
             _fx(
               opacity: titleO,
               scale: titleS,
-              child: Text('FOUR CARD!', style: _jua(38, _gold)),
+              child: Text(
+                'FOUR CARD!',
+                style: _jua(38, _gold, mosiTheme: mosiTheme),
+              ),
             ),
           ],
         ),
@@ -1389,7 +1507,10 @@ class _FcTablet extends StatelessWidget {
   }
 
   //=======================10 · 포카드 CALL==============================
-  List<Widget> _fourCall(double t) {
+  List<Widget> _fourCall(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final (titleO, titleS) = _pop(t, 1.1, .5);
     return [
       _centered(
@@ -1404,7 +1525,7 @@ class _FcTablet extends StatelessWidget {
               scale: titleS,
               child: Text(
                 _t('포카드 CALL!', 'Four-card CALL!', '四条 CALL！', '四條 CALL！'),
-                style: _jua(40, _red),
+                style: _jua(40, _red, mosiTheme: mosiTheme),
               ),
             ),
           ],
@@ -1416,7 +1537,10 @@ class _FcTablet extends StatelessWidget {
   }
 
   //=======================11 · 다른 사람이 먼저 CALL==============================
-  List<Widget> _ignored(double t) {
+  List<Widget> _ignored(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final (callO, callS) = _pop(t, 1.4, .45);
     final (boxO, boxS) = _pop(t, 3.2, .45);
     final seat = _seatCenter(3);
@@ -1432,7 +1556,7 @@ class _FcTablet extends StatelessWidget {
             child: _fx(
               opacity: callO,
               scale: callS,
-              child: Text('CALL!', style: _jua(34, _red)),
+              child: Text('CALL!', style: _jua(34, _red, mosiTheme: mosiTheme)),
             ),
           ),
         ),
@@ -1459,6 +1583,7 @@ class _FcTablet extends StatelessWidget {
                       background: _gold,
                       color: _ink,
                       size: 18,
+                      mosiTheme: mosiTheme,
                     ),
                   ),
                   _popChip(
@@ -1469,6 +1594,7 @@ class _FcTablet extends StatelessWidget {
                       _t('포카드 효과 없음', 'No four-card effect', '四条无效', '四條無效'),
                       background: _red,
                       size: 17,
+                      mosiTheme: mosiTheme,
                     ),
                   ),
                 ],
@@ -1488,7 +1614,11 @@ class _FcTablet extends StatelessWidget {
                     '7 × 4 = 28分',
                     '7 × 4 = 28分',
                   ),
-                  style: finalCallPopText(28, color: _ink),
+                  style: finalCallPopText(
+                    28,
+                    color: _ink,
+                    mosiTheme: mosiTheme,
+                  ),
                 ),
               ),
             ),
@@ -1499,7 +1629,10 @@ class _FcTablet extends StatelessWidget {
   }
 
   //=======================12 · 팀 탈락==============================
-  List<Widget> _teamOut(double t) {
+  List<Widget> _teamOut(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     Widget face(String characterId, double breakAt) {
       final k = _at(t, breakAt, 1.0);
       final scale = k < .4 ? 1 + .4 * (k / .4) : 1.4 - .4 * ((k - .4) / .6);
@@ -1526,7 +1659,14 @@ class _FcTablet extends StatelessWidget {
               children: [
                 face('whale', .4),
                 const SizedBox(width: 10),
-                Text('+', style: finalCallPopText(30, color: _ink)),
+                Text(
+                  '+',
+                  style: finalCallPopText(
+                    30,
+                    color: _ink,
+                    mosiTheme: mosiTheme,
+                  ),
+                ),
                 const SizedBox(width: 10),
                 face('bee', 1.2),
               ],
@@ -1543,7 +1683,12 @@ class _FcTablet extends StatelessWidget {
                   '수박 愛心歸零\n→ 藍隊兩人都淘汰',
                 ),
                 textAlign: TextAlign.center,
-                style: finalCallPopText(18, color: _ink, height: 1.4),
+                style: finalCallPopText(
+                  18,
+                  color: _ink,
+                  height: 1.4,
+                  mosiTheme: mosiTheme,
+                ),
               ),
             ),
           ],
@@ -1553,7 +1698,10 @@ class _FcTablet extends StatelessWidget {
   }
 
   //=======================13 · 승리==============================
-  List<Widget> _win(double t) {
+  List<Widget> _win(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final (o, s) = _pop(t, 0, .45);
     return [
       _centered(
@@ -1565,7 +1713,7 @@ class _FcTablet extends StatelessWidget {
             children: [
               Text(
                 _t('빨강 팀 승리!', 'Red team wins!', '红队获胜！', '紅隊獲勝！'),
-                style: _jua(50, _red),
+                style: _jua(50, _red, mosiTheme: mosiTheme),
               ),
               const SizedBox(height: 4),
               Text(
@@ -1575,7 +1723,7 @@ class _FcTablet extends StatelessWidget {
                   '坚持到最后的队伍获胜',
                   '堅持到最後的隊伍獲勝',
                 ),
-                style: finalCallPopText(16, color: _sub),
+                style: finalCallPopText(16, color: _sub, mosiTheme: mosiTheme),
               ),
             ],
           ),
@@ -1585,7 +1733,10 @@ class _FcTablet extends StatelessWidget {
   }
 
   //=======================14 · 당부==============================
-  List<Widget> _remember(double t) => [
+  List<Widget> _remember(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => [
     _mid(
       _t(
         '내 점수 + 팀원 하트',
@@ -1597,6 +1748,7 @@ class _FcTablet extends StatelessWidget {
       t,
       .5,
       2.3,
+      mosiTheme,
     ),
     _mid(
       _t(
@@ -1608,6 +1760,8 @@ class _FcTablet extends StatelessWidget {
       _red,
       t,
       2.5,
+      null,
+      mosiTheme,
     ),
   ];
 }
@@ -1624,12 +1778,14 @@ class _Crown extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size(width, width * 34 / 46),
-    painter: const _CrownPainter(),
+    painter: _CrownPainter(mosiTheme: MosiColorTheme.of(context)),
   );
 }
 
 class _CrownPainter extends CustomPainter {
-  const _CrownPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _CrownPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1643,11 +1799,11 @@ class _CrownPainter extends CustomPainter {
       ..lineTo(43 * s, 8 * s)
       ..lineTo(43 * s, 30 * s)
       ..close();
-    canvas.drawPath(path, Paint()..color = _gold);
+    canvas.drawPath(path, Paint()..color = mosiTheme.resolve(_gold));
     canvas.drawPath(
       path,
       Paint()
-        ..color = _ink
+        ..color = mosiTheme.resolve(_ink)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3 * s
         ..strokeJoin = StrokeJoin.round,
@@ -1655,7 +1811,8 @@ class _CrownPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CrownPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _CrownPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 /// 시안 탈락 표시입니다(붉은 ×).
@@ -1665,18 +1822,22 @@ class _Cross extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: const _CrossPainter());
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: _CrossPainter(mosiTheme: MosiColorTheme.of(context)),
+  );
 }
 
 class _CrossPainter extends CustomPainter {
-  const _CrossPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _CrossPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width / 24;
     final paint = Paint()
-      ..color = const Color(0xFFE0465A)
+      ..color = mosiTheme.resolve(const Color(0xFFE0465A))
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.4 * s
       ..strokeCap = StrokeCap.round;
@@ -1685,7 +1846,8 @@ class _CrossPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CrossPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _CrossPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 /// 시안 점선·실선 테두리입니다.
@@ -1702,16 +1864,24 @@ class _Dashed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _DashedPainter(radius: radius, width: width, dashed: dashed),
+    painter: _DashedPainter(
+      radius: radius,
+      width: width,
+      dashed: dashed,
+      mosiTheme: MosiColorTheme.of(context),
+    ),
     child: const SizedBox.expand(),
   );
 }
 
 class _DashedPainter extends CustomPainter {
+  final MosiColorTheme mosiTheme;
+
   const _DashedPainter({
     required this.radius,
     required this.width,
     required this.dashed,
+    this.mosiTheme = MosiColorTheme.base,
   });
 
   final double radius;
@@ -1725,7 +1895,7 @@ class _DashedPainter extends CustomPainter {
       Radius.circular(radius),
     );
     final paint = Paint()
-      ..color = _violet
+      ..color = mosiTheme.resolve(_violet)
       ..style = PaintingStyle.stroke
       ..strokeWidth = width;
     if (!dashed) {
@@ -1745,17 +1915,21 @@ class _DashedPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DashedPainter oldDelegate) =>
-      oldDelegate.radius != radius ||
-      oldDelegate.width != width ||
-      oldDelegate.dashed != dashed;
+      oldDelegate.mosiTheme != mosiTheme ||
+      (oldDelegate.radius != radius ||
+          oldDelegate.width != width ||
+          oldDelegate.dashed != dashed);
 }
 
 /// 시안 무대 조명입니다(두 자리만 남기고 덮습니다).
 class _SpotlightPainter extends CustomPainter {
+  final MosiColorTheme mosiTheme;
+
   const _SpotlightPainter({
     required this.holes,
     required this.radius,
     required this.feather,
+    this.mosiTheme = MosiColorTheme.base,
   });
 
   final List<Offset> holes;
@@ -1767,12 +1941,15 @@ class _SpotlightPainter extends CustomPainter {
     canvas.saveLayer(Offset.zero & size, Paint());
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = const Color(0xCC0E0928),
+      Paint()..color = mosiTheme.resolve(const Color(0xCC0E0928)),
     );
     final clear = Paint()..blendMode = BlendMode.dstOut;
     for (final hole in holes) {
       clear.shader = RadialGradient(
-        colors: const [_white, Color(0x00FFFFFF)],
+        colors: [
+          mosiTheme.resolve(_white),
+          mosiTheme.resolve(const Color(0x00FFFFFF)),
+        ],
         stops: [radius / feather, 1],
       ).createShader(Rect.fromCircle(center: hole, radius: feather));
       canvas.drawCircle(hole, feather, clear);
@@ -1782,12 +1959,13 @@ class _SpotlightPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SpotlightPainter oldDelegate) =>
-      oldDelegate.radius != radius ||
-      oldDelegate.feather != feather ||
-      oldDelegate.holes.length != holes.length ||
-      Iterable<int>.generate(
-        holes.length,
-      ).any((i) => oldDelegate.holes[i] != holes[i]);
+      oldDelegate.mosiTheme != mosiTheme ||
+      (oldDelegate.radius != radius ||
+          oldDelegate.feather != feather ||
+          oldDelegate.holes.length != holes.length ||
+          Iterable<int>.generate(
+            holes.length,
+          ).any((i) => oldDelegate.holes[i] != holes[i]));
 }
 
 //======================================================================
@@ -1927,8 +2105,12 @@ class _FcPhone extends StatelessWidget {
               ),
             )
           else ...[
-            if (step != 14) _caption(step),
-            if (step == 14) ..._teamBlock(t) else ..._board(step, t),
+            if (step != 14)
+              _caption(step, mosiTheme: MosiColorTheme.of(context)),
+            if (step == 14)
+              ..._teamBlock(t, mosiTheme: MosiColorTheme.of(context))
+            else
+              ..._board(step, t, mosiTheme: MosiColorTheme.of(context)),
           ],
           Positioned(
             right: 14,
@@ -1951,23 +2133,33 @@ class _FcPhone extends StatelessWidget {
   }
 
   //=======================설명 문구==============================
-  Widget _caption(int step) => Positioned(
-    left: 18,
-    top: 6,
-    width: 470,
-    height: 58,
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: MosiBalancedText(
-        _cap(step),
-        maxLines: 2,
-        style: finalCallPopText(21, color: _lilac, height: 1.3),
-      ),
-    ),
-  );
+  Widget _caption(int step, {MosiColorTheme mosiTheme = MosiColorTheme.base}) =>
+      Positioned(
+        left: 18,
+        top: 6,
+        width: 470,
+        height: 58,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: MosiBalancedText(
+            _cap(step),
+            maxLines: 2,
+            style: finalCallPopText(
+              21,
+              color: _lilac,
+              height: 1.3,
+              mosiTheme: mosiTheme,
+            ),
+          ),
+        ),
+      );
 
   //=======================손패와 조작판==============================
-  List<Widget> _board(int step, double t) {
+  List<Widget> _board(
+    int step,
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final focus = _focus(step, t);
     final hand = _hand(step);
     return [
@@ -1990,8 +2182,8 @@ class _FcPhone extends StatelessWidget {
             ),
           );
         }(),
-      if (step == 3) _bracket(t),
-      if (step == 9) _special(t),
+      if (step == 3) _bracket(t, mosiTheme: mosiTheme),
+      if (step == 9) _special(t, mosiTheme: mosiTheme),
       Positioned(
         left: 404,
         top: 58,
@@ -2006,8 +2198,8 @@ class _FcPhone extends StatelessWidget {
             boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 6))],
           ),
           child: step == 4 || step == 5 || step == 6
-              ? _turnPanel(step, t)
-              : _scorePanel(step),
+              ? _turnPanel(step, t, mosiTheme: mosiTheme)
+              : _scorePanel(step, mosiTheme: mosiTheme),
         ),
       ),
       // 밝힐 곳만 남기고 덮습니다.
@@ -2051,7 +2243,7 @@ class _FcPhone extends StatelessWidget {
   );
 
   /// 시안 점수 꺾쇠입니다.
-  Widget _bracket(double t) {
+  Widget _bracket(double t, {MosiColorTheme mosiTheme = MosiColorTheme.base}) {
     final (o, dy) = _rise(t, .8, .4, 10);
     return Positioned(
       left: _cx(0),
@@ -2080,6 +2272,7 @@ class _FcPhone extends StatelessWidget {
               background: _gold,
               color: _ink,
               size: 16,
+              mosiTheme: mosiTheme,
             ),
           ],
         ),
@@ -2088,7 +2281,7 @@ class _FcPhone extends StatelessWidget {
   }
 
   /// 시안 특별 규칙 배지입니다.
-  Widget _special(double t) {
+  Widget _special(double t, {MosiColorTheme mosiTheme = MosiColorTheme.base}) {
     final (o, s) = _pop(t, .2, .45);
     return Positioned(
       left: 44,
@@ -2106,18 +2299,22 @@ class _FcPhone extends StatelessWidget {
           background: _gold,
           color: _ink,
           size: 16,
+          mosiTheme: mosiTheme,
         ),
       ),
     );
   }
 
   //=======================점수판==============================
-  Widget _scorePanel(int step) => Column(
+  Widget _scorePanel(
+    int step, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => Column(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       Text(
         _t('내 점수', 'Your score', '我的分数', '我的分數'),
-        style: finalCallPopText(16, color: _muted),
+        style: finalCallPopText(16, color: _muted, mosiTheme: mosiTheme),
       ),
       Text(
         '${_score(step)}',
@@ -2125,15 +2322,23 @@ class _FcPhone extends StatelessWidget {
           72,
           color: _violet,
           height: 1.15,
-          shadows: finalCallPopRing(3),
+          shadows: finalCallPopRing(3, mosiTheme),
+          mosiTheme: mosiTheme,
         ),
       ),
-      Text('택배', style: finalCallPopText(16, color: _ink)),
+      Text(
+        '택배',
+        style: finalCallPopText(16, color: _ink, mosiTheme: mosiTheme),
+      ),
     ],
   );
 
   //=======================내 차례 조작판==============================
-  Widget _turnPanel(int step, double t) {
+  Widget _turnPanel(
+    int step,
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final pick = step >= 5 ? _at(t, .6, .3) : 0.0;
     // 시안 fcHold: CALL 단추를 꾹 누르는 모습입니다.
     final hold = step == 6
@@ -2143,15 +2348,27 @@ class _FcPhone extends StatelessWidget {
       children: [
         Text(
           _t('어디서 가져올까요?', 'Where from?', '从哪里拿？', '從哪裡拿？'),
-          style: finalCallPopText(15, color: _muted),
+          style: finalCallPopText(15, color: _muted, mosiTheme: mosiTheme),
         ),
         const SizedBox(height: 6),
         Expanded(
           child: Row(
             children: [
-              Expanded(child: _src(_t('덱', 'Deck', '牌堆', '牌堆'), false)),
+              Expanded(
+                child: _src(
+                  _t('덱', 'Deck', '牌堆', '牌堆'),
+                  false,
+                  mosiTheme: mosiTheme,
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: _src(_t('공개 카드', 'Open', '明牌', '明牌'), pick > .5)),
+              Expanded(
+                child: _src(
+                  _t('공개 카드', 'Open', '明牌', '明牌'),
+                  pick > .5,
+                  mosiTheme: mosiTheme,
+                ),
+              ),
             ],
           ),
         ),
@@ -2170,7 +2387,11 @@ class _FcPhone extends StatelessWidget {
             ),
             child: Text(
               'CALL',
-              style: finalCallPopText(28, color: step == 6 ? _white : _muted),
+              style: finalCallPopText(
+                28,
+                color: step == 6 ? _white : _muted,
+                mosiTheme: mosiTheme,
+              ),
             ),
           ),
         ),
@@ -2178,7 +2399,11 @@ class _FcPhone extends StatelessWidget {
     );
   }
 
-  Widget _src(String label, bool on) => Container(
+  Widget _src(
+    String label,
+    bool on, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => Container(
     alignment: Alignment.center,
     decoration: BoxDecoration(
       color: on ? _violet : _lilac,
@@ -2191,13 +2416,25 @@ class _FcPhone extends StatelessWidget {
     child: Text(
       label,
       textAlign: TextAlign.center,
-      style: finalCallPopText(17, color: on ? _white : _ink),
+      style: finalCallPopText(
+        17,
+        color: on ? _white : _ink,
+        mosiTheme: mosiTheme,
+      ),
     ),
   );
 
   //=======================14 · 우리 팀==============================
-  List<Widget> _teamBlock(double t) {
-    Widget mate(String name, String characterId, double delay) {
+  List<Widget> _teamBlock(
+    double t, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
+    Widget mate(
+      String name,
+      String characterId,
+      double delay, {
+      MosiColorTheme mosiTheme = MosiColorTheme.base,
+    }) {
       final (o, dy) = _rise(t, delay, .4, 16);
       return _fx(
         opacity: o,
@@ -2222,7 +2459,10 @@ class _FcPhone extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(name, style: finalCallPopText(16, color: _lilac)),
+            Text(
+              name,
+              style: finalCallPopText(16, color: _lilac, mosiTheme: mosiTheme),
+            ),
           ],
         ),
       );
@@ -2238,9 +2478,9 @@ class _FcPhone extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                mate('택배', 'kindbear', .2),
+                mate('택배', 'kindbear', .2, mosiTheme: mosiTheme),
                 const SizedBox(width: 26),
-                mate('후드', 'hedgehog', .35),
+                mate('후드', 'hedgehog', .35, mosiTheme: mosiTheme),
               ],
             ),
           ],
@@ -2254,7 +2494,12 @@ class _FcPhone extends StatelessWidget {
           _cap(14),
           textAlign: TextAlign.center,
           maxLines: 2,
-          style: finalCallPopText(30, color: _lilac, height: 1.25),
+          style: finalCallPopText(
+            30,
+            color: _lilac,
+            height: 1.25,
+            mosiTheme: mosiTheme,
+          ),
         ),
       ),
     ];

@@ -275,3 +275,14 @@ class _BalancedFit {
   final String text;
   final double scale;
 }
+
+/// 여러 줄 본문에서 한글 단어가 중간에 끊기지 않게, 단어 안 글자 사이에
+/// WORD JOINER(U+2060)를 넣습니다. 공백·줄바꿈 위치에서만 줄이 나뉩니다.
+///
+/// 1~2줄 짧은 문구는 [MosiBalancedText]를 쓰고, 설명·약관처럼 긴 본문에
+/// 씁니다(docs/design/KOREAN_LINE_BREAK.md).
+String mosiKeepWords(String value) => value.splitMapJoin(
+  RegExp(r'\S+'),
+  onMatch: (match) =>
+      match.group(0)!.runes.map(String.fromCharCode).join('\u2060'),
+);

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/models/onboarding_state.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
@@ -58,7 +59,7 @@ void main() {
     // 로그인 복원과 UID별 온보딩 화면의 전환을 마친 뒤 한 대기 화면만 남습니다.
     await tester.pump(const Duration(milliseconds: 300));
     // 처음에는 스피너입니다.
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(MosiLoadingDots), findsOneWidget);
 
     // 3초가 지나면 무엇을 기다리는지 알려 줍니다.
     await tester.pump(const Duration(seconds: 3));
@@ -67,7 +68,7 @@ void main() {
     // 8초가 지나면 다시 시도할 수 있는 화면으로 바뀝니다.
     await tester.pump(const Duration(seconds: 6));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(MosiLoadingDots), findsNothing);
     expect(find.text('다시 시도'), findsOneWidget);
     expect(find.textContaining('회원가입 상태를 불러오지 못했습니다'), findsOneWidget);
   });
@@ -95,7 +96,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(MosiLoadingDots), findsNothing);
 
     // 시간이 더 흘러도 다시 시도 화면으로 떨어지지 않습니다.
     await tester.pump(const Duration(seconds: 10));

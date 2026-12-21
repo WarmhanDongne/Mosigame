@@ -97,9 +97,14 @@ export function requiredRecoveryKeys(room: RecoveryRoom): string[] {
   return keys;
 }
 
-/** Only newly started protocol-2 games opt in; existing games keep their rules. */
+/** Returns whether player recovery is isolated from the shared controller clock. */
 export function hasIndependentPlayerRecovery(room: RecoveryRoom): boolean {
-  return room.presenceProtocol === 2 && room.game?.server.playerRecoveryPolicy === "independent-v1";
+  // 러시안 룰렛은 참가자 한 명의 일시적인 포커스·연결 손실 때문에
+  // 총구 연출과 서버 턴 전체를 멈추면 안 됩니다. 이 게임은 새 방뿐 아니라
+  // 이미 만들어진 방에서도 플레이어 복구를 개별 처리합니다. 진행 기기
+  // (controller)의 연결 손실은 여전히 공용 recovery pause로 유지합니다.
+  return room.game?.public.gameType === "russian_roulette" ||
+    (room.presenceProtocol === 2 && room.game?.server.playerRecoveryPolicy === "independent-v1");
 }
 
 function barrierRecoveryKeys(room: RecoveryRoom): string[] {

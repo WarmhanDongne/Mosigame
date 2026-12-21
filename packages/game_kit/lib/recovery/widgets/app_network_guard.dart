@@ -396,7 +396,7 @@ class _AppNetworkGuardState extends State<AppNetworkGuard>
               bottom: 0,
               child: Material(
                 type: MaterialType.transparency,
-                child: InkWell(
+                child: MosiPressSink(child: InkWell(
                   onTap: canTapToRetry ? _retryFromUserTap : null,
                   child: MosiConnectionBand(
                     phase: bandPhase,
@@ -407,7 +407,7 @@ class _AppNetworkGuardState extends State<AppNetworkGuard>
                       restored: bandLabel,
                     ),
                   ),
-                ),
+                )),
               ),
             ),
           // 재시도 영역 위에 두어 이 버튼의 터치만 나가기로 처리합니다.

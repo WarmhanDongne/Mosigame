@@ -598,12 +598,20 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
             if (!isEndingGame &&
                 game.isNaturalResult &&
                 stage == FinalCallTabletStage.result)
-              FinalCallResultOverlay(
-                winners: game.winners,
-                winningTeam: game.winningTeam,
-                isDraw: game.finishReason == 'draw',
-                onRestart: () => game.restartGame(),
-                onHome: () => unawaited(_returnHomeAfterResult()),
+              UsageTelemetryView(
+                event: MosigameAnalyticsEvent.gameResult,
+                gameId: 'final_call',
+                device: 'tablet',
+                onceKey:
+                    '${game.recoverySession.context?.gameInstanceId}/result',
+                child: FinalCallResultOverlay(
+                  winners: game.winners,
+                  winningTeam: game.winningTeam,
+                  isDraw: game.finishReason == 'draw',
+                  onRestart: () =>
+                      UsageTelemetry.replay('final_call', game.restartGame),
+                  onHome: () => unawaited(_returnHomeAfterResult()),
+                ),
               ),
             Positioned.fill(
               child: GameAnnouncementLayer(

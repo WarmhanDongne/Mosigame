@@ -1,16 +1,44 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:project00/platform/localization/platform_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
 import 'package:project00/platform/home/gamelist/widgets/game_metadata_badge.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
+import 'package:project00/platform/localization/platform_localizations.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
+import 'package:project00/platform/theme/platform_theme.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
+
 import 'tablet_book_carousel.dart';
+
+typedef TabletLobbyActionColors = ({Color background, Color foreground});
+
+/// 게임 선반의 설명 보기와 방 패널의 시작하기가 같은 강조색을 쓰게 합니다.
+///
+/// 크리스마스 로비에서는 시즌 키 컬러를 사용하고, 그 외에는 선택한 게임의
+/// 선반 색을 유지합니다.
+TabletLobbyActionColors resolveTabletLobbyActionColors(
+  BuildContext context,
+  MosiShelfTheme theme,
+) {
+  final specialDay = SpecialDayThemeScope.of(context);
+  final useChristmasPrimary =
+      specialDay.enabled && specialDay.id == 'christmas';
+  return (
+    background: useChristmasPrimary
+        ? Theme.of(context).extension<PlatformColors>()?.primary ?? theme.btnBg
+        : theme.btnBg,
+    foreground: useChristmasPrimary
+        ? Theme.of(context).colorScheme.onPrimary
+        : theme.btnFg,
+  );
+}
 
 //=======================게임 선반==============================
 // 가운데 고른 책의 앞면, 양옆으로 다른 책의 옆면이 꽂힌 책장입니다.
@@ -106,7 +134,7 @@ class _TabletGameShelfState extends State<TabletGameShelf> {
                   errorMessage.localized,
                   style: MosiFonts.sans(
                     locale: Localizations.maybeLocaleOf(context),
-                    size: 15,
+                    size: PlatformUiDimensions.text15,
                     color: fg,
                   ),
                 ),
@@ -131,62 +159,59 @@ class _TabletGameShelfState extends State<TabletGameShelf> {
                   .where((game) => _isPlayable(game, playerCount))
                   .toList(growable: false)
             : visibleGames;
+        final playableFilter = _PlayableToggle(
+          value: widget.onlyPlayable && canFilter,
+          playerCount: playerCount,
+          theme: widget.theme,
+          onChanged: canFilter ? widget.onOnlyPlayableChanged : null,
+        );
 
         return IgnorePointer(
           ignoring: isLoading,
-          child: Column(
-            children: [
-              Center(
-                child: _PlayableToggle(
-                  value: widget.onlyPlayable && canFilter,
-                  playerCount: playerCount,
-                  theme: widget.theme,
-                  onChanged: canFilter ? widget.onOnlyPlayableChanged : null,
-                ),
-              ),
-              const SizedBox(height: 18),
-              if (games.isEmpty)
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      widget.onlyPlayable && canFilter
-                          ? GameLocale.select(
-                              ko: '지금 $playerCount명이 할 수 있는 게임이 없어요',
-                              en: 'No games support $playerCount players right now',
-                              zhHans: '目前没有适合 $playerCount 人的游戏',
-                              zhHant: '目前沒有適合 $playerCount 人的遊戲',
-                            )
-                          : GameLocale.select(
-                              ko: '선반에 게임이 없어요',
-                              en: 'There are no games on the shelf',
-                              zhHans: '书架上没有游戏',
-                              zhHant: '書架上沒有遊戲',
-                            ),
-                      style: MosiFonts.sans(
-                        locale: Localizations.maybeLocaleOf(context),
-                        size: 16,
-                        weight: FontWeight.w600,
-                        color: fg,
+          child: games.isEmpty
+              ? Column(
+                  children: [
+                    Center(child: playableFilter),
+                    const SizedBox(height: 18),
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          widget.onlyPlayable && canFilter
+                              ? GameLocale.select(
+                                  ko: '지금 $playerCount명이 할 수 있는 게임이 없어요',
+                                  en: 'No games support $playerCount players right now',
+                                  zhHans: '目前没有适合 $playerCount 人的游戏',
+                                  zhHant: '目前沒有適合 $playerCount 人的遊戲',
+                                )
+                              : GameLocale.select(
+                                  ko: '선반에 게임이 없어요',
+                                  en: 'There are no games on the shelf',
+                                  zhHans: '书架上没有游戏',
+                                  zhHant: '書架上沒有遊戲',
+                                ),
+                          style: MosiFonts.sans(
+                            locale: Localizations.maybeLocaleOf(context),
+                            size: PlatformUiDimensions.text16,
+                            weight: FontWeight.w600,
+                            color: fg,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 )
-              else
-                Expanded(
-                  child: _ShelfBody(
-                    games: games,
-                    selected: _resolveSelected(games),
-                    roomProvider: widget.roomProvider,
-                    playerCount: playerCount,
-                    theme: widget.theme,
-                    onSelect: widget.onSelect,
-                    onOpenDetail: widget.onOpenDetail,
-                    preparing: widget.preparing,
-                    selectedCoverKey: widget.selectedCoverKey,
-                  ),
+              : _ShelfBody(
+                  games: games,
+                  selected: _resolveSelected(games),
+                  roomProvider: widget.roomProvider,
+                  playerCount: playerCount,
+                  theme: widget.theme,
+                  playableFilter: playableFilter,
+                  onSelect: widget.onSelect,
+                  onOpenDetail: widget.onOpenDetail,
+                  preparing: widget.preparing,
+                  selectedCoverKey: widget.selectedCoverKey,
                 ),
-            ],
-          ),
         );
       },
     );
@@ -308,8 +333,9 @@ class _ShelfLoadingSkeleton extends StatelessWidget {
                           boxShadow: [
                             BoxShadow(
                               color: theme.deep.withValues(alpha: .24),
-                              blurRadius: 13,
-                              offset: const Offset(0, 8),
+                              blurRadius:
+                                  PlatformUiDimensions.shadowBlurRadius13,
+                              offset: PlatformUiEffects.shadow0x8,
                             ),
                           ],
                         ),
@@ -522,6 +548,17 @@ String? gameCannotStartMessage(
       ? null
       : roomProvider.gameCatalog.find(game.id)?.supportedPlayerCounts;
   if (supported != null) {
+    final ordered = supported.where((value) => value > 0).toSet().toList()
+      ..sort();
+    if (ordered.length > 1 &&
+        ordered.last - ordered.first + 1 == ordered.length) {
+      return GameLocale.select(
+        ko: '${ordered.first}~${ordered.last}명이 모이면 시작할 수 있어요 · 지금 $count명',
+        en: 'Starts with ${ordered.first}–${ordered.last} players · $count now',
+        zhHans: '需要 ${ordered.first}–${ordered.last} 人开始 · 当前 $count 人',
+        zhHant: '需要 ${ordered.first}–${ordered.last} 人開始 · 目前 $count 人',
+      );
+    }
     return GameLocale.select(
       ko: '${supported.join('명이나 ')}명이 모이면 시작할 수 있어요 · 지금 $count명',
       en: 'Starts with ${supported.join(' or ')} players · $count now',
@@ -567,6 +604,7 @@ class _PlayableToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = theme.fg;
     return Semantics(
+      key: const Key('playable-filter'),
       toggled: value,
       button: true,
       label: onChanged == null
@@ -599,7 +637,7 @@ class _PlayableToggle extends StatelessWidget {
             children: [
               AnimatedContainer(
                 key: const Key('playable-filter-track'),
-                duration: const Duration(milliseconds: 180),
+                duration: MosiMotion.state,
                 width: 44,
                 height: 26,
                 padding: const EdgeInsets.all(3),
@@ -645,7 +683,7 @@ class _PlayableToggle extends StatelessWidget {
                   ),
                   style: MosiFonts.sans(
                     locale: Localizations.maybeLocaleOf(context),
-                    size: 15,
+                    size: PlatformUiDimensions.text15,
                     weight: FontWeight.w600,
                     color: fg,
                   ),
@@ -666,6 +704,7 @@ class _ShelfBody extends StatelessWidget {
     required this.roomProvider,
     required this.playerCount,
     required this.theme,
+    required this.playableFilter,
     required this.onSelect,
     required this.onOpenDetail,
     this.preparing = false,
@@ -679,189 +718,167 @@ class _ShelfBody extends StatelessWidget {
   final RoomProvider roomProvider;
   final int playerCount;
   final MosiShelfTheme theme;
+  final Widget playableFilter;
   final ValueChanged<GameInfo> onSelect;
   final ValueChanged<GameInfo> onOpenDetail;
 
   @override
   Widget build(BuildContext context) {
-    final art = MosiGameArt.of(selected.id, fallbackName: selected.name);
     final displayName = selected.localizedName(Localizations.localeOf(context));
-    final englishName = selected.englishName;
     final hasRoom = roomProvider.roomCode != null;
     final cannotStart = hasRoom
         ? gameCannotStartMessage(selected, playerCount, roomProvider)
         : null;
     final range = gamePlayerRangeValue(selected, roomProvider);
+    final actionColors = resolveTabletLobbyActionColors(context, theme);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxHeight < 640;
         final coverWidth = compact ? 200.0 : 240.0;
         final titleSize = compact ? 32.0 : 40.0;
-        final englishSize = compact ? 14.0 : 16.0;
         final descriptionSize = compact ? 16.0 : 18.0;
         final buttonHeight = compact ? 52.0 : 56.0;
         final buttonSize = compact ? 17.0 : 18.0;
-        // 아래 소개를 먼저 크게 확보하고 선반 그림이 남은 높이에 맞춰 줄어들게
-        // 합니다. 글자가 큰 기기에서는 책보다 읽을 문구를 우선합니다. 마지막
-        // 안전장치인 MosiFitHeight는 아주 작은 창이나 긴 번역에서만 작동합니다.
-        final textScale = MediaQuery.textScalerOf(context).scale(100) / 100;
-        final infoHeight =
-            (compact ? 240.0 : 270.0) * textScale.clamp(1.0, 1.3).toDouble();
-        final shelfHeight = math.max(
-          (coverWidth * 4 / 3 + 24) * .42,
-          constraints.maxHeight - infoHeight - 20,
-        );
-        return Column(
-          children: [
-            // 책 표지·책등 글자는 그림의 일부라 기기 글자 크기를 따르지 않습니다.
-            MediaQuery.withNoTextScaling(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: shelfHeight),
-                child: TabletBookCarousel(
-                  games: games,
-                  selected: selected,
-                  coverWidth: coverWidth,
-                  deep: theme.deep,
-                  emptyColor: theme.fgDim,
-                  onSelect: onSelect,
-                  onOpenDetail: onOpenDetail,
-                  preparing: preparing,
-                  selectedCoverKey: selectedCoverKey,
-                ),
-              ),
-            ),
-            // 선반 판자: 왼쪽 화면 끝까지 이어집니다.
-            SizedBox(
-              height: 14,
-              child: OverflowBox(
-                alignment: Alignment.centerLeft,
-                minWidth: constraints.maxWidth + 48,
-                maxWidth: constraints.maxWidth + 48,
-                child: Transform.translate(
-                  offset: const Offset(-48, 0),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: theme.deep,
-                      border: const Border(
-                        top: BorderSide(color: MosiColors.ink, width: 3),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            // 아래 소개는 스크롤하지 않습니다. 문구가 길거나(파이널콜처럼 시작
-            // 인원 안내가 붙을 때) 기기 글자가 커도 자리에 맞춰 조금 줄여 이름·
-            // 설명·버튼이 한 번에 다 보이게 합니다.
-            Expanded(
-              child: MosiFitHeight(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          displayName,
-                          key: const Key('shelf-info-title'),
-                          maxLines: 1,
-                          style: MosiFonts.sans(
-                            locale: Localizations.maybeLocaleOf(context),
-                            size: titleSize,
-                            weight: FontWeight.w700,
-                            color: theme.fg,
-                            letterSpacing: -1,
-                            height: 1.08,
+        final coverStageHeight = coverWidth * 4 / 3 + 24;
+        final filterStageHeight =
+            PlatformUiDimensions.buttonHeight44 +
+            PlatformUiDimensions.tabletShelfPlayableFilterVerticalGap;
+        final shelfStageHeight = coverStageHeight + filterStageHeight;
+        // 필터·책·소개를 하나의 묶음으로 측정한 뒤 선반 영역의 정중앙에 둡니다.
+        // 높이가 작은 창이나 긴 번역에서는 묶음 전체를 같은 비율로 줄여 관계와
+        // 중심을 유지합니다. 책 표지·책등 글자는 그림의 일부라 기기 글자 크기를
+        // 따르지 않습니다.
+        return Center(
+          key: const Key('shelf-content-area'),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.center,
+            child: SizedBox(
+              key: const Key('shelf-content-group'),
+              width: constraints.maxWidth,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // 책 표지·책등 글자는 그림의 일부라 기기 글자 크기를 따르지 않습니다.
+                  SizedBox(
+                    key: const Key('shelf-cover-area'),
+                    height: shelfStageHeight,
+                    child: Column(
+                      children: [
+                        Center(child: playableFilter),
+                        const SizedBox(
+                          height: PlatformUiDimensions
+                              .tabletShelfPlayableFilterVerticalGap,
+                        ),
+                        Expanded(
+                          key: const Key('shelf-book-area'),
+                          child: MediaQuery.withNoTextScaling(
+                            child: Center(
+                              child: TabletBookCarousel(
+                                games: games,
+                                selected: selected,
+                                coverWidth: coverWidth,
+                                deep: theme.deep,
+                                emptyColor: theme.fgDim,
+                                onSelect: onSelect,
+                                onOpenDetail: onOpenDetail,
+                                preparing: preparing,
+                                selectedCoverKey: selectedCoverKey,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                    if (englishName.toUpperCase() !=
-                        displayName.toUpperCase()) ...[
-                      const SizedBox(height: 7),
+                  ),
+                  const SizedBox(
+                    height: PlatformUiDimensions.tabletShelfBookInfoGap,
+                  ),
+                  // 아래 소개는 스크롤하지 않습니다. 문구가 길거나 기기 글자가 커도
+                  // 바깥 FittedBox가 묶음을 함께 줄여 이름·설명·버튼을 한 번에 보입니다.
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       SizedBox(
                         width: double.infinity,
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            englishName,
-                            key: const Key('shelf-info-english-name'),
+                            displayName,
+                            key: const Key('shelf-info-title'),
                             maxLines: 1,
-                            style: MosiFonts.grotesk(
+                            style: MosiFonts.sans(
                               locale: Localizations.maybeLocaleOf(context),
-                              size: englishSize,
-                              color: switch (art.id) {
-                                'russian_roulette' => MosiColors.sun,
-                                'liars_poker' => theme.accA,
-                                _ => theme.accB,
-                              },
-                              letterSpacing: compact ? 2.4 : 3,
+                              size: titleSize,
+                              weight: FontWeight.w700,
+                              color: theme.fg,
+                              letterSpacing: -1,
+                              height: 1.08,
                             ),
                           ),
                         ),
                       ),
-                    ],
-                    if (selected
-                        .localizedDescription(Localizations.localeOf(context))
-                        .isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      // 같은 설명을 단어 단위로 균형 있게 세 줄 안에 보여 줍니다.
-                      MosiBalancedText(
-                        selected.localizedDescription(
-                          Localizations.localeOf(context),
-                        ),
-                        key: const Key('shelf-info-description'),
-                        textAlign: TextAlign.center,
-                        maxLines: 3,
-                        style: MosiFonts.sans(
-                          locale: Localizations.maybeLocaleOf(context),
-                          size: descriptionSize,
-                          color: theme.fg,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                    GameStartHint(message: cannotStart),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 10,
-                      runSpacing: 12,
-                      children: [
-                        if (selected.playTime > 0) ...[
-                          GameMetadataBadge(
-                            type: GameMetadataBadgeType.playTime,
-                            value: '${selected.playTime}',
-                            color: theme.fg,
+                      if (selected
+                          .localizedDescription(Localizations.localeOf(context))
+                          .isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        // 같은 설명을 단어 단위로 균형 있게 세 줄 안에 보여 줍니다.
+                        MosiBalancedText(
+                          selected.localizedDescription(
+                            Localizations.localeOf(context),
                           ),
-                        ],
-                        if (range.isNotEmpty) ...[
-                          GameMetadataBadge(
-                            type: GameMetadataBadgeType.players,
-                            value: range,
+                          key: const Key('shelf-info-description'),
+                          textAlign: TextAlign.center,
+                          maxLines: 3,
+                          style: MosiFonts.sans(
+                            locale: Localizations.maybeLocaleOf(context),
+                            size: descriptionSize,
                             color: theme.fg,
+                            height: 1.3,
                           ),
-                        ],
-                        MosiButton(
-                          label: context.l10n.viewDescription,
-                          onPressed: () => onOpenDetail(selected),
-                          background: theme.btnBg,
-                          foreground: theme.btnFg,
-                          height: buttonHeight,
-                          fontSize: buttonSize,
-                          radius: 6,
                         ),
                       ],
-                    ),
-                  ],
-                ),
+                      GameStartHint(message: cannotStart),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 10,
+                        runSpacing: 12,
+                        children: [
+                          if (selected.playTime > 0) ...[
+                            GameMetadataBadge(
+                              type: GameMetadataBadgeType.playTime,
+                              value: '${selected.playTime}',
+                              color: theme.fg,
+                            ),
+                          ],
+                          if (range.isNotEmpty) ...[
+                            GameMetadataBadge(
+                              type: GameMetadataBadgeType.players,
+                              value: range,
+                              color: theme.fg,
+                            ),
+                          ],
+                          MosiButton(
+                            key: const Key('shelf-info-view-description'),
+                            label: context.l10n.viewDescription,
+                            onPressed: () => onOpenDetail(selected),
+                            background: actionColors.background,
+                            foreground: actionColors.foreground,
+                            height: buttonHeight,
+                            fontSize: buttonSize,
+                            radius: PlatformUiDimensions.buttonRadius6,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         );
       },
     );
@@ -953,9 +970,15 @@ class _GameStartHintState extends State<GameStartHint>
                   fit: BoxFit.scaleDown,
                   child: MosiPill(
                     label: shown,
-                    background: MosiColors.sun,
-                    borderColor: MosiColors.ink,
-                    fontSize: 15,
+                    background: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.sun,
+                    ),
+                    borderColor: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.ink,
+                    ),
+                    fontSize: PlatformUiDimensions.text15,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 7,

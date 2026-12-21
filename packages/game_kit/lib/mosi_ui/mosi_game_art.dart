@@ -265,6 +265,8 @@ class MosiGameCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = context.mosiColor(MosiColors.ink);
+    final resolvedShadow = context.mosiColor(shadowColor);
     final height = width * 4 / 3;
     final s = shadow ?? (width * 0.047).roundToDouble();
     final known = MosiGameArt.isKnown(gameId);
@@ -345,11 +347,11 @@ class MosiGameCover extends StatelessWidget {
         height: height,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: MosiColors.ink,
+          color: ink,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: MosiColors.ink, width: 3),
+          border: Border.all(color: ink, width: 3),
           boxShadow: s > 0
-              ? [BoxShadow(color: shadowColor, offset: Offset(s, s))]
+              ? [BoxShadow(color: resolvedShadow, offset: Offset(s, s))]
               : null,
         ),
         child: FittedBox(fit: BoxFit.cover, child: art),
@@ -618,10 +620,12 @@ class _GenericCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final violet = context.mosiColor(MosiColors.violet);
+    final white = context.mosiColor(MosiColors.white);
     return Container(
       width: width,
       height: width * 4 / 3,
-      color: MosiColors.violet,
+      color: violet,
       padding: EdgeInsets.all(width * 0.08),
       alignment: Alignment.topLeft,
       child: Text(
@@ -629,7 +633,7 @@ class _GenericCover extends StatelessWidget {
         style: MosiFonts.sans(
           size: width * 0.13,
           weight: FontWeight.w700,
-          color: MosiColors.white,
+          color: white,
           height: 1.1,
         ),
       ),

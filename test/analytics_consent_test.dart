@@ -7,10 +7,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  AnalyticsConsentStore testStore({DateTime Function()? now}) =>
+      AnalyticsConsentStore(
+        accountScope: () => 'test-account',
+        now: now ?? DateTime.now,
+      );
 
   test('동의 상태는 14개월이 지나면 다시 선택 대기 상태가 된다', () async {
     var now = DateTime.utc(2026, 12, 5);
-    final store = AnalyticsConsentStore(now: () => now);
+    final store = testStore(now: () => now);
 
     await store.write(AnalyticsConsent.granted);
     expect(await store.read(), AnalyticsConsent.granted);
@@ -20,7 +25,7 @@ void main() {
   });
 
   testWidgets('최초 동의 모달에서 거부·동의를 선택할 수 있다', (tester) async {
-    final store = const AnalyticsConsentStore();
+    final store = testStore();
     final tracker = MosigameAnalytics(store: store);
     await tester.pumpWidget(
       MaterialApp(
@@ -33,7 +38,18 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('모시겜을 함께 개선해 주세요'), findsOneWidget);
+    expect(find.text('개별 이벤트 데이터는 최대 14개월 보관돼요'), findsOneWidget);
     expect(find.text('동의하지 않기'), findsOneWidget);
+
+    // 개인정보처리방침은 같은 카드 안에서 열리고 돌아가기로 닫힌다.
+    await tester.tap(find.byKey(const ValueKey('analytics-open-policy')));
+    await tester.pumpAndSettle();
+    expect(find.text('개인정보처리방침'), findsOneWidget);
+    expect(find.text('5. 동의 철회'), findsOneWidget);
+    expect(find.text('동의'), findsNothing);
+    await tester.tap(find.text('← 돌아가기'));
+    await tester.pumpAndSettle();
+    expect(find.text('모시겜을 함께 개선해 주세요'), findsOneWidget);
     await tester.tap(find.text('동의'));
     await tester.pumpAndSettle();
     expect(await store.read(), AnalyticsConsent.granted);
@@ -44,12 +60,14 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final store = const AnalyticsConsentStore();
+    final store = testStore();
     final tracker = MosigameAnalytics(store: store);
     await store.write(AnalyticsConsent.denied);
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: AnalyticsConsentSettingsRow(tracker: tracker)),
+        home: Scaffold(
+          body: AnalyticsConsentSettingsRow(tracker: tracker, store: store),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -67,18 +85,39 @@ void main() {
     expect(find.text('개선을 위해 익명 통계를 보내고 있어요'), findsOneWidget);
   });
 
+  testWidgets('프로필 통계가 켜지면 성공 색상 스위치를 사용한다', (tester) async {
+    final store = testStore();
+    final tracker = MosigameAnalytics(store: store);
+    await store.write(AnalyticsConsent.granted);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnalyticsConsentSettingsRow(tracker: tracker, store: store),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final toggle = tester.widget<Switch>(
+      find.byKey(const ValueKey('analytics-consent-toggle')),
+    );
+    expect(toggle.value, isTrue);
+    expect(toggle.activeTrackColor, MosiColorTheme.base.success);
+  });
+
   testWidgets('개인정보 안내는 휴대폰 폭과 가운데 정렬 닫기 버튼을 사용한다', (tester) async {
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final store = const AnalyticsConsentStore();
+    final store = testStore();
     await store.write(AnalyticsConsent.denied);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: AnalyticsConsentSettingsRow(
             tracker: MosigameAnalytics(store: store),
+            store: store,
           ),
         ),
       ),
@@ -93,11 +132,7 @@ void main() {
       find.widgetWithText(MosiButton, '닫기'),
     );
     expect(close.expand, isTrue);
-    final privacyBody = tester.widget<MosiBalancedText>(
-      find.byType(MosiBalancedText),
-    );
-    expect(privacyBody.maxLines, 4);
-    expect(privacyBody.data, contains('동의한 경우에만 익명 통계를 전송합니다.'));
-    expect(privacyBody.data, contains('프로필에서 언제든지 철회할 수 있습니다.'));
+    expect(find.text('4. 동의를 거부할 권리'), findsOneWidget);
+    expect(find.text('5. 동의 철회'), findsOneWidget);
   });
 }
