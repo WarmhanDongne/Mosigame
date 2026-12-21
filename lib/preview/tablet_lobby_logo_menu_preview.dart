@@ -18,7 +18,7 @@ class TabletLobbyLogoMenuPreview extends StatefulWidget {
 class _TabletLobbyLogoMenuPreviewState
     extends State<TabletLobbyLogoMenuPreview> {
   final _settings = _PreviewLocaleSettings()..ready = true;
-  String _message = '로고를 눌러 메뉴를 펼쳐 보세요.';
+  String _message = '로고를 눌러 메뉴를 펼쳐 보세요. 상점은 현재 준비 중입니다.';
 
   @override
   void dispose() {
@@ -50,6 +50,7 @@ class _TabletLobbyLogoMenuPreviewState
                       foreground: context.platformColors.onNavigationSurface,
                       onOpenStore: () =>
                           setState(() => _message = '게임 상점 항목을 눌렀습니다.'),
+                      storeEnabled: false,
                     ),
                   ),
                   Align(

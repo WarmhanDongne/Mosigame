@@ -21,22 +21,22 @@ typedef TabletLobbyActionColors = ({Color background, Color foreground});
 
 /// 게임 선반의 설명 보기와 방 패널의 시작하기가 같은 강조색을 쓰게 합니다.
 ///
-/// 크리스마스 로비에서는 시즌 키 컬러를 사용하고, 그 외에는 선택한 게임의
-/// 선반 색을 유지합니다.
+/// 활성 특별일 로비에서는 시즌 키 컬러를 사용하고, 일반 로비에서는 선택한
+/// 게임의 선반 색을 유지합니다.
 TabletLobbyActionColors resolveTabletLobbyActionColors(
   BuildContext context,
   MosiShelfTheme theme,
 ) {
   final specialDay = SpecialDayThemeScope.of(context);
-  final useChristmasPrimary =
-      specialDay.enabled && specialDay.id == 'christmas';
+  // 특별일 팔레트가 명시한 primary만 공용 버튼 강조색으로 사용합니다.
+  // primary가 없는 구형/부분 설정은 게임별 선반 색으로 안전하게 폴백합니다.
+  final useSeasonalPrimary = specialDay.enabled && specialDay.primary != null;
+  final colors = context.platformColors;
   return (
-    background: useChristmasPrimary
-        ? Theme.of(context).extension<PlatformColors>()?.primary ?? theme.btnBg
+    background: useSeasonalPrimary
+        ? colors.primary
         : theme.btnBg,
-    foreground: useChristmasPrimary
-        ? Theme.of(context).colorScheme.onPrimary
-        : theme.btnFg,
+    foreground: useSeasonalPrimary ? colors.onPrimary : theme.btnFg,
   );
 }
 
