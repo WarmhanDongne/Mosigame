@@ -131,13 +131,14 @@ void main() {
         tester.widget<ColoredBox>(find.byKey(const Key('lobby-ground'))).color;
 
     expect(ground(), const Color(0xFFEFE6D6));
-    final card = tester.widget<MosiBox>(
+    // 시즌 UI 이후 가로 로비의 방 패널은 흰 카드 대신 오른쪽 레일로 붙습니다.
+    expect(
       find.descendant(
         of: find.byType(TabletRoomPanel),
-        matching: find.byType(MosiBox),
+        matching: find.byKey(const ValueKey('room-panel-edge')),
       ),
+      findsOneWidget,
     );
-    expect(card.color, MosiColors.white);
     final start = tester.widget<MosiButton>(
       find.byKey(const Key('room-start-button')),
     );
@@ -173,13 +174,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(TabletGameDetailContent), findsOneWidget);
     expect(ground(), const Color(0xFFEFE6D6));
-    final detailCard = tester.widget<MosiBox>(
+    expect(
       find.descendant(
         of: find.byType(TabletRoomPanel),
-        matching: find.byType(MosiBox),
+        matching: find.byKey(const ValueKey('room-panel-edge')),
       ),
+      findsOneWidget,
     );
-    expect(detailCard.color, MosiColors.white);
     final title = tester.widget<Text>(
       find.descendant(
         of: find.byType(TabletGameDetailContent),
@@ -199,13 +200,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(ground(), MosiGameArt.liarsPoker.shelfTheme.ground);
-    final otherCard = tester.widget<MosiBox>(
+    expect(
       find.descendant(
         of: find.byType(TabletRoomPanel),
-        matching: find.byType(MosiBox),
+        matching: find.byKey(const ValueKey('room-panel-edge')),
       ),
+      findsOneWidget,
     );
-    expect(otherCard.color, MosiColors.white);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
