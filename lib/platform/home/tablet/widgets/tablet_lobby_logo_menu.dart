@@ -12,8 +12,9 @@ import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 // [tablet_lobby_logo_menu.dart] 는 태블릿 로비 왼쪽 위의 모시겜 로고 메뉴다.
 //
 // 로고(□모시겜 ⌄)를 누르면 아래로 글자 목록이 하나씩 떨어집니다:
-// 게임 상점 → 게임 방법 → 언어. 바깥을 누르거나 항목을 고르면 닫힙니다.
-// 언어는 누른 줄 옆에서 말풍선 창(showPlatformPopover)을 엽니다.
+// 게임 상점 → 게임 방법 → 언어. 바깥을 누르거나 상점·게임 방법을 고르면 닫힙니다.
+// 언어는 누른 줄 옆에서 말풍선 창(showPlatformPopover)을 열고, 로고 메뉴는
+// 언어를 고른 뒤에도 열린 상태를 유지합니다.
 // 디자인: Claude Design '태블릿 로비 상단 재배치' B · 로비 + 메뉴 1(글자 목록).
 
 /// 태블릿 로비 왼쪽 위 로고 메뉴입니다.
@@ -22,11 +23,15 @@ class TabletLobbyLogoMenu extends StatefulWidget {
     super.key,
     required this.foreground,
     required this.onOpenStore,
+    this.storeEnabled = true,
   });
 
   /// 로비 바탕 위 로고·글자 색입니다(선반 테마의 fg).
   final Color foreground;
   final VoidCallback onOpenStore;
+
+  /// 상점 출시 전에는 항목을 남겨 두되 눌리지 않는 상태로 표시합니다.
+  final bool storeEnabled;
 
   @override
   State<TabletLobbyLogoMenu> createState() => _TabletLobbyLogoMenuState();
@@ -66,8 +71,8 @@ class _TabletLobbyLogoMenuState extends State<TabletLobbyLogoMenu>
     _drop.value = 0;
   }
 
-  /// 항목 동작을 먼저 실행한 다음 메뉴를 닫습니다. 창은 누른 줄의 위치를
-  /// 바로 읽어 가므로, 닫기 전에 열어야 그 자리에서 펼쳐집니다.
+  /// 상점·게임 방법 동작을 먼저 실행한 다음 메뉴를 닫습니다. 창은 누른 줄의
+  /// 위치를 바로 읽어 가므로, 닫기 전에 열어야 그 자리에서 펼쳐집니다.
   void _run(VoidCallback action) {
     action();
     _close();
@@ -146,7 +151,7 @@ class _TabletLobbyLogoMenuState extends State<TabletLobbyLogoMenu>
         icon: Icon(Icons.shopping_bag_outlined, color: fg),
         label: context.l10n.gameStore,
         color: fg,
-        onTap: () => _run(widget.onOpenStore),
+        onTap: widget.storeEnabled ? () => _run(widget.onOpenStore) : null,
       ),
       Builder(
         builder: (itemContext) => _LogoMenuItem(
@@ -164,9 +169,10 @@ class _TabletLobbyLogoMenuState extends State<TabletLobbyLogoMenu>
           icon: Icon(Icons.language, color: fg),
           label: context.l10n.language,
           color: fg,
+          // 언어 말풍선은 로고 메뉴와 함께 남겨 두어, 언어를 바꿔도
+          // 사용자가 같은 메뉴에서 다른 항목을 계속 선택할 수 있습니다.
           onTap: settings?.ready == true
-              ? () =>
-                    _run(() => showLocaleSettingsDialog(itemContext, settings!))
+              ? () => showLocaleSettingsDialog(itemContext, settings!)
               : null,
         ),
       ),

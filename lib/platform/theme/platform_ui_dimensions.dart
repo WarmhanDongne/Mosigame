@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 /// 플랫폼 화면의 공통 글자·컨트롤 치수 원본입니다.
 /// 같은 크기의 용도별 토큰을 한 곳에서 조절하며 화면 좌표/반응형 계산은 화면이 소유합니다.
 abstract final class PlatformUiDimensions {
@@ -47,6 +49,15 @@ abstract final class PlatformUiDimensions {
 
   /// 버튼과 그 버튼에서 연 말풍선(프로필·언어) 사이 간격입니다.
   static const double lobbyPopoverGap = 16;
+
+  // 휴대폰 첫 실행 프로필 설정 창(닉네임 → 캐릭터)
+  static const double profileSetupCardWidth = 358;
+  static const EdgeInsets profileSetupDialogPadding = EdgeInsets.all(18);
+  static const double profileSetupTitleGridGap = 8;
+  static const double profileSetupGridMainAxisGap = 8;
+  static const double profileSetupGridCrossAxisGap = 6;
+  static const double profileSetupActionGap = 12;
+  static const double profileSetupFieldHeight = 64;
   static const double lobbyPopoverMaxAnchorHeight = 160;
 
   /// 휴대폰 홈 헤더의 도움말·언어·프로필 원형 버튼 지름입니다.

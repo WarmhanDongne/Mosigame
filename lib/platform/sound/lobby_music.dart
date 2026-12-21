@@ -16,11 +16,21 @@ import 'package:project00/platform/theme/special_day_theme.dart';
 abstract final class LobbyTracks {
   static const lobby = 'assets/sounds/lobby.m4a';
   static const christmasLobby = 'assets/sounds/lobby_christmas.mp3';
+  static const newYearLobby = 'assets/sounds/lobby_new_year.mp3';
+  static const newYearFireworks = 'assets/sounds/fireworks_new_year.mp3';
   static const store = 'assets/sounds/store.m4a';
   static const christmasStore = 'assets/sounds/store_christmas.mp3';
 
   static String lobbyForSeason(SpecialDayThemeData season) =>
-      season.enabled && season.id == 'christmas' ? christmasLobby : lobby;
+      switch (season.enabled ? season.id : null) {
+        'christmas' => christmasLobby,
+        'new-year' => newYearLobby,
+        _ => lobby,
+      };
+
+  /// 새해 로비에서만 한 번 함께 재생하는 폭죽 효과음입니다.
+  static String? lobbyEffectForSeason(SpecialDayThemeData season) =>
+      season.enabled && season.id == 'new-year' ? newYearFireworks : null;
 
   static String storeForSeason(SpecialDayThemeData season) =>
       season.enabled && season.id == 'christmas' ? christmasStore : store;
@@ -36,7 +46,12 @@ abstract final class LobbyTracks {
 ///
 /// 게임 배경음악과 같은 BGM 채널을 쓰므로 볼륨 설정을 그대로 따릅니다.
 class LobbyMusic extends StatefulWidget {
-  const LobbyMusic({super.key, required this.track, required this.child});
+  const LobbyMusic({
+    super.key,
+    required this.track,
+    required this.child,
+    this.ambientEffect,
+  });
 
   /// 로비에서 연 안내·자리 배치 route가 끝날 때까지 현재 곡을 유지합니다.
   /// 게임 route로 교체되면 유지가 끝나고 게임 음악이 BGM 채널을 이어받습니다.
@@ -61,12 +76,19 @@ class LobbyMusic extends StatefulWidget {
   final String track;
   final Widget child;
 
+  /// BGM과 함께 보이는 동안 재생할 긴 효과음입니다. 현재는 새해 폭죽처럼
+  /// 시즌 진입 때 한 번만 필요한 효과음에 사용합니다.
+  final String? ambientEffect;
+
   @override
   State<LobbyMusic> createState() => _LobbyMusicState();
 }
 
 class _LobbyMusicState extends State<LobbyMusic> {
-  late final _LobbyClaim _claim = _LobbyClaim(widget.track);
+  late final _LobbyClaim _claim = _LobbyClaim(
+    widget.track,
+    widget.ambientEffect,
+  );
   SoundProvider? _sound;
   Animation<double>? _cover;
   bool _visible = false;
@@ -106,8 +128,10 @@ class _LobbyMusicState extends State<LobbyMusic> {
   @override
   void didUpdateWidget(LobbyMusic oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.track != widget.track) {
+    if (oldWidget.track != widget.track ||
+        oldWidget.ambientEffect != widget.ambientEffect) {
       _claim.track = widget.track;
+      _claim.ambientEffect = widget.ambientEffect;
       _LobbyMusicDirector.instance.refresh();
     }
   }
@@ -151,9 +175,10 @@ class _LobbyMusicOwner extends InheritedWidget {
 }
 
 class _LobbyClaim {
-  _LobbyClaim(this.track);
+  _LobbyClaim(this.track, this.ambientEffect);
 
   String track;
+  String? ambientEffect;
 }
 
 /// 보이는 로비 화면들 중 가장 최근 것의 곡 하나만 재생합니다.
@@ -165,6 +190,8 @@ class _LobbyMusicDirector with WidgetsBindingObserver {
   final List<_LobbyClaim> _claims = [];
   SoundProvider? _sound;
   String? _playing;
+  String? _playingAmbientEffect;
+  int _ambientEffectToken = 0;
   bool _foreground = true;
   bool _observing = false;
 
@@ -187,16 +214,47 @@ class _LobbyMusicDirector with WidgetsBindingObserver {
 
   void refresh() {
     final want = _foreground && _claims.isNotEmpty ? _claims.last.track : null;
-    if (want == _playing) return;
+    final wantAmbientEffect = _foreground && _claims.isNotEmpty
+        ? _claims.last.ambientEffect
+        : null;
     final sound = _sound;
     if (sound == null) return;
     final previous = _playing;
     _playing = want;
-    if (want != null) {
+    if (want != null && want != previous) {
       _run(sound.playBgm(want));
-    } else if (previous != null) {
+    } else if (want == null && previous != null) {
       _run(sound.stopBgmIfCurrent(previous));
     }
+    if (wantAmbientEffect == _playingAmbientEffect) return;
+    _playingAmbientEffect = wantAmbientEffect;
+    _replaceAmbientEffect(sound, wantAmbientEffect);
+  }
+
+  /// 긴 폭죽 효과음은 BGM과 겹쳐도 효과음 볼륨을 따르고, 로비를 떠나면
+  /// 중지합니다. 비동기 에셋 준비 중 화면이 바뀌는 경우를 토큰으로 무효화해
+  /// 늦게 시작된 소리가 게임 화면까지 이어지지 않게 합니다.
+  void _replaceAmbientEffect(SoundProvider sound, String? assetPath) {
+    final token = ++_ambientEffectToken;
+    if (assetPath == null) {
+      _run(sound.stopSustainedEffect());
+      return;
+    }
+
+    // playSustainedEffect 자체가 기존 긴 효과음을 먼저 정리하므로, 호출을
+    // 동기적으로 시작해 BGM과 같은 프레임에 효과음 준비를 요청합니다.
+    unawaited(
+      sound
+          .playSustainedEffect(assetPath)
+          .then((_) {
+            if (token != _ambientEffectToken) {
+              return sound.stopSustainedEffect();
+            }
+          })
+          .catchError((Object error) {
+            debugPrint('시즌 효과음을 바꾸지 못했습니다: $error');
+          }),
+    );
   }
 
   @override

@@ -132,6 +132,44 @@ void main() {
     expect(bubble.left, greaterThan(language.right));
     expect(bubble.top, greaterThanOrEqualTo(16));
     expect(bubble.bottom, lessThanOrEqualTo(804));
+    // 언어 말풍선을 열어도 로고 메뉴의 세 항목은 유지됩니다.
+    expect(find.byKey(const ValueKey('tablet-logo-menu-store')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tablet-logo-menu-guide')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('tablet-logo-menu-language')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('상점 비활성화 상태는 항목을 남기고 누르지 못하게 한다', (tester) async {
+    tester.view.physicalSize = const Size(1180, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var storeOpened = 0;
+    await tester.pumpWidget(
+      _app(
+        Align(
+          alignment: Alignment.topLeft,
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: TabletLobbyLogoMenu(
+              foreground: Colors.white,
+              onOpenStore: () => storeOpened++,
+              storeEnabled: false,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('tablet-logo-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tablet-logo-menu-store')));
+    await tester.pumpAndSettle();
+
+    expect(storeOpened, 0);
+    expect(find.byKey(const ValueKey('tablet-logo-menu-store')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

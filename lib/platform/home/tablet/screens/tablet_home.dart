@@ -673,6 +673,7 @@ class _TabletHomeState extends State<TabletHome>
       onOpenStore: _openStore,
       child: LobbyMusic(
         track: LobbyTracks.lobbyForSeason(season),
+        ambientEffect: LobbyTracks.lobbyEffectForSeason(season),
         child: PopScope(
           canPop: !_isDetailOpen && !_isStarting,
           onPopInvokedWithResult: (didPop, _) {
@@ -724,6 +725,7 @@ class _TabletHomeState extends State<TabletHome>
                             child: TabletLobbyLogoMenu(
                               foreground: theme.fg,
                               onOpenStore: _openStore,
+                              storeEnabled: false,
                             ),
                           ),
                         ),
