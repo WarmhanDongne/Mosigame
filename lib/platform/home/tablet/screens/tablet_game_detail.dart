@@ -113,8 +113,9 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
                       child: _TutorialButton(
                         color: art.accent,
                         foregroundColor:
-                            GamePresentationCatalog.find(widget.game.id)
-                                ?.tutorialForeground ??
+                            GamePresentationCatalog.find(
+                              widget.game.id,
+                            )?.tutorialForeground ??
                             PlatformPaints.resolve(
                               MosiColorTheme.of(context),
                               Colors.white,

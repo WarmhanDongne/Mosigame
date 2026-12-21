@@ -10,10 +10,9 @@ void main() {
       r'const soundGroups = \[(.*?)\n\s*\];',
       dotAll: true,
     ).firstMatch(html)!.group(1)!;
-    final groupIds = RegExp(r"id: '([^']+)',\s+title:")
-        .allMatches(soundBlock)
-        .map((match) => match.group(1)!)
-        .toList();
+    final groupIds = RegExp(
+      r"id: '([^']+)',\s+title:",
+    ).allMatches(soundBlock).map((match) => match.group(1)!).toList();
 
     expect(groupIds, hasLength(8));
     expect(groupIds.toSet(), hasLength(8));
@@ -53,9 +52,7 @@ void main() {
       expect(File(path).existsSync(), isTrue, reason: path);
     }
     expect(
-      File(
-        'public/sound-lab/assets/kenney/ui-audio/LICENSE.txt',
-      ).existsSync(),
+      File('public/sound-lab/assets/kenney/ui-audio/LICENSE.txt').existsSync(),
       isTrue,
     );
     expect(

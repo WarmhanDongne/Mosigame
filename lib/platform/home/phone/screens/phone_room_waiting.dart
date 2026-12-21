@@ -835,9 +835,9 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
                 (isArrangingSeats
                     ? background.computeLuminance() < .4
                     : !hasSelectedGame ||
-                          _WaitingGameColors.of(selectedGameId)
-                              .resolve(context)
-                              .darkGround);
+                          _WaitingGameColors.of(
+                            selectedGameId,
+                          ).resolve(context).darkGround);
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value: lightBars
                   ? SystemUiOverlayStyle.light
@@ -1860,8 +1860,9 @@ class _SelectedGameContent extends StatelessWidget {
       );
     }
 
-    final colors = _WaitingGameColors.of(provider.selectedGameId)
-        .resolve(context);
+    final colors = _WaitingGameColors.of(
+      provider.selectedGameId,
+    ).resolve(context);
     return Center(
       key: ValueKey('phone-game-loading-$id'),
       child: MosiLoadingDots(color: colors.fg, size: 10),

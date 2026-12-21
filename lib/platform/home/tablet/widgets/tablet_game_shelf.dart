@@ -33,9 +33,7 @@ TabletLobbyActionColors resolveTabletLobbyActionColors(
   final useSeasonalPrimary = specialDay.enabled && specialDay.primary != null;
   final colors = context.platformColors;
   return (
-    background: useSeasonalPrimary
-        ? colors.primary
-        : theme.btnBg,
+    background: useSeasonalPrimary ? colors.primary : theme.btnBg,
     foreground: useSeasonalPrimary ? colors.onPrimary : theme.btnFg,
   );
 }

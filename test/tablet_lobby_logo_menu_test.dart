@@ -133,8 +133,14 @@ void main() {
     expect(bubble.top, greaterThanOrEqualTo(16));
     expect(bubble.bottom, lessThanOrEqualTo(804));
     // 언어 말풍선을 열어도 로고 메뉴의 세 항목은 유지됩니다.
-    expect(find.byKey(const ValueKey('tablet-logo-menu-store')), findsOneWidget);
-    expect(find.byKey(const ValueKey('tablet-logo-menu-guide')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('tablet-logo-menu-store')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tablet-logo-menu-guide')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey('tablet-logo-menu-language')),
       findsOneWidget,
@@ -169,7 +175,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(storeOpened, 0);
-    expect(find.byKey(const ValueKey('tablet-logo-menu-store')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('tablet-logo-menu-store')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
