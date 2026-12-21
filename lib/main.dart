@@ -68,6 +68,7 @@ class _StartupShellState extends State<StartupShell>
     with WidgetsBindingObserver {
   /// 걷어내는 움직임까지 끝났는지입니다. 그 전까지는 앱 위에 덮여 있습니다.
   bool _splashGone = false;
+  bool _appReady = false;
   bool _soundStarted = false;
 
   @override
@@ -106,6 +107,11 @@ class _StartupShellState extends State<StartupShell>
     setState(() {});
   }
 
+  void _onInitialViewReady() {
+    if (!mounted || _appReady) return;
+    setState(() => _appReady = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final boot = widget.boot;
@@ -119,11 +125,14 @@ class _StartupShellState extends State<StartupShell>
               child: ChangeNotifierProvider.value(
                 value: widget.soundProvider,
                 child: App(
+                  onInitialViewReady: _onInitialViewReady,
                   userChanges: boot.userChanges,
                   emailLinks: widget.emailLinks,
                   initialEmailLink: boot.initialEmailLink,
                   initialUpdateRequired: boot.updateRequired,
                   initialUpdateCheckCompleted: true,
+                  initialSpecialDayTheme: boot.specialDayTheme,
+                  specialDayThemeService: boot.specialDayThemeService,
                 ),
               ),
             ),
@@ -131,7 +140,9 @@ class _StartupShellState extends State<StartupShell>
             StartupSplash(
               failure: boot.failure,
               onRetry: boot.retry,
-              exiting: boot.ready,
+              showPendingRetry: !boot.ready,
+              theme: boot.specialDayTheme,
+              exiting: boot.ready && (boot.updateRequired || _appReady),
               onExitDone: () => setState(() => _splashGone = true),
             ),
         ],

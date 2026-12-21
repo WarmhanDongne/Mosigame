@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [top_bar.dart] 는 파이널콜에서 사용하는 휴대폰 게임 화면에서 재사용하는 UI를 구성하는 파일이다.
 //
 // - [Package] : 파이널콜
@@ -83,7 +84,14 @@ class FinalCallPhoneTopBar extends StatelessWidget {
                     box?.localToGlobal(box.size.center(Offset.zero)),
                   );
                 },
-                child: Text('?', style: finalCallPopText(20, height: 1)),
+                child: Text(
+                  '?',
+                  style: finalCallPopText(
+                    20,
+                    height: 1,
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -132,7 +140,10 @@ class _ProfileChip extends StatelessWidget {
               child: Text(
                 player.nickname,
                 maxLines: 1,
-                style: finalCallPopText(15),
+                style: finalCallPopText(
+                  15,
+                  mosiTheme: MosiColorTheme.of(context),
+                ),
               ),
             ),
           ),
@@ -191,9 +202,16 @@ class _StatusPill extends StatelessWidget {
           if (callerName != null)
             Text(
               FinalCallCopy.callBy(callerName),
-              style: finalCallPopText(16, color: const Color(0xFFD93A40)),
+              style: finalCallPopText(
+                16,
+                color: const Color(0xFFD93A40),
+                mosiTheme: MosiColorTheme.of(context),
+              ),
             ),
-          Text(FinalCallCopy.submitFinal, style: finalCallPopText(16)),
+          Text(
+            FinalCallCopy.submitFinal,
+            style: finalCallPopText(16, mosiTheme: MosiColorTheme.of(context)),
+          ),
           ?timer,
         ],
       );
@@ -208,14 +226,17 @@ class _StatusPill extends StatelessWidget {
           ? FinalCallCopy.fourCardMyTurn
           : FinalCallCopy.myTurn;
       return _pill(
-        color: FinalCallColors.violet,
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.primary, FinalCallColors.violet),
         children: [
           Text(
             label,
             style: finalCallPopText(
               17,
               color: Colors.white,
-              shadows: finalCallPopOutline(),
+              shadows: finalCallPopOutline(2, MosiColorTheme.of(context)),
+              mosiTheme: MosiColorTheme.of(context),
             ),
           ),
           ?timer,
@@ -231,7 +252,11 @@ class _StatusPill extends StatelessWidget {
         if (showCall)
           Text(
             FinalCallCopy.callBy(callerName),
-            style: finalCallPopText(16, color: const Color(0xFFD93A40)),
+            style: finalCallPopText(
+              16,
+              color: const Color(0xFFD93A40),
+              mosiTheme: MosiColorTheme.of(context),
+            ),
           ),
         if (turnPlayer != null) ...[
           FinalCallPopAvatar(
@@ -241,7 +266,7 @@ class _StatusPill extends StatelessWidget {
           ),
           Text(
             FinalCallCopy.turnOf(turnPlayer.nickname),
-            style: finalCallPopText(17),
+            style: finalCallPopText(17, mosiTheme: MosiColorTheme.of(context)),
           ),
         ],
         ?timer,

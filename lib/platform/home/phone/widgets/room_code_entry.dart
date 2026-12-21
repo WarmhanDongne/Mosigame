@@ -1,3 +1,6 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 // [room_code_entry.dart] 는 방 코드 다섯 칸과 전용 자판, 스캐너 테두리처럼
 // 로비와 참여 화면이 함께 쓰는 입력 부품을 모아 둔 파일이다.
 
@@ -30,10 +33,13 @@ class RoomCodeBoxes extends StatelessWidget {
   Widget build(BuildContext context) {
     final code = controller.text.toUpperCase();
     final feedbackColor = switch (feedback?.tone) {
-      RoomJoinFeedbackTone.warning => MosiColors.sun,
-      RoomJoinFeedbackTone.danger => MosiColors.red,
+      RoomJoinFeedbackTone.warning => context.mosiColor(MosiColors.sun),
+      RoomJoinFeedbackTone.danger => context.mosiColor(MosiColors.red),
       null => null,
     };
+    final white = context.mosiColor(MosiColors.white);
+    final navy = context.mosiColor(MosiColors.navy);
+    final lime = context.mosiColor(MosiColors.lime);
     return GestureDetector(
       onTap: focusNode.requestFocus,
       child: Stack(
@@ -45,18 +51,21 @@ class RoomCodeBoxes extends StatelessWidget {
                   child: AspectRatio(
                     aspectRatio: 1,
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
+                      duration: MosiMotion.state,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         // 아직 비어 있는 뒤쪽 칸은 살짝 흐리게 둡니다.
                         color: index <= code.length || !focusNode.hasFocus
-                            ? MosiColors.white
-                            : const Color(0xE0FFFFFF),
+                            ? white
+                            : PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                PlatformPaints.whiteAlphaE0,
+                              ),
                         borderRadius: BorderRadius.circular(8),
-                        boxShadow: const [
+                        boxShadow: [
                           BoxShadow(
-                            color: MosiColors.navy,
-                            offset: Offset(4, 4),
+                            color: navy,
+                            offset: PlatformUiEffects.shadow4x4,
                           ),
                         ],
                         border: Border.all(
@@ -65,8 +74,8 @@ class RoomCodeBoxes extends StatelessWidget {
                               (focusNode.hasFocus &&
                                       code.length < 5 &&
                                       index == code.length
-                                  ? MosiColors.lime
-                                  : MosiColors.navy),
+                                  ? lime
+                                  : navy),
                           width:
                               feedbackColor != null ||
                                   (focusNode.hasFocus &&
@@ -79,8 +88,8 @@ class RoomCodeBoxes extends StatelessWidget {
                       child: Text(
                         index < code.length ? code[index] : '',
                         style: MosiFonts.grotesk(
-                          color: MosiColors.navy,
-                          size: 26,
+                          color: navy,
+                          size: PlatformUiDimensions.text26,
                         ),
                       ),
                     ),
@@ -151,7 +160,7 @@ class RoomCodeKeypadTransition extends StatelessWidget {
   Widget build(BuildContext context) {
     // 닫힘 직후 다음 입력 화면으로 넘어가는 흐름이므로, 자판이 120ms
     // 안에 트리에서 사라지도록 짧게 마무리합니다.
-    final duration = MosiMotion.of(context, const Duration(milliseconds: 100));
+    final duration = MosiMotion.of(context, MosiMotion.keypadDismiss);
     return AnimatedSwitcher(
       key: const Key('room-code-keyboard-transition'),
       duration: duration,
@@ -195,10 +204,12 @@ class RoomCodeKeypad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
+    final navy = context.mosiColor(MosiColors.navy);
+    final lime = context.mosiColor(MosiColors.lime);
     return Container(
       key: const ValueKey('room-code-keyboard'),
-      decoration: const BoxDecoration(
-        color: MosiColors.navy,
+      decoration: BoxDecoration(
+        color: navy,
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       padding: EdgeInsets.fromLTRB(8, 12, 8, bottom > 0 ? bottom + 6 : 26),
@@ -237,8 +248,11 @@ class RoomCodeKeypad extends StatelessWidget {
                           zhHant: '僅限字母和數字',
                         ),
                         style: MosiFonts.sans(
-                          size: 11,
-                          color: const Color(0x99FFFFFF),
+                          size: PlatformUiDimensions.text11,
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            PlatformPaints.whiteAlpha99,
+                          ),
                           letterSpacing: .4,
                         ),
                       ),
@@ -246,8 +260,8 @@ class RoomCodeKeypad extends StatelessWidget {
                     Text(
                       '$length / 5',
                       style: MosiFonts.grotesk(
-                        size: 12,
-                        color: MosiColors.lime,
+                        size: PlatformUiDimensions.text12,
+                        color: lime,
                       ),
                     ),
                   ],
@@ -320,11 +334,41 @@ class _CodeKeyState extends State<_CodeKey> {
   @override
   Widget build(BuildContext context) {
     final label = widget.label;
-    final (face, _, ink) = label == null
-        ? (MosiColors.ink2, MosiColors.navyDeepest, MosiColors.white)
+    final (faceToken, _, inkToken) = label == null
+        ? (
+            PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.ink2),
+            PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.navyDeepest,
+            ),
+            PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.white,
+            ),
+          )
         : widget.digit
-        ? (MosiColors.sun, const Color(0xFF9C8C1E), MosiColors.navy)
-        : (MosiColors.white, MosiColors.lilac, MosiColors.navy);
+        ? (
+            PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.sun),
+            PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              PlatformPaints.codeWarningText,
+            ),
+            PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.navy),
+          )
+        : (
+            PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.white,
+            ),
+            PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.lilac,
+            ),
+            PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.navy),
+          );
+    final face = context.mosiColor(faceToken);
+    final ink = context.mosiColor(inkToken);
+    final white = context.mosiColor(MosiColors.white);
     final enabled = widget.onPressed != null;
     // 누르는 버튼 규칙: 오른쪽 아래 먹색 그림자 3, 못 누르면 내려앉은 모양.
     final depth = _down || !enabled ? 0.0 : 3.0;
@@ -346,7 +390,7 @@ class _CodeKeyState extends State<_CodeKey> {
             // 다섯 글자를 다 넣으면 글자 키는 흐려지고 지우기만 남습니다.
             opacity: enabled || label == null ? 1 : .55,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 60),
+              duration: MosiMotion.press,
               margin: EdgeInsets.fromLTRB(3 - depth, 3 - depth, depth, depth),
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -364,9 +408,15 @@ class _CodeKeyState extends State<_CodeKey> {
                   ? Icon(
                       widget.icon ?? Icons.backspace_outlined,
                       size: 20,
-                      color: MosiColors.white,
+                      color: white,
                     )
-                  : Text(label, style: MosiFonts.grotesk(size: 18, color: ink)),
+                  : Text(
+                      label,
+                      style: MosiFonts.grotesk(
+                        size: PlatformUiDimensions.text18,
+                        color: ink,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -383,22 +433,32 @@ class InlineJoinFeedback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final danger = feedback.tone == RoomJoinFeedbackTone.danger;
+    final navy = context.mosiColor(MosiColors.navy);
+    final red = context.mosiColor(MosiColors.red);
     return Semantics(
       liveRegion: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: danger ? const Color(0xFFFFE4E8) : const Color(0xFFFFF3C4),
-          border: Border.all(color: MosiColors.navy, width: 1.5),
+          color: danger
+              ? PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  PlatformPaints.codeDangerSoft,
+                )
+              : PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  PlatformPaints.codeWarningSoft,
+                ),
+          border: Border.all(color: navy, width: 1.5),
           borderRadius: BorderRadius.circular(99),
         ),
         child: Text(
           feedback.message,
           textAlign: TextAlign.center,
           style: MosiFonts.sans(
-            size: 12,
+            size: PlatformUiDimensions.text12,
             weight: FontWeight.w700,
-            color: danger ? MosiColors.red : MosiColors.navy,
+            color: danger ? red : navy,
           ),
         ),
       ),
@@ -413,16 +473,24 @@ class ScannerFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.all(38),
-      child: CustomPaint(painter: __ScannerFramePainter()),
+      child: CustomPaint(
+        painter: __ScannerFramePainter(
+          accent: context.mosiColor(MosiColors.lime),
+        ),
+      ),
     );
   }
 }
 
 class __ScannerFramePainter extends CustomPainter {
+  __ScannerFramePainter({required this.accent});
+
+  final Color accent;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = MosiColors.lime
+      ..color = accent
       ..strokeWidth = 6
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
@@ -430,7 +498,7 @@ class __ScannerFramePainter extends CustomPainter {
       Offset(10, size.height / 2),
       Offset(size.width - 10, size.height / 2),
       Paint()
-        ..color = MosiColors.lime.withValues(alpha: .45)
+        ..color = accent.withValues(alpha: .45)
         ..strokeWidth = 6
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
     );
@@ -438,7 +506,7 @@ class __ScannerFramePainter extends CustomPainter {
       Offset(10, size.height / 2),
       Offset(size.width - 10, size.height / 2),
       Paint()
-        ..color = MosiColors.lime
+        ..color = accent
         ..strokeWidth = 2,
     );
     const line = 28.0;
@@ -466,5 +534,6 @@ class __ScannerFramePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant __ScannerFramePainter oldDelegate) =>
+      oldDelegate.accent != accent;
 }

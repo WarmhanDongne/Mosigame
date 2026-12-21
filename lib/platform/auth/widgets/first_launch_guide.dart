@@ -1,3 +1,6 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -6,9 +9,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:project00/platform/update/app_update_gate.dart'
     show appUpdateAndroidStoreUrl, appUpdateIosStoreUrl;
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 
 //=======================첫 실행 안내==============================
 // 시안(모시겜 태블릿 첫 실행 안내, 2026-11): 로그인 전에 한 번만 보여 주는
@@ -26,11 +31,28 @@ import 'package:qr_flutter/qr_flutter.dart';
 /// 안내 그림에 쓰는 예시 방 코드입니다.
 const _sampleRoomCode = 'QRTEQ';
 
-/// 태블릿 화면 안의 방 바탕색입니다(로비 보라보다 한 톤 밝음).
-const _roomScreen = Color(0xFF6B53F4);
+/// 첫 실행 안내 그림의 태블릿 화면입니다. 휴대폰 화면의 키 컬러와
+/// 분리해 특별일 테마에서도 태블릿은 검정으로 보이게 합니다.
+const _roomScreen = PlatformPaints.guideTabletScreen;
 
 /// 휴대폰 스캐너 네모 안쪽 색입니다.
-const _finderInside = Color(0xFF1B1650);
+const _finderInside = PlatformPaints.scannerInside;
+
+/// 앱 설치·QR 참여 가이드의 휴대폰 화면은 앱 primary와 분리합니다.
+///
+/// 특별일 primary가 크리스마스 빨강으로 바뀌어도 휴대폰 목업 전체가
+/// 빨갛게 칠해지지 않도록, 성공·어두운 표면·주의 색 역할만 사용합니다.
+Color _guidePhoneColor(BuildContext context, Color role) =>
+    PlatformPaints.resolve(MosiColorTheme.of(context), role);
+
+Color _guidePhoneTextColor(BuildContext context, Color background) {
+  final theme = MosiColorTheme.of(context);
+  final preferred = PlatformPaints.resolve(theme, MosiColors.navy);
+  if (theme.enabled) return theme.readableOn(background, preferred);
+  return background.computeLuminance() > .45
+      ? MosiColors.navy
+      : MosiColors.white;
+}
 
 /// 첫 실행 안내 화면입니다. [onFinished]는 '시작하기'의 퇴장 연출이 끝난 뒤
 /// 한 번 불립니다.
@@ -131,33 +153,49 @@ class _FirstLaunchGuideState extends State<FirstLaunchGuide>
           if (!didPop) _go(-1);
         },
         child: Material(
-          color: MosiColors.violet,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragEnd: (details) {
-              final velocity = details.primaryVelocity ?? 0;
-              if (velocity < -300 && _index < steps.length - 1) _go(1);
-              if (velocity > 300) _go(-1);
-            },
-            child: AnimatedBuilder(
-              animation: _leave,
-              child: DefaultTextStyle(
-                style: MosiFonts.sans(color: MosiColors.white),
-                child: page,
-              ),
-              builder: (context, child) {
-                final t = Curves.easeInCubic.transform(_leave.value);
-                return IgnorePointer(
-                  ignoring: _leaving,
-                  child: Opacity(
-                    opacity: 1 - t,
-                    child: Transform.translate(
-                      offset: Offset(0, -24 * t),
-                      child: Transform.scale(scale: 1 - 0.03 * t, child: child),
+          color: SpecialDayThemeScope.of(context).enabled
+              ? Colors.transparent
+              : PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.violet,
+                ),
+          child: SeasonalScene(
+            scene: 'generic',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragEnd: (details) {
+                final velocity = details.primaryVelocity ?? 0;
+                if (velocity < -300 && _index < steps.length - 1) _go(1);
+                if (velocity > 300) _go(-1);
+              },
+              child: AnimatedBuilder(
+                animation: _leave,
+                child: DefaultTextStyle(
+                  style: MosiFonts.sans(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.white,
                     ),
                   ),
-                );
-              },
+                  child: page,
+                ),
+                builder: (context, child) {
+                  final t = Curves.easeInCubic.transform(_leave.value);
+                  return IgnorePointer(
+                    ignoring: _leaving,
+                    child: Opacity(
+                      opacity: 1 - t,
+                      child: Transform.translate(
+                        offset: Offset(0, -24 * t),
+                        child: Transform.scale(
+                          scale: 1 - 0.03 * t,
+                          child: child,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -384,8 +422,11 @@ class _WideLayout extends StatelessWidget {
                 Text(
                   '${index + 1} / $count',
                   style: MosiFonts.grotesk(
-                    size: 15,
-                    color: MosiColors.white.withValues(alpha: 0.7),
+                    size: PlatformUiDimensions.text15,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.white,
+                    ).withValues(alpha: 0.7),
                   ),
                 ),
                 const Spacer(),
@@ -399,7 +440,7 @@ class _WideLayout extends StatelessWidget {
                     minWidth: 128,
                     height: 60,
                     radius: 12,
-                    fontSize: 18,
+                    fontSize: PlatformUiDimensions.text18,
                   ),
                 const SizedBox(width: 14),
                 _GuideButton(
@@ -410,7 +451,7 @@ class _WideLayout extends StatelessWidget {
                   minWidth: 200,
                   height: 60,
                   radius: 12,
-                  fontSize: 18,
+                  fontSize: PlatformUiDimensions.text18,
                 ),
               ],
             ),
@@ -464,7 +505,10 @@ class _TallLayout extends StatelessWidget {
                         '${index + 1} / $count',
                         style: MosiFonts.grotesk(
                           size: 14 * k,
-                          color: MosiColors.white.withValues(alpha: 0.7),
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.white,
+                          ).withValues(alpha: 0.7),
                         ),
                       ),
                     ],
@@ -517,7 +561,7 @@ class _TallLayout extends StatelessWidget {
                         minWidth: 96 * k,
                         height: 56,
                         radius: 16,
-                        fontSize: 17,
+                        fontSize: PlatformUiDimensions.text17,
                       ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -529,7 +573,7 @@ class _TallLayout extends StatelessWidget {
                         minWidth: 0,
                         height: 56,
                         radius: 16,
-                        fontSize: 17,
+                        fontSize: PlatformUiDimensions.text17,
                       ),
                     ),
                   ],
@@ -566,7 +610,7 @@ class _StepSwitcher extends StatelessWidget {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final dx = forward ? 32.0 : -32.0;
     return AnimatedSwitcher(
-      duration: reduced ? Duration.zero : const Duration(milliseconds: 380),
+      duration: reduced ? Duration.zero : MosiMotion.fade,
       reverseDuration: reduced
           ? Duration.zero
           : const Duration(milliseconds: 160),
@@ -645,15 +689,27 @@ class _StepText extends StatelessWidget {
             vertical: badgeSize * 0.32,
           ),
           decoration: BoxDecoration(
-            color: MosiColors.lime,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.lime,
+            ),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: MosiColors.ink, width: 2),
+            border: Border.all(
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.ink,
+              ),
+              width: 2,
+            ),
           ),
           child: Text(
             'STEP ${index + 1}',
             style: MosiFonts.grotesk(
               size: badgeSize,
-              color: MosiColors.navy,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.navy,
+              ),
               letterSpacing: 2,
             ),
           ),
@@ -667,7 +723,10 @@ class _StepText extends StatelessWidget {
               locale: locale,
               size: titleSize,
               weight: FontWeight.w700,
-              color: MosiColors.white,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.white,
+              ),
               height: 1.18,
               letterSpacing: -titleSize * 0.03,
             ),
@@ -679,7 +738,10 @@ class _StepText extends StatelessWidget {
           style: MosiFonts.sans(
             locale: locale,
             size: bodySize,
-            color: MosiColors.white.withValues(alpha: 0.88),
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.white,
+            ).withValues(alpha: 0.88),
             height: 1.6,
           ),
         ),
@@ -710,14 +772,20 @@ class _ProgressBars extends StatelessWidget {
           AnimatedContainer(
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
-                : const Duration(milliseconds: 320),
-            curve: Curves.easeOutCubic,
+                : MosiMotion.state,
+            curve: MosiMotion.curve,
             width: k == index ? activeWidth : 8,
             height: 8,
             decoration: BoxDecoration(
               color: k == index
-                  ? MosiColors.lime
-                  : MosiColors.white.withValues(alpha: 0.35),
+                  ? PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.lime,
+                    )
+                  : PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.white,
+                    ).withValues(alpha: 0.35),
               borderRadius: BorderRadius.circular(4),
             ),
           ),
@@ -753,31 +821,23 @@ class _GuideButton extends StatefulWidget {
 }
 
 class _GuideButtonState extends State<_GuideButton> {
-  bool _down = false;
-
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
+    final theme = MosiColorTheme.of(context);
     // 누르는 버튼 규칙: 앞·뒤 버튼 모두 오른쪽 아래 먹색 그림자 5.
     final shadow = enabled ? 5.0 : 0.0;
-    final pressed = _down ? shadow : 0.0;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: widget.label,
-      onTap: widget.onPressed,
-      excludeSemantics: true,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.35,
-        child: GestureDetector(
-          onTapDown: enabled ? (_) => setState(() => _down = true) : null,
-          onTapCancel: enabled ? () => setState(() => _down = false) : null,
-          onTapUp: enabled ? (_) => setState(() => _down = false) : null,
-          onTap: widget.onPressed,
+    return MosiPressable(
+      onPressed: widget.onPressed,
+      semanticLabel: widget.label,
+      builder: (context, pressedState) {
+        final pressed = pressedState ? shadow : 0.0;
+        return Opacity(
+          opacity: enabled ? 1 : 0.35,
           child: Padding(
             padding: const EdgeInsets.only(right: 5, bottom: 5),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 90),
+              duration: MosiMotion.press,
               transform: Matrix4.translationValues(pressed, pressed, 0),
               constraints: BoxConstraints(
                 minWidth: widget.minWidth,
@@ -786,14 +846,35 @@ class _GuideButtonState extends State<_GuideButton> {
               padding: const EdgeInsets.symmetric(horizontal: 26),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: widget.primary ? MosiColors.lime : MosiColors.white,
+                color: widget.primary
+                    ? PlatformPaints.role(
+                        theme,
+                        PlatformPaintRole.primary,
+                        fallback: MosiColors.lime,
+                      )
+                    : PlatformPaints.role(
+                        theme,
+                        PlatformPaintRole.surface,
+                        fallback: MosiColors.white,
+                      ),
                 borderRadius: BorderRadius.circular(widget.radius),
-                border: Border.all(color: MosiColors.ink, width: 3),
+                border: Border.all(
+                  color: PlatformPaints.role(
+                    theme,
+                    PlatformPaintRole.border,
+                    fallback: MosiColors.ink,
+                  ),
+                  width: 3,
+                ),
                 boxShadow: shadow == 0
                     ? null
                     : [
                         BoxShadow(
-                          color: MosiColors.ink,
+                          color: PlatformPaints.role(
+                            theme,
+                            PlatformPaintRole.border,
+                            fallback: MosiColors.ink,
+                          ),
                           offset: Offset(shadow - pressed, shadow - pressed),
                         ),
                       ],
@@ -805,13 +886,23 @@ class _GuideButtonState extends State<_GuideButton> {
                   locale: Localizations.maybeLocaleOf(context),
                   size: widget.fontSize,
                   weight: FontWeight.w700,
-                  color: widget.primary ? MosiColors.ink : MosiColors.navy,
+                  color: widget.primary
+                      ? PlatformPaints.role(
+                          theme,
+                          PlatformPaintRole.border,
+                          fallback: MosiColors.ink,
+                        )
+                      : PlatformPaints.role(
+                          theme,
+                          PlatformPaintRole.text,
+                          fallback: MosiColors.navy,
+                        ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -839,10 +930,16 @@ class _Tablet extends StatelessWidget {
     height: height,
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: MosiColors.ink,
+      color: PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.ink),
       borderRadius: BorderRadius.circular(28),
-      boxShadow: const [
-        BoxShadow(color: MosiColors.navy, offset: Offset(12, 12)),
+      boxShadow: [
+        BoxShadow(
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.navy,
+          ),
+          offset: PlatformUiEffects.shadow12x12,
+        ),
       ],
     ),
     child: ClipRRect(borderRadius: BorderRadius.circular(16), child: screen),
@@ -871,10 +968,19 @@ class _Phone extends StatelessWidget {
       height: height,
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: MosiColors.ink,
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.ink,
+        ),
         borderRadius: BorderRadius.circular(22),
-        boxShadow: const [
-          BoxShadow(color: MosiColors.navy, offset: Offset(6, 6)),
+        boxShadow: [
+          BoxShadow(
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.navy,
+            ),
+            offset: PlatformUiEffects.shadow6x6,
+          ),
         ],
       ),
       child: ClipRRect(borderRadius: BorderRadius.circular(15), child: screen),
@@ -883,12 +989,22 @@ class _Phone extends StatelessWidget {
 }
 
 /// 흰 테두리 상자(카드·스티커)의 공통 모양입니다.
-BoxDecoration _whiteCard(double radius, double shadow) => BoxDecoration(
-  color: MosiColors.white,
+BoxDecoration _whiteCard(
+  double radius,
+  double shadow, {
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) => BoxDecoration(
+  color: PlatformPaints.resolve(mosiTheme, MosiColors.white),
   borderRadius: BorderRadius.circular(radius),
-  border: Border.all(color: MosiColors.ink, width: 3),
+  border: Border.all(
+    color: PlatformPaints.resolve(mosiTheme, MosiColors.ink),
+    width: 3,
+  ),
   boxShadow: [
-    BoxShadow(color: MosiColors.navy, offset: Offset(shadow, shadow)),
+    BoxShadow(
+      color: PlatformPaints.resolve(mosiTheme, MosiColors.navy),
+      offset: Offset(shadow, shadow),
+    ),
   ],
 );
 
@@ -904,9 +1020,18 @@ class _RoomQr extends StatelessWidget {
     height: size,
     padding: EdgeInsets.all(size * 0.07),
     decoration: BoxDecoration(
-      color: MosiColors.white,
+      color: PlatformPaints.resolve(
+        MosiColorTheme.of(context),
+        MosiColors.white,
+      ),
       borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: MosiColors.ink, width: 3),
+      border: Border.all(
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.ink,
+        ),
+        width: 3,
+      ),
     ),
     child: Stack(
       alignment: Alignment.center,
@@ -915,19 +1040,28 @@ class _RoomQr extends StatelessWidget {
           data: _sampleRoomCode,
           padding: EdgeInsets.zero,
           errorCorrectionLevel: QrErrorCorrectLevel.H,
-          eyeStyle: const QrEyeStyle(
+          eyeStyle: QrEyeStyle(
             eyeShape: QrEyeShape.square,
-            color: MosiColors.navy,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.navy,
+            ),
           ),
-          dataModuleStyle: const QrDataModuleStyle(
+          dataModuleStyle: QrDataModuleStyle(
             dataModuleShape: QrDataModuleShape.square,
-            color: MosiColors.navy,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.navy,
+            ),
           ),
         ),
         Container(
           width: size * 0.26,
           height: size * 0.26,
-          color: MosiColors.white,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.white,
+          ),
           alignment: Alignment.center,
           child: SvgPicture.asset(
             'assets/images/logo/mosigame_symbol.svg',
@@ -953,13 +1087,19 @@ class _StoreQr extends StatelessWidget {
     child: QrImageView(
       data: url,
       padding: EdgeInsets.zero,
-      eyeStyle: const QrEyeStyle(
+      eyeStyle: QrEyeStyle(
         eyeShape: QrEyeShape.square,
-        color: MosiColors.navy,
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.navy,
+        ),
       ),
-      dataModuleStyle: const QrDataModuleStyle(
+      dataModuleStyle: QrDataModuleStyle(
         dataModuleShape: QrDataModuleShape.square,
-        color: MosiColors.navy,
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.navy,
+        ),
       ),
     ),
   );
@@ -978,17 +1118,34 @@ class _Chip extends StatelessWidget {
     decoration: BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: MosiColors.ink, width: 2.5),
-      boxShadow: const [BoxShadow(color: MosiColors.ink, offset: Offset(3, 3))],
+      border: Border.all(
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.ink,
+        ),
+        width: 2.5,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.ink,
+          ),
+          offset: PlatformUiEffects.shadow3x3,
+        ),
+      ],
     ),
     child: Text(
       label,
       maxLines: 1,
       style: MosiFonts.sans(
         locale: Localizations.maybeLocaleOf(context),
-        size: 15,
+        size: PlatformUiDimensions.text15,
         weight: FontWeight.w700,
-        color: MosiColors.navy,
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.navy,
+        ),
       ),
     ),
   );
@@ -1007,7 +1164,11 @@ class _RoomCodeCard extends StatelessWidget {
       padding: compact
           ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
           : const EdgeInsets.symmetric(horizontal: 26, vertical: 22),
-      decoration: _whiteCard(compact ? 10 : 12, compact ? 4 : 6),
+      decoration: _whiteCard(
+        compact ? 10 : 12,
+        compact ? 4 : 6,
+        mosiTheme: MosiColorTheme.of(context),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1023,14 +1184,20 @@ class _RoomCodeCard extends StatelessWidget {
                   locale: locale,
                   size: compact ? 11 : 14,
                   weight: FontWeight.w600,
-                  color: MosiColors.navy,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.navy,
+                  ),
                 ),
               ),
               Text(
                 _sampleRoomCode,
                 style: MosiFonts.grotesk(
                   size: compact ? 28 : 52,
-                  color: MosiColors.navy,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.navy,
+                  ),
                   letterSpacing: compact ? 3 : 5,
                   height: 1.1,
                 ),
@@ -1046,8 +1213,11 @@ class _RoomCodeCard extends StatelessWidget {
                   ),
                   style: MosiFonts.sans(
                     locale: locale,
-                    size: 12,
-                    color: MosiColors.muted,
+                    size: PlatformUiDimensions.text12,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.muted,
+                    ),
                     height: 1.45,
                   ),
                 ),
@@ -1065,7 +1235,7 @@ class _MiniRoomScreen extends StatelessWidget {
   const _MiniRoomScreen();
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
+  Widget build(BuildContext context) => ColoredBox(
     color: _roomScreen,
     child: Center(child: _RoomCodeCard(compact: true)),
   );
@@ -1077,33 +1247,48 @@ class _FinderCorners extends StatelessWidget {
     required this.inset,
     required this.length,
     required this.stroke,
+    this.color = MosiColors.lime,
   });
 
   final double inset;
   final double length;
   final double stroke;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Positioned.fill(
     child: Padding(
       padding: EdgeInsets.all(inset),
       child: CustomPaint(
-        painter: _CornerPainter(length: length, stroke: stroke),
+        painter: _CornerPainter(
+          length: length,
+          stroke: stroke,
+          color: color,
+          mosiTheme: MosiColorTheme.of(context),
+        ),
       ),
     ),
   );
 }
 
 class _CornerPainter extends CustomPainter {
-  const _CornerPainter({required this.length, required this.stroke});
+  final MosiColorTheme mosiTheme;
+
+  const _CornerPainter({
+    required this.length,
+    required this.stroke,
+    required this.color,
+    this.mosiTheme = MosiColorTheme.base,
+  });
 
   final double length;
   final double stroke;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = MosiColors.lime
+      ..color = PlatformPaints.resolve(mosiTheme, color)
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
@@ -1137,18 +1322,24 @@ class _CornerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CornerPainter oldDelegate) =>
-      oldDelegate.length != length || oldDelegate.stroke != stroke;
+      oldDelegate.mosiTheme != mosiTheme ||
+      (oldDelegate.length != length ||
+          oldDelegate.stroke != stroke ||
+          oldDelegate.color != color);
 }
 
 /// 태블릿에서 휴대폰으로 가는 라임색 점선 화살표입니다.
 ///
 /// [curve]는 시안의 3차 곡선(시작·조절점 둘·끝), [head]는 화살촉 세 점입니다.
 class _ArrowPainter extends CustomPainter {
+  final MosiColorTheme mosiTheme;
+
   const _ArrowPainter({
     required this.curve,
     required this.head,
     required this.dash,
     required this.gap,
+    this.mosiTheme = MosiColorTheme.base,
   });
 
   final List<Offset> curve;
@@ -1159,7 +1350,7 @@ class _ArrowPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = MosiColors.lime
+      ..color = PlatformPaints.resolve(mosiTheme, MosiColors.lime)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round
@@ -1194,7 +1385,8 @@ class _ArrowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ArrowPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ArrowPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 /// 흰 카드 위의 글자(트럼프 카드 모양)입니다.
@@ -1219,9 +1411,18 @@ class _Card extends StatelessWidget {
       height: small ? 31 : 62,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: MosiColors.white,
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.white,
+        ),
         borderRadius: BorderRadius.circular(small ? 4 : 7),
-        border: Border.all(color: MosiColors.ink, width: small ? 2 : 3),
+        border: Border.all(
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.ink,
+          ),
+          width: small ? 2 : 3,
+        ),
       ),
       child: Text(
         label,
@@ -1252,8 +1453,16 @@ class _TabletRoomArt extends StatelessWidget {
             color: _roomScreen,
             child: Stack(
               children: [
-                Positioned(left: 22, top: 18, child: _bar(120)),
-                Positioned(right: 22, top: 18, child: _bar(60)),
+                Positioned(
+                  left: 22,
+                  top: 18,
+                  child: _bar(120, mosiTheme: MosiColorTheme.of(context)),
+                ),
+                Positioned(
+                  right: 22,
+                  top: 18,
+                  child: _bar(60, mosiTheme: MosiColorTheme.of(context)),
+                ),
                 const Center(child: _RoomCodeCard(compact: false)),
               ],
             ),
@@ -1263,11 +1472,17 @@ class _TabletRoomArt extends StatelessWidget {
     ],
   );
 
-  static Widget _bar(double width) => Container(
+  static Widget _bar(
+    double width, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => Container(
     width: width,
     height: 10,
     decoration: BoxDecoration(
-      color: MosiColors.white.withValues(alpha: 0.35),
+      color: PlatformPaints.resolve(
+        mosiTheme,
+        MosiColors.white,
+      ).withValues(alpha: 0.35),
       borderRadius: BorderRadius.circular(5),
     ),
   );
@@ -1285,6 +1500,7 @@ class _StoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.maybeLocaleOf(context);
+    final foreground = _guidePhoneTextColor(context, color);
     return ColoredBox(
       color: color,
       child: Center(
@@ -1296,7 +1512,13 @@ class _StoreScreen extends StatelessWidget {
               height: 64,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: MosiColors.ink, width: 2.5),
+                border: Border.all(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.ink,
+                  ),
+                  width: 2.5,
+                ),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12.5),
@@ -1311,9 +1533,9 @@ class _StoreScreen extends StatelessWidget {
               _t('모시겜', 'Mosigame', 'Mosigame', 'Mosigame'),
               style: MosiFonts.sans(
                 locale: locale,
-                size: 15,
+                size: PlatformUiDimensions.text15,
                 weight: FontWeight.w700,
-                color: MosiColors.navy,
+                color: foreground,
               ),
             ),
             const SizedBox(height: 10),
@@ -1323,7 +1545,7 @@ class _StoreScreen extends StatelessWidget {
                 height: 8,
                 alignment: Alignment.centerLeft,
                 decoration: BoxDecoration(
-                  color: MosiColors.navy.withValues(alpha: 0.18),
+                  color: foreground.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: FractionallySizedBox(
@@ -1331,7 +1553,7 @@ class _StoreScreen extends StatelessWidget {
                   child: Container(
                     height: 8,
                     decoration: BoxDecoration(
-                      color: MosiColors.navy,
+                      color: foreground,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -1344,7 +1566,7 @@ class _StoreScreen extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: MosiColors.navy,
+                  color: foreground,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -1353,9 +1575,9 @@ class _StoreScreen extends StatelessWidget {
                       : _t('열기', 'Open', '打开', '打開'),
                   style: MosiFonts.sans(
                     locale: locale,
-                    size: 12,
+                    size: PlatformUiDimensions.text12,
                     weight: FontWeight.w700,
-                    color: MosiColors.white,
+                    color: _guidePhoneTextColor(context, foreground),
                   ),
                 ),
               ),
@@ -1375,7 +1597,7 @@ class _StoreCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
-    decoration: _whiteCard(12, 6),
+    decoration: _whiteCard(12, 6, mosiTheme: MosiColorTheme.of(context)),
     child: Row(
       children: [
         _StoreQr(url: url, size: 104),
@@ -1387,7 +1609,13 @@ class _StoreCard extends StatelessWidget {
             children: [
               Text(
                 name,
-                style: MosiFonts.grotesk(size: 18, color: MosiColors.navy),
+                style: MosiFonts.grotesk(
+                  size: PlatformUiDimensions.text18,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.navy,
+                  ),
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -1399,8 +1627,11 @@ class _StoreCard extends StatelessWidget {
                 ),
                 style: MosiFonts.sans(
                   locale: Localizations.maybeLocaleOf(context),
-                  size: 13,
-                  color: MosiColors.muted,
+                  size: PlatformUiDimensions.text13,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.muted,
+                  ),
                   height: 1.4,
                 ),
               ),
@@ -1425,7 +1656,7 @@ class _InstallArt extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
-          children: const [
+          children: [
             Padding(
               padding: EdgeInsets.only(bottom: 10),
               child: _Phone(
@@ -1433,7 +1664,7 @@ class _InstallArt extends StatelessWidget {
                 height: 270,
                 degrees: -7,
                 screen: _StoreScreen(
-                  color: MosiColors.lime,
+                  color: _guidePhoneColor(context, MosiColors.green),
                   state: _StoreState.get,
                 ),
               ),
@@ -1443,7 +1674,7 @@ class _InstallArt extends StatelessWidget {
               width: 160,
               height: 290,
               screen: _StoreScreen(
-                color: MosiColors.sky,
+                color: _guidePhoneColor(context, MosiColors.navy),
                 state: _StoreState.loading,
               ),
             ),
@@ -1455,7 +1686,7 @@ class _InstallArt extends StatelessWidget {
                 height: 270,
                 degrees: 7,
                 screen: _StoreScreen(
-                  color: MosiColors.sun,
+                  color: _guidePhoneColor(context, MosiColors.sun),
                   state: _StoreState.open,
                 ),
               ),
@@ -1493,8 +1724,10 @@ class _JoinScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.maybeLocaleOf(context);
+    final background = _guidePhoneColor(context, MosiColors.navy);
+    final foreground = _guidePhoneTextColor(context, background);
     return ColoredBox(
-      color: MosiColors.violet,
+      color: background,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
         child: Column(
@@ -1509,9 +1742,9 @@ class _JoinScreen extends StatelessWidget {
               maxLines: 1,
               style: MosiFonts.sans(
                 locale: locale,
-                size: 17,
+                size: PlatformUiDimensions.text17,
                 weight: FontWeight.w700,
-                color: MosiColors.white,
+                color: foreground,
               ),
             ),
             const SizedBox(height: 4),
@@ -1525,8 +1758,8 @@ class _JoinScreen extends StatelessWidget {
               maxLines: 1,
               style: MosiFonts.sans(
                 locale: locale,
-                size: 10,
-                color: MosiColors.white.withValues(alpha: 0.73),
+                size: PlatformUiDimensions.text10,
+                color: foreground.withValues(alpha: 0.73),
               ),
             ),
             const SizedBox(height: 16),
@@ -1534,17 +1767,37 @@ class _JoinScreen extends StatelessWidget {
               width: 186,
               height: 186,
               decoration: BoxDecoration(
-                color: MosiColors.navy,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.navy,
+                ),
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: MosiColors.ink, width: 3),
-                boxShadow: const [
-                  BoxShadow(color: MosiColors.ink, offset: Offset(4, 4)),
+                border: Border.all(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.ink,
+                  ),
+                  width: 3,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.ink,
+                    ),
+                    offset: PlatformUiEffects.shadow4x4,
+                  ),
                 ],
               ),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  const _FinderCorners(inset: 11, length: 26, stroke: 4),
+                  const _FinderCorners(
+                    inset: 11,
+                    length: 26,
+                    stroke: 4,
+                    color: MosiColors.sun,
+                  ),
                   Transform.rotate(
                     angle: -6 * math.pi / 180,
                     child: const _RoomQr(size: 96),
@@ -1563,15 +1816,27 @@ class _JoinScreen extends StatelessWidget {
                     height: 38,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: MosiColors.white,
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.white,
+                      ),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: MosiColors.ink, width: 2),
+                      border: Border.all(
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.ink,
+                        ),
+                        width: 2,
+                      ),
                     ),
                     child: Text(
                       _sampleRoomCode[i],
                       style: MosiFonts.grotesk(
-                        size: 18,
-                        color: MosiColors.navy,
+                        size: PlatformUiDimensions.text18,
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.navy,
+                        ),
                       ),
                     ),
                   ),
@@ -1600,7 +1865,7 @@ class _JoinArt extends StatelessWidget {
       _at(
         236,
         86,
-        const CustomPaint(
+        CustomPaint(
           size: Size(160, 90),
           painter: _ArrowPainter(
             curve: [
@@ -1612,6 +1877,7 @@ class _JoinArt extends StatelessWidget {
             head: [Offset(134, 46), Offset(148, 46), Offset(146, 31)],
             dash: 9,
             gap: 8,
+            mosiTheme: MosiColorTheme.of(context),
           ),
         ),
       ),
@@ -1635,7 +1901,10 @@ class _JoinArt extends StatelessWidget {
             '加入群组 → 扫码',
             '加入群組 → 掃碼',
           ),
-          color: MosiColors.white,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.white,
+          ),
         ),
       ),
     ],
@@ -1648,7 +1917,8 @@ class _GameScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: MosiColors.green,
+    key: const ValueKey('guide-shared-game-board'),
+    color: PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.navy),
     child: Stack(
       alignment: Alignment.center,
       children: [
@@ -1659,19 +1929,43 @@ class _GameScreen extends StatelessWidget {
           bottom: 18,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: MosiColors.white.withValues(alpha: 0.12),
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.white,
+              ).withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(999),
             ),
           ),
         ),
-        const Row(
+        Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _Card(label: 'A', color: MosiColors.red, degrees: -6),
+            _Card(
+              label: 'A',
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.red,
+              ),
+              degrees: -6,
+            ),
             SizedBox(width: 10),
-            _Card(label: 'K', color: MosiColors.ink, degrees: 3),
+            _Card(
+              label: 'K',
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.ink,
+              ),
+              degrees: 3,
+            ),
             SizedBox(width: 10),
-            _Card(label: '7', color: MosiColors.sky, degrees: 8),
+            _Card(
+              label: '7',
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.sky,
+              ),
+              degrees: 8,
+            ),
           ],
         ),
       ],
@@ -1681,6 +1975,7 @@ class _GameScreen extends StatelessWidget {
 
 class _SeatPhone extends StatelessWidget {
   const _SeatPhone({
+    super.key,
     required this.characterId,
     required this.color,
     required this.degrees,
@@ -1735,10 +2030,16 @@ class _TableArt extends StatelessWidget {
           width: 560,
           height: 420,
           decoration: BoxDecoration(
-            color: MosiColors.white.withValues(alpha: 0.12),
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.white,
+            ).withValues(alpha: 0.12),
             borderRadius: const BorderRadius.all(Radius.elliptical(280, 210)),
             border: Border.all(
-              color: MosiColors.white.withValues(alpha: 0.25),
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.white,
+              ).withValues(alpha: 0.25),
               width: 2,
             ),
           ),
@@ -1752,52 +2053,124 @@ class _TableArt extends StatelessWidget {
       _at(
         262,
         4,
-        const _SeatPhone(
+        _SeatPhone(
+          key: const ValueKey('guide-phone-top'),
           characterId: 'popcorn',
-          color: MosiColors.lime,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.navy,
+          ),
           degrees: 180,
           cards: [
-            _Card(label: 'Q', color: MosiColors.ink, small: true),
-            _Card(label: '2', color: MosiColors.red, small: true),
+            _Card(
+              label: 'Q',
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.ink,
+              ),
+              small: true,
+            ),
+            _Card(
+              label: '2',
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.red,
+              ),
+              small: true,
+            ),
           ],
         ),
       ),
       _at(
         262,
         388,
-        const _SeatPhone(
+        _SeatPhone(
+          key: const ValueKey('guide-private-card'),
           characterId: 'burger',
-          color: MosiColors.sun,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.navy,
+          ),
           degrees: 0,
           cards: [
-            _Card(label: 'A', color: MosiColors.red, small: true),
-            _Card(label: '9', color: MosiColors.sky, small: true),
+            _Card(
+              label: 'A',
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.red,
+              ),
+              small: true,
+            ),
+            _Card(
+              label: '9',
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.sky,
+              ),
+              small: true,
+            ),
           ],
         ),
       ),
       _at(
         4,
         190,
-        const _SeatPhone(
+        _SeatPhone(
+          key: const ValueKey('guide-phone-left'),
           characterId: 'bucket',
-          color: MosiColors.sky,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.navy,
+          ),
           degrees: 90,
           cards: [
-            _Card(label: '5', color: MosiColors.ink, small: true),
-            _Card(label: 'J', color: MosiColors.red, small: true),
+            _Card(
+              label: '5',
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.ink,
+              ),
+              small: true,
+            ),
+            _Card(
+              label: 'J',
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.red,
+              ),
+              small: true,
+            ),
           ],
         ),
       ),
       _at(
         520,
         190,
-        const _SeatPhone(
+        _SeatPhone(
+          key: const ValueKey('guide-phone-right'),
           characterId: 'milk',
-          color: MosiColors.coral,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.navy,
+          ),
           degrees: -90,
           cards: [
-            _Card(label: '8', color: MosiColors.sky, small: true),
-            _Card(label: '3', color: MosiColors.ink, small: true),
+            _Card(
+              label: '8',
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.sky,
+              ),
+              small: true,
+            ),
+            _Card(
+              label: '3',
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.ink,
+              ),
+              small: true,
+            ),
           ],
         ),
       ),
@@ -1811,7 +2184,10 @@ class _TableArt extends StatelessWidget {
             '大家一起看的游戏桌',
             '大家一起看的遊戲桌',
           ),
-          color: MosiColors.sun,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.white,
+          ),
         ),
       ),
       _at(
@@ -1819,7 +2195,10 @@ class _TableArt extends StatelessWidget {
         484,
         _Chip(
           label: _t('나만 보는 내 카드', 'Cards only you see', '只有我能看的手牌', '只有我能看的手牌'),
-          color: MosiColors.lime,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.white,
+          ),
         ),
       ),
     ],
@@ -1850,8 +2229,10 @@ class _LobbyMiniScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     const logoFont = 'packages/${MosiFonts.package}/${MosiFonts.logo}';
     final words = _lobbyTitleParts();
+    final background = _guidePhoneColor(context, MosiColors.navy);
+    final foreground = _guidePhoneTextColor(context, background);
     return ColoredBox(
-      color: MosiColors.violet,
+      color: background,
       child: Padding(
         padding: const EdgeInsets.only(top: 24),
         child: Column(
@@ -1862,17 +2243,19 @@ class _LobbyMiniScreen extends StatelessWidget {
                   TextSpan(text: words.$1),
                   TextSpan(
                     text: 'QR',
-                    style: const TextStyle(color: MosiColors.lime),
+                    style: TextStyle(
+                      color: _guidePhoneColor(context, MosiColors.sun),
+                    ),
                   ),
                   TextSpan(text: words.$2),
                 ],
               ),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: logoFont,
-                fontSize: 16,
+                fontSize: PlatformUiDimensions.text16,
                 height: 1.25,
-                color: MosiColors.white,
+                color: foreground,
               ),
             ),
             const SizedBox(height: 12),
@@ -1880,17 +2263,37 @@ class _LobbyMiniScreen extends StatelessWidget {
               width: 124,
               height: 124,
               decoration: BoxDecoration(
-                color: _finderInside,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  _finderInside,
+                ),
                 borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: MosiColors.ink, width: 3),
-                boxShadow: const [
-                  BoxShadow(color: MosiColors.ink, offset: Offset(0, 5)),
+                border: Border.all(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.ink,
+                  ),
+                  width: 3,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.ink,
+                    ),
+                    offset: PlatformUiEffects.shadow0x5,
+                  ),
                 ],
               ),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  const _FinderCorners(inset: 9, length: 24, stroke: 4),
+                  const _FinderCorners(
+                    inset: 9,
+                    length: 24,
+                    stroke: 4,
+                    color: MosiColors.sun,
+                  ),
                   Transform.rotate(
                     angle: -6 * math.pi / 180,
                     child: const _RoomQr(size: 64),
@@ -1902,10 +2305,13 @@ class _LobbyMiniScreen extends StatelessWidget {
                     child: Container(
                       height: 3,
                       decoration: BoxDecoration(
-                        color: MosiColors.lime,
+                        color: _guidePhoneColor(context, MosiColors.sun),
                         borderRadius: BorderRadius.circular(2),
-                        boxShadow: const [
-                          BoxShadow(color: MosiColors.lime, blurRadius: 10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _guidePhoneColor(context, MosiColors.sun),
+                            blurRadius: PlatformUiDimensions.shadowBlurRadius10,
+                          ),
                         ],
                       ),
                     ),
@@ -1936,7 +2342,7 @@ class _PhoneScanArt extends StatelessWidget {
       _at(
         0,
         60,
-        const _Tablet(
+        _Tablet(
           width: 170,
           height: 122,
           screen: ColoredBox(
@@ -1948,7 +2354,7 @@ class _PhoneScanArt extends StatelessWidget {
       _at(
         80,
         16,
-        const CustomPaint(
+        CustomPaint(
           size: Size(120, 80),
           painter: _ArrowPainter(
             curve: [
@@ -1960,6 +2366,7 @@ class _PhoneScanArt extends StatelessWidget {
             head: [Offset(100, 36), Offset(113, 36), Offset(112, 22)],
             dash: 8,
             gap: 7,
+            mosiTheme: MosiColorTheme.of(context),
           ),
         ),
       ),

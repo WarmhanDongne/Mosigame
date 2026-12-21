@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'game_presentation_clock.dart';
 
 /// 서버 phase 안에서만 진행되는 화면의 한 박자입니다. 규칙/서버 상태는 바꾸지 않습니다.
@@ -58,7 +59,7 @@ class _GamePresentationSequenceState extends State<GamePresentationSequence>
     final completed = _index >= widget.beats.length;
     final index = completed ? widget.beats.length - 1 : _index;
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 260),
+      duration: MosiMotion.fade,
       child: KeyedSubtree(
         key: ValueKey(completed && widget.completed != null ? -1 : index),
         child: completed && widget.completed != null

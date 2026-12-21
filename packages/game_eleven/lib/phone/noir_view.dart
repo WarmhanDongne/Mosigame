@@ -93,7 +93,10 @@ class ElevenPhoneNoirView extends StatelessWidget {
     )!;
     return LayoutBuilder(
       builder: (context, constraints) => ColoredBox(
-        color: isTurnStage && !isEnd ? turnBackground : ElevenNoirColors.table,
+        color: isTurnStage && !isEnd
+            ? turnBackground
+            : MosiColorTheme.of(context)
+                  .pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
         child: Center(
           child: FittedBox(
             fit: BoxFit.contain,
@@ -118,19 +121,32 @@ class ElevenPhoneNoirView extends StatelessWidget {
                         reducedMotion: MediaQuery.disableAnimationsOf(context),
                       ),
                     if (screen == ElevenPhoneScreen.p10Draw) ...[
-                      ..._drawConfetti(),
-                      _drawEnd(myScore, theirScore, opponentUid),
+                      ..._drawConfetti(mosiTheme: MosiColorTheme.of(context)),
+                      _drawEnd(
+                        myScore,
+                        theirScore,
+                        opponentUid,
+                        mosiTheme: MosiColorTheme.of(context),
+                      ),
                     ] else if (isEnd)
                       _winner(
                         pub.winnerUid,
                         myScore,
                         theirScore,
                         MediaQuery.disableAnimationsOf(context),
+                        mosiTheme: MosiColorTheme.of(context),
                       )
                     else if (_isGuide)
-                      _guide(myScore, theirScore)
+                      _guide(
+                        myScore,
+                        theirScore,
+                        mosiTheme: MosiColorTheme.of(context),
+                      )
                     else
-                      ..._playArea(MediaQuery.disableAnimationsOf(context)),
+                      ..._playArea(
+                        MediaQuery.disableAnimationsOf(context),
+                        mosiTheme: MosiColorTheme.of(context),
+                      ),
                   ],
                 ),
               ),
@@ -227,19 +243,25 @@ class ElevenPhoneNoirView extends StatelessWidget {
     };
   }
 
-  Widget _card({required double radius, required Widget child, Color? color}) =>
-      Container(
-        decoration: BoxDecoration(
-          color: color ?? ElevenNoirColors.cream,
-          border: Border.all(
-            color: ElevenNoirColors.ink,
-            width: ElevenNoirBorder.regular,
-          ),
-          borderRadius: BorderRadius.circular(radius),
-          boxShadow: ElevenNoirShadow.regular,
-        ),
-        child: child,
-      );
+  Widget _card({
+    required double radius,
+    required Widget child,
+    Color? color,
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => Container(
+    decoration: BoxDecoration(
+      color:
+          color ??
+          mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
+      border: Border.all(
+        color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
+        width: ElevenNoirBorder.regular,
+      ),
+      borderRadius: BorderRadius.circular(radius),
+      boxShadow: ElevenNoirShadow.regular,
+    ),
+    child: child,
+  );
 
   /// 원형 표식 안에 방에서 고른 캐릭터 얼굴을 그린다(2026-11-29 하준 요청).
   /// 캐릭터 값이 없을 때만 좌석 글자(A/B)를 표시한다.
@@ -442,7 +464,10 @@ class ElevenPhoneNoirView extends StatelessWidget {
         ),
       );
 
-  List<Widget> _playArea(bool reducedMotion) {
+  List<Widget> _playArea(
+    bool reducedMotion, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final pub = game.public;
     final submission = game.private.submissionFor(pub.round);
     final locked = !stage.canSelect || submitting;
@@ -472,13 +497,18 @@ class ElevenPhoneNoirView extends StatelessWidget {
         height: 286,
         child: _card(
           radius: ElevenNoirRadius.phonePanel,
-          child: _panel(chosen, reducedMotion),
+          child: _panel(chosen, reducedMotion, mosiTheme: mosiTheme),
+          mosiTheme: mosiTheme,
         ),
       ),
     ];
   }
 
-  Widget _panel(int? chosen, bool reducedMotion) {
+  Widget _panel(
+    int? chosen,
+    bool reducedMotion, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final isPreselect = screen == ElevenPhoneScreen.p03SecondPreselect;
     final isChoosing =
         screen == ElevenPhoneScreen.p02FirstChoosing ||
@@ -571,7 +601,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                           : ElevenScreenCopy.tabletShowsColorOnly(colorName),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: ElevenNoirText.small(),
+                      style: ElevenNoirText.small(mosiTheme: mosiTheme),
                     ),
                 ],
               ),
@@ -611,7 +641,11 @@ class ElevenPhoneNoirView extends StatelessWidget {
                       : canSubmit
                       ? _buttonOpacity
                       : 0.5,
-                  child: _submitButton(canSubmit, isPreselect),
+                  child: _submitButton(
+                    canSubmit,
+                    isPreselect,
+                    mosiTheme: mosiTheme,
+                  ),
                 ),
               ),
             )
@@ -635,7 +669,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: ElevenNoirText.small(),
+                style: ElevenNoirText.small(mosiTheme: mosiTheme),
               ),
             ),
         ],
@@ -643,7 +677,11 @@ class ElevenPhoneNoirView extends StatelessWidget {
     );
   }
 
-  Widget _submitButton(bool enabled, bool preselect) => Semantics(
+  Widget _submitButton(
+    bool enabled,
+    bool preselect, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => Semantics(
     button: true,
     enabled: enabled,
     child: GestureDetector(
@@ -654,7 +692,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
         decoration: BoxDecoration(
           color: preselect ? ElevenV2Colors.buttonOff : ElevenNoirColors.red,
           border: Border.all(
-            color: ElevenNoirColors.ink,
+            color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
             width: ElevenNoirBorder.regular,
           ),
           borderRadius: BorderRadius.circular(ElevenNoirRadius.phoneButton),
@@ -664,6 +702,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
           preselect ? ElevenScreenCopy.submitLocked : ElevenScreenCopy.submit,
           style: ElevenNoirText.submitButton(
             locked: preselect,
+            mosiTheme: mosiTheme,
           ).copyWith(color: preselect ? ElevenV2Colors.mutedOnDim : null),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -689,7 +728,11 @@ class ElevenPhoneNoirView extends StatelessWidget {
 
   Widget _dashed(String label) => ElevenNoirDashedBox(label: label);
 
-  Widget _guide(int mine, int theirs) {
+  Widget _guide(
+    int mine,
+    int theirs, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final draw = game.public.draw;
     final myDraw = draw?.revealed[uid];
     final otherUid = game.public.players.keys.firstWhere(
@@ -761,7 +804,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                         ),
                       )
                     : screen == ElevenPhoneScreen.g6RoundResultWait
-                    ? _roundColorPair()
+                    ? _roundColorPair(mosiTheme: mosiTheme)
                     : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -779,7 +822,9 @@ class ElevenPhoneNoirView extends StatelessWidget {
                             ),
                             Text(
                               ElevenScreenCopy.versus,
-                              style: ElevenNoirText.versus(),
+                              style: ElevenNoirText.versus(
+                                mosiTheme: mosiTheme,
+                              ),
                             ),
                             const SizedBox(
                               width: ElevenNoirSpacing.guideImageGap,
@@ -815,25 +860,26 @@ class ElevenPhoneNoirView extends StatelessWidget {
                 body,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: ElevenNoirText.guideBody(),
+                style: ElevenNoirText.guideBody(mosiTheme: mosiTheme),
               ),
               const SizedBox(height: ElevenNoirSpacing.guideSubTop),
               Text(
                 sub,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: ElevenNoirText.guideSub(),
+                style: ElevenNoirText.guideSub(mosiTheme: mosiTheme),
               ),
             ],
           ),
         ),
+        mosiTheme: mosiTheme,
       ),
     );
   }
 
   /// G6: 이번 라운드에 낸 두 타일의 색만(숫자 없음) 보여 준다. 왼쪽이 나, 오른쪽이 상대.
   /// 결과가 공개돼 있으면 이긴 쪽은 빨간 외곽선, 진 쪽은 흐리게(.4). 동점이면 둘 다 그대로.
-  Widget _roundColorPair() {
+  Widget _roundColorPair({MosiColorTheme mosiTheme = MosiColorTheme.base}) {
     final pub = game.public;
     final round = pub.currentRound;
     final mineColor = pub.firstUid == uid
@@ -872,7 +918,10 @@ class ElevenPhoneNoirView extends StatelessWidget {
       children: [
         tile(mineColor, outcome),
         const SizedBox(width: ElevenNoirSpacing.guideImageGap),
-        Text(ElevenScreenCopy.versus, style: ElevenNoirText.versus(size: 22)),
+        Text(
+          ElevenScreenCopy.versus,
+          style: ElevenNoirText.versus(size: 22, mosiTheme: mosiTheme),
+        ),
         const SizedBox(width: ElevenNoirSpacing.guideImageGap),
         tile(theirColor, theirOutcome),
       ],
@@ -898,7 +947,13 @@ class ElevenPhoneNoirView extends StatelessWidget {
             : ElevenTileState.normal,
       );
 
-  Widget _winner(String? winnerUid, int mine, int theirs, bool reducedMotion) {
+  Widget _winner(
+    String? winnerUid,
+    int mine,
+    int theirs,
+    bool reducedMotion, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final winner = game.public.players[winnerUid];
     return Positioned(
       left: 20,
@@ -914,6 +969,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
               winner?.seatIndex == 1 ? 'B' : 'A',
               winner?.characterId ?? '',
               116,
+              mosiTheme: mosiTheme,
             ),
             const SizedBox(height: 6),
             SizedBox(
@@ -928,7 +984,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: ElevenNoirText.winnerName(),
+                style: ElevenNoirText.winnerName(mosiTheme: mosiTheme),
               ),
             ),
             Text(
@@ -941,7 +997,12 @@ class ElevenPhoneNoirView extends StatelessWidget {
     );
   }
 
-  Widget _endAvatar(String seat, String characterId, double size) => Container(
+  Widget _endAvatar(
+    String seat,
+    String characterId,
+    double size, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => Container(
     width: size,
     height: size,
     alignment: Alignment.center,
@@ -949,7 +1010,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
       color: ElevenNoirColors.red,
       shape: BoxShape.circle,
       border: Border.all(
-        color: ElevenNoirColors.ink,
+        color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
         width: ElevenNoirBorder.heavy,
       ),
       boxShadow: ElevenNoirShadow.regular,
@@ -959,10 +1020,10 @@ class ElevenPhoneNoirView extends StatelessWidget {
       height: size - 30,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: ElevenNoirColors.cream,
+        color: mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
         shape: BoxShape.circle,
         border: Border.all(
-          color: ElevenNoirColors.ink,
+          color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
           width: ElevenNoirBorder.regular,
         ),
       ),
@@ -989,7 +1050,9 @@ class ElevenPhoneNoirView extends StatelessWidget {
     (470.0, 84.0, 6.0, 6.0, true, 45.0),
   ];
 
-  List<Widget> _drawConfetti() => [
+  List<Widget> _drawConfetti({
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => [
     for (final (left, top, w, h, red, deg) in _confetti)
       Positioned(
         left: left,
@@ -1003,7 +1066,10 @@ class ElevenPhoneNoirView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: red
                     ? ElevenNoirColors.accentRed
-                    : ElevenNoirColors.cream,
+                    : mosiTheme.pick(
+                        MosiColorRole.surface,
+                        ElevenNoirColors.cream,
+                      ),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -1012,22 +1078,32 @@ class ElevenPhoneNoirView extends StatelessWidget {
       ),
   ];
 
-  Widget _drawEnd(int mine, int theirs, String opponentUid) {
+  Widget _drawEnd(
+    int mine,
+    int theirs,
+    String opponentUid, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final me = game.public.players[uid];
     final other = game.public.players[opponentUid];
-    Widget side(String seat, String characterId, String name) => SizedBox(
+    Widget side(
+      String seat,
+      String characterId,
+      String name, {
+      MosiColorTheme mosiTheme = MosiColorTheme.base,
+    }) => SizedBox(
       width: 130,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const ElevenNoirCrown(size: Size(68, 40)),
-          _endAvatar(seat, characterId, 96),
+          _endAvatar(seat, characterId, 96, mosiTheme: mosiTheme),
           const SizedBox(height: 4),
           Text(
             name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: ElevenNoirText.winnerName(),
+            style: ElevenNoirText.winnerName(mosiTheme: mosiTheme),
           ),
         ],
       ),
@@ -1046,6 +1122,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
               me?.seatIndex == 1 ? 'B' : 'A',
               me?.characterId ?? '',
               me?.nickname ?? '',
+              mosiTheme: mosiTheme,
             ),
             const SizedBox(width: 44),
             Column(
@@ -1103,11 +1180,15 @@ class ElevenPhoneNoirView extends StatelessWidget {
                                 style: ElevenNoirText.body(
                                   28,
                                   weight: FontWeight.w900,
-                                  color: ElevenNoirColors.cream,
+                                  color: mosiTheme.pick(
+                                    MosiColorRole.surface,
+                                    ElevenNoirColors.cream,
+                                  ),
                                   letterSpacing: 4,
                                 ),
                               ),
                             ),
+                            mosiTheme: mosiTheme,
                           ),
                         ),
                       ),
@@ -1125,7 +1206,10 @@ class ElevenPhoneNoirView extends StatelessWidget {
                       '$mine',
                       style: ElevenNoirText.number(
                         60,
-                        color: ElevenNoirColors.cream,
+                        color: mosiTheme.pick(
+                          MosiColorRole.surface,
+                          ElevenNoirColors.cream,
+                        ),
                         height: 1,
                       ),
                     ),
@@ -1143,7 +1227,10 @@ class ElevenPhoneNoirView extends StatelessWidget {
                       '$theirs',
                       style: ElevenNoirText.number(
                         60,
-                        color: ElevenNoirColors.cream,
+                        color: mosiTheme.pick(
+                          MosiColorRole.surface,
+                          ElevenNoirColors.cream,
+                        ),
                         height: 1,
                       ),
                     ),
@@ -1156,6 +1243,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
               other?.seatIndex == 1 ? 'B' : 'A',
               other?.characterId ?? '',
               ElevenScreenCopy.opponentLabel,
+              mosiTheme: mosiTheme,
             ),
           ],
         ),
@@ -1244,9 +1332,9 @@ class ElevenPhoneStatusText extends StatelessWidget {
     double size,
     int lines, {
     Color color = ElevenNoirColors.ink,
-  }) => ElevenNoirText.topBar(
-    color: color,
-  ).copyWith(fontSize: size, height: lines > 1 ? 1.15 : null);
+  }) =>
+      ElevenNoirText.topBar(color: color)
+          .copyWith(fontSize: size, height: lines > 1 ? 1.15 : null);
 
   /// 주어진 칸에서 쓸 (글자 크기, 줄 수). 테스트도 이 계산을 그대로 쓴다.
   static (double, int) fit(

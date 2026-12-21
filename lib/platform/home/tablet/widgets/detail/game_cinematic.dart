@@ -1,3 +1,4 @@
+import 'game_presentation.dart';
 // [game_cinematic.dart] 는 로비 게임 상세에서 규칙을 1인칭 연출로 보여 주는 파일이다.
 //
 // - [Platform] : 태블릿 로비 · 게임 상세
@@ -21,15 +22,21 @@ import 'package:game_liars_poker/shared/widgets/pressable_button.dart';
 import 'package:game_liars_poker/shared/widgets/wood_table_background.dart';
 import 'package:project00/platform/home/tablet/widgets/detail/game_cinematic_frames.dart';
 
+Color _cinematicTheme(
+  Color color, {
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) => mosiTheme.pick(MosiColorRole.darkSurface, color);
+
+abstract final class GameCinematicBuilders {
+  static Widget liars() => const _LiarsCinematic();
+  static Widget finalCall() => _FrameCinematic(script: _finalCallScript());
+  static Widget roulette() => _FrameCinematic(script: _rouletteScript());
+  static Widget eleven() => _FrameCinematic(script: _elevenScript());
+}
+
 /// 연출이 있는 게임이면 1인칭 규칙 연출을, 아니면 null을 돌려줍니다.
 Widget? buildGameCinematic(String gameId) {
-  final scene = switch (gameId) {
-    'liars_poker' => const _LiarsCinematic(),
-    'final_call' => _FrameCinematic(script: _finalCallScript()),
-    'russian_roulette' => _FrameCinematic(script: _rouletteScript()),
-    'eleven' => _FrameCinematic(script: _elevenScript()),
-    _ => null,
-  };
+  final scene = GamePresentationCatalog.find(gameId)?.cinematic?.call();
   if (scene == null) return null;
   // 휴대폰이 화면 가장자리로 오르내리며 일부러 잘리는 장면이 있으므로
   // 글자 잘림 검사(test/lobby_text_fit_test.dart)는 이 키 아래를 건너뜁니다.
@@ -118,7 +125,13 @@ class _PovFrame extends StatelessWidget {
           gradient: RadialGradient(
             center: const Alignment(0, -.84),
             radius: 1.3,
-            colors: palette.sky,
+            colors: palette.sky
+                .map(
+                  (color) => MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.darkSurface, color),
+                )
+                .toList(growable: false),
             stops: const [0, .5, 1],
           ),
         ),
@@ -136,11 +149,26 @@ class _PovFrame extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      palette.floor.first.withValues(alpha: 0),
-                      palette.floor.first.withValues(alpha: 0),
-                      palette.floor.first.withValues(alpha: .42),
-                      palette.floor[1].withValues(alpha: .78),
-                      palette.floor.last,
+                      _cinematicTheme(
+                        palette.floor.first,
+                        mosiTheme: MosiColorTheme.of(context),
+                      ).withValues(alpha: 0),
+                      _cinematicTheme(
+                        palette.floor.first,
+                        mosiTheme: MosiColorTheme.of(context),
+                      ).withValues(alpha: 0),
+                      _cinematicTheme(
+                        palette.floor.first,
+                        mosiTheme: MosiColorTheme.of(context),
+                      ).withValues(alpha: .42),
+                      _cinematicTheme(
+                        palette.floor[1],
+                        mosiTheme: MosiColorTheme.of(context),
+                      ).withValues(alpha: .78),
+                      _cinematicTheme(
+                        palette.floor.last,
+                        mosiTheme: MosiColorTheme.of(context),
+                      ),
                     ],
                     stops: const [0, .34, .56, .78, 1],
                   ),

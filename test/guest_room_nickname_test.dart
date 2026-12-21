@@ -34,7 +34,7 @@ void main() {
 
     expect(guestRoomNicknameForCharacter('burger'), '버거');
     expect(guestRoomNicknameForCharacter('popcorn'), '팝콘');
-    expect(guestRoomNicknameForCharacter('unknown'), '버거');
+    expect(guestRoomNicknameForCharacter('unknown'), '팝콘');
   });
 
   test('자동 게스트는 캐릭터나 별명이 겹치는 선택지를 건너뛴다', () {

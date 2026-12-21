@@ -10,30 +10,45 @@ part of 'game_detail_previews.dart';
 ///
 /// [playerCount]는 지금 방의 참가자 수입니다. 인원에 따라 달라지는 구성품은
 /// 이 값에 맞는 칸을 노란색으로 표시합니다.
-Widget? buildGameParts(String gameId, {int? playerCount}) => switch (gameId) {
-  'liars_poker' => _LiarParts(playerCount: playerCount),
-  'final_call' => const _FinalParts(),
-  'mafia' => const _MafiaParts(),
-  'holdem' => const _HoldemParts(),
-  'yut' => const _YutParts(strategy: false),
-  'strategy_yut' => const _YutParts(strategy: true),
-  'strategy_yut_edition' => const _YutParts(strategy: true, edition: true),
-  'russian_roulette' => const _RussianRouletteParts(),
-  'eleven' => const _ElevenParts(),
-  _ => null,
-};
+Widget? buildGameParts(String gameId, {int? playerCount}) =>
+    GamePresentationCatalog.find(gameId)?.parts(playerCount);
+
+abstract final class GamePartsBuilders {
+  static Widget liars(int? count) => _LiarParts(playerCount: count);
+  static Widget finalCall(int? count) => const _FinalParts();
+  static Widget mafia(int? count) => const _MafiaParts();
+  static Widget holdem(int? count) => const _HoldemParts();
+  static Widget yutClassic(int? count) => const _YutParts(strategy: false);
+  static Widget yutStrategy(int? count) => const _YutParts(strategy: true);
+  static Widget yutEdition(int? count) =>
+      const _YutParts(strategy: true, edition: true);
+  static Widget rouletteGame(int? count) => const _RussianRouletteParts();
+  static Widget elevenGame(int? count) => const _ElevenParts();
+  static Color liarsBackground({
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => mosiTheme.pick(MosiColorRole.darkSurface, _liarPartsGround);
+  static Color finalCallBackground({
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => mosiTheme.pick(MosiColorRole.darkSurface, FinalCallColors.night);
+  static Color rouletteBackground({
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => mosiTheme.pick(MosiColorRole.darkSurface, roulette.RouletteColors.ink);
+  static Color elevenBackground({
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) =>
+      mosiTheme.pick(MosiColorRole.darkSurface, eleven.ElevenNoirColors.table);
+}
 
 /// 구성품 탭에서 상세 상자 바탕을 게임 색으로 칠할 때의 색입니다.
 ///
 /// 구성품 판 안쪽에만 색을 깔면 기기 크기에 따라 상자 테두리와 판 사이에
 /// 상자 바탕색 띠가 보입니다. 상자 자체를 칠해 띠가 생기지 않게 합니다.
-Color? gamePartsBackground(String gameId) => switch (gameId) {
-  'liars_poker' => _liarPartsGround,
-  'final_call' => FinalCallColors.night,
-  'russian_roulette' => roulette.RouletteColors.ink,
-  'eleven' => eleven.ElevenNoirColors.table,
-  _ => null,
-};
+Color? gamePartsBackground(
+  String gameId, {
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) => GamePresentationCatalog.find(
+  gameId,
+)?.partsBackground?.call(mosiTheme: mosiTheme);
 
 class _RussianRouletteParts extends StatelessWidget {
   const _RussianRouletteParts();
@@ -43,11 +58,24 @@ class _RussianRouletteParts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: RadialGradient(
           center: Alignment(0, -0.2),
           radius: 1.1,
-          colors: [Color(0xFF2A1A17), Color(0xFF151211), Color(0xFF070606)],
+          colors: [
+            _detailTheme(
+              const Color(0xFF2A1A17),
+              mosiTheme: MosiColorTheme.of(context),
+            ),
+            _detailTheme(
+              const Color(0xFF151211),
+              mosiTheme: MosiColorTheme.of(context),
+            ),
+            _detailTheme(
+              const Color(0xFF070606),
+              mosiTheme: MosiColorTheme.of(context),
+            ),
+          ],
           stops: [0, 0.6, 1],
         ),
       ),
@@ -75,9 +103,18 @@ class _RussianRouletteParts extends StatelessWidget {
               height: 200,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: roulette.RouletteColors.red,
+                color: _detailTheme(
+                  roulette.RouletteColors.red,
+                  mosiTheme: MosiColorTheme.of(context),
+                ),
                 shape: BoxShape.circle,
-                border: Border.all(color: MosiColors.ink, width: 3),
+                border: Border.all(
+                  color: _detailTheme(
+                    MosiColors.ink,
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
+                  width: 3,
+                ),
                 boxShadow: const [
                   BoxShadow(color: Color(0xFF000000), offset: Offset(4, 5)),
                 ],
@@ -657,7 +694,9 @@ class _LiarParts extends StatelessWidget {
               ),
               excludeSemantics: true,
               child: _darkPlate(
-                LiarsPokerColors.night,
+                MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.darkSurface, LiarsPokerColors.night),
                 // 게임 휴대폰과 같은 버튼 그림입니다.
                 Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1311,7 +1350,11 @@ class _FinalParts extends StatelessWidget {
                     style: finalCallPopText(
                       22,
                       color: Colors.white,
-                      shadows: finalCallPopOutline(),
+                      shadows: finalCallPopOutline(
+                        2,
+                        MosiColorTheme.of(context),
+                      ),
+                      mosiTheme: MosiColorTheme.of(context),
                     ),
                   ),
                 ),

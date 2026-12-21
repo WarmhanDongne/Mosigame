@@ -33,6 +33,35 @@ import firebase_messaging
         }
       }
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SeasonalAppIconPlugin") {
+      let channel = FlutterMethodChannel(name: "mosigame/app_icon", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "setIcon" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        guard let requested = call.arguments as? String else {
+          result(FlutterError(code: "invalid_icon", message: "Icon name is required", details: nil))
+          return
+        }
+        let iconName: String? = switch requested {
+        case "christmas": "AppIconChristmas"
+        case "new-year": "AppIconNewYear"
+        default: nil
+        }
+        guard UIApplication.shared.supportsAlternateIcons else {
+          result(FlutterError(code: "alternate_icons_unavailable", message: "Alternate icons are unavailable", details: nil))
+          return
+        }
+        UIApplication.shared.setAlternateIconName(iconName) { error in
+          if let error = error {
+            result(FlutterError(code: "icon_change_failed", message: error.localizedDescription, details: nil))
+          } else {
+            result(nil)
+          }
+        }
+      }
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "YutMotionPlugin") {
       YutMotionPlugin.register(with: registrar)
     }

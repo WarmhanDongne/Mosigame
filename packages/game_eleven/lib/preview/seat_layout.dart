@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [seat_layout.dart] 는 태블릿 자리 배치 완료 연출의 ELEVEN 테이블과 자리 카드를 그리는 파일이다.
 //
 // - [Package] : ELEVEN
@@ -39,7 +40,12 @@ class ElevenLayoutTable extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: ElevenNoirColors.ink, width: 6),
+            border: Border.all(
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.text, ElevenNoirColors.ink),
+              width: 6,
+            ),
             boxShadow: const [
               BoxShadow(color: Color(0x0DF7F0E4), spreadRadius: 10),
               BoxShadow(
@@ -63,8 +69,12 @@ class ElevenLayoutTable extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                const Positioned.fill(
-                  child: CustomPaint(painter: _FeltPainter()),
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _FeltPainter(
+                      mosiTheme: MosiColorTheme.of(context),
+                    ),
+                  ),
                 ),
                 Column(
                   mainAxisSize: MainAxisSize.min,
@@ -112,7 +122,9 @@ class ElevenLayoutTable extends StatelessWidget {
 
 /// 펠트 각인: 테두리 띠, 금색 고리 3개, 리벳 11개(보드 348×348 SVG 좌표).
 class _FeltPainter extends CustomPainter {
-  const _FeltPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _FeltPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -147,9 +159,14 @@ class _FeltPainter extends CustomPainter {
 
     // 리벳 11개: 12시부터 360/11°씩.
     final rivet = Paint()..color = ElevenFeltColors.gold;
-    final rivetEdge = ring(ElevenNoirColors.ink, 1.5);
+    final rivetEdge = ring(
+      mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
+      1.5,
+    );
     final shine = Paint()
-      ..color = ElevenNoirColors.cream.withValues(alpha: 0.75);
+      ..color = mosiTheme
+          .pick(MosiColorRole.surface, ElevenNoirColors.cream)
+          .withValues(alpha: 0.75);
     for (var i = 0; i < 11; i++) {
       canvas
         ..save()
@@ -164,7 +181,8 @@ class _FeltPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FeltPainter oldDelegate) => false;
+  bool shouldRepaint(_FeltPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 /// 처음 그려질 때 한 번 커지며 나타납니다. 동작 줄이기면 바로 최종 상태입니다.
@@ -252,7 +270,13 @@ class ElevenLayoutSeat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = seatIndex.isEven;
-    final fg = dark ? ElevenNoirColors.cream : ElevenNoirColors.ink;
+    final fg = dark
+        ? MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.surface, ElevenNoirColors.cream)
+        : MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.text, ElevenNoirColors.ink);
     final label = dark
         ? GameLocale.select(
             ko: '흑 자리',
@@ -287,7 +311,12 @@ class ElevenLayoutSeat extends StatelessWidget {
                       ? ElevenNoirColors.blackTile
                       : ElevenNoirColors.whiteTile,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: ElevenNoirColors.ink, width: 4),
+                  border: Border.all(
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.text, ElevenNoirColors.ink),
+                    width: 4,
+                  ),
                   boxShadow: [
                     const BoxShadow(
                       color: Color(0xFF000000),
@@ -334,10 +363,22 @@ class ElevenLayoutSeat extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: dark ? ElevenNoirColors.ink : ElevenNoirColors.cream,
+                  color: dark
+                      ? MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.text, ElevenNoirColors.ink)
+                      : MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.surface, ElevenNoirColors.cream),
                   borderRadius: BorderRadius.circular(17),
                   border: Border.all(
-                    color: dark ? ElevenNoirColors.cream : ElevenNoirColors.ink,
+                    color: dark
+                        ? MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.surface, ElevenNoirColors.cream)
+                        : MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.text, ElevenNoirColors.ink),
                     width: 2,
                   ),
                 ),

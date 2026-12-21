@@ -23,7 +23,8 @@
 .announcement-actions{display:flex;gap:12px;margin-top:21px}
 .announcement-actions button{flex:1;height:51px;min-width:0;padding:0 22px;border:3px solid #111;border-radius:8px;background:#a4d65e;color:#0e0a3d;box-shadow:4px 4px 0 #111;font-family:'IBM Plex Sans KR',sans-serif;font-size:16px;font-weight:700;line-height:1.2}
 .announcement-actions button:first-child:not(:only-child){border:2px solid #0e0a3d;background:transparent;color:#0e0a3d}
-.announcement-actions.is-close-only button{border:3px solid #111;background:#a4d65e;color:#0e0a3d}
+.announcement-actions.is-close-only button,.preview-phone [data-preview-actions="notice"] button:first-child{border:3px solid #111;background:#a4d65e;color:#0e0a3d}
+.preview-phone [data-preview-primary="notice"]{display:none}
 .announcement-period{display:flex;flex-direction:column;gap:4px;width:100%;margin-top:18px;margin-bottom:0;padding:15px;background:#0e0a3d;border:2px solid #111;border-radius:14px;color:#fff;font-family:'IBM Plex Sans KR',sans-serif}
 .announcement-period small{font-size:12px;line-height:1.2;color:rgba(255,255,255,.76)}
 .announcement-period strong{color:#f2e14c;font-size:18px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}

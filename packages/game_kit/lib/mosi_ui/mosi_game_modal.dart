@@ -86,6 +86,60 @@ class MosiGameModalTheme {
   Color get mediaColor => media ?? deep;
   Color get shadowColor => frameShadowColor ?? accent;
 
+  /// 현재 특별일 색상 테마를 게임별 모달 팔레트에도 적용합니다.
+  ///
+  /// 게임별 배치·장식은 유지하면서 공용 색상 토큰만 한 번에 바꿀 수 있게
+  /// 모달 진입점에서 호출합니다.
+  MosiGameModalTheme resolve(BuildContext context) {
+    final palette = Theme.of(context).extension<MosiColorTheme>();
+    if (palette?.enabled == true) {
+      return MosiGameModalTheme(
+        accent: palette!.primary,
+        accentFg: palette.onPrimary,
+        deep: palette.primary,
+        surface: palette.surface,
+        surfaceStripes: surfaceStripes,
+        frameShadowColor: palette.border,
+        frameShadowOffset: frameShadowOffset,
+        onSurface: palette.onSurface,
+        panel: palette.surfaceMuted,
+        panelBorderWidth: panelBorderWidth,
+        panelRadius: panelRadius,
+        panelShadow: panelShadow,
+        tabIdle: palette.surface,
+        dotIdle: palette.border.withValues(alpha: dotIdle.a),
+        media: palette.text,
+        tileCodeChips: tileCodeChips,
+        secondaryButton: palette.primarySoft,
+        secondaryButtonFg: palette.onSurface,
+        soundIcons: [palette.warning, palette.success, palette.primary],
+      );
+    }
+    return MosiGameModalTheme(
+      accent: context.mosiColor(accent),
+      accentFg: context.mosiColor(accentFg),
+      deep: context.mosiColor(deep),
+      surface: context.mosiColor(surface),
+      surfaceStripes: surfaceStripes,
+      frameShadowColor: frameShadowColor == null
+          ? null
+          : context.mosiColor(frameShadowColor!),
+      frameShadowOffset: frameShadowOffset,
+      onSurface: context.mosiColor(onSurface),
+      panel: context.mosiColor(panel),
+      panelBorderWidth: panelBorderWidth,
+      panelRadius: panelRadius,
+      panelShadow: panelShadow,
+      tabIdle: context.mosiColor(tabIdle),
+      dotIdle: context.mosiColor(dotIdle),
+      media: media == null ? null : context.mosiColor(media!),
+      tileCodeChips: tileCodeChips,
+      secondaryButton: context.mosiColor(secondaryButton),
+      secondaryButtonFg: context.mosiColor(secondaryButtonFg),
+      soundIcons: [for (final color in soundIcons) context.mosiColor(color)],
+    );
+  }
+
   List<BoxShadow> get panelShadows => panelShadow
       ? const [BoxShadow(color: MosiColors.ink, offset: Offset(0, 8))]
       : const [];
@@ -185,8 +239,25 @@ class MosiGameModalFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resolvedTheme = theme.resolve(context);
     return LayoutBuilder(
       builder: (context, constraints) {
+        final resolvedBackground = MosiColors.resolve(
+          context,
+          background ?? resolvedTheme.surface,
+        );
+        final resolvedBorder = MosiColors.resolve(
+          context,
+          borderColor ?? MosiColors.ink,
+        );
+        final resolvedShadow = MosiColors.resolve(
+          context,
+          shadowColor ?? resolvedTheme.shadowColor,
+        );
+        final resolvedText = MosiColors.resolve(
+          context,
+          textColor ?? resolvedTheme.onSurface,
+        );
         final media = MediaQuery.sizeOf(context);
         final width = constraints.maxWidth.isFinite
             ? constraints.maxWidth
@@ -205,14 +276,14 @@ class MosiGameModalFrame extends StatelessWidget {
               child: Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: background ?? theme.surface,
+                  color: resolvedBackground,
                   border: Border.all(
-                    color: borderColor ?? MosiColors.ink,
-                    width: theme.surfaceStripes ? 4 : 3,
+                    color: resolvedBorder,
+                    width: resolvedTheme.surfaceStripes ? 4 : 3,
                   ),
                 ),
                 child: CustomPaint(
-                  painter: theme.surfaceStripes
+                  painter: resolvedTheme.surfaceStripes
                       ? const _ModalStripePainter()
                       : null,
                   child: Padding(
@@ -226,9 +297,7 @@ class MosiGameModalFrame extends StatelessWidget {
                           child: Material(
                             type: MaterialType.transparency,
                             child: DefaultTextStyle(
-                              style: MosiFonts.sans(
-                                color: textColor ?? theme.onSurface,
-                              ),
+                              style: MosiFonts.sans(color: resolvedText),
                               child: child,
                             ),
                           ),
@@ -275,36 +344,34 @@ class MosiGameModalFrame extends StatelessWidget {
                       width: designSize.width,
                       height: designSize.height,
                       padding: padding,
-                      clipBehavior: theme.surfaceStripes
+                      clipBehavior: resolvedTheme.surfaceStripes
                           ? Clip.antiAlias
                           : Clip.none,
                       decoration: BoxDecoration(
-                        color: background ?? theme.surface,
+                        color: resolvedBackground,
                         borderRadius: BorderRadius.circular(
-                          theme.surfaceStripes ? 28 : 20,
+                          resolvedTheme.surfaceStripes ? 28 : 20,
                         ),
                         border: Border.all(
-                          color: borderColor ?? MosiColors.ink,
-                          width: theme.surfaceStripes ? 4 : 3,
+                          color: resolvedBorder,
+                          width: resolvedTheme.surfaceStripes ? 4 : 3,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: shadowColor ?? theme.shadowColor,
+                            color: resolvedShadow,
                             offset: theme.frameShadowOffset,
                           ),
                         ],
                       ),
                       // Slider·InkWell이 Material을 찾을 수 있게 한 겹 둡니다.
                       child: CustomPaint(
-                        painter: theme.surfaceStripes
+                        painter: resolvedTheme.surfaceStripes
                             ? const _ModalStripePainter()
                             : null,
                         child: Material(
                           type: MaterialType.transparency,
                           child: DefaultTextStyle(
-                            style: MosiFonts.sans(
-                              color: textColor ?? theme.onSurface,
-                            ),
+                            style: MosiFonts.sans(color: resolvedText),
                             child: child,
                           ),
                         ),
@@ -334,6 +401,8 @@ class MosiSquareCloseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surface = MosiColors.resolve(context, MosiColors.white);
+    final ink = MosiColors.resolve(context, MosiColors.ink);
     return Tooltip(
       message: '닫기'.localized,
       child: Semantics(
@@ -346,15 +415,11 @@ class MosiSquareCloseButton extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: MosiColors.white,
+              color: surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: MosiColors.ink, width: 3),
+              border: Border.all(color: ink, width: 3),
             ),
-            child: Icon(
-              Icons.close_rounded,
-              size: size * 0.5,
-              color: MosiColors.ink,
-            ),
+            child: Icon(Icons.close_rounded, size: size * 0.5, color: ink),
           ),
         ),
       ),
@@ -379,16 +444,26 @@ class MosiCreamPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resolvedTheme = theme.resolve(context);
+    final panel = resolvedTheme.panel;
+    final border = MosiColors.resolve(context, MosiColors.ink);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: theme.panel,
-        borderRadius: BorderRadius.circular(theme.panelRadius),
+        color: panel,
+        borderRadius: BorderRadius.circular(resolvedTheme.panelRadius),
         border: Border.all(
-          color: MosiColors.ink,
-          width: theme.panelBorderWidth,
+          color: border,
+          width: resolvedTheme.panelBorderWidth,
         ),
-        boxShadow: theme.panelShadows,
+        boxShadow: resolvedTheme.panelShadow
+            ? [
+                BoxShadow(
+                  color: MosiColors.resolve(context, MosiColors.ink),
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : const [],
       ),
       child: child,
     );

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
 import 'package:game_eleven/shared/models/tiles.dart';
@@ -147,13 +148,28 @@ class ElevenTabletBoardView extends StatelessWidget {
                     clipBehavior: Clip.none,
                     children: [
                       if (_isDraw)
-                        ..._drawSurface(motion, bleed)
+                        ..._drawSurface(
+                          motion,
+                          bleed,
+                          mosiTheme: MosiColorTheme.of(context),
+                        )
                       else if (_isFinal)
-                        ..._finalSurface(bleed)
+                        ..._finalSurface(
+                          bleed,
+                          mosiTheme: MosiColorTheme.of(context),
+                        )
                       else
-                        ..._gameSurface(motion, bleed),
+                        ..._gameSurface(
+                          motion,
+                          bleed,
+                          mosiTheme: MosiColorTheme.of(context),
+                        ),
                       if (drawTransitionStep >= 0)
-                        ..._drawToGameSurface(motion, bleed),
+                        ..._drawToGameSurface(
+                          motion,
+                          bleed,
+                          mosiTheme: MosiColorTheme.of(context),
+                        ),
                       if (screen == ElevenTabletScreen.closing)
                         Center(
                           child: Text(
@@ -165,7 +181,10 @@ class ElevenTabletBoardView extends StatelessWidget {
                   ),
                 ),
               ),
-              _screenMenu(_designScale(constraints)),
+              _screenMenu(
+                _designScale(constraints),
+                mosiTheme: MosiColorTheme.of(context),
+              ),
             ],
           );
         },
@@ -213,7 +232,10 @@ class ElevenTabletBoardView extends StatelessWidget {
   /// 룰북·설정 버튼은 고정 시안이 아니라 실제 화면의 오른쪽 위에 붙입니다.
   /// 기기 화면 비율이 1194:834와 다르면 시안 둘레에 여백이 생기는데, 시안 안에
   /// 두면 버튼이 그 여백만큼 안쪽으로 밀려 보입니다.
-  Widget _screenMenu(double scale) => SafeArea(
+  Widget _screenMenu(
+    double scale, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => SafeArea(
     child: Align(
       alignment: Alignment.topRight,
       child: Padding(
@@ -227,9 +249,19 @@ class ElevenTabletBoardView extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _menuButton(true, ElevenScreenCopy.menuRules, onRules),
+                _menuButton(
+                  true,
+                  ElevenScreenCopy.menuRules,
+                  onRules,
+                  mosiTheme: mosiTheme,
+                ),
                 const SizedBox(width: 10),
-                _menuButton(false, ElevenScreenCopy.menuSettings, onSettings),
+                _menuButton(
+                  false,
+                  ElevenScreenCopy.menuSettings,
+                  onSettings,
+                  mosiTheme: mosiTheme,
+                ),
               ],
             ),
           ),
@@ -238,7 +270,11 @@ class ElevenTabletBoardView extends StatelessWidget {
     ),
   );
 
-  List<Widget> _drawToGameSurface(bool motion, EdgeInsets bleed) {
+  List<Widget> _drawToGameSurface(
+    bool motion,
+    EdgeInsets bleed, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final step = drawTransitionStep;
     final draw = drawTransition;
     // DrawToGameV2: 크림 바탕은 카드가 납작해지는 동안(38–46%) 사라진다.
@@ -251,7 +287,9 @@ class ElevenTabletBoardView extends StatelessWidget {
             duration: motion && step >= 3
                 ? ElevenV2DrawToGameMotion.bgFade
                 : Duration.zero,
-            child: const ColoredBox(color: ElevenV2Colors.turnCream),
+            child: ColoredBox(
+              color: mosiTheme.resolve(ElevenV2Colors.turnCream),
+            ),
           ),
         ),
         key: const ValueKey('eleven-transition-cream'),
@@ -312,6 +350,7 @@ class ElevenTabletBoardView extends StatelessWidget {
                       creamEdge: true,
                     ),
                     winner: draw.winnerUid == uid,
+                    mosiTheme: mosiTheme,
                   ),
                 ),
               ),
@@ -395,7 +434,11 @@ class ElevenTabletBoardView extends StatelessWidget {
 
   double _deckTop(int slot) => (slot < 6 ? 341 : 493) - 63.0;
 
-  List<Widget> _drawSurface(bool motion, EdgeInsets bleed) {
+  List<Widget> _drawSurface(
+    bool motion,
+    EdgeInsets bleed, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final draw = game.public.draw;
     final a = _uid(0);
     final b = _uid(1);
@@ -409,7 +452,7 @@ class ElevenTabletBoardView extends StatelessWidget {
     return [
       _bleedFill(
         bleed,
-        const ColoredBox(color: ElevenV2Colors.turnInk),
+        ColoredBox(color: mosiTheme.resolve(ElevenV2Colors.turnInk)),
         key: const ValueKey('eleven-draw-ink'),
       ),
       AnimatedPositioned(
@@ -420,7 +463,7 @@ class ElevenTabletBoardView extends StatelessWidget {
         right: -bleed.right,
         top: creamB ? -bleed.top : -584 - bleed.top,
         height: 584 + bleed.top,
-        child: const ColoredBox(color: ElevenV2Colors.turnCream),
+        child: ColoredBox(color: mosiTheme.resolve(ElevenV2Colors.turnCream)),
       ),
       AnimatedPositioned(
         key: const ValueKey('eleven-draw-cream-bottom'),
@@ -430,7 +473,7 @@ class ElevenTabletBoardView extends StatelessWidget {
         right: -bleed.right,
         top: creamA ? 250 : 834 + bleed.bottom,
         height: 584 + bleed.bottom,
-        child: const ColoredBox(color: ElevenV2Colors.turnCream),
+        child: ColoredBox(color: mosiTheme.resolve(ElevenV2Colors.turnCream)),
       ),
       if (draw != null)
         ElevenDrawGrid(
@@ -440,9 +483,21 @@ class ElevenTabletBoardView extends StatelessWidget {
           animate: motion,
         ),
       if (a != null)
-        _drawPlayerSlot(a, 0, draw?.picks.containsKey(a) ?? false, revealed),
+        _drawPlayerSlot(
+          a,
+          0,
+          draw?.picks.containsKey(a) ?? false,
+          revealed,
+          mosiTheme: mosiTheme,
+        ),
       if (b != null)
-        _drawPlayerSlot(b, 1, draw?.picks.containsKey(b) ?? false, revealed),
+        _drawPlayerSlot(
+          b,
+          1,
+          draw?.picks.containsKey(b) ?? false,
+          revealed,
+          mosiTheme: mosiTheme,
+        ),
       if (screen == ElevenTabletScreen.t03DrawFirst && draw?.winnerUid != null)
         // T03-F4-D 언딤: 머문 뒤 딤·'선공'이 함께 사라져 연결 시작 장면(언딤)으로 이어진다.
         Positioned.fill(
@@ -453,7 +508,12 @@ class ElevenTabletBoardView extends StatelessWidget {
               duration: motion ? ElevenV2DrawMotion.firstOut : Duration.zero,
               child: Stack(
                 clipBehavior: Clip.none,
-                children: _drawFirstOverlay(draw!.winnerUid!, motion, bleed),
+                children: _drawFirstOverlay(
+                  draw!.winnerUid!,
+                  motion,
+                  bleed,
+                  mosiTheme: mosiTheme,
+                ),
               ),
             ),
           ),
@@ -461,7 +521,13 @@ class ElevenTabletBoardView extends StatelessWidget {
     ];
   }
 
-  Widget _drawPlayerSlot(String uid, int seat, bool picked, bool revealed) {
+  Widget _drawPlayerSlot(
+    String uid,
+    int seat,
+    bool picked,
+    bool revealed, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final value = revealed ? game.public.draw?.revealed[uid] : null;
     final turn = game.public.draw?.nextPickerUid == uid;
     final winner = revealed && game.public.draw?.winnerUid == uid;
@@ -484,27 +550,39 @@ class ElevenTabletBoardView extends StatelessWidget {
     } else if (turn) {
       body = Container(
         decoration: BoxDecoration(
-          color: ElevenNoirColors.red.withValues(alpha: 0.06),
-          border: Border.all(color: ElevenNoirColors.red, width: 4),
+          color: mosiTheme.resolve(
+            ElevenNoirColors.red.withValues(alpha: 0.06),
+          ),
+          border: Border.all(
+            color: mosiTheme.resolve(ElevenNoirColors.red),
+            width: 4,
+          ),
           borderRadius: BorderRadius.circular(18),
         ),
         alignment: Alignment.center,
         child: Text(
           '?',
-          style: ElevenNoirText.number(66, color: ElevenNoirColors.red),
+          style: ElevenNoirText.number(
+            66,
+            color: mosiTheme.resolve(ElevenNoirColors.red),
+          ),
         ),
       );
     } else {
       body = CustomPaint(
-        painter: const ElevenDashedBorderPainter(
+        painter: ElevenDashedBorderPainter(
           radius: 18,
           width: 2,
           color: ElevenV2Colors.mutedOnDim,
+          mosiTheme: mosiTheme,
         ),
         child: Center(
           child: Text(
             '?',
-            style: ElevenNoirText.number(66, color: ElevenV2Colors.mutedOnDim),
+            style: ElevenNoirText.number(
+              66,
+              color: mosiTheme.resolve(ElevenV2Colors.mutedOnDim),
+            ),
           ),
         ),
       );
@@ -516,50 +594,54 @@ class ElevenTabletBoardView extends StatelessWidget {
       height: 201,
       child: RotatedBox(
         quarterTurns: seat == 0 ? 0 : 2,
-        child: _withWinnerOutline(body, winner: winner),
+        child: _withWinnerOutline(body, winner: winner, mosiTheme: mosiTheme),
       ),
     );
   }
 
   /// 공개된 자리 카드. 이긴 쪽은 빨간 외곽선 6px·간격 5(DrawFace4T03 `.fa`).
-  static Widget _withWinnerOutline(Widget body, {required bool winner}) =>
-      Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(child: body),
-          if (winner)
-            Positioned(
-              left: -11,
-              top: -11,
-              right: -11,
-              bottom: -11,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: ElevenNoirColors.accentRed,
-                      width: 6,
-                    ),
-                    borderRadius: BorderRadius.circular(29),
-                  ),
+  static Widget _withWinnerOutline(
+    Widget body, {
+    required bool winner,
+    required MosiColorTheme mosiTheme,
+  }) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Positioned.fill(child: body),
+      if (winner)
+        Positioned(
+          left: -11,
+          top: -11,
+          right: -11,
+          bottom: -11,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: mosiTheme.resolve(ElevenNoirColors.accentRed),
+                  width: 6,
                 ),
+                borderRadius: BorderRadius.circular(29),
               ),
             ),
-        ],
-      );
+          ),
+        ),
+    ],
+  );
 
   /// T03-F4-D: 딤은 덱 위·자리 아래에 깔리고 공개된 두 카드는 딤 위에 남는다.
   /// '선공'은 화면 가운데(top 342, 높이 150)에 150px·자간 18로, 선공인 쪽을 향한다.
   List<Widget> _drawFirstOverlay(
     String winnerUid,
     bool motion,
-    EdgeInsets bleed,
-  ) {
+    EdgeInsets bleed, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final draw = game.public.draw;
     return [
       _bleedFill(
         bleed,
-        const ColoredBox(color: ElevenV2Colors.dim),
+        ColoredBox(color: mosiTheme.resolve(ElevenV2Colors.dim)),
         key: const ValueKey('eleven-draw-first-dim'),
       ),
       for (final seat in [1, 0])
@@ -569,6 +651,7 @@ class ElevenTabletBoardView extends StatelessWidget {
             seat,
             draw?.picks.containsKey(uid) ?? false,
             true,
+            mosiTheme: mosiTheme,
           ),
       Positioned(
         top: 342,
@@ -591,10 +674,11 @@ class ElevenTabletBoardView extends StatelessWidget {
                   ElevenNoirText.body(
                     150,
                     weight: FontWeight.w900,
-                    color: ElevenV2Colors.win,
+                    color: mosiTheme.resolve(ElevenV2Colors.win),
                     letterSpacing: 18,
                     height: 1,
                   ),
+                  mosiTheme: mosiTheme,
                 ),
               ),
             ),
@@ -606,14 +690,18 @@ class ElevenTabletBoardView extends StatelessWidget {
 
   /// 외곽선 10px 잉크 + 아래 그림자 `0 8px 0` 글자(`-webkit-text-stroke:10px`,
   /// `paint-order:stroke fill`, `text-shadow:0 8px 0`).
-  Widget _strokedText(String text, TextStyle fill) {
+  Widget _strokedText(
+    String text,
+    TextStyle fill, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final stroke = fill.copyWith(
       color: null,
       foreground: Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = ElevenV2ResultMotion.wordStroke
         ..strokeJoin = StrokeJoin.round
-        ..color = ElevenNoirColors.ink,
+        ..color = mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
     );
     return Stack(
       children: [
@@ -623,7 +711,12 @@ class ElevenTabletBoardView extends StatelessWidget {
         ),
         Transform.translate(
           offset: const Offset(0, 8),
-          child: Text(text, style: fill.copyWith(color: ElevenNoirColors.ink)),
+          child: Text(
+            text,
+            style: fill.copyWith(
+              color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
+            ),
+          ),
         ),
         Text(text, style: stroke),
         Text(text, style: fill),
@@ -631,7 +724,11 @@ class ElevenTabletBoardView extends StatelessWidget {
     );
   }
 
-  List<Widget> _gameSurface(bool motion, EdgeInsets bleed) {
+  List<Widget> _gameSurface(
+    bool motion,
+    EdgeInsets bleed, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final pub = game.public;
     final a = _uid(0);
     final b = _uid(1);
@@ -641,7 +738,7 @@ class ElevenTabletBoardView extends StatelessWidget {
     return [
       _bleedFill(
         bleed,
-        const ColoredBox(color: ElevenV2Colors.turnInk),
+        ColoredBox(color: mosiTheme.resolve(ElevenV2Colors.turnInk)),
         key: const ValueKey('eleven-game-ink'),
       ),
       AnimatedPositioned(
@@ -652,7 +749,7 @@ class ElevenTabletBoardView extends StatelessWidget {
         left: -bleed.left,
         right: -bleed.right,
         height: 417 + bleed.top,
-        child: const ColoredBox(color: ElevenV2Colors.turnCream),
+        child: ColoredBox(color: mosiTheme.resolve(ElevenV2Colors.turnCream)),
       ),
       AnimatedPositioned(
         key: const ValueKey('eleven-turn-cream-bottom'),
@@ -662,21 +759,27 @@ class ElevenTabletBoardView extends StatelessWidget {
         left: -bleed.left,
         right: -bleed.right,
         height: 417 + bleed.bottom,
-        child: const ColoredBox(color: ElevenV2Colors.turnCream),
+        child: ColoredBox(color: mosiTheme.resolve(ElevenV2Colors.turnCream)),
       ),
       Positioned(
         key: const ValueKey('eleven-center-line'),
         top: 415,
         left: -bleed.left,
         width: 1194 + bleed.horizontal,
-        child: Container(height: 4, color: ElevenNoirColors.greyBeige),
+        child: Container(
+          height: 4,
+          color: mosiTheme.pick(
+            MosiColorRole.textMuted,
+            ElevenNoirColors.greyBeige,
+          ),
+        ),
       ),
       for (var round = 1; round <= elevenMaxRounds; round++)
-        _roundColumn(round, motion),
+        _roundColumn(round, motion, mosiTheme: mosiTheme),
       if (drawTransitionStep < 0 && a != null)
-        _introFaded(_remaining(b, 0, turnA), motion),
+        _introFaded(_remaining(b, 0, turnA, mosiTheme: mosiTheme), motion),
       if (drawTransitionStep < 0 && b != null)
-        _introFaded(_remaining(a, 1, turnB), motion),
+        _introFaded(_remaining(a, 1, turnB, mosiTheme: mosiTheme), motion),
       if (showRing &&
           pub.turnUid != null &&
           pub.turnDeadlineAt != null &&
@@ -747,7 +850,11 @@ class ElevenTabletBoardView extends StatelessWidget {
     return round == current ? left + _bigMargin : left;
   }
 
-  Widget _roundColumn(int round, bool motion) {
+  Widget _roundColumn(
+    int round,
+    bool motion, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final pub = game.public;
     final current = (displayRound ?? pub.round).clamp(1, elevenMaxRounds);
     final big = round == current;
@@ -789,11 +896,23 @@ class ElevenTabletBoardView extends StatelessWidget {
         builder: (context, progress, _) => Stack(
           clipBehavior: Clip.none,
           children: [
-            _opening(_roundTile(round, b, 1, big, entry, motion), 1, progress),
-            _opening(_roundTile(round, a, 0, big, entry, motion), 0, progress),
+            _opening(
+              _roundTile(round, b, 1, big, entry, motion, mosiTheme: mosiTheme),
+              1,
+              progress,
+            ),
+            _opening(
+              _roundTile(round, a, 0, big, entry, motion, mosiTheme: mosiTheme),
+              0,
+              progress,
+            ),
             if (!big && entry != null)
               for (final seat in [1, 0])
-                _opening(_historyResult(round, seat, entry), seat, progress),
+                _opening(
+                  _historyResult(round, seat, entry, mosiTheme: mosiTheme),
+                  seat,
+                  progress,
+                ),
           ],
         ),
       ),
@@ -825,7 +944,12 @@ class ElevenTabletBoardView extends StatelessWidget {
     );
   }
 
-  Widget _historyResult(int round, int seat, ElevenHistoryEntry entry) {
+  Widget _historyResult(
+    int round,
+    int seat,
+    ElevenHistoryEntry entry, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final uid = _uid(seat);
     final won = entry.winnerUid == uid && !entry.isTie;
     final word = entry.isTie
@@ -850,8 +974,11 @@ class ElevenTabletBoardView extends StatelessWidget {
               color: won
                   ? ElevenV2Colors.win
                   : showCream && uid != null && game.public.turnUid == uid
-                  ? ElevenNoirColors.ink
-                  : ElevenNoirColors.cream,
+                  ? mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink)
+                  : mosiTheme.pick(
+                      MosiColorRole.surface,
+                      ElevenNoirColors.cream,
+                    ),
               letterSpacing: 1,
             ),
           ),
@@ -860,21 +987,32 @@ class ElevenTabletBoardView extends StatelessWidget {
     );
   }
 
-  Widget _firstBadge(bool big, int round, int seat) => Positioned(
+  Widget _firstBadge(
+    bool big,
+    int round,
+    int seat, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => Positioned(
     key: ValueKey('eleven-first-$round-$seat'),
     top: big ? -10 : -8,
     left: big ? -10 : -8,
     child: DecoratedBox(
       decoration: BoxDecoration(
         color: ElevenV2Colors.ring,
-        border: Border.all(color: ElevenNoirColors.ink, width: 2),
+        border: Border.all(
+          color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
+          width: 2,
+        ),
         borderRadius: BorderRadius.circular(big ? 7 : 6),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: big ? 5 : 4),
         child: Text(
           ElevenScreenCopy.firstBadge,
-          style: ElevenNoirText.firstBadge(inHistoryRow: !big),
+          style: ElevenNoirText.firstBadge(
+            inHistoryRow: !big,
+            mosiTheme: mosiTheme,
+          ),
         ),
       ),
     ),
@@ -893,8 +1031,9 @@ class ElevenTabletBoardView extends StatelessWidget {
     int seat,
     bool big,
     ElevenHistoryEntry? entry,
-    bool motion,
-  ) {
+    bool motion, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final pub = game.public;
     final currentColor = uid == pub.firstUid
         ? pub.currentRound.firstColor
@@ -910,8 +1049,11 @@ class ElevenTabletBoardView extends StatelessWidget {
     final top = _slotTop(seat, big);
     // 빈 칸 숫자는 그 칸이 놓인 반쪽 배경의 반대색 45%다(T04-N `.ht.e .rn`).
     final creamHalf = showCream && uid != null && pub.turnUid == uid;
-    final emptyInk = (creamHalf ? ElevenNoirColors.ink : ElevenNoirColors.cream)
-        .withValues(alpha: 0.45);
+    final emptyInk =
+        (creamHalf
+                ? mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink)
+                : mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream))
+            .withValues(alpha: 0.45);
     final auto =
         big &&
         uid != null &&
@@ -946,7 +1088,7 @@ class ElevenTabletBoardView extends StatelessWidget {
         Positioned.fill(child: tile),
         // 현재 라운드 큰 칸에는 선 표시를 하지 않는다(전적 칸만, 2026-11-29 하준 요청).
         if (!big && uid != null && uid == firstUid)
-          _firstBadge(big, round, seat),
+          _firstBadge(big, round, seat, mosiTheme: mosiTheme),
       ],
     );
     return Positioned(
@@ -996,10 +1138,17 @@ class ElevenTabletBoardView extends StatelessWidget {
     return ((color == ElevenTileColor.black ? 6 : 5) - used).clamp(0, 6);
   }
 
-  Widget _remaining(String? opponent, int seat, bool cream) {
+  Widget _remaining(
+    String? opponent,
+    int seat,
+    bool cream, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final black = _remainingColor(opponent, ElevenTileColor.black);
     final white = _remainingColor(opponent, ElevenTileColor.white);
-    final ink = cream ? ElevenNoirColors.ink : ElevenNoirColors.cream;
+    final ink = cream
+        ? mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink)
+        : mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream);
     // T04-N `.rem`: A는 오른쪽 아래, B는 왼쪽 위(180°). 띠 높이 110, 오른쪽·왼쪽 여백 28.
     return Positioned(
       top: seat == 1 ? 0 : null,
@@ -1025,9 +1174,21 @@ class ElevenTabletBoardView extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 22),
-            _remainingChip(black, ElevenTileColor.black, ink, seat),
+            _remainingChip(
+              black,
+              ElevenTileColor.black,
+              ink,
+              seat,
+              mosiTheme: mosiTheme,
+            ),
             const SizedBox(width: 22),
-            _remainingChip(white, ElevenTileColor.white, ink, seat),
+            _remainingChip(
+              white,
+              ElevenTileColor.white,
+              ink,
+              seat,
+              mosiTheme: mosiTheme,
+            ),
           ],
         ),
       ),
@@ -1038,8 +1199,9 @@ class ElevenTabletBoardView extends StatelessWidget {
     int count,
     ElevenTileColor color,
     Color ink,
-    int seat,
-  ) => Row(
+    int seat, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => Row(
     key: ValueKey('eleven-rem-$seat-${color.name}'),
     children: [
       Container(
@@ -1051,14 +1213,20 @@ class ElevenTabletBoardView extends StatelessWidget {
               : ElevenNoirColors.whiteTile,
           border: Border.all(
             color: color == ElevenTileColor.black
-                ? ElevenNoirColors.cream
-                : ElevenNoirColors.ink,
+                ? mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream)
+                : mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
             width: 2,
           ),
           borderRadius: BorderRadius.circular(8),
           boxShadow: color == ElevenTileColor.black
-              ? const [
-                  BoxShadow(color: ElevenNoirColors.ink, spreadRadius: 1.5),
+              ? [
+                  BoxShadow(
+                    color: mosiTheme.pick(
+                      MosiColorRole.text,
+                      ElevenNoirColors.ink,
+                    ),
+                    spreadRadius: 1.5,
+                  ),
                 ]
               : null,
         ),
@@ -1195,6 +1363,7 @@ class ElevenTabletBoardView extends StatelessWidget {
                             : ElevenV2Colors.lose,
                         size: ElevenV2ResultMotion.wordSize,
                         letterSpacing: 14,
+                        mosiTheme: MosiColorTheme.of(context),
                       ),
                 if (bannerOpacity > 0)
                   for (final seat in [1, 0])
@@ -1208,9 +1377,12 @@ class ElevenTabletBoardView extends StatelessWidget {
                       opacity: bannerOpacity,
                       scale: bannerScale,
                       word: endWord,
-                      color: ElevenNoirColors.cream,
+                      color: MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, ElevenNoirColors.cream),
                       size: ElevenV2GameEndBannerMotion.size,
                       letterSpacing: ElevenV2GameEndBannerMotion.letterSpacing,
+                      mosiTheme: MosiColorTheme.of(context),
                     ),
               ],
             );
@@ -1255,6 +1427,7 @@ class ElevenTabletBoardView extends StatelessWidget {
     required Color color,
     required double size,
     required double letterSpacing,
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
   }) {
     const height = ElevenV2ResultTimeline.wordHeight;
     final fill = ElevenNoirText.body(
@@ -1282,7 +1455,7 @@ class ElevenTabletBoardView extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Padding(
                   padding: const EdgeInsets.only(left: 14),
-                  child: _strokedText(word, fill),
+                  child: _strokedText(word, fill, mosiTheme: mosiTheme),
                 ),
               ),
             ),
@@ -1292,7 +1465,10 @@ class ElevenTabletBoardView extends StatelessWidget {
     );
   }
 
-  List<Widget> _finalSurface(EdgeInsets bleed) {
+  List<Widget> _finalSurface(
+    EdgeInsets bleed, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final pub = game.public;
     // T13-N·T13-D-N: 줄무늬 바탕, 가운데 점선, 마주 앉은 두 묶음.
     return [
@@ -1301,13 +1477,16 @@ class ElevenTabletBoardView extends StatelessWidget {
         const ElevenNoirStage(),
         key: const ValueKey('eleven-final-stage'),
       ),
-      const Positioned(
+      Positioned(
         top: 416,
         left: 24,
         width: 1146,
         height: 2,
         child: CustomPaint(
-          painter: _DashedLinePainter(color: ElevenV2Colors.ringTrackOnInk),
+          painter: _DashedLinePainter(
+            color: ElevenV2Colors.ringTrackOnInk,
+            mosiTheme: mosiTheme,
+          ),
         ),
       ),
       for (final seat in [1, 0])
@@ -1321,14 +1500,18 @@ class ElevenTabletBoardView extends StatelessWidget {
             // T13 `.grp`는 높이 300 안에 가운데 맞춤이고 넘치는 부분도 그대로 보인다.
             child: OverflowBox(
               maxHeight: double.infinity,
-              child: _finalGroup(seat, pub.isDraw),
+              child: _finalGroup(seat, pub.isDraw, mosiTheme: mosiTheme),
             ),
           ),
         ),
     ];
   }
 
-  Widget _finalGroup(int seat, bool draw) {
+  Widget _finalGroup(
+    int seat,
+    bool draw, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) {
     final pub = game.public;
     final uid = _uid(seat);
     final other = _uid(1 - seat);
@@ -1350,6 +1533,7 @@ class ElevenTabletBoardView extends StatelessWidget {
               ? ElevenScreenCopy.pillWin
               : ElevenScreenCopy.pillLose,
           on: won,
+          mosiTheme: mosiTheme,
         ),
         const SizedBox(height: 18),
         Text(
@@ -1357,7 +1541,10 @@ class ElevenTabletBoardView extends StatelessWidget {
           style: ElevenNoirText.body(
             20,
             weight: FontWeight.w700,
-            color: ElevenNoirColors.greyBeige,
+            color: mosiTheme.pick(
+              MosiColorRole.textMuted,
+              ElevenNoirColors.greyBeige,
+            ),
             letterSpacing: 2,
           ),
         ),
@@ -1371,7 +1558,10 @@ class ElevenTabletBoardView extends StatelessWidget {
               ownScore.toString(),
               style: ElevenNoirText.number(
                 84,
-                color: ElevenNoirColors.cream,
+                color: mosiTheme.pick(
+                  MosiColorRole.surface,
+                  ElevenNoirColors.cream,
+                ),
                 letterSpacing: 2,
                 height: 1,
               ),
@@ -1406,6 +1596,7 @@ class ElevenTabletBoardView extends StatelessWidget {
               ElevenNoirIconKind.restart,
               onRestart,
               home: false,
+              mosiTheme: mosiTheme,
             ),
             const SizedBox(width: 16),
             _finalButton(
@@ -1413,6 +1604,7 @@ class ElevenTabletBoardView extends StatelessWidget {
               ElevenNoirIconKind.home,
               onHome,
               home: true,
+              mosiTheme: mosiTheme,
             ),
           ],
         ),
@@ -1422,12 +1614,21 @@ class ElevenTabletBoardView extends StatelessWidget {
 
   /// T13 `.pill`: 높이 72, 반경 18, 테두리 3, 그림자 `0 5px 0`, 30/900 자간 2.
   /// 이긴 쪽은 빨강 바탕·크림 글자, 진 쪽·무승부는 크림 바탕·잉크 글자.
-  Widget _finalPill(String label, {required bool on}) => Container(
+  Widget _finalPill(
+    String label, {
+    required bool on,
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => Container(
     height: 72,
     padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
     decoration: BoxDecoration(
-      color: on ? ElevenNoirColors.red : ElevenNoirColors.cream,
-      border: Border.all(color: ElevenNoirColors.ink, width: 3),
+      color: on
+          ? ElevenNoirColors.red
+          : mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
+      border: Border.all(
+        color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
+        width: 3,
+      ),
       borderRadius: BorderRadius.circular(18),
       boxShadow: ElevenNoirShadow.regular,
     ),
@@ -1436,7 +1637,9 @@ class ElevenTabletBoardView extends StatelessWidget {
       style: ElevenNoirText.body(
         30,
         weight: FontWeight.w900,
-        color: on ? ElevenNoirColors.cream : ElevenNoirColors.ink,
+        color: on
+            ? mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream)
+            : mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
         letterSpacing: 2,
       ),
     ),
@@ -1449,6 +1652,7 @@ class ElevenTabletBoardView extends StatelessWidget {
     ElevenNoirIconKind icon,
     VoidCallback action, {
     required bool home,
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
   }) => Semantics(
     button: true,
     label: label,
@@ -1459,19 +1663,28 @@ class ElevenTabletBoardView extends StatelessWidget {
         constraints: const BoxConstraints(minWidth: 176),
         padding: const EdgeInsets.symmetric(horizontal: 20),
         decoration: BoxDecoration(
-          color: home ? ElevenNoirColors.ink : ElevenNoirColors.warnRed,
+          color: home
+              ? mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink)
+              : ElevenNoirColors.warnRed,
           border: Border.all(
-            color: home ? ElevenNoirColors.cream : ElevenNoirColors.ink,
+            color: home
+                ? mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream)
+                : mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
             width: 3,
           ),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: home ? ElevenV2Colors.homeDrop : ElevenNoirColors.ink,
+              color: home
+                  ? ElevenV2Colors.homeDrop
+                  : mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
               offset: const Offset(0, 5),
             ),
             if (home)
-              const BoxShadow(color: ElevenNoirColors.ink, spreadRadius: 2),
+              BoxShadow(
+                color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
+                spreadRadius: 2,
+              ),
           ],
         ),
         child: Row(
@@ -1482,7 +1695,10 @@ class ElevenTabletBoardView extends StatelessWidget {
               icon,
               size: 24,
               strokeWidth: 2.6,
-              color: ElevenNoirColors.cream,
+              color: mosiTheme.pick(
+                MosiColorRole.surface,
+                ElevenNoirColors.cream,
+              ),
             ),
             const SizedBox(width: 10),
             ExcludeSemantics(
@@ -1491,7 +1707,10 @@ class ElevenTabletBoardView extends StatelessWidget {
                 style: ElevenNoirText.body(
                   21,
                   weight: FontWeight.w900,
-                  color: ElevenNoirColors.cream,
+                  color: mosiTheme.pick(
+                    MosiColorRole.surface,
+                    ElevenNoirColors.cream,
+                  ),
                 ),
               ),
             ),
@@ -1501,13 +1720,21 @@ class ElevenTabletBoardView extends StatelessWidget {
     ),
   );
 
-  Widget _menuButton(bool rules, String label, VoidCallback action) => SizedBox(
+  Widget _menuButton(
+    bool rules,
+    String label,
+    VoidCallback action, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => SizedBox(
     width: 60,
     height: 60,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: ElevenNoirColors.cream,
-        border: Border.all(color: ElevenNoirColors.ink, width: 3),
+        color: mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
+        border: Border.all(
+          color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
+          width: 3,
+        ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: ElevenNoirShadow.regular,
       ),
@@ -1673,6 +1900,7 @@ class _RingPulseState extends State<_RingPulse> {
           fraction: widget.fraction,
           colorProgress: colorProgress,
           visible: visible,
+          mosiTheme: MosiColorTheme.of(context),
         ),
       ),
     );
@@ -1680,10 +1908,13 @@ class _RingPulseState extends State<_RingPulse> {
 }
 
 class _RingPainter extends CustomPainter {
+  final MosiColorTheme mosiTheme;
+
   const _RingPainter({
     required this.fraction,
     required this.colorProgress,
     required this.visible,
+    this.mosiTheme = MosiColorTheme.base,
   });
   final double fraction;
   final double colorProgress;
@@ -1720,13 +1951,13 @@ class _RingPainter extends CustomPainter {
       ..lineTo(size.width / 2, inset)
       ..close();
     final track = Paint()
-      ..color = ElevenV2Colors.ringTrackOnCream
+      ..color = mosiTheme.resolve(ElevenV2Colors.ringTrackOnCream)
       ..style = PaintingStyle.stroke
       ..strokeWidth = ElevenV2RingMotion.strokeWidth;
     final progress = Paint()
       ..color = Color.lerp(
-        ElevenV2Colors.ring,
-        ElevenV2Colors.ringWarn,
+        mosiTheme.resolve(ElevenV2Colors.ring),
+        mosiTheme.resolve(ElevenV2Colors.ringWarn),
         colorProgress,
       )!
       ..style = PaintingStyle.stroke
@@ -1749,20 +1980,26 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter oldDelegate) =>
-      oldDelegate.fraction != fraction ||
-      oldDelegate.colorProgress != colorProgress ||
-      oldDelegate.visible != visible;
+      oldDelegate.mosiTheme != mosiTheme ||
+      (oldDelegate.fraction != fraction ||
+          oldDelegate.colorProgress != colorProgress ||
+          oldDelegate.visible != visible);
 }
 
 /// 가로 점선(`border-top:2px dashed`). 대시 6, 간격 6.
 class _DashedLinePainter extends CustomPainter {
-  const _DashedLinePainter({required this.color});
+  final MosiColorTheme mosiTheme;
+
+  const _DashedLinePainter({
+    required this.color,
+    this.mosiTheme = MosiColorTheme.base,
+  });
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = color
+      ..color = mosiTheme.resolve(color)
       ..strokeWidth = size.height;
     final y = size.height / 2;
     for (var x = 0.0; x < size.width; x += 12) {
@@ -1772,5 +2009,5 @@ class _DashedLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedLinePainter oldDelegate) =>
-      oldDelegate.color != color;
+      oldDelegate.mosiTheme != mosiTheme || (oldDelegate.color != color);
 }

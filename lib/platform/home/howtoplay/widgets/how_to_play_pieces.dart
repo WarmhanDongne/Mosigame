@@ -1,3 +1,7 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -23,7 +27,7 @@ double segment(
 
 /// 기기 테두리 색입니다. 밝은 테마와 어두운 테마 모두에서 '기기'로 보이도록
 /// 테마 색을 따르지 않고 고정합니다.
-const Color guideDeviceFrame = Color(0xFF2A2825);
+const Color guideDeviceFrame = PlatformPaints.guideDevice;
 
 /// 정규화 좌표([center], 0~1)를 기준으로 자식을 판 위에 중앙 정렬해 놓습니다.
 Widget placeAt({
@@ -96,8 +100,8 @@ class GuideTable extends StatelessWidget {
             boxShadow: [
               BoxShadow(
                 color: colors.text.withValues(alpha: 0.06),
-                blurRadius: 26,
-                offset: const Offset(0, 12),
+                blurRadius: PlatformUiDimensions.shadowBlurRadius26,
+                offset: PlatformUiEffects.shadow0x12,
               ),
             ],
           ),
@@ -138,7 +142,10 @@ class GuideTablet extends StatelessWidget {
         borderRadius: BorderRadius.circular(width * 0.06),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              Colors.black,
+            ).withValues(alpha: 0.22),
             blurRadius: width * 0.12,
             offset: Offset(0, width * 0.04),
           ),
@@ -193,7 +200,10 @@ class GuidePhone extends StatelessWidget {
           borderRadius: BorderRadius.circular(width * 0.22),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.2),
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                Colors.black,
+              ).withValues(alpha: 0.2),
               blurRadius: width * 0.28,
               offset: Offset(0, width * 0.1),
             ),

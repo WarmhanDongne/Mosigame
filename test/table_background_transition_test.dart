@@ -144,7 +144,7 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 1000));
           await _expectEdges(tester, key, useImage ? _imageColor : _gameColor);
-          expect(find.byType(CircularProgressIndicator), findsNothing);
+          expect(find.byType(MosiLoadingDots), findsNothing);
           expect(find.textContaining('게임을 준비 중'), findsNothing);
           await tester.pump(const Duration(milliseconds: 700));
           await tester.pump(const Duration(milliseconds: 300));
@@ -227,7 +227,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.widgetWithText(MosiButton, '대기실'));
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(MosiLoadingDots), findsNothing);
     expect(find.widgetWithText(MosiButton, '대기실'), findsOneWidget);
     pending.complete(false);
     await tester.pump();

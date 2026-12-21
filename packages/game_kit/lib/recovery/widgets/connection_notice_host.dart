@@ -8,6 +8,7 @@
 // ========================[ import ]==========================
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_motion.dart';
 
 // ============================================================
 
@@ -214,11 +215,11 @@ class _ConnectionNoticeHostState extends State<ConnectionNoticeHost> {
           child: IgnorePointer(
             child: AnimatedSlide(
               offset: visible ? Offset.zero : const Offset(0, 1.1),
-              duration: const Duration(milliseconds: 280),
+              duration: MosiMotion.appear,
               curve: visible ? Curves.easeOutBack : Curves.easeInCubic,
               child: AnimatedOpacity(
                 opacity: visible ? 1 : 0,
-                duration: const Duration(milliseconds: 220),
+                duration: MosiMotion.appear,
                 // 띠는 Scaffold 바깥에 얹힐 수 있어 Material을 깔아 글자 기본
                 // 스타일(밑줄 없음)을 받게 합니다.
                 child: Material(

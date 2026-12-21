@@ -65,12 +65,11 @@ export function isValidRoomNickname(nickname: string): boolean {
 }
 
 type RoomProfilePlayer = RoomProfilePreviewSource;
-export type RoomProfileConflict = "character" | "nickname" | null;
+export type RoomProfileConflict = "nickname" | null;
 
 /**
- * Chooses the most useful room-profile conflict for the client. A generated
- * guest nickname follows its character, so when both collide the character is
- * the actionable cause and must be reported first.
+ * Checks the room nickname conflict. Profile images are intentionally reusable;
+ * only the nickname is unique in a room (and globally in the profile store).
  * @param {Record<string, RoomProfilePlayer>} players Current room players.
  * @param {string} uid Joining player UID.
  * @param {string} nickname Effective nickname.
@@ -88,9 +87,6 @@ export function roomProfileConflict(
     ([playerUid, player]) =>
       playerUid !== uid && isRoomProfileReserved(player, now),
   );
-  if (peers.some(([, player]) => player?.characterId === characterId)) {
-    return "character";
-  }
   if (peers.some(([, player]) => player?.nickname === nickname)) {
     return "nickname";
   }
@@ -123,6 +119,7 @@ type JoinRealtimeRoomData = {
   nickname?: unknown;
   characterId?: unknown;
   preserveProfile?: unknown;
+  profileUpdate?: unknown;
   roomInstanceId?: unknown;
   membershipId?: unknown;
   expectedConnectionSeq?: unknown;
@@ -262,6 +259,7 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
       throw new HttpsError("invalid-argument", "올바른 캐릭터를 선택해주세요.");
     }
     const preserveProfile = request.data?.preserveProfile === true;
+    const profileUpdate = request.data?.profileUpdate === true;
     const operationId = parseSessionId(request.data?.operationId, "작업 ID");
     const expectedRoomId = parseSessionId(request.data?.roomInstanceId, "방 세션");
     const connectionId = randomUUID();
@@ -336,7 +334,8 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
 
         const roomIsWaiting = (currentRoom.status ?? "waiting") === "waiting" &&
           currentRoom.game?.public?.status !== "playing";
-        const keepExistingProfile = preserveProfile || !roomIsWaiting;
+        const keepExistingProfile =
+          !profileUpdate && (preserveProfile || !roomIsWaiting);
         const effectiveNickname = keepExistingProfile &&
           existingPlayer && typeof existingPlayer.nickname === "string" ?
           existingPlayer.nickname : nickname;
@@ -347,14 +346,6 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
         const profileConflict = roomProfileConflict(
           players, uid, effectiveNickname, effectiveCharacterId, now,
         );
-        if (profileConflict === "character") {
-          rejection = new HttpsError(
-            "already-exists",
-            "이미 선택된 캐릭터입니다.",
-            {reason: "characterTaken"},
-          );
-          return;
-        }
         if (profileConflict === "nickname") {
           rejection = new HttpsError(
             "already-exists",

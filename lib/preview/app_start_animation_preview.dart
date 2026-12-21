@@ -1,3 +1,4 @@
+import 'support/palette_preview_app.dart';
 import 'package:flutter/material.dart';
 import 'package:project00/platform/startup/startup_boot.dart';
 import 'package:project00/platform/startup/startup_splash.dart';
@@ -5,9 +6,9 @@ import 'package:project00/preview/support/preview_chrome.dart';
 
 void main() => runApp(buildAppStartAnimationPreview());
 
-Widget buildAppStartAnimationPreview() => const MosigamePreviewApp(
+Widget buildAppStartAnimationPreview() => PalettePreviewApp(
   title: '앱 시작 애니메이션 Preview',
-  home: _AppStartAnimationPreview(),
+  builder: (_) => const _AppStartAnimationPreview(),
 );
 
 class _AppStartAnimationPreview extends StatefulWidget {
@@ -22,6 +23,7 @@ class _AppStartAnimationPreviewState extends State<_AppStartAnimationPreview> {
   int _revision = 0;
   bool _failure = false;
   bool _exiting = false;
+  bool _roomPreparing = false;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -29,8 +31,9 @@ class _AppStartAnimationPreviewState extends State<_AppStartAnimationPreview> {
       children: [
         PreviewControlBar(
           title: '앱 시작 · 휴대폰 블록 → 모시겜 로고',
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               FilterChip(
                 label: const Text('실패 화면'),
@@ -46,6 +49,17 @@ class _AppStartAnimationPreviewState extends State<_AppStartAnimationPreview> {
                 label: const Text('앱으로 나가기'),
                 selected: _exiting,
                 onSelected: (value) => setState(() => _exiting = value),
+              ),
+              const SizedBox(width: 8),
+              FilterChip(
+                label: const Text('태블릿 방 준비 중'),
+                selected: _roomPreparing,
+                onSelected: (value) => setState(() {
+                  _roomPreparing = value;
+                  _failure = false;
+                  _exiting = false;
+                  _revision++;
+                }),
               ),
               const SizedBox(width: 8),
               IconButton.filledTonal(
@@ -77,6 +91,7 @@ class _AppStartAnimationPreviewState extends State<_AppStartAnimationPreview> {
                       _revision++;
                     }),
                     exiting: _exiting,
+                    showPendingRetry: !_roomPreparing,
                     onExitDone: () => setState(() => _exiting = false),
                   ),
                 ),

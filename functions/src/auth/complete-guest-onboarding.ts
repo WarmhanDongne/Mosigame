@@ -50,6 +50,8 @@ export const completeGuestOnboarding = onCall(
       const now = FieldValue.serverTimestamp();
       transaction.set(userRef, {
         uid, email: null, nickname: generatedNickname, profileImageUrl: null,
+        nicknameKey: generatedNickname.toLocaleLowerCase("ko-KR"),
+        profileCharacterId: "cat",
         createdAt: now, updatedAt: now,
         consents: {...consents, agreedAt: now},
       });

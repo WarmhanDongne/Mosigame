@@ -8,6 +8,7 @@
 // ========================[ import ]==========================
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
@@ -94,7 +95,7 @@ class _GameConnectingOverlayState extends State<GameConnectingOverlay> {
         ignoring: !visible,
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
-          duration: const Duration(milliseconds: 300),
+          duration: MosiMotion.fade,
           // 보이지 않을 때는 트리에서도 뺍니다. 투명한 버튼이 남아 있으면
           // 접근성 트리에 잡히고, 테스트에서도 '없다'고 말할 수 없습니다.
           child: !visible
@@ -132,12 +133,12 @@ class _GameConnectingOverlayState extends State<GameConnectingOverlay> {
                           const SizedBox(height: 12),
                         ],
                         if (_showExit && widget.onRetry != null)
-                          TextButton(
+                          MosiPressSink(child: TextButton(
                             onPressed: widget.onRetry,
                             child: Text('다시 연결하기'.localized),
-                          ),
+                          )),
                         if (widget.onExit != null)
-                          OutlinedButton(
+                          MosiPressSink(child: OutlinedButton(
                             onPressed: widget.onExit,
                             style: OutlinedButton.styleFrom(
                               foregroundColor: Colors.white,
@@ -148,7 +149,7 @@ class _GameConnectingOverlayState extends State<GameConnectingOverlay> {
                               ),
                             ),
                             child: Text(GameFlowCopy.leaveGame.localized),
-                          ),
+                          )),
                       ],
                     ),
                   ),

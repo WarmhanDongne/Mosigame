@@ -524,11 +524,18 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
     final error = _initializationError;
     if (error != null || _args == null) {
       return Scaffold(
-        backgroundColor: ElevenNoirColors.table,
+        backgroundColor: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
         body: Center(
           child: Text(
             error ?? GameFlowCopy.gameOpenFailed,
-            style: ElevenNoirText.body(20, color: ElevenNoirColors.cream),
+            style: ElevenNoirText.body(
+              20,
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, ElevenNoirColors.cream),
+            ),
           ),
         ),
       );
@@ -546,7 +553,9 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
         _timeoutCommand.needsRetry ||
         game.errorMessage != null;
     return Scaffold(
-      backgroundColor: ElevenNoirColors.table,
+      backgroundColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
       body: GameRecoveryLayer(
         session: controller.recoverySession,
         request: GameRequestRecovery(

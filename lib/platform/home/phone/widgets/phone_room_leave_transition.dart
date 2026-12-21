@@ -1,10 +1,24 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
+import 'package:project00/platform/widgets/platform_confirm_dialog.dart';
 
 enum PhoneRoomLeaveStage { idle, leaving, failed }
+
+/// 나가는 중을 보여 주는 방식입니다.
+enum PhoneRoomLeavePresentation {
+  /// 화면 전체가 테마 색으로 덮이고 문·종이가 날아갑니다(강퇴 등 강제 퇴장).
+  fullScreen,
+
+  /// 대기실 위에 어두운 막과 진행 카드만 띄웁니다(직접 나가기, 나가기 A안).
+  /// 확인 팝업에서 이어져 같은 자리에 카드가 남는 것처럼 보입니다.
+  card,
+}
 
 /// 대기실을 보존한 채 퇴장 요청의 체감 전환만 담당합니다.
 ///
@@ -23,6 +37,7 @@ class PhoneRoomLeaveTransition extends StatelessWidget {
     this.errorMessage,
     this.transitionTitle,
     this.transitionSubtitle,
+    this.presentation = PhoneRoomLeavePresentation.fullScreen,
   });
 
   final PhoneRoomLeaveStage stage;
@@ -34,16 +49,16 @@ class PhoneRoomLeaveTransition extends StatelessWidget {
   final String? errorMessage;
   final String? transitionTitle;
   final String? transitionSubtitle;
+  final PhoneRoomLeavePresentation presentation;
 
   @override
   Widget build(BuildContext context) {
     final theme = MosiGameArt.of(gameId ?? '').shelfTheme;
-    final background = gameId?.isNotEmpty == true
-        ? theme.ground
-        : MosiColors.violet;
-    final foreground = background.computeLuminance() < .42
-        ? MosiColors.white
-        : MosiColors.navy;
+    final violet = context.mosiColor(MosiColors.violet);
+    final white = context.mosiColor(MosiColors.white);
+    final navy = context.mosiColor(MosiColors.navy);
+    final background = gameId?.isNotEmpty == true ? theme.ground : violet;
+    final foreground = background.computeLuminance() < .42 ? white : navy;
     return AnimatedBuilder(
       animation: progress,
       child: child,
@@ -60,7 +75,17 @@ class PhoneRoomLeaveTransition extends StatelessWidget {
                 ignoring: stage != PhoneRoomLeaveStage.idle,
                 child: child,
               ),
-              if (stage == PhoneRoomLeaveStage.leaving || t > 0)
+              // 확인 팝업 안에서 기다리는 동안(진행률 0)은 팝업이 진행 카드를
+              // 대신 보여 주므로 대기실 위에는 띄우지 않습니다.
+              if (presentation == PhoneRoomLeavePresentation.card && t > 0)
+                _LeavingCard(
+                  key: const Key('phone-room-leaving'),
+                  progress: t,
+                  title: transitionTitle,
+                  subtitle: transitionSubtitle,
+                ),
+              if (presentation == PhoneRoomLeavePresentation.fullScreen &&
+                  (stage == PhoneRoomLeaveStage.leaving || t > 0))
                 IgnorePointer(
                   child: PhoneBackgroundReveal(
                     key: const Key('phone-room-leaving-background'),
@@ -68,7 +93,8 @@ class PhoneRoomLeaveTransition extends StatelessWidget {
                     progress: t,
                   ),
                 ),
-              if (stage == PhoneRoomLeaveStage.leaving || t > 0)
+              if (presentation == PhoneRoomLeavePresentation.fullScreen &&
+                  (stage == PhoneRoomLeaveStage.leaving || t > 0))
                 Opacity(
                   opacity: t,
                   child: _LeavingRoomView(
@@ -90,6 +116,70 @@ class PhoneRoomLeaveTransition extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// 직접 나가기(A안)의 진행 화면입니다. 어두운 막 위에 공용 진행 카드가
+/// 요소 등장 규칙(0.92배·8px)으로 떠오릅니다.
+class _LeavingCard extends StatelessWidget {
+  const _LeavingCard({
+    super.key,
+    required this.progress,
+    this.title,
+    this.subtitle,
+  });
+
+  final double progress;
+  final String? title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = progress.clamp(0.0, 1.0);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        IgnorePointer(
+          child: ColoredBox(
+            color: context
+                .mosiColor(MosiColors.scrim)
+                .withValues(alpha: context.mosiColor(MosiColors.scrim).a * p),
+          ),
+        ),
+        SafeArea(
+          child: Center(
+            child: Opacity(
+              opacity: p,
+              child: Transform.translate(
+                offset: Offset(0, MosiMotion.appearRise * (1 - p)),
+                child: Transform.scale(
+                  scale:
+                      MosiMotion.appearScale + (1 - MosiMotion.appearScale) * p,
+                  child: PlatformStatusCard(
+                    title:
+                        title ??
+                        GameLocale.select(
+                          ko: '그룹에서 나가는 중이에요',
+                          en: 'Leaving the room',
+                          zhHans: '正在离开房间',
+                          zhHant: '正在離開房間',
+                        ),
+                    message:
+                        subtitle ??
+                        GameLocale.select(
+                          ko: '끝나면 홈으로 돌아가요',
+                          en: "You'll return home when it's done",
+                          zhHans: '完成后将返回首页',
+                          zhHant: '完成後將返回首頁',
+                        ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -157,7 +247,7 @@ class _LeavingRoomView extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 25,
+                      size: PlatformUiDimensions.text25,
                       weight: FontWeight.w700,
                       color: foreground,
                       height: 1.25,
@@ -174,7 +264,7 @@ class _LeavingRoomView extends StatelessWidget {
                         ),
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 15,
+                      size: PlatformUiDimensions.text15,
                       color: foreground.withValues(alpha: .76),
                     ),
                   ),
@@ -192,61 +282,64 @@ class _ExitDoor extends StatelessWidget {
   const _ExitDoor();
 
   @override
-  Widget build(BuildContext context) => Transform.rotate(
-    angle: -.045,
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: 10,
-          top: 8,
-          child: Container(
+  Widget build(BuildContext context) {
+    final navy = context.mosiColor(MosiColors.navy);
+    final lime = context.mosiColor(MosiColors.lime);
+    final ink = context.mosiColor(MosiColors.ink);
+    final white = context.mosiColor(MosiColors.white);
+    return Transform.rotate(
+      angle: -.045,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 10,
+            top: 8,
+            child: Container(
+              width: 72,
+              height: 94,
+              decoration: BoxDecoration(
+                color: navy,
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+          Container(
             width: 72,
             height: 94,
             decoration: BoxDecoration(
-              color: MosiColors.navy,
+              color: lime,
+              border: Border.all(color: ink, width: 4),
               borderRadius: BorderRadius.circular(10),
             ),
+            child: Align(
+              alignment: const Alignment(.52, .06),
+              child: Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
+              ),
+            ),
           ),
-        ),
-        Container(
-          width: 72,
-          height: 94,
-          decoration: BoxDecoration(
-            color: MosiColors.lime,
-            border: Border.all(color: MosiColors.ink, width: 4),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Align(
-            alignment: const Alignment(.52, .06),
+          Positioned(
+            right: -12,
+            top: 10,
+            bottom: -1,
             child: Container(
-              width: 9,
-              height: 9,
-              decoration: const BoxDecoration(
-                color: MosiColors.ink,
-                shape: BoxShape.circle,
+              width: 15,
+              decoration: BoxDecoration(
+                color: white,
+                border: Border.all(color: ink, width: 4),
+                borderRadius: const BorderRadius.horizontal(
+                  right: Radius.circular(6),
+                ),
               ),
             ),
           ),
-        ),
-        Positioned(
-          right: -12,
-          top: 10,
-          bottom: -1,
-          child: Container(
-            width: 15,
-            decoration: BoxDecoration(
-              color: MosiColors.white,
-              border: Border.all(color: MosiColors.ink, width: 4),
-              borderRadius: const BorderRadius.horizontal(
-                right: Radius.circular(6),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class _LeavingDots extends StatefulWidget {
@@ -292,9 +385,15 @@ class _LeavingDotsState extends State<_LeavingDots>
             width: 14,
             height: 14,
             decoration: BoxDecoration(
-              color: _dotColor(index),
+              color: _dotColor(context, index),
               shape: BoxShape.circle,
-              border: Border.all(color: MosiColors.navy, width: 1.5),
+              border: Border.all(
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.navy,
+                ),
+                width: 1.5,
+              ),
             ),
           ),
         ],
@@ -302,9 +401,11 @@ class _LeavingDotsState extends State<_LeavingDots>
     ),
   );
 
-  Color _dotColor(int index) {
+  Color _dotColor(BuildContext context, int index) {
     final phase = (_controller.value * 3).floor() % 3;
-    return phase == index ? MosiColors.lime : MosiColors.white;
+    return phase == index
+        ? context.mosiColor(MosiColors.lime)
+        : context.mosiColor(MosiColors.white);
   }
 }
 
@@ -320,28 +421,33 @@ class _FlyingPaper extends StatelessWidget {
   final Offset offset;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: alignment,
-    child: Transform.translate(
-      offset: offset,
-      child: Transform.rotate(
-        angle: angle,
-        child: Container(
-          width: 148,
-          height: 64,
-          margin: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: MosiColors.white.withValues(alpha: .9),
-            border: Border.all(color: MosiColors.ink, width: 3),
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
-              BoxShadow(color: MosiColors.navy, offset: Offset(5, 5)),
-            ],
+  Widget build(BuildContext context) {
+    final white = context.mosiColor(MosiColors.white);
+    final ink = context.mosiColor(MosiColors.ink);
+    final navy = context.mosiColor(MosiColors.navy);
+    return Align(
+      alignment: alignment,
+      child: Transform.translate(
+        offset: offset,
+        child: Transform.rotate(
+          angle: angle,
+          child: Container(
+            width: 148,
+            height: 64,
+            margin: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: white.withValues(alpha: .9),
+              border: Border.all(color: ink, width: 3),
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(color: navy, offset: PlatformUiEffects.shadow5x5),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _LeaveFailurePanel extends StatelessWidget {
@@ -357,133 +463,150 @@ class _LeaveFailurePanel extends StatelessWidget {
   final VoidCallback onReturn;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      const ModalBarrier(dismissible: false, color: Color(0x240E0A3D)),
-      SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(18, 82, 18, 0),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF8F5),
-              border: Border.all(color: MosiColors.red, width: 3),
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: const [
-                BoxShadow(color: MosiColors.navy, offset: Offset(5, 5)),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                        color: MosiColors.red,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Text(
-                        '!',
-                        style: TextStyle(
-                          color: MosiColors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                          height: 1,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            GameLocale.select(
-                              ko: '그룹에서 나가지 못했어요',
-                              en: 'Could not leave the room',
-                              zhHans: '无法离开房间',
-                              zhHant: '無法離開房間',
-                            ),
-                            style: MosiFonts.sans(
-                              locale: Localizations.maybeLocaleOf(context),
-                              size: 18,
-                              weight: FontWeight.w700,
-                              color: MosiColors.red,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            errorMessage ??
-                                GameLocale.select(
-                                  ko: '연결을 확인하고 다시 시도해 주세요',
-                                  en: 'Check your connection and try again',
-                                  zhHans: '请检查网络连接后重试',
-                                  zhHant: '請檢查網路連線後重試',
-                                ),
-                            style: MosiFonts.sans(
-                              locale: Localizations.maybeLocaleOf(context),
-                              size: 13,
-                              color: MosiColors.navy,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+  Widget build(BuildContext context) {
+    final navy = context.mosiColor(MosiColors.navy);
+    final red = context.mosiColor(MosiColors.red);
+    final white = context.mosiColor(MosiColors.white);
+    final lime = context.mosiColor(MosiColors.lime);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ModalBarrier(
+          dismissible: false,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            PlatformPaints.navyAlpha24,
+          ),
+        ),
+        SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(18, 82, 18, 0),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  PlatformPaints.exitPaper,
                 ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: MosiButton(
-                        label: GameLocale.select(
-                          ko: '대기실로 돌아가기',
-                          en: 'View waiting room',
-                          zhHans: '返回等候室',
-                          zhHant: '返回等候室',
+                border: Border.all(color: red, width: 3),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(color: navy, offset: PlatformUiEffects.shadow5x5),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: red,
+                          shape: BoxShape.circle,
                         ),
-                        variant: MosiButtonVariant.outline,
-                        height: 48,
-                        fontSize: 13,
-                        shadowOffset: 3,
-                        expand: true,
-                        onPressed: onReturn,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: MosiButton(
-                        label: GameLocale.select(
-                          ko: '다시 시도',
-                          en: 'Retry',
-                          zhHans: '重试',
-                          zhHant: '重試',
+                        child: Text(
+                          '!',
+                          style: TextStyle(
+                            color: white,
+                            fontSize: PlatformUiDimensions.text24,
+                            fontWeight: FontWeight.w900,
+                            height: 1,
+                          ),
                         ),
-                        background: MosiColors.lime,
-                        foreground: MosiColors.navy,
-                        height: 48,
-                        fontSize: 14,
-                        shadowOffset: 3,
-                        expand: true,
-                        onPressed: onRetry,
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              GameLocale.select(
+                                ko: '그룹에서 나가지 못했어요',
+                                en: 'Could not leave the room',
+                                zhHans: '无法离开房间',
+                                zhHant: '無法離開房間',
+                              ),
+                              style: MosiFonts.sans(
+                                locale: Localizations.maybeLocaleOf(context),
+                                size: PlatformUiDimensions.text18,
+                                weight: FontWeight.w700,
+                                color: red,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              errorMessage ??
+                                  GameLocale.select(
+                                    ko: '연결을 확인하고 다시 시도해 주세요',
+                                    en: 'Check your connection and try again',
+                                    zhHans: '请检查网络连接后重试',
+                                    zhHant: '請檢查網路連線後重試',
+                                  ),
+                              style: MosiFonts.sans(
+                                locale: Localizations.maybeLocaleOf(context),
+                                size: PlatformUiDimensions.text13,
+                                color: navy,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: MosiButton(
+                          label: GameLocale.select(
+                            ko: '대기실로 돌아가기',
+                            en: 'View waiting room',
+                            zhHans: '返回等候室',
+                            zhHant: '返回等候室',
+                          ),
+                          variant: MosiButtonVariant.outline,
+                          height: PlatformUiDimensions.buttonHeight48,
+                          fontSize: PlatformUiDimensions.buttonFontSize13,
+                          shadowOffset:
+                              PlatformUiDimensions.buttonShadowOffset3,
+                          expand: true,
+                          onPressed: onReturn,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: MosiButton(
+                          label: GameLocale.select(
+                            ko: '다시 시도',
+                            en: 'Retry',
+                            zhHans: '重试',
+                            zhHant: '重試',
+                          ),
+                          background: lime,
+                          foreground: navy,
+                          height: PlatformUiDimensions.buttonHeight48,
+                          fontSize: PlatformUiDimensions.buttonFontSize14,
+                          shadowOffset:
+                              PlatformUiDimensions.buttonShadowOffset3,
+                          expand: true,
+                          onPressed: onRetry,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }

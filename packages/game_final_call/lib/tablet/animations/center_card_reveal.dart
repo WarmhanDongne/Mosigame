@@ -14,6 +14,7 @@ import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/widgets/card_view.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -173,7 +174,10 @@ class FinalCallDeckPile extends StatelessWidget {
         label: FinalCallCopy.deckCount(0),
         child: CustomPaint(
           size: Size(cardWidth, height),
-          painter: _EmptyDeckPainter(unit: unit),
+          painter: _EmptyDeckPainter(
+            unit: unit,
+            mosiTheme: MosiColorTheme.of(context),
+          ),
           child: SizedBox(
             width: cardWidth,
             height: height,
@@ -182,8 +186,11 @@ class FinalCallDeckPile extends StatelessWidget {
                 '0',
                 style: finalCallPopText(
                   44 * unit,
-                  color: FinalCallColors.ink.withValues(alpha: .55),
+                  color: MosiColorTheme.of(context)
+                      .pick(MosiColorRole.text, FinalCallColors.ink)
+                      .withValues(alpha: .55),
                   height: 1,
+                  mosiTheme: MosiColorTheme.of(context),
                 ),
               ),
             ),
@@ -205,11 +212,18 @@ class FinalCallDeckPile extends StatelessWidget {
           boxShadow: [
             if (layers >= 2)
               BoxShadow(
-                color: FinalCallColors.violetDeep,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.primaryStrong, FinalCallColors.violetDeep),
                 offset: Offset(step * 2, step * 2),
               ),
             if (layers >= 1)
-              BoxShadow(color: FinalCallColors.ink, offset: Offset(step, step)),
+              BoxShadow(
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.text, FinalCallColors.ink),
+                offset: Offset(step, step),
+              ),
           ],
         ),
         child: FinalCallCardView(faceDown: true, width: cardWidth),
@@ -239,6 +253,7 @@ class FinalCallDeckCountSticker extends StatelessWidget {
         child: CustomPaint(
           painter: _StarStickerPainter(
             color: low ? FinalCallColors.red : FinalCallColors.yellow,
+            mosiTheme: MosiColorTheme.of(context),
           ),
           child: Center(
             child: Padding(
@@ -249,9 +264,19 @@ class FinalCallDeckCountSticker extends StatelessWidget {
                   '$count',
                   style: finalCallPopText(
                     (count >= 10 ? 22 : 26) * unit,
-                    color: low ? Colors.white : FinalCallColors.ink,
+                    color: low
+                        ? Colors.white
+                        : MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.text, FinalCallColors.ink),
                     height: 1,
-                    shadows: low ? finalCallPopOutline(2 * unit) : null,
+                    shadows: low
+                        ? finalCallPopOutline(
+                            2 * unit,
+                            MosiColorTheme.of(context),
+                          )
+                        : null,
+                    mosiTheme: MosiColorTheme.of(context),
                   ),
                 ),
               ),
@@ -265,7 +290,12 @@ class FinalCallDeckCountSticker extends StatelessWidget {
 
 /// 꼭짓점 12개 별 모양에 아래쪽 잉크 그림자를 깝니다.
 class _StarStickerPainter extends CustomPainter {
-  const _StarStickerPainter({required this.color});
+  final MosiColorTheme mosiTheme;
+
+  const _StarStickerPainter({
+    required this.color,
+    this.mosiTheme = MosiColorTheme.base,
+  });
 
   final Color color;
 
@@ -293,14 +323,14 @@ class _StarStickerPainter extends CustomPainter {
     final unit = size.shortestSide / 58;
     canvas.drawPath(
       _star(size, Offset(0, 3 * unit)),
-      Paint()..color = FinalCallColors.ink,
+      Paint()..color = mosiTheme.pick(MosiColorRole.text, FinalCallColors.ink),
     );
     final star = _star(size, Offset.zero);
-    canvas.drawPath(star, Paint()..color = color);
+    canvas.drawPath(star, Paint()..color = mosiTheme.resolve(color));
     canvas.drawPath(
       star,
       Paint()
-        ..color = FinalCallColors.ink
+        ..color = mosiTheme.pick(MosiColorRole.text, FinalCallColors.ink)
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round
         ..strokeWidth = math.max(1.5, 3 * unit),
@@ -309,12 +339,17 @@ class _StarStickerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StarStickerPainter oldDelegate) =>
-      oldDelegate.color != color;
+      oldDelegate.mosiTheme != mosiTheme || (oldDelegate.color != color);
 }
 
 /// 덱을 다 쓰면 남는 점선 빈자리입니다.
 class _EmptyDeckPainter extends CustomPainter {
-  const _EmptyDeckPainter({required this.unit});
+  final MosiColorTheme mosiTheme;
+
+  const _EmptyDeckPainter({
+    required this.unit,
+    this.mosiTheme = MosiColorTheme.base,
+  });
 
   final double unit;
 
@@ -326,7 +361,9 @@ class _EmptyDeckPainter extends CustomPainter {
       Radius.circular(16 * unit),
     );
     final paint = Paint()
-      ..color = FinalCallColors.ink.withValues(alpha: .45)
+      ..color = mosiTheme
+          .pick(MosiColorRole.text, FinalCallColors.ink)
+          .withValues(alpha: .45)
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke;
     final dash = 10 * unit;
@@ -342,5 +379,6 @@ class _EmptyDeckPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_EmptyDeckPainter oldDelegate) => oldDelegate.unit != unit;
+  bool shouldRepaint(_EmptyDeckPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (oldDelegate.unit != unit);
 }

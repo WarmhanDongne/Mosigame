@@ -241,7 +241,10 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
                                 ),
                                 child: Text(
                                   FinalCallCopy.fourCardSettle(caller.nickname),
-                                  style: finalCallPopText(20),
+                                  style: finalCallPopText(
+                                    20,
+                                    mosiTheme: MosiColorTheme.of(context),
+                                  ),
                                 ),
                               ),
                             ),
@@ -313,7 +316,11 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
                             64 * scale,
                             color: FinalCallColors.yellow,
                             height: 1,
-                            shadows: finalCallPopRing(3 * scale),
+                            shadows: finalCallPopRing(
+                              3 * scale,
+                              MosiColorTheme.of(context),
+                            ),
+                            mosiTheme: MosiColorTheme.of(context),
                           ),
                         ),
                       ),
@@ -453,10 +460,12 @@ class _FourCardSeat extends StatelessWidget {
     // 하트가 깨지는 동안 상대팀 프로필이 빨갛게 빛납니다.
     final glow = losing ? math.sin(heartProgress * math.pi) : 0.0;
     final Widget? tag = isCaller
-        ? const FinalCallPopTag(
+        ? FinalCallPopTag(
             label: 'FOUR CARD',
             color: FinalCallColors.yellow,
-            textColor: FinalCallColors.ink,
+            textColor: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.text, FinalCallColors.ink),
             fontSize: 14,
             borderWidth: 2.5,
           )
@@ -520,7 +529,12 @@ class _FourCardSeat extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: FinalCallColors.ink, width: 3),
+                border: Border.all(
+                  color: MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.text, FinalCallColors.ink),
+                  width: 3,
+                ),
               ),
               child: FinalCallPopAvatar(
                 characterId: player.characterId,

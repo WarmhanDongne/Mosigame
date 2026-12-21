@@ -1,3 +1,4 @@
+import 'game_presentation.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -35,19 +36,28 @@ const _designSize = Size(694, 560);
 const _stageSize = Size(680, 540);
 const _deepest = Color(0xFF05031F);
 
+Color _detailTheme(
+  Color color, {
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) => mosiTheme.resolve(color);
+
 /// 등록된 게임이면 플레이 미리보기를, 아니면 null을 돌려줍니다.
-Widget? buildGamePlayPreview(String gameId) => switch (gameId) {
-  'liars_poker' => const _LiarPlayScene(),
-  'final_call' => const _FinalPlayScene(),
-  'mafia' => const _MafiaPlayScene(),
-  'holdem' => const _HoldemPlayScene(),
-  'yut' => const _YutPlayScene(edition: false),
-  'strategy_yut' => const _YutPlayScene(edition: false, strategy: true),
-  'strategy_yut_edition' => const _YutPlayScene(edition: true, strategy: true),
-  'russian_roulette' => const _RussianRoulettePlayScene(),
-  'eleven' => const eleven.ElevenPlayPreview(),
-  _ => null,
-};
+Widget? buildGamePlayPreview(String gameId) =>
+    GamePresentationCatalog.find(gameId)?.preview();
+
+abstract final class GamePreviewBuilders {
+  static Widget liars() => const _LiarPlayScene();
+  static Widget finalCall() => const _FinalPlayScene();
+  static Widget mafia() => const _MafiaPlayScene();
+  static Widget holdem() => const _HoldemPlayScene();
+  static Widget yutClassic() => const _YutPlayScene(edition: false);
+  static Widget yutStrategy() =>
+      const _YutPlayScene(edition: false, strategy: true);
+  static Widget yutEdition() =>
+      const _YutPlayScene(edition: true, strategy: true);
+  static Widget roulette() => const _RussianRoulettePlayScene();
+  static Widget elevenGame() => const eleven.ElevenPlayPreview();
+}
 
 class _RussianRoulettePlayScene extends StatelessWidget {
   const _RussianRoulettePlayScene();
@@ -1043,7 +1053,14 @@ class _FinalPlayScene extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: border, width: 2),
               ),
-              child: Text(text, style: finalCallPopText(13, color: fg)),
+              child: Text(
+                text,
+                style: finalCallPopText(
+                  13,
+                  color: fg,
+                  mosiTheme: MosiColorTheme.of(context),
+                ),
+              ),
             ),
           ),
         );
@@ -1065,7 +1082,13 @@ class _FinalPlayScene extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   label,
-                  style: finalCallPopText(9, color: FinalCallColors.lilac),
+                  style: finalCallPopText(
+                    9,
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.surface, FinalCallColors.lilac),
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
                 ),
               ],
             ),
@@ -1077,7 +1100,9 @@ class _FinalPlayScene extends StatelessWidget {
           width: 50,
           padding: const EdgeInsets.fromLTRB(4, 5, 4, 3),
           decoration: BoxDecoration(
-            color: FinalCallColors.lilac,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, FinalCallColors.lilac),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: _black, width: 1.5),
           ),
@@ -1087,7 +1112,14 @@ class _FinalPlayScene extends StatelessWidget {
               const SizedBox(height: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(label, maxLines: 1, style: finalCallPopText(8.5)),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: finalCallPopText(
+                    8.5,
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
+                ),
               ),
             ],
           ),
@@ -1108,15 +1140,25 @@ class _FinalPlayScene extends StatelessWidget {
                         child: Container(
                           width: 156,
                           height: 156,
-                          decoration: const BoxDecoration(
-                            color: FinalCallColors.lilac,
+                          decoration: BoxDecoration(
+                            color: MosiColorTheme.of(context).pick(
+                              MosiColorRole.surface,
+                              FinalCallColors.lilac,
+                            ),
                             shape: BoxShape.circle,
                             border: Border.fromBorderSide(
-                              BorderSide(color: FinalCallColors.ink, width: 5),
+                              BorderSide(
+                                color: MosiColorTheme.of(
+                                  context,
+                                ).pick(MosiColorRole.text, FinalCallColors.ink),
+                                width: 5,
+                              ),
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: FinalCallColors.ink,
+                                color: MosiColorTheme.of(
+                                  context,
+                                ).pick(MosiColorRole.text, FinalCallColors.ink),
                                 offset: Offset(0, 5),
                               ),
                             ],
@@ -1292,7 +1334,10 @@ class _FinalPlayScene extends StatelessWidget {
                                   locale: Localizations.maybeLocaleOf(context),
                                   size: 10,
                                   weight: FontWeight.w600,
-                                  color: FinalCallColors.lilac,
+                                  color: MosiColorTheme.of(context).pick(
+                                    MosiColorRole.surface,
+                                    FinalCallColors.lilac,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1408,6 +1453,10 @@ class _FinalPlayScene extends StatelessWidget {
                                                   color: Colors.white,
                                                   shadows: finalCallPopOutline(
                                                     1.5,
+                                                    MosiColorTheme.of(context),
+                                                  ),
+                                                  mosiTheme: MosiColorTheme.of(
+                                                    context,
                                                   ),
                                                 ),
                                               ),
@@ -1649,7 +1698,12 @@ class _FinalPlayScene extends StatelessWidget {
                                           const SizedBox(width: 5),
                                           Text(
                                             context.l10n.previewSara,
-                                            style: finalCallPopText(11),
+                                            style: finalCallPopText(
+                                              11,
+                                              mosiTheme: MosiColorTheme.of(
+                                                context,
+                                              ),
+                                            ),
                                           ),
                                           const SizedBox(width: 5),
                                           for (var i = 0; i < 3; i++)
@@ -1674,7 +1728,10 @@ class _FinalPlayScene extends StatelessWidget {
                                         3,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: FinalCallColors.violet,
+                                        color: MosiColorTheme.of(context).pick(
+                                          MosiColorRole.primary,
+                                          FinalCallColors.violet,
+                                        ),
                                         borderRadius: BorderRadius.circular(
                                           999,
                                         ),
@@ -1691,6 +1748,9 @@ class _FinalPlayScene extends StatelessWidget {
                                             style: finalCallPopText(
                                               11,
                                               color: MosiColors.white,
+                                              mosiTheme: MosiColorTheme.of(
+                                                context,
+                                              ),
                                             ),
                                           ),
                                           const SizedBox(width: 6),
@@ -1709,6 +1769,9 @@ class _FinalPlayScene extends StatelessWidget {
                                               style: finalCallPopText(
                                                 10,
                                                 color: _yellow,
+                                                mosiTheme: MosiColorTheme.of(
+                                                  context,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -1740,7 +1803,12 @@ class _FinalPlayScene extends StatelessWidget {
                                               )
                                             : Text(
                                                 glyph,
-                                                style: finalCallPopText(11),
+                                                style: finalCallPopText(
+                                                  11,
+                                                  mosiTheme: MosiColorTheme.of(
+                                                    context,
+                                                  ),
+                                                ),
                                               ),
                                       ),
                                   ],
@@ -1941,6 +2009,9 @@ class _FinalPlayScene extends StatelessWidget {
                                           style: finalCallPopText(
                                             15,
                                             color: MosiColors.white,
+                                            mosiTheme: MosiColorTheme.of(
+                                              context,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1983,6 +2054,9 @@ class _FinalPlayScene extends StatelessWidget {
                                               style: finalCallPopText(
                                                 32,
                                                 height: 1,
+                                                mosiTheme: MosiColorTheme.of(
+                                                  context,
+                                                ),
                                               ),
                                             ),
                                             Text(

@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 // [party_pop.dart] 는 파이널콜 'Party Pop' 시안의 공용 생김새를 모아 둔 파일이다.
 //
 // - [Package] : 파이널콜
@@ -12,7 +13,7 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_kit/core/constants/room_character.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -23,23 +24,33 @@ TextStyle finalCallPopText(
   Color color = FinalCallColors.ink,
   List<Shadow>? shadows,
   double? height,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
 }) => TextStyle(
   fontFamily: 'IBMPlexSansKR',
   package: 'game_kit',
   fontSize: size,
   fontWeight: FontWeight.w700,
-  color: color,
+  color: mosiTheme.resolve(color),
   height: height,
   shadows: shadows,
 );
 
 /// 흰 글자 아래 남색 그림자(2px 오프셋)입니다.
-List<Shadow> finalCallPopOutline([double offset = 2]) => [
-  Shadow(color: FinalCallColors.ink, offset: Offset(offset, offset)),
+List<Shadow> finalCallPopOutline([
+  double offset = 2,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+]) => [
+  Shadow(
+    color: mosiTheme.pick(MosiColorRole.text, FinalCallColors.ink),
+    offset: Offset(offset, offset),
+  ),
 ];
 
 /// 포카드 CALL처럼 크게 터지는 글자의 사방 테두리 + 아래 그림자입니다.
-List<Shadow> finalCallPopRing([double width = 2.5]) => [
+List<Shadow> finalCallPopRing([
+  double width = 2.5,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+]) => [
   for (final offset in [
     Offset(-width, -width),
     Offset(width, -width),
@@ -47,7 +58,10 @@ List<Shadow> finalCallPopRing([double width = 2.5]) => [
     Offset(width, width),
     Offset(0, width * 2),
   ])
-    Shadow(color: FinalCallColors.ink, offset: offset),
+    Shadow(
+      color: mosiTheme.pick(MosiColorRole.text, FinalCallColors.ink),
+      offset: offset,
+    ),
 ];
 
 /// 포카드 CALL 뒤에서 도는 금빛 빛살입니다. 가운데가 진하고 바깥으로 옅어집니다.
@@ -61,13 +75,15 @@ class FinalCallBurstRays extends StatelessWidget {
   Widget build(BuildContext context) => IgnorePointer(
     child: CustomPaint(
       size: Size.square(size),
-      painter: _BurstRaysPainter(rays),
+      painter: _BurstRaysPainter(rays, mosiTheme: MosiColorTheme.of(context)),
     ),
   );
 }
 
 class _BurstRaysPainter extends CustomPainter {
-  const _BurstRaysPainter(this.rays);
+  final MosiColorTheme mosiTheme;
+
+  const _BurstRaysPainter(this.rays, {this.mosiTheme = MosiColorTheme.base});
 
   final int rays;
 
@@ -78,9 +94,9 @@ class _BurstRaysPainter extends CustomPainter {
     final paint = Paint()
       ..shader = RadialGradient(
         colors: [
-          FinalCallColors.yellow.withValues(alpha: .75),
-          FinalCallColors.yellow.withValues(alpha: .35),
-          FinalCallColors.yellow.withValues(alpha: 0),
+          mosiTheme.resolve(FinalCallColors.yellow).withValues(alpha: .75),
+          mosiTheme.resolve(FinalCallColors.yellow).withValues(alpha: .35),
+          mosiTheme.resolve(FinalCallColors.yellow).withValues(alpha: 0),
         ],
         stops: const [0, .45, 1],
       ).createShader(Rect.fromCircle(center: center, radius: radius));
@@ -101,7 +117,8 @@ class _BurstRaysPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BurstRaysPainter oldDelegate) => oldDelegate.rays != rays;
+  bool shouldRepaint(_BurstRaysPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (oldDelegate.rays != rays);
 }
 
 /// 팀 색입니다.
@@ -170,22 +187,26 @@ class FinalCallPopBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: FinalCallColors.night,
+    color: MosiColorTheme.of(
+      context,
+    ).pick(MosiColorRole.darkSurface, FinalCallColors.night),
     child: CustomPaint(
-      painter: _DotGridPainter(spacing),
+      painter: _DotGridPainter(spacing, mosiTheme: MosiColorTheme.of(context)),
       child: child ?? const SizedBox.expand(),
     ),
   );
 }
 
 class _DotGridPainter extends CustomPainter {
-  const _DotGridPainter(this.spacing);
+  final MosiColorTheme mosiTheme;
+
+  const _DotGridPainter(this.spacing, {this.mosiTheme = MosiColorTheme.base});
 
   final double spacing;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0x14FFFFFF);
+    final paint = Paint()..color = mosiTheme.resolve(const Color(0x14FFFFFF));
     for (var y = spacing / 2; y < size.height; y += spacing) {
       for (var x = spacing / 2; x < size.width; x += spacing) {
         canvas.drawCircle(Offset(x, y), 2, paint);
@@ -195,7 +216,7 @@ class _DotGridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DotGridPainter oldDelegate) =>
-      oldDelegate.spacing != spacing;
+      oldDelegate.mosiTheme != mosiTheme || (oldDelegate.spacing != spacing);
 }
 
 // ---------------------------------------------------------------------------
@@ -261,7 +282,7 @@ class FinalCallPopBox extends StatelessWidget {
 // 버튼
 // ---------------------------------------------------------------------------
 /// 누르면 그림자만큼 내려앉는 시안 버튼입니다.
-class FinalCallPopButton extends StatefulWidget {
+class FinalCallPopButton extends StatelessWidget {
   const FinalCallPopButton({
     super.key,
     required this.child,
@@ -272,83 +293,31 @@ class FinalCallPopButton extends StatefulWidget {
     this.radius = 16,
     this.borderWidth = 3,
     this.shadowDepth = 4,
+    this.width,
   });
-
   final Widget child;
   final VoidCallback? onPressed;
   final String semanticLabel;
   final Color color;
-  final double height;
-  final double radius;
-  final double borderWidth;
-  final double shadowDepth;
-
+  final double height, radius, borderWidth, shadowDepth;
+  final double? width;
   @override
-  State<FinalCallPopButton> createState() => _FinalCallPopButtonState();
-}
-
-class _FinalCallPopButtonState extends State<FinalCallPopButton> {
-  bool _pressed = false;
-
-  void _setPressed(bool value) {
-    if (!mounted || _pressed == value) return;
-    setState(() => _pressed = value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = widget.onPressed != null;
-    // 누르는 버튼 규칙: 오른쪽 아래 먹색 그림자. 못 누를 때는 내려앉은 모양입니다.
-    final depth = !enabled ? 0.0 : (_pressed ? 1.0 : widget.shadowDepth);
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: widget.semanticLabel,
-      excludeSemantics: true,
-      onTap: widget.onPressed,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onPressed,
-        onTapDown: enabled ? (_) => _setPressed(true) : null,
-        onTapUp: enabled ? (_) => _setPressed(false) : null,
-        onTapCancel: enabled ? () => _setPressed(false) : null,
-        child: AnimatedOpacity(
-          opacity: enabled ? 1 : 0.45,
-          duration: const Duration(milliseconds: 150),
-          child: SizedBox(
-            height: widget.height + widget.shadowDepth,
-            child: AnimatedPadding(
-              duration: const Duration(milliseconds: 80),
-              padding: EdgeInsets.only(
-                left: widget.shadowDepth - depth,
-                top: widget.shadowDepth - depth,
-                right: depth,
-                bottom: depth,
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: widget.color,
-                  borderRadius: BorderRadius.circular(widget.radius),
-                  border: Border.all(
-                    color: FinalCallColors.ink,
-                    width: widget.borderWidth,
-                  ),
-                  boxShadow: [
-                    if (depth > 0)
-                      BoxShadow(
-                        color: MosiPressShadow.color,
-                        offset: Offset(depth, depth),
-                      ),
-                  ],
-                ),
-                child: Center(child: widget.child),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => MosiSurfaceButton(
+    onPressed: onPressed,
+    semanticLabel: semanticLabel,
+    width: width,
+    height: height,
+    radius: radius,
+    borderWidth: borderWidth,
+    shadowDepth: shadowDepth,
+    background: MosiColors.resolve(context, color),
+    borderColor: MosiColors.resolve(
+      context,
+      MosiColorTheme.of(context).pick(MosiColorRole.text, FinalCallColors.ink),
+    ),
+    shadowColor: MosiPressShadow.color,
+    child: child,
+  );
 }
 
 /// 상단 모서리의 정사각형 아이콘 버튼(규칙·나가기)입니다.
@@ -390,18 +359,22 @@ class FinalCallExitGlyph extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: const _ExitGlyphPainter());
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: _ExitGlyphPainter(mosiTheme: MosiColorTheme.of(context)),
+  );
 }
 
 class _ExitGlyphPainter extends CustomPainter {
-  const _ExitGlyphPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _ExitGlyphPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
     final scale = size.width / 24;
     final paint = Paint()
-      ..color = FinalCallColors.ink
+      ..color = mosiTheme.pick(MosiColorRole.text, FinalCallColors.ink)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.6 * scale
       ..strokeCap = StrokeCap.round
@@ -427,7 +400,8 @@ class _ExitGlyphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ExitGlyphPainter oldDelegate) => false;
+  bool shouldRepaint(_ExitGlyphPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 // ---------------------------------------------------------------------------
@@ -449,7 +423,11 @@ class FinalCallPopHeart extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size(size, size * 22 / 24),
-    painter: _HeartPainter(color: color, filled: filled),
+    painter: _HeartPainter(
+      color: color,
+      filled: filled,
+      mosiTheme: MosiColorTheme.of(context),
+    ),
   );
 }
 
@@ -469,7 +447,13 @@ Path finalCallHeartPath(Size size) {
 }
 
 class _HeartPainter extends CustomPainter {
-  const _HeartPainter({required this.color, required this.filled});
+  final MosiColorTheme mosiTheme;
+
+  const _HeartPainter({
+    required this.color,
+    required this.filled,
+    this.mosiTheme = MosiColorTheme.base,
+  });
 
   final Color color;
   final bool filled;
@@ -477,9 +461,12 @@ class _HeartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final path = finalCallHeartPath(size);
-    canvas.drawPath(path, Paint()..color = filled ? color : Colors.white);
+    canvas.drawPath(
+      path,
+      Paint()..color = mosiTheme.resolve(filled ? color : Colors.white),
+    );
     final stroke = Paint()
-      ..color = FinalCallColors.ink
+      ..color = mosiTheme.pick(MosiColorRole.text, FinalCallColors.ink)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2 * size.width / 24
       ..strokeJoin = StrokeJoin.round;
@@ -504,7 +491,8 @@ class _HeartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HeartPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.filled != filled;
+      oldDelegate.mosiTheme != mosiTheme ||
+      (oldDelegate.color != color || oldDelegate.filled != filled);
 }
 
 // ---------------------------------------------------------------------------
@@ -536,7 +524,7 @@ class FinalCallPopAvatar extends StatelessWidget {
     ),
     child: ClipOval(
       child: ColoredBox(
-        color: Colors.white,
+        color: MosiColorTheme.of(context).resolve(Colors.white),
         child: Image.asset(
           roomCharacterAssetPath(characterId),
           fit: BoxFit.cover,
@@ -570,7 +558,12 @@ class FinalCallPopTag extends StatelessWidget {
     decoration: BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: FinalCallColors.ink, width: borderWidth),
+      border: Border.all(
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.text, FinalCallColors.ink),
+        width: borderWidth,
+      ),
     ),
     child: FittedBox(
       fit: BoxFit.scaleDown,
@@ -578,7 +571,12 @@ class FinalCallPopTag extends StatelessWidget {
         label,
         maxLines: 1,
         softWrap: false,
-        style: finalCallPopText(fontSize, color: textColor, height: 1.3),
+        style: finalCallPopText(
+          fontSize,
+          color: textColor,
+          height: 1.3,
+          mosiTheme: MosiColorTheme.of(context),
+        ),
       ),
     ),
   );

@@ -1,3 +1,8 @@
+import 'package:project00/platform/theme/platform_input_style.dart';
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
+import 'package:project00/platform/widgets/platform_popover.dart';
 // [phone_profile_menu.dart] 는 휴대폰 로비 오른쪽 위 프로필을 누르면 그 자리에서
 // 펼쳐지는 말풍선 메뉴다.
 //
@@ -20,7 +25,6 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:project00/platform/auth/models/nickname_policy.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
@@ -30,6 +34,7 @@ import 'package:project00/platform/localization/platform_localizations.dart';
 import 'package:project00/platform/notifications/push_notification_host.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
 import 'package:project00/platform/profile/widgets/tablet_profile.dart';
+import 'package:project00/platform/profile/widgets/profile_character_sheet.dart';
 
 // ============================================================
 
@@ -38,38 +43,31 @@ const _navy = MosiColors.navy;
 const _violet = MosiColors.violet;
 const _sun = MosiColors.sun;
 const _cream = MosiColors.cream;
-const _muted = Color(0xFF8C8AA8);
-const _danger = Color(0xFFC2283C);
-const _softYellow = Color(0xFFFFF8C7);
-const _dashLine = Color(0xFFE4E1EE);
+const _muted = PlatformPaints.muted;
+const _danger = PlatformPaints.profileDanger;
+const _softYellow = PlatformPaints.profileWarningSoft;
+const _dashLine = PlatformPaints.divider;
 
-/// 휴대폰 프로필 말풍선을 엽니다. 누른 프로필(오른쪽 위)에서 펼쳐집니다.
+/// 프로필 말풍선을 엽니다. 누른 프로필 버튼 자리에서 펼쳐집니다.
+///
+/// 열리는 방향과 말풍선 모양은 언어 선택과 같은 [showPlatformPopover] 규칙을
+/// 따릅니다: 왼쪽 줄 버튼이면 오른쪽 옆, 머리줄 버튼이면 아래.
 Future<void> showPhoneProfileMenu(
   BuildContext context, {
   FirebaseAuthService? authService,
 }) {
-  return showGeneralDialog<void>(
+  // The profile menu is rendered in a dialog route, so capture the lobby's
+  // messenger before leaving the Scaffold subtree. Otherwise a save failure
+  // only leaves the avatar warning and the user cannot see why it remains.
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  return showPlatformPopover<void>(
     context: context,
-    barrierDismissible: true,
-    barrierLabel: context.l10n.close,
-    barrierColor: const Color(0x8C08061A),
-    transitionDuration: const Duration(milliseconds: 320),
-    pageBuilder: (_, _, _) => PhoneProfileMenu(authService: authService),
-    transitionBuilder: (context, animation, _, child) {
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutBack,
-        reverseCurve: Curves.easeInCubic,
-      );
-      return FadeTransition(
-        opacity: animation,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: .6, end: 1).animate(curved),
-          alignment: Alignment.topRight,
-          child: child,
-        ),
-      );
-    },
+    animate: false,
+    builder: (_, anchor) => PhoneProfileMenu(
+      authService: authService,
+      anchor: anchor,
+      messenger: messenger,
+    ),
   );
 }
 
@@ -78,10 +76,29 @@ enum _Panel { menu, nickname, link, email, linked, logout, delete, bye }
 enum _LinkMethod { google, apple, email }
 
 class PhoneProfileMenu extends StatefulWidget {
-  const PhoneProfileMenu({super.key, this.authService});
+  const PhoneProfileMenu({
+    super.key,
+    this.authService,
+    this.readUser,
+    this.signOut,
+    this.analyticsSettings,
+    this.anchor,
+    this.messenger,
+  });
+
+  /// 말풍선을 연 프로필 버튼의 화면 위치입니다. 없으면 오른쪽 위에 붙습니다.
+  final Rect? anchor;
+
+  /// The Scaffold messenger captured before this menu entered its dialog route.
+  final ScaffoldMessengerState? messenger;
 
   /// 테스트에서 계정 서비스를 바꿔 끼울 때 씁니다.
   final FirebaseAuthService? authService;
+
+  /// 독립 Preview/테스트에서 외부 인증·설정 의존성을 공급합니다.
+  final User? Function()? readUser;
+  final Future<void> Function()? signOut;
+  final Widget? analyticsSettings;
 
   @override
   State<PhoneProfileMenu> createState() => _PhoneProfileMenuState();
@@ -92,7 +109,6 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
   late final FirebaseAuthService _auth =
       widget.authService ?? FirebaseAuthService();
   final ProfileUpdateController _updates = ProfileUpdateController.instance;
-  final ImagePicker _picker = ImagePicker();
   final _nickname = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -117,7 +133,9 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
 
   static final _order = _Panel.values;
 
-  User? get _user => FirebaseBackend.auth.currentUser;
+  User? get _user => widget.readUser != null
+      ? widget.readUser!()
+      : FirebaseBackend.auth.currentUser;
   bool get _isGuest => _user?.isAnonymous == true;
 
   bool get _appleAvailable =>
@@ -130,10 +148,13 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
     return pending?.nickname ?? profileDisplayName(_user);
   }
 
+  String get _characterId => _updates.characterIdFor(_user?.uid);
+
   @override
   void initState() {
     super.initState();
     _updates.addListener(_refresh);
+    unawaited(_updates.ensureLoaded(_user?.uid));
   }
 
   void _refresh() {
@@ -187,36 +208,21 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
   // 사진 · 닉네임
   // ---------------------------------------------------------------------------
 
-  /// 사진을 누르면 앨범을 열고, 고른 사진을 바로 저장합니다.
-  Future<void> _pickImage() async {
+  /// 프로필 이미지 시트에서 고른 8종 이미지를 바로 저장합니다.
+  Future<void> _pickCharacter() async {
     if (_busy || _updates.isSaving) return;
-    try {
-      final image = await _picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1024,
-        imageQuality: 85,
-      );
-      if (image == null) return;
-      final bytes = await image.readAsBytes();
-      unawaited(
-        _saveProfile(
-          nickname: _displayName,
-          nicknameChanged: false,
-          imageBytes: bytes,
-          imageName: image.name,
-          imageType: image.mimeType,
-        ),
-      );
-    } catch (_) {
-      _showMessage(
-        GameLocale.select(
-          ko: '앨범을 열지 못했습니다. 잠시 후 다시 시도해주세요.',
-          en: 'Could not open the photo library. Try again shortly.',
-          zhHans: '无法打开相册。请稍后重试。',
-          zhHant: '無法開啟相簿。請稍後重試。',
-        ),
-      );
-    }
+    final picked = await showProfileCharacterSheet(
+      context,
+      currentId: _characterId,
+    );
+    if (picked == null || picked == _characterId) return;
+    unawaited(
+      _saveProfile(
+        nickname: _displayName,
+        nicknameChanged: false,
+        profileCharacterId: picked,
+      ),
+    );
   }
 
   void _saveNickname() {
@@ -244,20 +250,16 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
   Future<void> _saveProfile({
     required String nickname,
     required bool nicknameChanged,
-    Uint8List? imageBytes,
-    String? imageName,
-    String? imageType,
+    String? profileCharacterId,
   }) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final messenger = widget.messenger ?? ScaffoldMessenger.maybeOf(context);
     try {
       await _updates.save(
         PendingProfileUpdate(
           ownerUid: _user?.uid,
           nickname: nickname,
           nicknameChanged: nicknameChanged,
-          imageBytes: imageBytes,
-          imageName: imageName,
-          imageType: imageType,
+          profileCharacterId: profileCharacterId ?? _characterId,
         ),
         service: _auth,
       );
@@ -271,9 +273,18 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
                   zhHans: '无法保存个人资料。',
                   zhHant: '無法儲存個人資料。',
                 );
+      final autoRetrying = _updates.shouldAutoRetry(error);
+      final notice = autoRetrying
+          ? GameLocale.select(
+              ko: '$message 자동으로 다시 시도합니다.',
+              en: '$message Retrying automatically.',
+              zhHans: '$message 将自动重试。',
+              zhHant: '$message 將自動重試。',
+            )
+          : message;
       messenger
         ?..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+        ..showSnackBar(SnackBar(content: Text(notice)));
     }
   }
 
@@ -342,8 +353,12 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
     // 문이 닫히는 모습을 보여 준 뒤 실제로 로그아웃합니다.
     await Future<void>.delayed(const Duration(milliseconds: 650));
     try {
-      await PushDeviceRegistration.unregisterBeforeSignOut();
-      await FirebaseBackend.auth.signOut();
+      if (widget.signOut != null) {
+        await widget.signOut!();
+      } else {
+        await PushDeviceRegistration.unregisterBeforeSignOut();
+        await FirebaseBackend.auth.signOut();
+      }
       _updates.clear();
       if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
     } on FirebaseAuthException catch (_) {
@@ -403,63 +418,52 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
     final width = isTablet
         ? math.min(media.size.width - 64, 440.0)
         : math.min(media.size.width - 20, 300.0);
-    // 태블릿 헤더는 로비 바깥 여백 안에 있으므로 말풍선 꼬리를
-    // 프로필 버튼의 오른쪽 아래에 맞춥니다.
-    final right = isTablet ? 32.0 : 10.0;
-    final top = media.padding.top + (isTablet ? 86.0 : 66.0);
-    return Stack(
-      children: [
-        Positioned(
-          top: top,
-          right: right,
-          width: width,
-          child: Material(
-            type: MaterialType.transparency,
-            child: _Bubble(
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 380),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.topCenter,
-                    children: [
-                      // 나가는 화면은 높이 계산에서 빼 말풍선이 새 화면 높이로 맞춰집니다.
-                      for (final child in previous)
-                        Positioned(left: 0, right: 0, top: 0, child: child),
-                      ?current,
-                    ],
-                  ),
-                  transitionBuilder: (child, animation) {
-                    final entering = child.key == ValueKey(_panel);
-                    final dx = (_forward == entering) ? .12 : -.12;
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: Offset(dx, 0),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: KeyedSubtree(
-                    key: ValueKey(_panel),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: _buildPanel(),
-                    ),
-                  ),
+    return PlatformAnchoredPopover(
+      anchor: widget.anchor,
+      width: width,
+      child: Material(
+        type: MaterialType.transparency,
+        child: AnimatedSize(
+          duration: MosiMotion.fade,
+          curve: MosiMotion.curve,
+          alignment: Alignment.topCenter,
+          child: AnimatedSwitcher(
+            duration: MosiMotion.fade,
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.topCenter,
+              children: [
+                // 나가는 화면은 높이 계산에서 빼 말풍선이 새 화면 높이로 맞춰집니다.
+                for (final child in previous)
+                  Positioned(left: 0, right: 0, top: 0, child: child),
+                ?current,
+              ],
+            ),
+            transitionBuilder: (child, animation) {
+              final entering = child.key == ValueKey(_panel);
+              final dx = (_forward == entering) ? .12 : -.12;
+              return FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: Offset(dx, 0),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
                 ),
+              );
+            },
+            child: KeyedSubtree(
+              key: ValueKey(_panel),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: _buildPanel(),
               ),
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -480,6 +484,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
       user: _user,
       size: size,
       name: pending?.nickname,
+      characterId: _characterId,
       image: pending?.imageBytes == null
           ? null
           : MemoryImage(pending!.imageBytes!),
@@ -491,34 +496,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
       button: true,
       label: context.l10n.changePhoto,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: _pickImage,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            avatar,
-            Positioned(
-              right: -4,
-              bottom: -3,
-              child: Container(
-                key: const Key('profile-camera-badge'),
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  color: MosiColors.lime,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _ink, width: 2.5),
-                ),
-                child: const Icon(
-                  Icons.photo_camera_outlined,
-                  size: 13,
-                  color: _ink,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: GestureDetector(onTap: _pickCharacter, child: avatar),
     );
   }
 
@@ -551,9 +529,15 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
       margin: const EdgeInsets.only(top: 5),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: MosiColors.white,
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.white,
+        ),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: _ink, width: 2),
+        border: Border.all(
+          color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
+          width: 2,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -562,9 +546,9 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
           Text(
             label,
             style: MosiFonts.sans(
-              size: 10.5,
+              size: PlatformUiDimensions.text10_5,
               weight: FontWeight.w900,
-              color: _navy,
+              color: PlatformPaints.resolve(MosiColorTheme.of(context), _navy),
             ),
           ),
         ],
@@ -606,9 +590,12 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: MosiFonts.sans(
-                              size: 21,
+                              size: PlatformUiDimensions.text21,
                               weight: FontWeight.w900,
-                              color: _navy,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                _navy,
+                              ),
                             ),
                           ),
                         ),
@@ -638,13 +625,16 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
               zhHant: '連結帳號',
             ),
             highlight: true,
+            showDivider: false,
             onTap: () => _go(_Panel.link),
           ),
-        const Divider(height: 1.5, thickness: 1.5, color: _dashLine),
-        const AnalyticsConsentSettingsRow(compact: true),
+        widget.analyticsSettings ??
+            const AnalyticsConsentSettingsRow(compact: true),
         _MenuRow(
+          key: const Key('profile-logout-row'),
           icon: const _DoorIcon(),
           label: context.l10n.logout,
+          showDivider: false,
           onTap: () => _go(_Panel.logout),
         ),
         _MenuRow(
@@ -692,15 +682,24 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
                   zhHant: '新暱稱',
                 ),
                 style: MosiFonts.sans(
-                  size: 12,
+                  size: PlatformUiDimensions.text12,
                   weight: FontWeight.w900,
-                  color: _violet,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    _violet,
+                  ),
                 ),
               ),
             ),
             Text(
               '$count / $nicknameMaxLength',
-              style: MosiFonts.grotesk(size: 12, color: _muted),
+              style: MosiFonts.grotesk(
+                size: PlatformUiDimensions.text12,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  _muted,
+                ),
+              ),
             ),
           ],
         ),
@@ -724,14 +723,20 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
               onChanged: (_) => setState(() => _error = null),
               onSubmitted: (_) => _saveNickname(),
               style: MosiFonts.sans(
-                size: 28,
+                size: PlatformUiDimensions.text28,
                 weight: FontWeight.w900,
-                color: _navy,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  _navy,
+                ),
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 counterText: '',
                 filled: true,
-                fillColor: _softYellow,
+                fillColor: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  _softYellow,
+                ),
                 isDense: true,
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 14,
@@ -745,7 +750,11 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
         const SizedBox(height: 10),
         Text(
           context.l10n.nicknameHint,
-          style: MosiFonts.sans(size: 11, color: _muted, height: 1.45),
+          style: MosiFonts.sans(
+            size: PlatformUiDimensions.text11,
+            color: PlatformPaints.resolve(MosiColorTheme.of(context), _muted),
+            height: 1.45,
+          ),
         ),
         _errorText(),
         const SizedBox(height: 12),
@@ -753,8 +762,8 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
           leftLabel: context.l10n.cancel,
           onLeft: () => _go(_Panel.menu),
           rightLabel: context.l10n.save,
-          rightColor: _sun,
-          rightText: _ink,
+          rightColor: PlatformPaints.resolve(MosiColorTheme.of(context), _sun),
+          rightText: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
           onRight: _saveNickname,
         ),
       ],
@@ -773,14 +782,20 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             width: 30,
             height: 30,
             decoration: BoxDecoration(
-              color: MosiColors.white,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.white,
+              ),
               shape: BoxShape.circle,
-              border: Border.all(color: _ink, width: 2),
+              border: Border.all(
+                color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
+                width: 2,
+              ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.chevron_left_rounded,
               size: 20,
-              color: _ink,
+              color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
             ),
           ),
         ),
@@ -814,8 +829,11 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             zhHant: '暱稱、購買記錄等資訊會原樣保留。可在其他裝置上用此帳號繼續。',
           ),
           style: MosiFonts.sans(
-            size: 12.5,
-            color: MosiColors.muted,
+            size: PlatformUiDimensions.text12_5,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.muted,
+            ),
             height: 1.5,
           ),
           maxLines: 5,
@@ -825,8 +843,11 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
           key: const Key('guest-link-google'),
           label: 'Google로 연결'.localized,
           leading: const _GoogleDot(size: 16),
-          background: MosiColors.white,
-          foreground: _ink,
+          background: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.white,
+          ),
+          foreground: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
           loading: _linking == _LinkMethod.google,
           onTap: blocked
               ? null
@@ -840,9 +861,22 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
           _BigButton(
             key: const Key('guest-link-apple'),
             label: 'Apple로 연결'.localized,
-            leading: const Icon(Icons.apple, size: 18, color: MosiColors.white),
-            background: _ink,
-            foreground: MosiColors.white,
+            leading: Icon(
+              Icons.apple,
+              size: 18,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.white,
+              ),
+            ),
+            background: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              _ink,
+            ),
+            foreground: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.white,
+            ),
             loading: _linking == _LinkMethod.apple,
             onTap: blocked
                 ? null
@@ -855,13 +889,22 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
         _BigButton(
           key: const Key('guest-link-email-toggle'),
           label: '이메일로 연결'.localized,
-          leading: const Icon(
+          leading: Icon(
             Icons.mail_outline_rounded,
             size: 18,
-            color: MosiColors.white,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.white,
+            ),
           ),
-          background: _violet,
-          foreground: MosiColors.white,
+          background: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            _violet,
+          ),
+          foreground: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.white,
+          ),
           onTap: blocked ? null : () => _go(_Panel.email),
         ),
         const SizedBox(height: 10),
@@ -872,7 +915,11 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             zhHans: '已用于其他摩西游戏账号的登录信息无法关联。',
             zhHant: '已用於其他摩西遊戲帳號的登入資訊無法連結。',
           ),
-          style: MosiFonts.sans(size: 11, color: _muted, height: 1.5),
+          style: MosiFonts.sans(
+            size: PlatformUiDimensions.text11,
+            color: PlatformPaints.resolve(MosiColorTheme.of(context), _muted),
+            height: 1.5,
+          ),
           maxLines: 3,
         ),
         _errorText(),
@@ -883,7 +930,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
   Widget _emailPanel() {
     final blocked = _linking != null;
     InputDecoration deco(String hint) =>
-        mosiInputDecoration().copyWith(hintText: hint);
+        platformInputDecoration(context).copyWith(hintText: hint);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -918,8 +965,8 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             zhHans: '关联',
             zhHant: '連結',
           ),
-          background: _sun,
-          foreground: _ink,
+          background: PlatformPaints.resolve(MosiColorTheme.of(context), _sun),
+          foreground: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
           loading: _linking == _LinkMethod.email,
           onTap: blocked ? null : _linkEmail,
         ),
@@ -942,7 +989,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             zhHans: '账号已关联！',
             zhHant: '帳號已連結！',
           ),
-          style: _titleStyle.copyWith(fontSize: 24),
+          style: _titleStyle.copyWith(fontSize: PlatformUiDimensions.text24),
         ),
         const SizedBox(height: 4),
         MosiBalancedText(
@@ -955,8 +1002,11 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
           textAlign: TextAlign.center,
           maxLines: 3,
           style: MosiFonts.sans(
-            size: 12.5,
-            color: MosiColors.muted,
+            size: PlatformUiDimensions.text12_5,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.muted,
+            ),
             height: 1.5,
           ),
         ),
@@ -968,8 +1018,8 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             zhHans: '确定',
             zhHant: '確定',
           ),
-          background: _sun,
-          foreground: _ink,
+          background: PlatformPaints.resolve(MosiColorTheme.of(context), _sun),
+          foreground: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
           onTap: () {
             _go(_Panel.menu);
             setState(() => _nameBump += 1);
@@ -994,7 +1044,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             zhHant: '要登出嗎？',
           ),
           textAlign: TextAlign.center,
-          style: _titleStyle.copyWith(fontSize: 23),
+          style: _titleStyle.copyWith(fontSize: PlatformUiDimensions.text23),
         ),
         if (_isGuest)
           _GuestWarning(onLink: () => _go(_Panel.link))
@@ -1010,7 +1060,13 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
               ),
               textAlign: TextAlign.center,
               maxLines: 3,
-              style: MosiFonts.sans(size: 12.5, color: MosiColors.muted),
+              style: MosiFonts.sans(
+                size: PlatformUiDimensions.text12_5,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.muted,
+                ),
+              ),
             ),
           ),
         const SizedBox(height: 14),
@@ -1018,8 +1074,11 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
           leftLabel: context.l10n.cancel,
           onLeft: _busy ? null : () => _go(_Panel.menu),
           rightLabel: context.l10n.logout,
-          rightColor: _navy,
-          rightText: MosiColors.white,
+          rightColor: PlatformPaints.resolve(MosiColorTheme.of(context), _navy),
+          rightText: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.white,
+          ),
           onRight: _busy ? null : _logout,
         ),
       ],
@@ -1041,19 +1100,29 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             zhHant: '確定要註銷嗎？',
           ),
           textAlign: TextAlign.center,
-          style: _titleStyle.copyWith(fontSize: 23),
+          style: _titleStyle.copyWith(fontSize: PlatformUiDimensions.text23),
         ),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
           decoration: BoxDecoration(
-            color: _cream,
+            color: PlatformPaints.resolve(MosiColorTheme.of(context), _cream),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _ink, width: 2),
+            border: Border.all(
+              color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
+              width: 2,
+            ),
           ),
           child: Row(
             children: [
-              const Icon(Icons.close_rounded, size: 16, color: _danger),
+              Icon(
+                Icons.close_rounded,
+                size: 16,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  _danger,
+                ),
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1064,9 +1133,12 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
                     zhHant: '已購買的遊戲也會一併刪除',
                   ),
                   style: MosiFonts.sans(
-                    size: 13,
+                    size: PlatformUiDimensions.text13,
                     weight: FontWeight.w700,
-                    color: _navy,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      _navy,
+                    ),
                   ),
                 ),
               ),
@@ -1083,9 +1155,9 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
           ),
           textAlign: TextAlign.center,
           style: MosiFonts.sans(
-            size: 11.5,
+            size: PlatformUiDimensions.text11_5,
             weight: FontWeight.w700,
-            color: _danger,
+            color: PlatformPaints.resolve(MosiColorTheme.of(context), _danger),
           ),
         ),
         _errorText(),
@@ -1095,8 +1167,14 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             Expanded(
               child: _BigButton(
                 label: context.l10n.cancel,
-                background: MosiColors.white,
-                foreground: _navy,
+                background: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.white,
+                ),
+                foreground: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  _navy,
+                ),
                 onTap: _busy ? null : () => _go(_Panel.menu),
               ),
             ),
@@ -1145,10 +1223,27 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
               height: 48,
               margin: const EdgeInsets.only(top: 8),
               decoration: BoxDecoration(
-                color: _danger,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  _danger,
+                ),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: _ink, width: 2.5),
-                boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 4))],
+                border: Border.all(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    _ink,
+                  ),
+                  width: 2.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      _ink,
+                    ),
+                    offset: PlatformUiEffects.shadow0x4,
+                  ),
+                ],
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(
@@ -1156,16 +1251,24 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
                   FractionallySizedBox(
                     widthFactor: _hold.value,
                     heightFactor: 1,
-                    child: const ColoredBox(color: Color(0xFF7E1020)),
+                    child: ColoredBox(
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.profileDangerDeep,
+                      ),
+                    ),
                   ),
                   Center(
                     child: Text(
                       label,
                       maxLines: 1,
                       style: MosiFonts.sans(
-                        size: 14,
+                        size: PlatformUiDimensions.text14,
                         weight: FontWeight.w900,
-                        color: MosiColors.white,
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -1192,7 +1295,7 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
             zhHans: '已注销',
             zhHant: '已註銷',
           ),
-          style: _titleStyle.copyWith(fontSize: 24),
+          style: _titleStyle.copyWith(fontSize: PlatformUiDimensions.text24),
         ),
         const SizedBox(height: 4),
         Text(
@@ -1204,8 +1307,11 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
           ),
           textAlign: TextAlign.center,
           style: MosiFonts.sans(
-            size: 12.5,
-            color: MosiColors.muted,
+            size: PlatformUiDimensions.text12_5,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.muted,
+            ),
             height: 1.5,
           ),
         ),
@@ -1223,10 +1329,10 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
     );
   }
 
-  TextStyle get _titleStyle => const TextStyle(
+  TextStyle get _titleStyle => TextStyle(
     fontFamily: 'packages/${MosiFonts.package}/${MosiFonts.logo}',
-    fontSize: 22,
-    color: _navy,
+    fontSize: PlatformUiDimensions.text22,
+    color: PlatformPaints.resolve(MosiColorTheme.of(context), _navy),
     height: 1.2,
   );
 }
@@ -1234,52 +1340,6 @@ class _PhoneProfileMenuState extends State<PhoneProfileMenu>
 // =============================================================================
 // 작은 부품들
 // =============================================================================
-
-/// 흰 말풍선: 검은 테두리와 아래 그림자, 오른쪽 위 꼬리. 내용은 밖으로 나가지 않게 자릅니다.
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: MosiColors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _ink, width: 3),
-            boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 7))],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(17),
-            child: child,
-          ),
-        ),
-        Positioned(
-          top: -9,
-          right: 18,
-          child: Transform.rotate(
-            angle: math.pi / 4,
-            child: Container(
-              width: 16,
-              height: 16,
-              decoration: const BoxDecoration(
-                color: MosiColors.white,
-                border: Border(
-                  left: BorderSide(color: _ink, width: 3),
-                  top: BorderSide(color: _ink, width: 3),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 class _ShadowBox extends StatelessWidget {
   const _ShadowBox({required this.child, this.radius = 14});
@@ -1291,8 +1351,16 @@ class _ShadowBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: _ink, width: 3),
-      boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 5))],
+      border: Border.all(
+        color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
+        width: 3,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
+          offset: PlatformUiEffects.shadow0x5,
+        ),
+      ],
     ),
     child: ClipRRect(
       borderRadius: BorderRadius.circular(radius - 3),
@@ -1322,11 +1390,21 @@ class _PencilButton extends StatelessWidget {
           width: 26,
           height: 26,
           decoration: BoxDecoration(
-            color: MosiColors.lime,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.lime,
+            ),
             borderRadius: BorderRadius.circular(7),
-            border: Border.all(color: _ink, width: 2),
+            border: Border.all(
+              color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
+              width: 2,
+            ),
           ),
-          child: const Icon(Icons.edit_rounded, size: 14, color: _ink),
+          child: Icon(
+            Icons.edit_rounded,
+            size: 14,
+            color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
+          ),
         ),
       ),
     ),
@@ -1343,6 +1421,7 @@ class _MenuRow extends StatelessWidget {
     this.danger = false,
     this.last = false,
     this.showChevron = true,
+    this.showDivider = true,
   });
 
   final Widget icon;
@@ -1352,6 +1431,7 @@ class _MenuRow extends StatelessWidget {
   final bool danger;
   final bool last;
   final bool showChevron;
+  final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
@@ -1359,30 +1439,49 @@ class _MenuRow extends StatelessWidget {
       key: highlight ? const Key('guest-account-link-label') : null,
       label,
       style: MosiFonts.sans(
-        size: 13.5,
+        size: PlatformUiDimensions.text13_5,
         weight: highlight ? FontWeight.w900 : FontWeight.w700,
-        color: danger ? _danger : _navy,
+        color: danger
+            ? PlatformPaints.resolve(MosiColorTheme.of(context), _danger)
+            : PlatformPaints.resolve(MosiColorTheme.of(context), _navy),
       ),
     );
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        constraints: BoxConstraints(minHeight: danger ? 42 : 46),
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: BoxDecoration(
-          border: last
-              ? null
-              : const Border(bottom: BorderSide(color: _dashLine, width: 2)),
-        ),
-        child: Row(
-          children: [
-            SizedBox(width: 30, height: 30, child: icon),
-            const SizedBox(width: 10),
-            text,
-            const Spacer(),
-            if (showChevron)
-              const Icon(Icons.chevron_right_rounded, size: 20, color: _muted),
-          ],
+    return MosiPressSink(
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: BoxConstraints(minHeight: danger ? 42 : 46),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            border: last || !showDivider
+                ? null
+                : Border(
+                    bottom: BorderSide(
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        _dashLine,
+                      ),
+                      width: 2,
+                    ),
+                  ),
+          ),
+          child: Row(
+            children: [
+              SizedBox(width: 30, height: 30, child: icon),
+              const SizedBox(width: 10),
+              text,
+              const Spacer(),
+              if (showChevron)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    _muted,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -1416,10 +1515,10 @@ class _BigButton extends StatelessWidget {
         child: MosiButton(
           label: label,
           expand: true,
-          height: 48,
-          radius: 14,
-          fontSize: 14.5,
-          shadowOffset: 4,
+          height: PlatformUiDimensions.buttonHeight48,
+          radius: PlatformUiDimensions.buttonRadius14,
+          fontSize: PlatformUiDimensions.buttonFontSize14_5,
+          shadowOffset: PlatformUiDimensions.buttonShadowOffset4,
           background: background,
           foreground: foreground,
           leading: leading,
@@ -1454,8 +1553,11 @@ class _TwoButtons extends StatelessWidget {
       Expanded(
         child: _BigButton(
           label: leftLabel,
-          background: MosiColors.white,
-          foreground: _navy,
+          background: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.white,
+          ),
+          foreground: PlatformPaints.resolve(MosiColorTheme.of(context), _navy),
           onTap: onLeft,
         ),
       ),
@@ -1483,7 +1585,7 @@ class _GuestWarning extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: MosiDashedBorder(
-        color: _ink,
+        color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
         radius: 14,
         strokeWidth: 2.5,
         child: Padding(
@@ -1496,13 +1598,28 @@ class _GuestWarning extends StatelessWidget {
                 height: 28,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _sun,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    _sun,
+                  ),
                   shape: BoxShape.circle,
-                  border: Border.all(color: _ink, width: 2.5),
+                  border: Border.all(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      _ink,
+                    ),
+                    width: 2.5,
+                  ),
                 ),
                 child: Text(
                   '!',
-                  style: MosiFonts.grotesk(size: 15, color: _ink),
+                  style: MosiFonts.grotesk(
+                    size: PlatformUiDimensions.text15,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      _ink,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1518,9 +1635,12 @@ class _GuestWarning extends StatelessWidget {
                         zhHant: '訪客資訊只保存在這支手機上',
                       ),
                       style: MosiFonts.sans(
-                        size: 13,
+                        size: PlatformUiDimensions.text13,
                         weight: FontWeight.w900,
-                        color: _navy,
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          _navy,
+                        ),
                       ),
                       maxLines: 2,
                     ),
@@ -1532,8 +1652,11 @@ class _GuestWarning extends StatelessWidget {
                         zhHant: '登出後將無法找回',
                       ),
                       style: MosiFonts.sans(
-                        size: 11.5,
-                        color: MosiColors.muted,
+                        size: PlatformUiDimensions.text11_5,
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.muted,
+                        ),
                       ),
                       maxLines: 2,
                     ),
@@ -1546,9 +1669,18 @@ class _GuestWarning extends StatelessWidget {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: _violet,
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            _violet,
+                          ),
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: _ink, width: 2),
+                          border: Border.all(
+                            color: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              _ink,
+                            ),
+                            width: 2,
+                          ),
                         ),
                         child: Text(
                           GameLocale.select(
@@ -1558,9 +1690,12 @@ class _GuestWarning extends StatelessWidget {
                             zhHant: '先連結帳號',
                           ),
                           style: MosiFonts.sans(
-                            size: 12,
+                            size: PlatformUiDimensions.text12,
                             weight: FontWeight.w900,
-                            color: MosiColors.white,
+                            color: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -1592,12 +1727,21 @@ class _DoorArt extends StatelessWidget {
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
-                color: _navy,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  _navy,
+                ),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(8),
                   bottom: Radius.circular(2),
                 ),
-                border: Border.all(color: _ink, width: 3),
+                border: Border.all(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    _ink,
+                  ),
+                  width: 3,
+                ),
               ),
             ),
           ),
@@ -1619,21 +1763,39 @@ class _DoorArt extends StatelessWidget {
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF7D66FF),
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.profileBrand,
+                  ),
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(5),
                     bottom: Radius.circular(1),
                   ),
-                  border: Border.all(color: _ink, width: 2.5),
+                  border: Border.all(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      _ink,
+                    ),
+                    width: 2.5,
+                  ),
                 ),
                 alignment: const Alignment(.65, .08),
                 child: Container(
                   width: 7,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: _sun,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      _sun,
+                    ),
                     shape: BoxShape.circle,
-                    border: Border.all(color: _ink, width: 1.5),
+                    border: Border.all(
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        _ink,
+                      ),
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
@@ -1662,10 +1824,21 @@ class _WobbleTrash extends StatelessWidget {
         width: 64,
         height: 64,
         decoration: BoxDecoration(
-          color: MosiColors.white,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.white,
+          ),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _ink, width: 3),
-          boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 4))],
+          border: Border.all(
+            color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
+            width: 3,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
+              offset: PlatformUiEffects.shadow0x4,
+            ),
+          ],
         ),
         padding: const EdgeInsets.all(14),
         child: const _TrashIcon(),
@@ -1681,9 +1854,9 @@ class _SuccessBadge extends StatelessWidget {
   static const _colors = [
     _sun,
     MosiColors.lime,
-    Color(0xFF7D66FF),
+    PlatformPaints.profileBrand,
     MosiColors.coral,
-    Color(0xFF7FD4FF),
+    PlatformPaints.profileSky,
     _sun,
     MosiColors.lime,
     MosiColors.coral,
@@ -1720,9 +1893,18 @@ class _SuccessBadge extends StatelessWidget {
                         width: 8,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: _colors[i],
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            _colors[i],
+                          ),
                           borderRadius: BorderRadius.circular(2),
-                          border: Border.all(color: _ink, width: 1.5),
+                          border: Border.all(
+                            color: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              _ink,
+                            ),
+                            width: 1.5,
+                          ),
                         ),
                       ),
                     ),
@@ -1734,14 +1916,36 @@ class _SuccessBadge extends StatelessWidget {
                   width: 84,
                   height: 84,
                   decoration: BoxDecoration(
-                    color: MosiColors.lime,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.lime,
+                    ),
                     shape: BoxShape.circle,
-                    border: Border.all(color: _ink, width: 3),
-                    boxShadow: const [
-                      BoxShadow(color: _ink, offset: Offset(0, 5)),
+                    border: Border.all(
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        _ink,
+                      ),
+                      width: 3,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          _ink,
+                        ),
+                        offset: PlatformUiEffects.shadow0x5,
+                      ),
                     ],
                   ),
-                  child: const Icon(Icons.check_rounded, size: 50, color: _ink),
+                  child: Icon(
+                    Icons.check_rounded,
+                    size: 50,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      _ink,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -1781,14 +1985,14 @@ class _GoogleDot extends StatelessWidget {
       shape: BoxShape.circle,
       gradient: SweepGradient(
         colors: [
-          Color(0xFFEA4335),
-          Color(0xFFEA4335),
-          Color(0xFFFBBC05),
-          Color(0xFFFBBC05),
-          Color(0xFF34A853),
-          Color(0xFF34A853),
-          Color(0xFF4285F4),
-          Color(0xFF4285F4),
+          PlatformBrandColors.googleRed,
+          PlatformBrandColors.googleRed,
+          PlatformBrandColors.googleYellow,
+          PlatformBrandColors.googleYellow,
+          PlatformBrandColors.googleGreen,
+          PlatformBrandColors.googleGreen,
+          PlatformBrandColors.googleBlue,
+          PlatformBrandColors.googleBlue,
         ],
         stops: [0, .25, .25, .5, .5, .75, .75, 1],
       ),
@@ -1801,10 +2005,11 @@ class _GoogleDot extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 abstract class _StickerPainter extends CustomPainter {
-  const _StickerPainter();
+  const _StickerPainter(this.mosiTheme);
+  final MosiColorTheme mosiTheme;
 
   Paint stroke([Color color = _ink]) => Paint()
-    ..color = color
+    ..color = PlatformPaints.resolve(mosiTheme, color)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2.6
     ..strokeCap = StrokeCap.round
@@ -1813,19 +2018,22 @@ abstract class _StickerPainter extends CustomPainter {
   Paint fill(Color color) => Paint()..color = color;
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _StickerPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme;
 }
 
 class _LinkIcon extends StatelessWidget {
   const _LinkIcon();
 
   @override
-  Widget build(BuildContext context) =>
-      const CustomPaint(painter: _LinkPainter(), size: Size.square(28));
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _LinkPainter(MosiColorTheme.of(context)),
+    size: const Size.square(28),
+  );
 }
 
 class _LinkPainter extends _StickerPainter {
-  const _LinkPainter();
+  const _LinkPainter(super.mosiTheme);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1839,9 +2047,12 @@ class _LinkPainter extends _StickerPainter {
       const Radius.circular(4),
     );
     canvas
-      ..drawRRect(left, fill(_sun))
+      ..drawRRect(left, fill(PlatformPaints.resolve(mosiTheme, _sun)))
       ..drawRRect(left, stroke())
-      ..drawRRect(right, fill(MosiColors.lime))
+      ..drawRRect(
+        right,
+        fill(PlatformPaints.resolve(mosiTheme, MosiColors.lime)),
+      )
       ..drawRRect(right, stroke())
       ..drawLine(const Offset(11, 14), const Offset(17, 14), stroke());
   }
@@ -1851,21 +2062,30 @@ class _DoorIcon extends StatelessWidget {
   const _DoorIcon();
 
   @override
-  Widget build(BuildContext context) =>
-      const CustomPaint(painter: _DoorPainter(), size: Size.square(28));
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _DoorPainter(MosiColorTheme.of(context)),
+    size: const Size.square(28),
+  );
 }
 
 class _DoorPainter extends _StickerPainter {
-  const _DoorPainter();
+  const _DoorPainter(super.mosiTheme);
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 28);
     const door = Rect.fromLTWH(5, 4, 10, 20);
     canvas
-      ..drawRect(door, fill(const Color(0xFF7D66FF)))
+      ..drawRect(
+        door,
+        fill(PlatformPaints.resolve(mosiTheme, PlatformPaints.profileBrand)),
+      )
       ..drawRect(door, stroke())
-      ..drawCircle(const Offset(12, 14), 1.2, fill(_ink));
+      ..drawCircle(
+        const Offset(12, 14),
+        1.2,
+        fill(PlatformPaints.resolve(mosiTheme, _ink)),
+      );
     final arrow = Path()
       ..moveTo(19, 10)
       ..lineTo(23, 14)
@@ -1880,12 +2100,14 @@ class _TrashIcon extends StatelessWidget {
   const _TrashIcon();
 
   @override
-  Widget build(BuildContext context) =>
-      const CustomPaint(painter: _TrashPainter(), size: Size.square(28));
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _TrashPainter(MosiColorTheme.of(context)),
+    size: const Size.square(28),
+  );
 }
 
 class _TrashPainter extends _StickerPainter {
-  const _TrashPainter();
+  const _TrashPainter(super.mosiTheme);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1904,8 +2126,11 @@ class _TrashPainter extends _StickerPainter {
       ..lineTo(17, 5)
       ..lineTo(17, 9);
     canvas
-      ..drawPath(body, fill(MosiColors.white))
-      ..drawPath(body, stroke(_danger))
-      ..drawPath(lid, stroke(_danger));
+      ..drawPath(
+        body,
+        fill(PlatformPaints.resolve(mosiTheme, MosiColors.white)),
+      )
+      ..drawPath(body, stroke(PlatformPaints.resolve(mosiTheme, _danger)))
+      ..drawPath(lid, stroke(PlatformPaints.resolve(mosiTheme, _danger)));
   }
 }
