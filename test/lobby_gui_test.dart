@@ -299,7 +299,7 @@ void main() {
     expect(isGamePlayableWith(_russianRoulette, 9, provider), isFalse);
   });
 
-  testWidgets('크리스마스 설명 보기와 시작하기는 같은 시즌 primary 색을 쓴다', (tester) async {
+  testWidgets('특별일 설명 보기와 시작하기는 같은 시즌 primary 색을 쓴다', (tester) async {
     final provider =
         _RoomProvider(_RoomService(), gameCatalog: const GameRegistry())
           ..roomCode = 'ABCDE'
@@ -315,6 +315,7 @@ void main() {
         SpecialDayThemeScope(
           data: season,
           child: MaterialApp(
+            key: ValueKey('season-${season.id}'),
             theme: PlatformTheme.light(specialDayTheme: season),
             home: Scaffold(
               body: Builder(
@@ -339,6 +340,7 @@ void main() {
           ),
         ),
       );
+      await tester.pump();
       return tester.widget<MosiButton>(
         find.byKey(const Key('shelf-info-view-description')),
       );
@@ -366,7 +368,17 @@ void main() {
       'colors': SeasonalThemeSchedule.palette['new-year'],
     });
     final newYearButton = await buttonFor(newYear);
-    expect(newYearButton.background, isNot(Color(newYear.primary!)));
+    final newYearContext = tester.element(find.byType(TabletGameShelf));
+    expect(SpecialDayThemeScope.of(newYearContext).id, 'new-year');
+    expect(newYearContext.platformColors.primary, Color(newYear.primary!));
+    expect(newYearButton.background, Color(newYear.primary!));
+    expect(newYearButton.foreground, isNot(newYearButton.background));
+    final newYearActionColors = resolveTabletLobbyActionColors(
+      newYearContext,
+      MosiGameArt.russianRoulette.shelfTheme.resolve(newYearContext),
+    );
+    expect(newYearActionColors.background, newYearButton.background);
+    expect(newYearActionColors.foreground, newYearButton.foreground);
     expect(newYearButton.background, isNot(christmasButton.background));
   });
 

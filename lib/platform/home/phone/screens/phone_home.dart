@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/core/layout/app_system_ui.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
@@ -16,6 +18,7 @@ import 'package:game_kit/template_game.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
+import 'package:project00/platform/profile/widgets/phone_profile_setup_dialog.dart';
 import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 
 class PhoneHome extends StatefulWidget {
@@ -24,6 +27,7 @@ class PhoneHome extends StatefulWidget {
     required this.gameCatalog,
     this.roomProvider,
     this.games,
+    this.profileSetupUser,
   });
 
   final GameCatalog gameCatalog;
@@ -32,6 +36,10 @@ class PhoneHome extends StatefulWidget {
   /// 예전 보유 게임 책장용 입력입니다. 휴대폰 로비가 스캐너 화면으로 바뀌어
   /// 지금은 쓰지 않지만, 기존 호출부를 깨지 않도록 남겨 둡니다.
   final Future<List<GameInfo>>? games;
+
+  /// 첫 실행 프로필 설정 여부를 판단할 계정입니다. 테스트에서 바꿔 끼웁니다.
+  /// 없으면 지금 로그인한 Firebase 계정을 씁니다.
+  final User? Function()? profileSetupUser;
 
   @override
   State<PhoneHome> createState() => _PhoneHomeState();
@@ -60,6 +68,9 @@ class _PhoneHomeState extends State<PhoneHome> {
   /// 거절하면 저장 세션을 지우므로 보통은 다시 뜨지 않지만, 지우기 전에
   /// `.info/connected` 복구가 겹치면 안내가 한 번 더 뜰 수 있습니다.
   bool _declined = false;
+
+  /// 이번 실행에서 첫 실행 프로필 설정을 이미 확인했거나 띄웠습니다.
+  bool _profileSetupChecked = false;
 
   @override
   void initState() {
@@ -135,6 +146,34 @@ class _PhoneHomeState extends State<PhoneHome> {
         setState(() => _checkingPreviousRoom = false);
       }
     }
+  }
+
+  /// 이름이 없는 게스트 계정이면 로비 위에 닉네임 → 캐릭터 설정 창을 띄웁니다.
+  ///
+  /// 이전 방 확인이 끝나고 로비가 보일 때 한 번만 확인합니다. 두 단계를 마쳐야
+  /// 서버에 함께 저장되므로, 중간에 앱을 끄면 다음 실행에 다시 1단계부터 뜹니다.
+  /// 태블릿 로비에는 이 호출이 없어 휴대폰에서만 뜹니다.
+  Future<void> _maybeShowProfileSetup() async {
+    if (_profileSetupChecked) return;
+    _profileSetupChecked = true;
+    User? user;
+    try {
+      user = widget.profileSetupUser != null
+          ? widget.profileSetupUser!()
+          : FirebaseBackend.auth.currentUser;
+    } catch (_) {
+      return;
+    }
+    if (!await PhoneProfileSetup.needsSetup(user)) return;
+    if (!mounted ||
+        _waitingRoomOpen ||
+        _restoreInFlight ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      // 로비가 가려졌으면 다음에 로비로 돌아왔을 때 다시 확인합니다.
+      _profileSetupChecked = false;
+      return;
+    }
+    await PhoneProfileSetup.show(context, readUser: widget.profileSetupUser);
   }
 
   /// 진행 중 게임은 자동으로, 대기실은 사용자가 선택한 뒤 참가자를 되살립니다.
@@ -241,7 +280,8 @@ class _PhoneHomeState extends State<PhoneHome> {
   @override
   Widget build(BuildContext context) {
     final lobbyBackground = context.mosiColor(phoneScannerLobbyBackground);
-    final seasonal = SpecialDayThemeScope.of(context).enabled;
+    final season = SpecialDayThemeScope.of(context);
+    final seasonal = season.enabled;
     final white = context.mosiColor(MosiColors.white);
     // 복귀 버튼을 누른 뒤에는 서버 복원이 끝나 대기실 route가 화면을 덮을 때까지
     // 같은 안내를 유지합니다. 초기화 배경으로 교체하면 시즌 키 컬러(빨강)가
@@ -270,7 +310,12 @@ class _PhoneHomeState extends State<PhoneHome> {
         ),
       );
     }
-    return PlatformAnnouncementHost(
+    if (!_profileSetupChecked && !_waitingRoomOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_maybeShowProfileSetup());
+      });
+    }
+    final lobby = PlatformAnnouncementHost(
       child: ListenableBuilder(
         listenable: _restoredRoomProvider,
         builder: (context, child) => LobbyConnectionBand(
@@ -306,5 +351,8 @@ class _PhoneHomeState extends State<PhoneHome> {
         ),
       ),
     );
+    // 휴대폰은 참가용 로비이므로 모든 시즌에서 로비 BGM·폭죽 효과음을
+    // 재생하지 않습니다. 시즌 음악은 태블릿 로비에서만 관리합니다.
+    return lobby;
   }
 }

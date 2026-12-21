@@ -101,14 +101,46 @@ void main() {
     ]);
   });
 
-  test('크리스마스 로비·상점 음악 파일이 앱 자산에 포함된다', () async {
+  test('시즌 로비·상점·폭죽 음악 파일이 앱 자산에 포함된다', () async {
     final lobby = await rootBundle.load(LobbyTracks.christmasLobby);
+    final newYearLobby = await rootBundle.load(LobbyTracks.newYearLobby);
+    final fireworks = await rootBundle.load(LobbyTracks.newYearFireworks);
     final store = await rootBundle.load(LobbyTracks.christmasStore);
     expect(lobby.lengthInBytes, greaterThan(0));
+    expect(newYearLobby.lengthInBytes, greaterThan(0));
+    expect(fireworks.lengthInBytes, greaterThan(0));
     expect(store.lengthInBytes, greaterThan(0));
   });
 
-  test('크리스마스 테마에서만 상점 음악을 교체한다', () {
+  test('시즌별 로비 음악과 새해 폭죽 효과음을 선택한다', () {
+    expect(
+      LobbyTracks.lobbyForSeason(SpecialDayThemeData.none),
+      LobbyTracks.lobby,
+    );
+    expect(
+      LobbyTracks.lobbyForSeason(
+        const SpecialDayThemeData(id: 'christmas', enabled: true),
+      ),
+      LobbyTracks.christmasLobby,
+    );
+    expect(
+      LobbyTracks.lobbyForSeason(
+        const SpecialDayThemeData(id: 'new-year', enabled: true),
+      ),
+      LobbyTracks.newYearLobby,
+    );
+    expect(
+      LobbyTracks.lobbyEffectForSeason(
+        const SpecialDayThemeData(id: 'new-year', enabled: true),
+      ),
+      LobbyTracks.newYearFireworks,
+    );
+    expect(
+      LobbyTracks.lobbyEffectForSeason(
+        const SpecialDayThemeData(id: 'christmas', enabled: true),
+      ),
+      isNull,
+    );
     expect(
       LobbyTracks.storeForSeason(SpecialDayThemeData.none),
       LobbyTracks.store,
@@ -131,7 +163,7 @@ void main() {
     );
   });
 
-  testWidgets('크리스마스 테마에서만 로비 음악을 교체하고 해제하면 기본곡으로 돌아온다', (tester) async {
+  testWidgets('시즌 로비 음악을 교체하고 해제하면 기본곡으로 돌아온다', (tester) async {
     final sound = _Sound();
     Future<void> showSeason(SpecialDayThemeData season) async {
       await tester.pumpWidget(
@@ -155,9 +187,38 @@ void main() {
     await showSeason(const SpecialDayThemeData(id: 'christmas'));
     expect(sound.calls.last, 'play ${LobbyTracks.lobby}');
     await showSeason(const SpecialDayThemeData(id: 'new-year', enabled: true));
-    expect(sound.calls.last, 'play ${LobbyTracks.lobby}');
+    expect(sound.calls.last, 'play ${LobbyTracks.newYearLobby}');
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
+  });
+
+  testWidgets('새해 로비에서는 BGM과 폭죽 효과음을 함께 시작한다', (tester) async {
+    final sound = _Sound();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SoundProvider>.value(
+        value: sound,
+        child: const MaterialApp(
+          home: LobbyMusic(
+            track: LobbyTracks.newYearLobby,
+            ambientEffect: LobbyTracks.newYearFireworks,
+            child: Scaffold(body: Text('새해 로비')),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 3; i++) {
+      await tester.pump();
+    }
+
+    expect(sound.calls, contains('play ${LobbyTracks.newYearLobby}'));
+    expect(
+      sound.calls,
+      contains('play ambient ${LobbyTracks.newYearFireworks}'),
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(sound.calls, contains('stop ambient'));
   });
 
   testWidgets('로비 곡은 상점에서 상점 곡으로 바뀌고 게임 화면에서는 멈췄다가 돌아오면 다시 흐른다', (
@@ -263,6 +324,16 @@ class _Sound extends SoundProvider {
   @override
   Future<void> stopBgmIfCurrent(String assetPath) async {
     calls.add('stop $assetPath');
+  }
+
+  @override
+  Future<void> playSustainedEffect(String assetPath, {Duration? window}) async {
+    calls.add('play ambient $assetPath');
+  }
+
+  @override
+  Future<void> stopSustainedEffect() async {
+    calls.add('stop ambient');
   }
 }
 
