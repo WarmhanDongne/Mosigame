@@ -1,3 +1,4 @@
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -9,6 +10,7 @@ import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/recovery/widgets/game_recovery_layer.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown_face.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
 import 'package:game_kit/sound/game_background_music.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
@@ -321,8 +323,8 @@ class _RussianRouletteTabletScreenState
     }
   }
 
-  Future<void> _restart() async {
-    await _run(
+  Future<bool> _restart() async {
+    return _run(
       () => _service.command.startGame(widget.roomCode, restart: true),
     );
   }
@@ -533,7 +535,9 @@ class _RussianRouletteTabletScreenState
     _schedule(game, elapsed);
     if (game.loaded && !game.finished) _sawPlaying = true;
     return Scaffold(
-      backgroundColor: RouletteColors.ink,
+      backgroundColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.text, RouletteColors.ink),
       body: GameRecoveryLayer(
         session: controller.recoverySession,
         request: GameRequestRecovery(
@@ -556,13 +560,17 @@ class _RussianRouletteTabletScreenState
             Positioned.fill(child: _table(game, elapsed)),
             TabletGameMenuOverlay(
               visible: game.loaded && !game.finished,
-              roleIcon: const Icon(
+              roleIcon: Icon(
                 Icons.menu_book,
-                color: RouletteColors.cream,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
               ),
-              settingIcon: const Icon(
+              settingIcon: Icon(
                 Icons.settings,
-                color: RouletteColors.cream,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
               ),
               roleDialogBuilder: (_) =>
                   RussianRouletteTabletRuleSummary(provider: widget.provider),
@@ -609,8 +617,12 @@ class _RussianRouletteTabletScreenState
       _animating = false;
       return (
         'loading',
-        const Center(
-          child: CircularProgressIndicator(color: RouletteColors.red),
+        Center(
+          child: CircularProgressIndicator(
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.primary, RouletteColors.red),
+          ),
         ),
       );
     }
@@ -628,16 +640,25 @@ class _RussianRouletteTabletScreenState
               game,
               elapsed,
               seatLayoutMode: widget.playerLayout.seatLayoutMode,
+              mosiTheme: MosiColorTheme.of(context),
             ),
           ),
         );
       }
       return (
         'end',
-        RouletteEndBoard(
-          game: game,
-          onRestart: () => unawaited(_restart()),
-          onHome: () => unawaited(_endAndExit(game)),
+        UsageTelemetryView(
+          key: ValueKey('result-${game.startedAt}'),
+          event: MosigameAnalyticsEvent.gameResult,
+          gameId: 'russian_roulette',
+          device: 'tablet',
+          onceKey: 'russian_roulette/${game.startedAt}/result',
+          child: RouletteEndBoard(
+            game: game,
+            onRestart: () =>
+                unawaited(UsageTelemetry.replay('russian_roulette', _restart)),
+            onHome: () => unawaited(_endAndExit(game)),
+          ),
         ),
       );
     }
@@ -1225,6 +1246,7 @@ RouletteStageModel rouletteWinnerModel(
   RussianRouletteView game,
   Duration elapsed, {
   SeatLayoutMode? seatLayoutMode,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
 }) {
   final players = game.orderedPlayers;
   final count = players.length;
@@ -1262,8 +1284,11 @@ RouletteStageModel rouletteWinnerModel(
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: RouletteColors.cream,
+            decoration: BoxDecoration(
+              color: mosiTheme.pick(
+                MosiColorRole.surface,
+                RouletteColors.cream,
+              ),
               boxShadow: [
                 BoxShadow(color: Color(0xB3000000), offset: Offset(12, 12)),
               ],
@@ -1281,11 +1306,18 @@ RouletteStageModel rouletteWinnerModel(
 class _WinnerTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
-    color: RouletteColors.ink,
+    color: MosiColorTheme.of(
+      context,
+    ).pick(MosiColorRole.text, RouletteColors.ink),
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
     child: Text(
       rouletteText('최후의 1인', 'LAST ONE STANDING', '最后一人', '最後一人'),
-      style: RouletteType.display(34, RouletteColors.cream),
+      style: RouletteType.display(
+        34,
+        MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
+      ),
     ),
   );
 }
@@ -1308,7 +1340,9 @@ class RouletteEndBoard extends StatelessWidget {
     final winner = game.players[game.winnerUid];
     final ranking = rouletteRanking(game);
     return ColoredBox(
-      color: RouletteColors.ink,
+      color: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.text, RouletteColors.ink),
       child: Center(
         child: FittedBox(
           child: SizedBox(
@@ -1316,8 +1350,10 @@ class RouletteEndBoard extends StatelessWidget {
             height: RouletteStageGeometry.height,
             child: Stack(
               children: [
-                const Positioned.fill(
-                  child: CustomPaint(painter: _FaintRays()),
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _FaintRays(mosiTheme: MosiColorTheme.of(context)),
+                  ),
                 ),
                 Center(
                   child: Column(
@@ -1328,8 +1364,11 @@ class RouletteEndBoard extends StatelessWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.all(6),
-                            decoration: const BoxDecoration(
-                              color: RouletteColors.cream,
+                            decoration: BoxDecoration(
+                              color: MosiColorTheme.of(context).pick(
+                                MosiColorRole.surface,
+                                RouletteColors.cream,
+                              ),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black,
@@ -1338,12 +1377,15 @@ class RouletteEndBoard extends StatelessWidget {
                               ],
                             ),
                             child: winner == null
-                                ? const SizedBox.square(
+                                ? SizedBox.square(
                                     dimension: 120,
                                     child: Icon(
                                       Icons.sports_score,
                                       size: 72,
-                                      color: RouletteColors.ink,
+                                      color: MosiColorTheme.of(context).pick(
+                                        MosiColorRole.text,
+                                        RouletteColors.ink,
+                                      ),
                                     ),
                                   )
                                 : RouletteProfile(
@@ -1357,7 +1399,10 @@ class RouletteEndBoard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
-                                color: RouletteColors.cream,
+                                color: MosiColorTheme.of(context).pick(
+                                  MosiColorRole.surface,
+                                  RouletteColors.cream,
+                                ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                   vertical: 2,
@@ -1378,7 +1423,10 @@ class RouletteEndBoard extends StatelessWidget {
                                         ),
                                   style: RouletteType.display(
                                     22,
-                                    RouletteColors.red,
+                                    MosiColorTheme.of(context).pick(
+                                      MosiColorRole.primary,
+                                      RouletteColors.red,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1387,7 +1435,10 @@ class RouletteEndBoard extends StatelessWidget {
                                 winner?.nickname ?? RouletteCopy.title,
                                 style: RouletteType.display(
                                   48,
-                                  RouletteColors.cream,
+                                  MosiColorTheme.of(context).pick(
+                                    MosiColorRole.surface,
+                                    RouletteColors.cream,
+                                  ),
                                   height: 1,
                                 ),
                               ),
@@ -1401,7 +1452,10 @@ class RouletteEndBoard extends StatelessWidget {
                                 ),
                                 style: RouletteType.body(
                                   15,
-                                  RouletteColors.sub,
+                                  MosiColorTheme.of(context).pick(
+                                    MosiColorRole.textMuted,
+                                    RouletteColors.sub,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1434,16 +1488,24 @@ class RouletteEndBoard extends StatelessWidget {
                               '再玩一次',
                             ),
                             icon: Icons.rotate_right,
-                            background: RouletteColors.red,
-                            foreground: RouletteColors.cream,
+                            background: MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.primary, RouletteColors.red),
+                            foreground: MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.surface, RouletteColors.cream),
                             onTap: onRestart,
                           ),
                           const SizedBox(width: 24),
                           _BigButton(
                             label: rouletteText('홈으로', 'Home', '返回首页', '返回首頁'),
                             icon: Icons.home_outlined,
-                            background: RouletteColors.cream,
-                            foreground: RouletteColors.ink,
+                            background: MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.surface, RouletteColors.cream),
+                            foreground: MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.text, RouletteColors.ink),
                             onTap: onHome,
                           ),
                         ],
@@ -1456,7 +1518,12 @@ class RouletteEndBoard extends StatelessWidget {
                           '点击再玩一次，将以相同座位立即开始新一局',
                           '點擊再玩一次，將以相同座位立即開始新一局',
                         ),
-                        style: RouletteType.body(13, RouletteColors.sub),
+                        style: RouletteType.body(
+                          13,
+                          MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.textMuted, RouletteColors.sub),
+                        ),
                       ),
                     ],
                   ),
@@ -1486,12 +1553,24 @@ class _RankChip extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(3),
-              color: win ? RouletteColors.red : RouletteColors.line,
+              color: win
+                  ? MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.primary, RouletteColors.red)
+                  : MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.border, RouletteColors.line),
               child: RouletteProfile(
                 characterId: player.characterId,
                 size: 54,
                 gray: !win,
-                background: win ? RouletteColors.cream : RouletteColors.ink,
+                background: win
+                    ? MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, RouletteColors.cream)
+                    : MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.text, RouletteColors.ink),
               ),
             ),
             Positioned(
@@ -1503,15 +1582,32 @@ class _RankChip extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: win ? RouletteColors.red : RouletteColors.ink,
+                  color: win
+                      ? MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.primary, RouletteColors.red)
+                      : MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.text, RouletteColors.ink),
                   border: Border.all(
-                    color: win ? RouletteColors.cream : RouletteColors.grey,
+                    color: win
+                        ? MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.surface, RouletteColors.cream)
+                        : MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.textMuted, RouletteColors.grey),
                     width: 2,
                   ),
                 ),
                 child: Text(
                   rank?.toString() ?? '–',
-                  style: RouletteType.number(13, RouletteColors.cream),
+                  style: RouletteType.number(
+                    13,
+                    MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.surface, RouletteColors.cream),
+                  ),
                 ),
               ),
             ),
@@ -1527,7 +1623,13 @@ class _RankChip extends StatelessWidget {
             textAlign: TextAlign.center,
             style: RouletteType.body(
               12,
-              win ? RouletteColors.cream : RouletteColors.sub,
+              win
+                  ? MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.surface, RouletteColors.cream)
+                  : MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.textMuted, RouletteColors.sub),
               weight: FontWeight.w700,
             ),
           ),
@@ -1564,7 +1666,12 @@ class _BigButton extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: 260, minHeight: 84),
           padding: const EdgeInsets.symmetric(horizontal: 32),
           decoration: BoxDecoration(
-            border: Border.all(color: RouletteColors.ink, width: 3),
+            border: Border.all(
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.text, RouletteColors.ink),
+              width: 3,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1582,12 +1689,17 @@ class _BigButton extends StatelessWidget {
 }
 
 class _FaintRays extends CustomPainter {
-  const _FaintRays();
+  final MosiColorTheme mosiTheme;
+
+  const _FaintRays({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
     const c = RouletteStageGeometry.center;
-    final paint = Paint()..color = RouletteColors.red.withValues(alpha: .12);
+    final paint = Paint()
+      ..color = mosiTheme
+          .pick(MosiColorRole.primary, RouletteColors.red)
+          .withValues(alpha: .12);
     for (var i = 0; i < 12; i++) {
       final a = -math.pi / 2 + i * math.pi / 6;
       const half = 5 * math.pi / 180;
@@ -1609,5 +1721,6 @@ class _FaintRays extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _FaintRays).mosiTheme != mosiTheme || (false);
 }

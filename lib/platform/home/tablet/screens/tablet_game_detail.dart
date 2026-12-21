@@ -1,3 +1,7 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
+import 'package:project00/platform/home/tablet/widgets/detail/game_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
@@ -29,10 +33,9 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
   @override
   Widget build(BuildContext context) {
     final art = MosiGameArt.of(widget.game.id, fallbackName: widget.game.name);
-    final theme = art.lobbyDetailTheme;
+    final theme = art.lobbyDetailTheme.resolve(context);
     final title = widget.game.localizedName(Localizations.localeOf(context));
     final locale = Localizations.localeOf(context);
-    final englishName = widget.game.englishName;
     final range = gamePlayerRangeValue(widget.game, widget.roomProvider);
     final description = widget.game.effectiveTabletDescriptionFor(locale);
 
@@ -44,22 +47,18 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
           Text(
             title,
             style: MosiFonts.sans(
-              size: 32,
+              size: PlatformUiDimensions.text32,
               weight: FontWeight.w700,
               color: theme.fg,
             ),
           ),
           const SizedBox(height: 8),
           Wrap(
+            key: const Key('tablet-game-detail-metadata'),
             spacing: 8,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (englishName.toUpperCase() != title.toUpperCase())
-                Text(
-                  englishName,
-                  style: MosiFonts.grotesk(size: 13, color: art.accent),
-                ),
               if (widget.game.playTime > 0)
                 GameMetadataBadge(
                   type: GameMetadataBadgeType.playTime,
@@ -81,7 +80,7 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
               description,
               maxLines: 3,
               style: MosiFonts.sans(
-                size: 15,
+                size: PlatformUiDimensions.text15,
                 // ELEVEN 크림 시안은 설명을 한 단계 옅은 글자로 칠합니다.
                 color: widget.game.id == 'eleven' ? theme.fgDim : theme.fg,
               ),
@@ -94,7 +93,13 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
               decoration: BoxDecoration(
                 color: theme.deep,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: MosiColors.ink, width: 3),
+                border: Border.all(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.ink,
+                  ),
+                  width: 3,
+                ),
               ),
               child: Stack(
                 fit: StackFit.expand,
@@ -107,10 +112,13 @@ class _TabletGameDetailContentState extends State<TabletGameDetailContent> {
                       bottom: 14,
                       child: _TutorialButton(
                         color: art.accent,
-                        foregroundColor: switch (widget.game.id) {
-                          'final_call' || 'russian_roulette' => MosiColors.ink,
-                          _ => Colors.white,
-                        },
+                        foregroundColor:
+                            GamePresentationCatalog.find(widget.game.id)
+                                ?.tutorialForeground ??
+                            PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              Colors.white,
+                            ),
                         onPressed: widget.onOpenTutorial!,
                       ),
                     ),
@@ -173,30 +181,44 @@ class _TutorialButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          boxShadow: const [
-            BoxShadow(color: MosiColors.ink, offset: Offset(4, 4)),
+          boxShadow: [
+            BoxShadow(
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.ink,
+              ),
+              offset: PlatformUiEffects.shadow4x4,
+            ),
           ],
         ),
-        child: FilledButton.icon(
-          key: const ValueKey('tablet-game-detail-tutorial'),
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            backgroundColor: color,
-            foregroundColor: foregroundColor,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+        child: MosiPressSink(
+          child: FilledButton.icon(
+            key: const ValueKey('tablet-game-detail-tutorial'),
+            onPressed: onPressed,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              backgroundColor: color,
+              foregroundColor: foregroundColor,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              side: BorderSide(
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.ink,
+                ),
+                width: 3,
+              ),
             ),
-            side: const BorderSide(color: MosiColors.ink, width: 3),
-          ),
-          icon: const Icon(Icons.menu_book_rounded, size: 20),
-          label: Text(
-            label,
-            style: MosiFonts.sans(
-              size: 15,
-              weight: FontWeight.w800,
-              color: foregroundColor,
+            icon: const Icon(Icons.menu_book_rounded, size: 20),
+            label: Text(
+              label,
+              style: MosiFonts.sans(
+                size: PlatformUiDimensions.text15,
+                weight: FontWeight.w800,
+                color: foregroundColor,
+              ),
             ),
           ),
         ),
@@ -215,9 +237,12 @@ class _PreviewUnavailable extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.extension_outlined,
-            color: Color(0x99FFFFFF),
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              PlatformPaints.whiteAlpha99,
+            ),
             size: 34,
           ),
           const SizedBox(height: 8),
@@ -228,7 +253,13 @@ class _PreviewUnavailable extends StatelessWidget {
               zhHans: '游戏预览正在准备中。',
               zhHant: '遊戲預覽正在準備中。',
             ),
-            style: MosiFonts.sans(size: 13, color: const Color(0xCCFFFFFF)),
+            style: MosiFonts.sans(
+              size: PlatformUiDimensions.text13,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                PlatformPaints.whiteAlphaCC,
+              ),
+            ),
           ),
         ],
       ),

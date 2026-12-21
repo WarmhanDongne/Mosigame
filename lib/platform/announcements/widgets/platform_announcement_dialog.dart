@@ -1,4 +1,10 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/seasonal_theme_art.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/announcements/models/platform_announcement.dart';
@@ -56,29 +62,47 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
         : copy.title;
     final body = copy.body;
     final period = announcement.maintenancePeriod;
+    final white = MosiColors.resolve(context, MosiColors.white);
+    final navy = MosiColors.resolve(context, MosiColors.navy);
+    final ink = MosiColors.resolve(context, MosiColors.ink);
+    final muted = MosiColors.resolve(context, MosiColors.muted);
+    final sun = MosiColors.resolve(context, MosiColors.sun);
+    final coral = MosiColors.resolve(context, MosiColors.coral);
+    final seasonalTheme = SpecialDayThemeScope.of(context);
+    final seasonalIcon = SeasonalThemeArt.noticeIconAssets[seasonalTheme.id];
+    final seasonal =
+        !maintenance && seasonalTheme.enabled && seasonalIcon != null;
     return Dialog(
+      shape: PlatformUiEffects.unframedDialogShape,
+      elevation: PlatformUiEffects.unframedDialogElevation,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
       backgroundColor: Colors.transparent,
       clipBehavior: Clip.none,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
+        constraints: BoxConstraints(
+          maxWidth: seasonal && MediaQuery.sizeOf(context).width < 600
+              ? SeasonalThemeArt.noticePhoneMaxWidth
+              : 460,
+        ),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             Container(
               key: const Key('platform-announcement-frame'),
               decoration: BoxDecoration(
-                color: MosiColors.white,
+                color: white,
                 borderRadius: BorderRadius.circular(25),
-                boxShadow: const [
-                  BoxShadow(color: MosiColors.navy, offset: Offset(8, 8)),
+                boxShadow: [
+                  BoxShadow(color: navy, offset: PlatformUiEffects.shadow8x8),
                 ],
               ),
               child: CustomPaint(
                 key: const Key('platform-announcement-open-top-border-v2'),
-                foregroundPainter: const _OpenTopBorderPainter(),
+                foregroundPainter: _OpenTopBorderPainter(color: ink),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(28, 58, 28, 25),
+                  padding: seasonal
+                      ? SeasonalThemeArt.noticeCardPadding
+                      : const EdgeInsets.fromLTRB(28, 58, 28, 25),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -89,15 +113,21 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: maintenance
-                              ? MosiColors.sun
-                              : MosiColors.coral,
-                          border: Border.all(color: MosiColors.ink, width: 1.5),
+                              ? sun
+                              : seasonal
+                              ? MosiColors.resolve(context, MosiColors.violet)
+                              : coral,
+                          border: Border.all(color: ink, width: 1.5),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          maintenance ? 'MAINTENANCE' : 'NOTICE',
+                          maintenance
+                              ? 'MAINTENANCE'
+                              : seasonal
+                              ? SeasonalThemeArt.noticeLabels[seasonalTheme.id]!
+                              : 'NOTICE',
                           style: MosiFonts.sans(
-                            size: 11,
+                            size: PlatformUiDimensions.text11,
                             weight: FontWeight.w900,
                             letterSpacing: 1.1,
                           ),
@@ -109,7 +139,9 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
                         textAlign: TextAlign.center,
                         maxLines: 3,
                         style: MosiFonts.sans(
-                          size: 23,
+                          size: seasonal
+                              ? SeasonalThemeArt.noticeTitleSize
+                              : PlatformUiDimensions.text23,
                           weight: FontWeight.w900,
                         ),
                       ),
@@ -120,8 +152,10 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: 8,
                           style: MosiFonts.sans(
-                            size: 15,
-                            color: MosiColors.muted,
+                            size: seasonal
+                                ? SeasonalThemeArt.noticeBodySize
+                                : PlatformUiDimensions.text15,
+                            color: muted,
                             height: 1.55,
                           ),
                         ),
@@ -134,8 +168,8 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
                           width: double.infinity,
                           padding: const EdgeInsets.all(15),
                           decoration: BoxDecoration(
-                            color: MosiColors.navy,
-                            border: Border.all(color: MosiColors.ink, width: 2),
+                            color: navy,
+                            border: Border.all(color: ink, width: 2),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Column(
@@ -148,10 +182,8 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
                                   zhHant: '維護時間',
                                 ),
                                 style: MosiFonts.sans(
-                                  size: 12,
-                                  color: MosiColors.white.withValues(
-                                    alpha: .76,
-                                  ),
+                                  size: PlatformUiDimensions.text12,
+                                  color: white.withValues(alpha: .76),
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -160,9 +192,9 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
                                 textAlign: TextAlign.center,
                                 maxLines: 3,
                                 style: MosiFonts.sans(
-                                  size: 18,
+                                  size: PlatformUiDimensions.text18,
                                   weight: FontWeight.w900,
-                                  color: MosiColors.sun,
+                                  color: sun,
                                 ),
                               ),
                             ],
@@ -171,7 +203,12 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
                       ],
                       if (!maintenance) ...[
                         const SizedBox(height: 21),
-                        _buildNoticeActions(),
+                        _buildNoticeActions(
+                          seasonal: seasonal,
+                          tablet:
+                              MediaQuery.sizeOf(context).shortestSide >=
+                              DeviceLayout.tabletBreakpoint,
+                        ),
                       ],
                     ],
                   ),
@@ -179,28 +216,39 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
               ),
             ),
             Positioned(
-              top: -44,
+              top: seasonal ? SeasonalThemeArt.noticeIconTop : -44,
               left: 0,
               right: 0,
               child: Center(
                 child: Container(
-                  width: 88,
-                  height: 88,
+                  width: seasonal ? SeasonalThemeArt.noticeIconDiameter : 88,
+                  height: seasonal ? SeasonalThemeArt.noticeIconDiameter : 88,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: maintenance ? MosiColors.coral : MosiColors.sun,
-                    border: Border.all(color: MosiColors.ink, width: 3),
-                    boxShadow: const [
-                      BoxShadow(color: MosiColors.navy, offset: Offset(4, 4)),
+                    color: maintenance ? coral : sun,
+                    border: Border.all(color: ink, width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: navy,
+                        offset: PlatformUiEffects.shadow4x4,
+                      ),
                     ],
                   ),
-                  child: Icon(
-                    maintenance
-                        ? Icons.construction_rounded
-                        : Icons.notifications_rounded,
-                    color: MosiColors.ink,
-                    size: 38,
-                  ),
+                  child: seasonal
+                      ? Center(
+                          child: SvgPicture.asset(
+                            seasonalIcon,
+                            width: SeasonalThemeArt.noticeIconSize,
+                            height: SeasonalThemeArt.noticeIconSize,
+                          ),
+                        )
+                      : Icon(
+                          maintenance
+                              ? Icons.construction_rounded
+                              : Icons.notifications_rounded,
+                          color: ink,
+                          size: 38,
+                        ),
                 ),
               ),
             ),
@@ -210,17 +258,19 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildNoticeActions() {
+  Widget _buildNoticeActions({required bool seasonal, required bool tablet}) {
     final close = GameLocale.select(
       ko: '닫기',
       en: 'Close',
       zhHans: '关闭',
       zhHant: '關閉',
     );
-    if (onOpenStore == null || !announcement.showStoreButton) {
+    if (!tablet || onOpenStore == null || !announcement.showStoreButton) {
       return MosiButton(
         label: close,
-        height: 51,
+        height: seasonal
+            ? SeasonalThemeArt.noticeButtonHeight
+            : PlatformUiDimensions.buttonHeight51,
         expand: true,
         onPressed: onDismiss,
       );
@@ -231,11 +281,13 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
           child: MosiButton(
             label: close,
             variant: MosiButtonVariant.outline,
-            height: 51,
+            height: seasonal
+                ? SeasonalThemeArt.noticeButtonHeight
+                : PlatformUiDimensions.buttonHeight51,
             onPressed: onDismiss,
           ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: seasonal ? SeasonalThemeArt.noticeActionGap : 12),
         Expanded(
           child: MosiButton(
             label: GameLocale.select(
@@ -244,7 +296,9 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
               zhHans: '前往商店',
               zhHant: '前往商店',
             ),
-            height: 51,
+            height: seasonal
+                ? SeasonalThemeArt.noticeButtonHeight
+                : PlatformUiDimensions.buttonHeight51,
             onPressed: () {
               onDismiss();
               onOpenStore?.call();
@@ -258,7 +312,9 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
 
 /// 아이콘 뒤로 선이 비치지 않도록 상단 중앙선 자체를 그리지 않는 카드 테두리입니다.
 class _OpenTopBorderPainter extends CustomPainter {
-  const _OpenTopBorderPainter();
+  const _OpenTopBorderPainter({required this.color});
+
+  final Color color;
 
   static const _strokeWidth = 3.0;
   static const _radius = 25.0;
@@ -272,7 +328,7 @@ class _OpenTopBorderPainter extends CustomPainter {
     final bottom = size.height - inset;
     final radius = (_radius - inset).clamp(0.0, size.shortestSide / 2);
     final paint = Paint()
-      ..color = MosiColors.ink
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = _strokeWidth;
     final path = Path()
@@ -288,5 +344,6 @@ class _OpenTopBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _OpenTopBorderPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _OpenTopBorderPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

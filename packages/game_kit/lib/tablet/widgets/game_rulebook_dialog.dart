@@ -94,7 +94,8 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = MosiGameModalTheme.fromName(widget.title);
+    final theme = MosiGameModalTheme.fromName(widget.title).resolve(context);
+    final white = context.mosiColor(MosiColors.white);
     final page = _pages[_page];
     final isLast = _page == _pages.length - 1;
     return MosiGameModalFrame(
@@ -138,7 +139,7 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                           style: MosiFonts.sans(
                             size: 14,
                             weight: FontWeight.w700,
-                            color: MosiColors.white,
+                            color: white,
                           ),
                         ),
                       ),
@@ -277,7 +278,7 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                 const SizedBox(height: 16),
                 Expanded(
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
+                    duration: MosiMotion.fade,
                     child: Container(
                       key: ValueKey(_page),
                       width: double.infinity,
@@ -352,7 +353,7 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                         children: [
                           for (var i = 0; i < _pages.length; i++)
                             AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
+                              duration: MosiMotion.state,
                               margin: const EdgeInsets.symmetric(horizontal: 3),
                               width: i == _page ? 22 : 8,
                               height: 8,

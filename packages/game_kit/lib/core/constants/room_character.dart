@@ -12,8 +12,24 @@ class RoomCharacter {
   final String label;
 
   String get localizedLabel {
-    final values = _localizedCharacterLabels[id];
-    if (values == null || GameLocale.isKorean) return label;
+    return _localizedLabel(_localizedCharacterLabels[id], label);
+  }
+
+  /// 행사 스킨이 활성화된 화면에서만 사용하는 시즌 이름입니다.
+  /// 저장 ID와 기본 이름은 유지하고, 선택 시트의 표시 문구만 바꿉니다.
+  String localizedLabelFor(String? skin) {
+    final values = _seasonalLocalizedCharacterLabels[skin]?[id];
+    if (values == null) return localizedLabel;
+    if (GameLocale.isKorean) return values.$1;
+    return GameLocale.isEnglish
+        ? values.$2
+        : GameLocale.isTraditionalChinese
+        ? values.$4
+        : values.$3;
+  }
+
+  String _localizedLabel((String, String, String)? values, String fallback) {
+    if (values == null || GameLocale.isKorean) return fallback;
     return GameLocale.isEnglish
         ? values.$1
         : GameLocale.isTraditionalChinese
@@ -23,6 +39,14 @@ class RoomCharacter {
 
   String get assetPath =>
       'packages/game_kit/assets/images/character/${_artById[id] ?? id}.webp';
+
+  /// [skin](예: 행사 ID)에 이 캐릭터의 그림이 있으면 그 그림, 없으면 기본 그림입니다.
+  /// 저장 ID는 그대로이므로 서버·구버전 앱·방 데이터는 영향을 받지 않습니다.
+  String assetPathFor(String? skin) {
+    final art = _skinArtById[skin]?[id];
+    if (art == null) return assetPath;
+    return 'packages/game_kit/assets/images/character/$skin/$art.webp';
+  }
 }
 
 // 방 최대 인원과 같은 8개만 새로 고를 수 있게 둡니다.
@@ -38,7 +62,9 @@ const roomCharacters = <RoomCharacter>[
   RoomCharacter(id: 'owl', label: '물안경'),
 ];
 
-const defaultRoomCharacterId = 'frog';
+// 새 프로필의 기본 이미지는 현재 선택 가능한 8개 중 하나여야 합니다.
+// 이전에 저장된 레거시 ID는 아래 매핑으로 읽기만 지원합니다.
+const defaultRoomCharacterId = 'cat';
 
 const _artById = <String, String>{
   'bear': 'bucket',
@@ -58,6 +84,22 @@ const _artById = <String, String>{
   'shark': 'welder',
   'snake': 'disguise',
   'whale': 'watermelon',
+};
+
+// 스킨 ID(`character/<스킨 ID>/` 폴더)별로 캐릭터 ID가 쓰는 그림 이름입니다.
+// 스킨 ID는 플랫폼 행사 테마 ID와 같게 두고, 목록에 없는 캐릭터·스킨은 기본 그림을 씁니다.
+// 새 행사 그림은 폴더와 이 표에 추가하고 pubspec의 asset 폴더만 등록합니다.
+const _skinArtById = <String, Map<String, String>>{
+  'christmas': {
+    'cat': 'hood',
+    'bear': 'helmet',
+    'bee': 'ginger',
+    'kindbear': 'bucket',
+    'hedgehog': 'polarbear',
+    'elephant': 'penguin',
+    'shark': 'snowman',
+    'owl': 'snowgoggles',
+  },
 };
 
 final Map<String, RoomCharacter> _roomCharactersById = Map.unmodifiable({
@@ -93,7 +135,8 @@ final Map<String, RoomCharacter> _roomCharactersById = Map.unmodifiable({
 RoomCharacter roomCharacterById(String? id) =>
     _roomCharactersById[id] ?? _roomCharactersById[defaultRoomCharacterId]!;
 
-String roomCharacterAssetPath(String? id) => roomCharacterById(id).assetPath;
+String roomCharacterAssetPath(String? id, {String? skin}) =>
+    roomCharacterById(id).assetPathFor(skin);
 
 const _localizedCharacterLabels = <String, (String, String, String)>{
   'frog': ('Burger wrapper', '汉堡包装纸', '漢堡包裝紙'),
@@ -117,3 +160,17 @@ const _localizedCharacterLabels = <String, (String, String, String)>{
   'catcher': ('Catcher mask', '捕手面罩', '捕手面罩'),
   'bandage': ('Bandage', '绷带', '繃帶'),
 };
+
+const _seasonalLocalizedCharacterLabels =
+    <String, Map<String, (String, String, String, String)>>{
+      'christmas': {
+        'cat': ('후드', 'Snowflake Popcorn', '雪花爆米花', '雪花爆米花'),
+        'bear': ('로봇', 'Santa Robot', '圣诞机器人', '聖誕機器人'),
+        'bee': ('쿠키', 'Gingerbread', '姜饼人', '薑餅人'),
+        'kindbear': ('크리스마스 상자', 'Christmas Gift Box', '圣诞礼物盒', '聖誕禮物盒'),
+        'hedgehog': ('북극곰', 'Arctic Hood', '北极兜帽', '北極兜帽'),
+        'elephant': ('팽궨', 'Penguin Helmet', '企鹅头盔', '企鵝頭盔'),
+        'shark': ('눈사람', 'Snowman Mask', '雪人面罩', '雪人面罩'),
+        'owl': ('흑곰', 'Snowflake Goggles', '雪花护目镜', '雪花護目鏡'),
+      },
+    };

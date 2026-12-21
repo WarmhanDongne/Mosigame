@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_connection_band.dart';
 
@@ -55,7 +56,7 @@ class GameRequestNotice extends StatelessWidget {
               label: label,
               child: Material(
                 type: MaterialType.transparency,
-                child: InkWell(onTap: onRetry, child: band),
+                child: MosiPressSink(child: InkWell(onTap: onRetry, child: band)),
               ),
             ),
     );

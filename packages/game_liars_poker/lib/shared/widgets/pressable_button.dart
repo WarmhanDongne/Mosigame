@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 // [pressable_button.dart] 라이어스 포커 자산에
 // 눌림 표현·입력 차단·접근성을 추가하는 공용 이미지 버튼 파일이다.
 
@@ -5,7 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_liars_poker/game_assets.dart';
 import 'package:game_kit/core/theme/game_shadow_colors.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -35,6 +36,31 @@ class LiarsPokerPressableAssetButton extends StatefulWidget {
       _LiarsPokerPressableAssetButtonState();
 }
 
+/// 금속 아트와 버튼 윗면/글자 색상을 분리한 불변 팔레트입니다.
+class LiarsArcadePalette {
+  const LiarsArcadePalette({
+    this.face = const [Color(0xFFFFFFFF), Color(0xFFF7F7F7), Color(0xFFD4D5D6)],
+    this.pressedFace = const [
+      Color(0xFFFFFFFF),
+      Color(0xFFFDFDFD),
+      Color(0xFFE7E7E7),
+    ],
+    this.side = const [Color(0xFFF9F9F9), Color(0xFFAEB1B4)],
+    this.label = const Color(0xFF111111),
+  });
+  final List<Color> face, pressedFace, side;
+  final Color label;
+  factory LiarsArcadePalette.fromTheme(MosiColorTheme theme) {
+    if (!theme.enabled) return const LiarsArcadePalette();
+    return LiarsArcadePalette(
+      face: [theme.surface, theme.surface, theme.surfaceMuted],
+      pressedFace: [theme.surface, theme.surface, theme.surfaceMuted],
+      side: [theme.surfaceMuted, theme.border],
+      label: theme.text,
+    );
+  }
+}
+
 /// PNG 대신 Flutter 레이어로 표현한 입체 아케이드 버튼입니다.
 ///
 /// 외곽 크기는 고정하고 윗면만 실제 스위치처럼 아래로 이동시켜 터치 중
@@ -48,10 +74,10 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
     required this.pressed,
     this.enabled = true,
     this.labelLetterSpacing,
+    this.palette,
   });
 
-  static const _pressDuration = Duration(milliseconds: 115);
-
+  final LiarsArcadePalette? palette;
   final String label;
   final double width;
   final double height;
@@ -64,6 +90,8 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors =
+        palette ?? LiarsArcadePalette.fromTheme(MosiColorTheme.of(context));
     final diameter = width < height ? width : height;
     final baseSize = diameter * 0.82;
     final capSize = diameter * 0.72;
@@ -141,18 +169,20 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
               // 버튼 측면
               // ---------------------------------------------------------------------------
               AnimatedPositioned(
-                duration: _pressDuration,
-                curve: pressed ? Curves.easeInCubic : Curves.easeOutCubic,
+                duration: pressed
+                    ? MosiPressable.pressDuration
+                    : MosiPressable.releaseDuration,
+                curve: MosiPressable.curve,
                 top: capTop + diameter * 0.045,
                 child: Container(
                   width: capSize,
                   height: capSize,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFFF9F9F9), Color(0xFFAEB1B4)],
+                      colors: colors.side,
                     ),
                   ),
                 ),
@@ -161,11 +191,15 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
               // 버튼 윗면
               // ---------------------------------------------------------------------------
               AnimatedPositioned(
-                duration: _pressDuration,
-                curve: pressed ? Curves.easeInCubic : Curves.easeOutBack,
+                duration: pressed
+                    ? MosiPressable.pressDuration
+                    : MosiPressable.releaseDuration,
+                curve: MosiPressable.curve,
                 top: capTop,
                 child: AnimatedContainer(
-                  duration: _pressDuration,
+                  duration: pressed
+                      ? MosiPressable.pressDuration
+                      : MosiPressable.releaseDuration,
                   width: capSize,
                   height: capSize,
                   alignment: Alignment.center,
@@ -174,17 +208,7 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
                     gradient: RadialGradient(
                       center: const Alignment(-0.22, -0.32),
                       radius: pressed ? 0.94 : 0.86,
-                      colors: pressed
-                          ? const [
-                              Color(0xFFFFFFFF),
-                              Color(0xFFFDFDFD),
-                              Color(0xFFE7E7E7),
-                            ]
-                          : const [
-                              Color(0xFFFFFFFF),
-                              Color(0xFFF7F7F7),
-                              Color(0xFFD4D5D6),
-                            ],
+                      colors: pressed ? colors.pressedFace : colors.face,
                       stops: const [0, 0.72, 1],
                     ),
                     boxShadow: [
@@ -211,7 +235,7 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
                         label,
                         maxLines: 1,
                         style: TextStyle(
-                          color: const Color(0xFF111111),
+                          color: colors.label,
                           fontFamily: label == 'Liar' ? 'Georgia' : null,
                           fontFamilyFallback: const [
                             'Times New Roman',
@@ -232,7 +256,9 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
               // 유광 반사
               // ---------------------------------------------------------------------------
               AnimatedPositioned(
-                duration: _pressDuration,
+                duration: pressed
+                    ? MosiPressable.pressDuration
+                    : MosiPressable.releaseDuration,
                 top: capTop + diameter * 0.055,
                 left: diameter * 0.28,
                 child: IgnorePointer(
@@ -289,48 +315,21 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
 
 class _LiarsPokerPressableAssetButtonState
     extends State<LiarsPokerPressableAssetButton> {
-  bool _isPressed = false;
-
-  void _setPressed(bool value) {
-    if (_isPressed == value || !mounted) return;
-    setState(() => _isPressed = value);
-  }
-
   @override
-  void didUpdateWidget(LiarsPokerPressableAssetButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!widget.enabled && _isPressed) _isPressed = false;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      enabled: widget.enabled,
-      label: widget.semanticsLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: widget.enabled ? (_) => _setPressed(true) : null,
-        onTapUp: widget.enabled
-            ? (_) {
-                _setPressed(false);
-                widget.onPressed();
-              }
-            : null,
-        onTapCancel: widget.enabled ? () => _setPressed(false) : null,
-        child: AnimatedOpacity(
-          opacity: widget.enabled ? 1 : 0.5,
-          duration: const Duration(milliseconds: 180),
-          child: LiarsPokerButtonSurface(
-            asset: widget.asset,
-            width: widget.width,
-            height: widget.height,
-            pressed: _isPressed,
-          ),
-        ),
+  Widget build(BuildContext context) => MosiPressable(
+    onPressed: widget.enabled ? widget.onPressed : null,
+    semanticLabel: widget.semanticsLabel,
+    builder: (context, pressed) => AnimatedOpacity(
+      opacity: widget.enabled ? 1 : .5,
+      duration: MosiPressable.releaseDuration,
+      child: LiarsPokerButtonSurface(
+        asset: widget.asset,
+        width: widget.width,
+        height: widget.height,
+        pressed: pressed,
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// 결과·FOLD처럼 기존 이미지 버튼에 사용하는 공통 눌림 표면입니다.
@@ -342,8 +341,6 @@ class LiarsPokerButtonSurface extends StatelessWidget {
     required this.pressed,
     this.height,
   });
-
-  static const _pressDuration = Duration(milliseconds: 105);
 
   final GameImage asset;
   final double width;
@@ -394,8 +391,10 @@ class LiarsPokerButtonSurface extends StatelessWidget {
           ),
         AnimatedSlide(
           offset: pressed ? const Offset(0, 0.045) : Offset.zero,
-          duration: _pressDuration,
-          curve: pressed ? Curves.easeInCubic : Curves.easeOutBack,
+          duration: pressed
+              ? MosiPressable.pressDuration
+              : MosiPressable.releaseDuration,
+          curve: MosiPressable.curve,
           child: image(),
         ),
       ],

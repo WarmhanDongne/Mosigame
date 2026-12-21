@@ -25,6 +25,8 @@ import 'package:project00/games/game_registry.dart';
 import 'package:project00/platform/startup/startup_single_flight.dart';
 import 'package:project00/platform/update/app_update_gate.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
+import 'package:project00/platform/theme/special_day_theme.dart';
+import 'package:project00/platform/theme/special_day_theme_service.dart';
 
 // ============================================================
 
@@ -58,6 +60,9 @@ class StartupBoot extends ChangeNotifier {
   final AppLinks appLinks;
   final Future<bool> Function() _readRequiredUpdate;
   final StartupSingleFlight _startFlight = StartupSingleFlight();
+  final SpecialDayThemeService specialDayThemeService =
+      SpecialDayThemeService();
+  SpecialDayThemeData specialDayTheme = SpecialDayThemeData.none;
 
   /// 홈까지 들어갈 준비가 끝났는지입니다.
   bool get ready => _ready;
@@ -112,6 +117,9 @@ class StartupBoot extends ChangeNotifier {
     }
     if (generation != _generation) return;
 
+    // 로고 애니메이션 동안 서버 시간 보정과 시즌 설정 조회를 시작합니다.
+    ServerClock.start();
+
     // Analytics는 선택 동의 상태를 확인한 뒤에만 수집을 켭니다. 초기화가
     // 실패해도 앱 시작을 막지 않고, 사용자가 동의할 때 다시 적용합니다.
     await _guard(initializeMosigameAnalytics, '익명 통계 초기화');
@@ -126,11 +134,15 @@ class StartupBoot extends ChangeNotifier {
     await _guard(_activateAppCheck, 'Firebase App Check 초기화');
     if (generation != _generation) return;
 
+    // 공개 시즌 설정은 업데이트 판정과 병렬로 읽어 로고가 보이는 동안 준비합니다.
+    final seasonalThemeFuture = _guard(_loadSpecialDayTheme, '시즌 테마 설정 확인');
+
     // 4. 인증 복원·자동 게스트 로그인보다 필수 업데이트를 먼저 판정합니다.
     // 구버전이면 AuthGate 자체를 만들지 않고 여기서 준비를 끝냅니다.
     _updateRequired = await _checkRequiredUpdate();
     if (generation != _generation) return;
     if (_updateRequired) {
+      await seasonalThemeFuture;
       _ready = true;
       notifyListeners();
       return;
@@ -138,15 +150,13 @@ class StartupBoot extends ChangeNotifier {
 
     // 5. 서로 기다릴 필요가 없는 나머지 준비는 한꺼번에 합니다.
     await Future.wait([
+      seasonalThemeFuture,
       _guard(_loadGameAssets, '게임 에셋 저장소 초기화'),
       _guard(_readInitialEmailLink, '초기 이메일 링크 읽기'),
       _guard(_initializeGoogleSignIn, '구글 로그인 SDK 초기화'),
       _guard(_warmUpAuth, '로그인 상태 확인'),
     ]);
     if (generation != _generation) return;
-
-    // 6. 서버 시각 보정은 계속 도는 작업이라 기다리지 않습니다.
-    ServerClock.start();
 
     _ready = true;
     notifyListeners();
@@ -162,6 +172,10 @@ class StartupBoot extends ChangeNotifier {
   /// 다운로드 게임 캐시 저장소만 연결합니다. 네트워크는 쓰지 않습니다.
   Future<void> _loadGameAssets() =>
       initializeGameAssets(catalog: const GameRegistry());
+
+  Future<void> _loadSpecialDayTheme() async {
+    specialDayTheme = await specialDayThemeService.load();
+  }
 
   /// 관찰 모드 토큰을 먼저 발급합니다. enforcement는 콘솔에서 단계적으로 켭니다.
   Future<void> _activateAppCheck() async {

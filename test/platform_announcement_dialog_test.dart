@@ -1,3 +1,4 @@
+import 'package:project00/platform/theme/platform_theme.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
 
@@ -49,6 +50,7 @@ void main() {
       RepaintBoundary(
         key: surfaceKey,
         child: MaterialApp(
+          theme: PlatformTheme.light(),
           home: Builder(
             builder: (context) {
               hostContext = context;
@@ -89,21 +91,24 @@ void main() {
     expect(find.text('새 소식'), findsNothing);
   });
 
-  testWidgets('휴대폰 공지도 닫기와 상점으로 버튼 폭이 같다', (tester) async {
+  testWidgets('휴대폰 공지는 상점 이동 콜백이 있어도 닫기만 표시한다', (tester) async {
+    var storeOpened = false;
     await openDialog(
       tester,
       size: const Size(390, 844),
       announcement: notice,
-      onOpenStore: () {},
+      onOpenStore: () => storeOpened = true,
     );
 
     final close = find.widgetWithText(MosiButton, '닫기');
-    final store = find.widgetWithText(MosiButton, '상점으로');
     expect(close, findsOneWidget);
-    expect(store, findsOneWidget);
-    expect(tester.getSize(close).width, tester.getSize(store).width);
+    expect(find.text('상점으로'), findsNothing);
+    expect(tester.getSize(close).width, greaterThan(270));
     expect(find.byIcon(Icons.notifications_rounded), findsOneWidget);
     expect(find.byIcon(Icons.campaign_rounded), findsNothing);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(storeOpened, isFalse);
   });
 
   testWidgets('상점 버튼을 끈 태블릿 공지는 긴 닫기 버튼 하나만 표시한다', (tester) async {

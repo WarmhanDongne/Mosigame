@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [exit_modal.dart] 라이어스 포커 테마와 자산을
 // 공용 휴대폰 게임 퇴장 모달에 연결하는 파일이다.
 
@@ -28,10 +29,18 @@ class PhoneExitModal extends StatelessWidget {
         fit: BoxFit.contain,
       ),
       characterId: characterId,
-      surfaceColor: LiarsPokerColors.surface,
-      primaryColor: LiarsPokerColors.primary,
-      titleColor: LiarsPokerColors.title,
-      descriptionColor: LiarsPokerColors.description,
+      surfaceColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.darkSurface, LiarsPokerColors.surface),
+      primaryColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.primary, LiarsPokerColors.primary),
+      titleColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.surface, LiarsPokerColors.title),
+      descriptionColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.surfaceMuted, LiarsPokerColors.description),
       showSurface: false,
     );
   }
@@ -43,10 +52,18 @@ class PhoneExitModal extends StatelessWidget {
         fit: BoxFit.contain,
       ),
       characterId: characterId,
-      surfaceColor: LiarsPokerColors.surface,
-      primaryColor: LiarsPokerColors.primary,
-      titleColor: LiarsPokerColors.title,
-      descriptionColor: LiarsPokerColors.description,
+      surfaceColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.darkSurface, LiarsPokerColors.surface),
+      primaryColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.primary, LiarsPokerColors.primary),
+      titleColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.surface, LiarsPokerColors.title),
+      descriptionColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.surfaceMuted, LiarsPokerColors.description),
       showSurface: false,
     );
   }

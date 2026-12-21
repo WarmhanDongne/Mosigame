@@ -14,30 +14,78 @@ import 'package:game_kit/localization/game_locale.dart';
 // ============================================================
 
 /// 로비 연출 시간표입니다. 화면마다 따로 숫자를 쓰지 않습니다.
+///
+/// 요소 움직임 통일안(디자인 캔버스 '요소 움직임 · 통일안'):
+/// - 누름: 그림자 눌림 [press] 90 / 놓기 [release] 150ms
+/// - 선택·켜짐: 색과 위치만 [state] 180ms, 튕김 없음
+/// - 등장: 0.92배·8px 아래에서 [appear] 280ms, 사라짐 [disappear] 200ms
+/// - 내용 교체: 페이드 [fade] 280ms
+/// - 강조(흔들기·들림·굴림·체크): 모양은 각자, [emphasis] 360ms
+/// - 로딩: 튀는 점 셋([MosiLoadingDots]) 900ms 반복
 abstract final class MosiMotion {
-  /// 새 항목이 작게 나타나 안착하는 시간입니다.
+  /// 화면 이동·팝업이 들어오는 시간입니다([MosiTransitions] 참고).
   static const enter = Duration(milliseconds: 420);
 
-  /// 항목이 흐려지며 빠지는 시간입니다.
+  /// 화면 이동·팝업이 물러나는 시간입니다.
   static const exit = Duration(milliseconds: 260);
 
-  /// 남은 항목이 빈자리를 메우는 시간입니다.
-  static const settle = Duration(milliseconds: 360);
+  /// 버튼이 눌려 가라앉는 시간입니다.
+  static const press = Duration(milliseconds: 90);
 
-  /// 선택한 것이 커졌다 안착하는 시간입니다.
-  static const select = Duration(milliseconds: 360);
+  /// 손을 떼어 버튼이 올라오는 시간입니다.
+  static const release = Duration(milliseconds: 150);
+
+  /// 고르기·켜기처럼 색과 위치가 바뀌는 시간입니다.
+  static const state = Duration(milliseconds: 180);
+
+  /// 항목·배지·안내가 나타나는 시간입니다.
+  static const appear = Duration(milliseconds: 280);
+
+  /// 항목·배지·안내가 사라지는 시간입니다.
+  static const disappear = Duration(milliseconds: 200);
+
+  /// 같은 자리의 글자·내용이 바뀌는 페이드 시간입니다.
+  static const fade = Duration(milliseconds: 280);
+
+  /// 화면 안 내용 교체에 사용하는 전환 길이입니다.
+  static const swap = fade;
+
+  /// 특수 연출에 사용하는 길이입니다.
+  static const special = Duration(milliseconds: 1200);
+
+  /// 방 코드 입력 자판이 닫히는 시간입니다.
+  ///
+  /// 참여 요청 직후 본문과 다음 상태가 바로 이어지도록 일반 내용 교체보다
+  /// 짧게 마무리합니다.
+  static const keypadDismiss = Duration(milliseconds: 100);
+
+  /// 흔들기·들림·굴림·체크 같은 강조 반응 시간입니다.
+  static const emphasis = Duration(milliseconds: 360);
+
+  /// 나타날 때 시작 크기와 아래에서 떠오르는 거리입니다.
+  static const appearScale = 0.92;
+  static const appearRise = 8.0;
+
+  /// 요소 움직임의 기본 곡선입니다.
+  static const Curve curve = Curves.easeOutCubic;
+
+  /// 남은 항목이 빈자리를 메우는 시간입니다.
+  static const settle = appear;
+
+  /// 선택한 것이 표시되는 시간입니다.
+  static const select = state;
 
   /// 잘못된 칸이 흔들리는 시간입니다.
-  static const shake = Duration(milliseconds: 360);
+  static const shake = emphasis;
 
   /// 오류 설명이 펼쳐지는 시간입니다.
-  static const reveal = Duration(milliseconds: 220);
+  static const reveal = appear;
 
   /// 버튼이 준비되어 한 번 들리는 시간입니다.
-  static const lift = Duration(milliseconds: 520);
+  static const lift = emphasis;
 
   /// 체크 표시를 그리는 시간입니다.
-  static const check = Duration(milliseconds: 380);
+  static const check = emphasis;
 
   /// 접근성 설정에서 움직임을 줄이면 0으로 바꿉니다.
   static Duration of(BuildContext context, Duration duration) =>
@@ -168,11 +216,6 @@ class _MosiAnimatedItemState extends State<_MosiAnimatedItem>
     value: widget.entering ? 0 : 1,
   );
 
-  static final _pop = TweenSequence<double>([
-    TweenSequenceItem(tween: Tween(begin: 0.6, end: 1.06), weight: 70),
-    TweenSequenceItem(tween: Tween(begin: 1.06, end: 1), weight: 30),
-  ]);
-
   @override
   void initState() {
     super.initState();
@@ -181,7 +224,7 @@ class _MosiAnimatedItemState extends State<_MosiAnimatedItem>
         if (!mounted) return;
         _controller.animateTo(
           1,
-          duration: MosiMotion.of(context, MosiMotion.enter),
+          duration: MosiMotion.of(context, MosiMotion.appear),
         );
       });
     }
@@ -198,7 +241,10 @@ class _MosiAnimatedItemState extends State<_MosiAnimatedItem>
     await _controller
         .animateBack(
           0,
-          duration: MosiMotion.of(context, MosiMotion.exit + MosiMotion.settle),
+          duration: MosiMotion.of(
+            context,
+            MosiMotion.disappear + MosiMotion.settle,
+          ),
         )
         .orCancel
         .catchError((_) {});
@@ -221,30 +267,37 @@ class _MosiAnimatedItemState extends State<_MosiAnimatedItem>
         final leaving = widget.removing;
         // 빠질 때: 앞부분에서 흐려지고, 뒷부분에서 자리가 접힙니다.
         final exitSplit =
-            MosiMotion.exit.inMilliseconds /
-            (MosiMotion.exit + MosiMotion.settle).inMilliseconds;
+            MosiMotion.disappear.inMilliseconds /
+            (MosiMotion.disappear + MosiMotion.settle).inMilliseconds;
         final double size;
         final double opacity;
-        final double scale;
+        final double rise;
         if (leaving) {
+          // 먼저 흐려지며 내려앉고, 그다음 자리가 접힙니다.
           final fade = ((t - (1 - exitSplit)) / exitSplit).clamp(0.0, 1.0);
           size = Curves.easeInOutCubic.transform(
             (t / (1 - exitSplit)).clamp(0.0, 1.0),
           );
           opacity = fade;
-          scale = 0.7 + 0.3 * fade;
+          rise = MosiMotion.curve.transform(fade);
         } else {
-          size = Curves.easeOutCubic.transform((t / 0.6).clamp(0.0, 1.0));
-          opacity = Curves.easeOut.transform((t / 0.5).clamp(0.0, 1.0));
-          scale = _pop.transform(Curves.easeOut.transform(t));
+          // 0.92배·8px 아래에서 떠오르며 나타납니다.
+          size = MosiMotion.curve.transform(t);
+          opacity = MosiMotion.curve.transform(t);
+          rise = MosiMotion.curve.transform(t);
         }
+        final scale =
+            MosiMotion.appearScale + (1 - MosiMotion.appearScale) * rise;
         return ClipRect(
           child: Align(
             alignment: Alignment.topCenter,
             heightFactor: size,
             child: Opacity(
               opacity: opacity,
-              child: Transform.scale(scale: scale, child: child),
+              child: Transform.translate(
+                offset: Offset(0, MosiMotion.appearRise * (1 - rise)),
+                child: Transform.scale(scale: scale, child: child),
+              ),
             ),
           ),
         );
@@ -262,7 +315,7 @@ class MosiSelectPop extends StatefulWidget {
     super.key,
     required this.selected,
     required this.child,
-    this.peak = 1.18,
+    this.peak = 1.06,
   });
 
   final bool selected;
@@ -297,14 +350,12 @@ class _MosiSelectPopState extends State<MosiSelectPop>
     animation: _controller,
     child: widget.child,
     builder: (context, child) {
+      // 통일안 선택 규칙: 튕김 없이 살짝 커졌다 제자리로 돌아옵니다.
       final t = _controller.value;
       final rise = t < 0.4
-          ? Curves.easeOut.transform(t / 0.4)
-          : 1 - Curves.easeOutBack.transform((t - 0.4) / 0.6);
-      return Transform.scale(
-        scale: 1 + (widget.peak - 1) * rise.clamp(-0.3, 1.0),
-        child: child,
-      );
+          ? MosiMotion.curve.transform(t / 0.4)
+          : 1 - MosiMotion.curve.transform((t - 0.4) / 0.6);
+      return Transform.scale(scale: 1 + (widget.peak - 1) * rise, child: child);
     },
   );
 }
@@ -317,11 +368,23 @@ class MosiPopBadge extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedScale(
-    scale: visible ? 1 : 0,
-    duration: MosiMotion.of(context, const Duration(milliseconds: 260)),
-    curve: visible ? Curves.easeOutBack : Curves.easeIn,
-    child: child,
+  Widget build(BuildContext context) => AnimatedOpacity(
+    // 통일안 등장 규칙: 0.92배에서 커지며 나타납니다.
+    opacity: visible ? 1 : 0,
+    duration: MosiMotion.of(
+      context,
+      visible ? MosiMotion.appear : MosiMotion.disappear,
+    ),
+    curve: MosiMotion.curve,
+    child: AnimatedScale(
+      scale: visible ? 1 : MosiMotion.appearScale,
+      duration: MosiMotion.of(
+        context,
+        visible ? MosiMotion.appear : MosiMotion.disappear,
+      ),
+      curve: MosiMotion.curve,
+      child: child,
+    ),
   );
 }
 
@@ -385,7 +448,7 @@ class MosiReveal extends StatelessWidget {
     final duration = MosiMotion.of(context, MosiMotion.reveal);
     return AnimatedSize(
       duration: duration,
-      curve: Curves.easeOutCubic,
+      curve: MosiMotion.curve,
       alignment: Alignment.topCenter,
       child: visible
           ? TweenAnimationBuilder<double>(
@@ -679,4 +742,48 @@ Rect? mosiOriginOf(BuildContext context) {
   if (box is! RenderBox || !box.hasSize || !box.attached) return null;
   final topLeft = box.localToGlobal(Offset.zero);
   return topLeft & box.size;
+}
+
+/// 그림자가 없는 글자·아이콘 버튼도 공용 버튼처럼 누르는 순간 가라앉게 합니다.
+///
+/// 통일안 누름 규칙(눌림 [MosiMotion.press] · 놓기 [MosiMotion.release])을
+/// 머티리얼 버튼에 입힐 때 감쌉니다. 탭 처리는 안쪽 버튼이 그대로 맡습니다.
+class MosiPressSink extends StatefulWidget {
+  const MosiPressSink({super.key, required this.child, this.depth = 2});
+
+  final Widget child;
+
+  /// 가라앉는 거리(오른쪽 아래)입니다.
+  final double depth;
+
+  @override
+  State<MosiPressSink> createState() => _MosiPressSinkState();
+}
+
+class _MosiPressSinkState extends State<MosiPressSink> {
+  bool _down = false;
+
+  void _set(bool value) {
+    if (_down != value) setState(() => _down = value);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => _set(true),
+    onPointerUp: (_) => _set(false),
+    onPointerCancel: (_) => _set(false),
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(end: _down ? 1 : 0),
+      duration: MosiMotion.of(
+        context,
+        _down ? MosiMotion.press : MosiMotion.release,
+      ),
+      curve: MosiMotion.curve,
+      child: widget.child,
+      builder: (context, t, child) => Transform.translate(
+        offset: Offset(widget.depth * t, widget.depth * t),
+        child: child,
+      ),
+    ),
+  );
 }

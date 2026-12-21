@@ -252,12 +252,11 @@ void main() {
     );
     await tester.pump();
     expect(find.widgetWithText(MosiButton, '수정'), findsNothing);
-    await tester.enterText(find.byType(TextField), '방전용닉네임');
     final button = find.widgetWithText(MosiButton, '입장하기');
     await tester.tap(button);
     await tester.pump();
     expect(service.calls, 1);
-    expect(service.sentNickname, '방전용닉네임');
+    expect(service.sentNickname, '사용자');
     expect(
       roomCharacters.map((character) => character.id),
       contains(service.sentCharacterId),
@@ -289,7 +288,7 @@ void main() {
     provider.dispose();
   });
 
-  testWidgets('8개 캐릭터가 기존 4열 GUI로 스크롤 없이 한 화면에 보인다', (tester) async {
+  testWidgets('방 입장 화면은 저장 프로필을 보여주고 이미지 중복을 막지 않는다', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -302,84 +301,20 @@ void main() {
     );
     await tester.pump();
 
-    expect(roomCharacters, hasLength(8));
-    for (final character in roomCharacters) {
-      expect(find.text(character.localizedLabel), findsOneWidget);
-    }
-    final scrollable = find.byWidgetPredicate(
-      (widget) =>
-          widget is Scrollable &&
-          widget.axisDirection == AxisDirection.down &&
-          widget.physics is! NeverScrollableScrollPhysics,
-    );
-    expect(scrollable, findsOneWidget);
+    expect(find.text('프로필 확인'), findsOneWidget);
     expect(
-      tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
-      0,
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      '사용자',
     );
+    expect(find.byType(MosiFace), findsOneWidget);
+    expect(find.byKey(const ValueKey('room-character-cat')), findsNothing);
     expect(find.widgetWithText(MosiButton, '입장하기'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     provider.dispose();
   });
 
-  testWidgets('선택한 캐릭터가 선점돼도 자동으로 바꾸거나 재시도하지 않는다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final service = _RoomService()..characterConflictFailures = 1;
-    final provider = _RoomProvider(service);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PhoneRoomNickname(roomCode: 'ABCDE', provider: provider),
-      ),
-    );
-    await tester.pump();
-    await tester.enterText(find.byType(TextField), '방전용닉네임');
-
-    await tester.tap(find.widgetWithText(MosiButton, '입장하기'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(provider.previewRefreshes, 0);
-    expect(service.calls, 1);
-    expect(service.sentCharacterIds, hasLength(1));
-    expect(find.text('이미 선택된 캐릭터입니다.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
-  });
-
-  testWidgets('서버 충돌 설정이 연속이어도 입장 요청은 한 번만 보낸다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final service = _RoomService()..characterConflictFailures = 2;
-    final provider = _RoomProvider(service);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PhoneRoomNickname(roomCode: 'ABCDE', provider: provider),
-      ),
-    );
-    await tester.pump();
-    await tester.enterText(find.byType(TextField), '방전용닉네임');
-
-    await tester.tap(find.widgetWithText(MosiButton, '입장하기'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(provider.previewRefreshes, 0);
-    expect(service.calls, 1);
-    expect(service.sentCharacterIds, hasLength(1));
-    expect(find.text('이미 선택된 캐릭터입니다.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
-  });
-
-  testWidgets('입장 직전 선택 캐릭터가 선점되면 사용자가 다시 고르도록 안내한다', (tester) async {
+  testWidgets('참가자가 같은 프로필 이미지를 사용해도 입장 요청을 보낸다', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -392,24 +327,11 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.enterText(find.byType(TextField), '방전용닉네임');
-
-    final selectedCharacter = roomCharacters.singleWhere(
-      (character) =>
-          tester
-              .widget<Semantics>(
-                find.byKey(ValueKey('room-character-${character.id}')),
-              )
-              .properties
-              .selected ==
-          true,
-    );
-    final takenCharacterId = selectedCharacter.id;
     provider.players = [
       RoomPlayer(
         uid: 'other',
         nickname: '다른참가자',
-        characterId: takenCharacterId,
+        characterId: 'cat',
         isConnected: true,
         seatIndex: -1,
         role: 'player',
@@ -417,25 +339,17 @@ void main() {
         penaltyAttemptCount: 0,
       ),
     ];
-
     await tester.tap(find.widgetWithText(MosiButton, '입장하기'));
     await tester.pump();
-
-    expect(service.calls, 0);
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is MosiBalancedText &&
-            widget.data == '이미 선택된 캐릭터입니다. 다른 캐릭터를 골라주세요.',
-      ),
-      findsOneWidget,
-    );
+    expect(service.calls, 1);
+    expect(service.sentCharacterIds, hasLength(1));
+    expect(find.text('입장하는 중…'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     provider.dispose();
   });
 
-  testWidgets('모든 캐릭터가 점유되면 서버 요청 없이 사용 불가를 안내한다', (tester) async {
+  testWidgets('입장 중에는 프로필 미리보기 갱신으로 이미지를 바꾸지 않는다', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -448,32 +362,30 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.enterText(find.byType(TextField), '방전용닉네임');
-    provider.players = [
-      for (final (index, character) in roomCharacters.indexed)
-        RoomPlayer(
-          uid: 'other-$index',
-          nickname: '참가자$index',
-          characterId: character.id,
-          isConnected: true,
-          seatIndex: -1,
-          role: 'player',
-          status: 'active',
-          penaltyAttemptCount: 0,
-        ),
-    ];
-
     await tester.tap(find.widgetWithText(MosiButton, '입장하기'));
     await tester.pump();
-
-    expect(service.calls, 0);
-    expect(find.text('사용할 수 있는 캐릭터가 없습니다.'), findsOneWidget);
+    expect(service.calls, 1);
+    expect(service.sentCharacterIds, hasLength(1));
+    provider.completePreview([
+      RoomPlayer(
+        uid: 'other',
+        nickname: '다른참가자',
+        characterId: 'cat',
+        isConnected: true,
+        seatIndex: -1,
+        role: 'player',
+        status: 'active',
+        penaltyAttemptCount: 0,
+      ),
+    ]);
+    await tester.pump();
+    expect(service.sentCharacterIds, hasLength(1));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     provider.dispose();
   });
 
-  testWidgets('방 입장 닉네임으로 나를 사용할 수 없다', (tester) async {
+  testWidgets('닉네임 입력란은 저장 프로필을 읽기 전용으로 표시한다', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -486,13 +398,9 @@ void main() {
       ),
     );
     await tester.pump();
-
-    await tester.enterText(find.byType(TextField), '나');
-    await tester.tap(find.widgetWithText(MosiButton, '입장하기'));
-    await tester.pump();
-
-    expect(service.calls, 0);
-    expect(find.text('닉네임으로 “나”는 사용할 수 없어요.'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.readOnly, isTrue);
+    expect(field.controller?.text, '사용자');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     provider.dispose();

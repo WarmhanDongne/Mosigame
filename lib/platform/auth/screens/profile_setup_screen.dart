@@ -1,9 +1,9 @@
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:project00/platform/auth/legal/signup_terms.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
@@ -13,6 +13,8 @@ import 'package:project00/platform/auth/widgets/register_step_two.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/models/nickname_policy.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
+import 'package:game_kit/core/constants/room_character.dart';
+import 'package:project00/platform/profile/widgets/profile_character_sheet.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   const ProfileSetupScreen({
@@ -38,28 +40,21 @@ class ProfileSetupScreen extends StatefulWidget {
 }
 
 class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
-  late final FirebaseAuthService _authService;
   late final OnboardingService _onboardingService;
-  late final ImagePicker _imagePicker;
   late final SignupConsentStore _consentStore;
 
   /// 가입을 마칠 때 서버에 함께 보낼 약관 동의입니다.
   SignupConsents? _consents;
   bool _checkingConsent = true;
   final _nicknameController = TextEditingController();
-  Uint8List? _profileImageBytes;
-  String? _profileImageName;
-  String? _profileImageType;
+  String _profileCharacterId = defaultRoomCharacterId;
   String? _errorMessage;
   bool _isSaving = false;
-  bool _isPickingImage = false;
 
   @override
   void initState() {
     super.initState();
-    _authService = widget.authService ?? FirebaseAuthService();
     _onboardingService = widget.onboardingService ?? OnboardingService();
-    _imagePicker = widget.imagePicker ?? ImagePicker();
     _consentStore = widget.consentStore ?? SignupConsentStore();
     unawaited(_loadConsents());
     _nicknameController.text =
@@ -87,50 +82,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     super.dispose();
   }
 
-  Future<void> _pickProfileImage() async {
-    if (_isSaving || _isPickingImage) return;
-    setState(() {
-      _isPickingImage = true;
-      _errorMessage = null;
-    });
-    try {
-      final image = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 1200,
-      );
-      if (image == null || !mounted) return;
-      final bytes = await image.readAsBytes();
-      if (!mounted) return;
-      setState(() {
-        _profileImageBytes = bytes;
-        _profileImageName = image.name;
-        _profileImageType = image.mimeType;
-      });
-    } on PlatformException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = error.code == 'already_active'
-            ? GameLocale.select(
-                ko: '앨범이 이미 열려 있습니다.',
-                en: 'The photo picker is already open.',
-                zhHans: '相册已打开。',
-                zhHant: '相簿已開啟。',
-              )
-            : GameLocale.select(
-                ko: '앨범을 열지 못했습니다. 잠시 후 다시 시도해주세요.',
-                en: 'Could not open your photos. Try again shortly.',
-                zhHans: '无法打开相册，请稍后重试。',
-                zhHant: '無法開啟相簿，請稍後重試。',
-              );
-      });
-    } finally {
-      if (mounted) setState(() => _isPickingImage = false);
+  Future<void> _pickProfileCharacter() async {
+    final picked = await showProfileCharacterSheet(
+      context,
+      currentId: _profileCharacterId,
+    );
+    if (picked != null && mounted) {
+      setState(() => _profileCharacterId = picked);
     }
   }
 
   Future<void> _completeProfile() async {
-    if (_isSaving || _isPickingImage) return;
+    if (_isSaving) return;
     final nickname = _nicknameController.text.trim();
     final length = nickname.runes.length;
     if (length < nicknameMinLength || length > nicknameMaxLength) {
@@ -150,17 +113,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       _errorMessage = null;
     });
     try {
-      String? profileImageUrl = FirebaseBackend.auth.currentUser?.photoURL;
-      if (_profileImageBytes != null) {
-        profileImageUrl = await _authService.uploadProfileImage(
-          imageBytes: _profileImageBytes!,
-          fileName: _profileImageName ?? 'profile.jpg',
-          contentType: _profileImageType,
-        );
-      }
       await _onboardingService.completeProfile(
         nickname: nickname,
-        profileImageUrl: profileImageUrl,
+        profileCharacterId: _profileCharacterId,
         consents: _consents,
       );
       // 서버에 기록됐으니 기기에 남긴 동의는 지웁니다.
@@ -173,7 +128,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 
   Future<void> _requestBack() async {
-    if (_isSaving || _isPickingImage) return;
+    if (_isSaving) return;
     final shouldLeave = await showMosiLeaveDialog(
       context,
       title: GameLocale.select(
@@ -196,7 +151,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isBusy = _isSaving || _isPickingImage;
+    final isBusy = _isSaving;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -231,14 +186,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 nicknameController: _nicknameController,
                 isLoading: isBusy,
                 googlePhotoURL: FirebaseBackend.auth.currentUser?.photoURL,
-                profileImageBytes: _profileImageBytes,
-                onPickProfileImage: _pickProfileImage,
+                profileImageBytes: null,
+                onPickProfileImage: _pickProfileCharacter,
+                profileCharacterId: _profileCharacterId,
+                onPickProfileCharacter: (_) => _pickProfileCharacter(),
                 onCheckNickname: _completeProfile,
-                onUseAccountPhoto: () => setState(() {
-                  _profileImageBytes = null;
-                  _profileImageName = null;
-                  _profileImageType = null;
-                }),
+                onUseAccountPhoto: null,
               ),
               if (_errorMessage != null) ...[
                 const SizedBox(height: 12),
@@ -252,7 +205,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   zhHans: '完成注册',
                   zhHant: '完成註冊',
                 ),
-                height: 54,
+                height: PlatformUiDimensions.buttonHeight54,
                 expand: true,
                 loading: _isSaving,
                 onPressed: isBusy ? null : _completeProfile,

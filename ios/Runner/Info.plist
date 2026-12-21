@@ -41,6 +41,42 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundleAlternateIcons</key>
+		<dict>
+			<key>AppIconChristmas</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array><string>AppIconChristmas</string></array>
+				<key>UIPrerenderedIcon</key><false/>
+			</dict>
+			<key>AppIconNewYear</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array><string>AppIconNewYear</string></array>
+				<key>UIPrerenderedIcon</key><false/>
+			</dict>
+		</dict>
+	</dict>
+	<key>CFBundleIcons~ipad</key>
+	<dict>
+		<key>CFBundleAlternateIcons</key>
+		<dict>
+			<key>AppIconChristmas</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array><string>AppIconChristmas</string></array>
+				<key>UIPrerenderedIcon</key><false/>
+			</dict>
+			<key>AppIconNewYear</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array><string>AppIconNewYear</string></array>
+				<key>UIPrerenderedIcon</key><false/>
+			</dict>
+		</dict>
+	</dict>
 	<!-- Analytics는 사용자가 선택 동의한 뒤 Dart에서만 켭니다. -->
 	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
 	<false/>

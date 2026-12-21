@@ -47,7 +47,7 @@ class GameSetupBackButton extends StatelessWidget {
     return MosiPressShadow(
       offset: isBusy ? 0 : 3,
       borderRadius: radius,
-      child: IconButton(
+      child: MosiPressSink(child: IconButton(
         tooltip: '뒤로가기'.localized,
         onPressed: isBusy ? null : onPressed,
         constraints: const BoxConstraints.tightFor(width: 44, height: 44),
@@ -62,7 +62,7 @@ class GameSetupBackButton extends StatelessWidget {
           side: const BorderSide(color: MosiColors.ink, width: 2),
         ),
         icon: const Icon(Icons.arrow_back, size: 22),
-      ),
+      )),
     );
   }
 }

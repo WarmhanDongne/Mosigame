@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [lobby_preview.dart] 는 로비 게임 상세의 '플레이 미리보기'와 '구성품' 그림을 그리는 파일이다.
 //
 // - [Package] : ELEVEN
@@ -189,7 +190,13 @@ class ElevenPreviewFrame extends StatelessWidget {
                 SizedBox(
                   width: 84,
                   child: Center(
-                    child: Text('vs', style: ElevenNoirText.versus(size: 26)),
+                    child: Text(
+                      'vs',
+                      style: ElevenNoirText.versus(
+                        size: 26,
+                        mosiTheme: MosiColorTheme.of(context),
+                      ),
+                    ),
                   ),
                 ),
                 slot(1),
@@ -221,10 +228,14 @@ class _RoundPill extends StatelessWidget {
     height: 54,
     padding: ElevenNoirSpacing.pillPadding,
     decoration: BoxDecoration(
-      color: ElevenNoirColors.cream,
+      color: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.surface, ElevenNoirColors.cream),
       borderRadius: BorderRadius.circular(ElevenNoirRadius.pill),
       border: Border.all(
-        color: ElevenNoirColors.ink,
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.text, ElevenNoirColors.ink),
         width: ElevenNoirBorder.regular,
       ),
       boxShadow: ElevenNoirShadow.regular,
@@ -257,11 +268,16 @@ class _FirstBadge extends StatelessWidget {
       color: ElevenNoirColors.red,
       borderRadius: BorderRadius.circular(ElevenNoirRadius.firstBadge),
       border: Border.all(
-        color: ElevenNoirColors.ink,
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.text, ElevenNoirColors.ink),
         width: ElevenNoirBorder.thin,
       ),
     ),
-    child: Text(label, style: ElevenNoirText.firstBadge()),
+    child: Text(
+      label,
+      style: ElevenNoirText.firstBadge(mosiTheme: MosiColorTheme.of(context)),
+    ),
   );
 }
 
@@ -290,7 +306,9 @@ class _ScoreColumn extends StatelessWidget {
             color: ElevenNoirColors.red,
             shape: BoxShape.circle,
             border: Border.all(
-              color: ElevenNoirColors.ink,
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.text, ElevenNoirColors.ink),
               width: ElevenNoirBorder.regular,
             ),
           ),
@@ -299,7 +317,9 @@ class _ScoreColumn extends StatelessWidget {
             style: ElevenNoirText.body(
               22,
               weight: FontWeight.w900,
-              color: ElevenNoirColors.cream,
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, ElevenNoirColors.cream),
             ),
           ),
         ),
@@ -307,7 +327,9 @@ class _ScoreColumn extends StatelessWidget {
         Text(
           GameLocale.select(ko: '점수', en: 'Score', zhHans: '分数', zhHant: '分數'),
           style: ElevenNoirText.tabletScoreLabel(
-            color: ElevenNoirColors.greyBeige,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.textMuted, ElevenNoirColors.greyBeige),
           ),
         ),
         const SizedBox(height: 4),
@@ -329,14 +351,18 @@ class _ScoreColumn extends StatelessWidget {
                       ElevenNoirRadius.plusBadge,
                     ),
                     border: Border.all(
-                      color: ElevenNoirColors.ink,
+                      color: MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.text, ElevenNoirColors.ink),
                       width: ElevenNoirBorder.thin,
                     ),
                   ),
                   child: Text(
                     '+1',
                     style: ElevenNoirText.plusBadge().copyWith(
-                      color: ElevenNoirColors.cream,
+                      color: MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, ElevenNoirColors.cream),
                     ),
                   ),
                 ),
@@ -419,10 +445,14 @@ class _Caption extends StatelessWidget {
       height: 96,
       padding: const EdgeInsets.symmetric(horizontal: 24),
       decoration: BoxDecoration(
-        color: ElevenNoirColors.creamCard,
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surfaceMuted, ElevenNoirColors.creamCard),
         borderRadius: BorderRadius.circular(ElevenNoirRadius.tabletButton),
         border: Border.all(
-          color: ElevenNoirColors.ink,
+          color: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.text, ElevenNoirColors.ink),
           width: ElevenNoirBorder.heavy,
         ),
         boxShadow: ElevenNoirShadow.raised,
@@ -451,7 +481,10 @@ class _Caption extends StatelessWidget {
                 weight: FontWeight.w700,
                 color: judged
                     ? ElevenNoirColors.red
-                    : ElevenNoirColors.mutedText,
+                    : MosiColorTheme.of(context).pick(
+                        MosiColorRole.textMuted,
+                        ElevenNoirColors.mutedText,
+                      ),
               ),
             ),
           ),
@@ -632,7 +665,9 @@ class ElevenJudgeStrip extends StatelessWidget {
           color: ElevenNoirColors.blackTile,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: ElevenNoirColors.greyBeige,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.textMuted, ElevenNoirColors.greyBeige),
             width: ElevenNoirBorder.thin,
           ),
         ),
@@ -649,7 +684,9 @@ class ElevenJudgeStrip extends StatelessWidget {
               style: ElevenNoirText.body(
                 13,
                 weight: FontWeight.w700,
-                color: ElevenNoirColors.greyBeige,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.textMuted, ElevenNoirColors.greyBeige),
                 height: 1.3,
                 letterSpacing: 1,
               ),
@@ -660,7 +697,9 @@ class ElevenJudgeStrip extends StatelessWidget {
                 Container(
                   width: 2,
                   margin: const EdgeInsets.symmetric(horizontal: 8),
-                  color: ElevenNoirColors.mutedText,
+                  color: MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.textMuted, ElevenNoirColors.mutedText),
                 ),
               Expanded(
                 child: FittedBox(
@@ -692,7 +731,10 @@ class ElevenJudgeStrip extends StatelessWidget {
                             style: ElevenNoirText.body(
                               17,
                               weight: FontWeight.w900,
-                              color: ElevenNoirColors.cream,
+                              color: MosiColorTheme.of(context).pick(
+                                MosiColorRole.surface,
+                                ElevenNoirColors.cream,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 2),

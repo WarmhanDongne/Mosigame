@@ -387,9 +387,12 @@ class _AnimatedScoreCounter extends StatelessWidget {
                 40,
                 color: score <= 10
                     ? FinalCallColors.red
-                    : FinalCallColors.violet,
+                    : MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.primary, FinalCallColors.violet),
                 height: 1,
-                shadows: finalCallPopOutline(),
+                shadows: finalCallPopOutline(2, MosiColorTheme.of(context)),
+                mosiTheme: MosiColorTheme.of(context),
               ),
             ),
           ),
@@ -414,9 +417,19 @@ class _FinalCallTurnPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: finalCallTeamColor(player.team),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: FinalCallColors.ink, width: 4),
-        boxShadow: const [
-          BoxShadow(color: FinalCallColors.ink, offset: Offset(0, 4)),
+        border: Border.all(
+          color: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.text, FinalCallColors.ink),
+          width: 4,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.text, FinalCallColors.ink),
+            offset: Offset(0, 4),
+          ),
         ],
       ),
       child: Row(
@@ -433,7 +446,8 @@ class _FinalCallTurnPill extends StatelessWidget {
                 style: finalCallPopText(
                   20,
                   color: Colors.white,
-                  shadows: finalCallPopOutline(),
+                  shadows: finalCallPopOutline(2, MosiColorTheme.of(context)),
+                  mosiTheme: MosiColorTheme.of(context),
                 ),
               ),
             ),
@@ -455,7 +469,9 @@ class _FinalCallTurnPill extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
-                    color: FinalCallColors.ink,
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.text, FinalCallColors.ink),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -464,6 +480,7 @@ class _FinalCallTurnPill extends StatelessWidget {
                       18,
                       color: FinalCallColors.yellow,
                       height: 1.3,
+                      mosiTheme: MosiColorTheme.of(context),
                     ),
                   ),
                 );
@@ -562,10 +579,12 @@ class _SeatProfile extends StatelessWidget {
     final teamColor = finalCallTeamColor(player.team);
     final eliminated = player.status == 'eliminated';
     final tag = isCaller
-        ? const FinalCallPopTag(
+        ? FinalCallPopTag(
             label: 'CALL',
             color: FinalCallColors.yellow,
-            textColor: FinalCallColors.ink,
+            textColor: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.text, FinalCallColors.ink),
             fontSize: 14,
             borderWidth: 2.5,
           )
@@ -620,11 +639,20 @@ class _SeatProfile extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: FinalCallColors.ink, width: 3),
+                  border: Border.all(
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.text, FinalCallColors.ink),
+                    width: 3,
+                  ),
                 ),
                 child: FinalCallPopAvatar(
                   characterId: player.characterId,
-                  color: eliminated ? FinalCallColors.muted : teamColor,
+                  color: eliminated
+                      ? MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.textMuted, FinalCallColors.muted)
+                      : teamColor,
                   size: _avatar,
                   borderWidth: 8,
                 ),
@@ -681,7 +709,13 @@ class _FinalCallLifeRow extends StatelessWidget {
               zhHant: '${finalCallTeamLabel(player.team)}淘汰',
             ),
             key: ValueKey('final-call-eliminated-${player.uid}'),
-            style: finalCallPopText(16, color: FinalCallColors.muted),
+            style: finalCallPopText(
+              16,
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
+              mosiTheme: MosiColorTheme.of(context),
+            ),
           ),
         ),
       );
@@ -861,15 +895,21 @@ class FinalCallTableBackdrop extends StatelessWidget {
               height: radius * 2,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: FinalCallColors.lilac,
+                  color: MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.surface, FinalCallColors.lilac),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: FinalCallColors.ink,
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.text, FinalCallColors.ink),
                     width: 6 * scale,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: FinalCallColors.ink,
+                      color: MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.text, FinalCallColors.ink),
                       offset: Offset(0, 12 * scale),
                     ),
                   ],

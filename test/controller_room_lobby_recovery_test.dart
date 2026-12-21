@@ -56,6 +56,36 @@ void main() {
     await ControllerRoomSessionStore.instance.clear();
   });
 
+  Future<void> pumpWaitingRoomReturnPrompt(WidgetTester tester) async {
+    service
+      ..failRestore = false
+      ..waitingRoom = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TabletHome(
+          gameCatalog: const EmptyGameCatalog(),
+          roomProvider: provider,
+          gameProvider: _GameProvider(),
+          storeProvider: _GameProvider(scope: GameListScope.store),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    });
+    for (
+      var attempt = 0;
+      attempt < 20 &&
+          find
+              .byKey(const ValueKey('session-return-decline'))
+              .evaluate()
+              .isEmpty;
+      attempt++
+    ) {
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+  }
+
   test('saved controller room is restored before a new allocation', () async {
     service.failRestore = false;
     await provider.createRoom();
@@ -96,6 +126,99 @@ void main() {
     expect(find.text('기존 방 종료'), findsNothing);
     expect(find.byType(AppStartupSurface), findsNothing);
     expect(find.byType(TabletLobbyLayout), findsOneWidget);
+    // 게임 방법(첫 실행 안내)은 왼쪽 위 로고 메뉴 안에 있습니다.
+    expect(find.byKey(const ValueKey('tablet-logo-menu')), findsOneWidget);
+  });
+
+  testWidgets('새 태블릿 방은 로비 진입 전에 자동으로 만든다', (tester) async {
+    await tester.runAsync(ControllerRoomSessionStore.instance.clear);
+    service
+      ..failRestore = false
+      ..restoreNull = true
+      ..createGate = Completer<void>();
+    var readyCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TabletHome(
+          gameCatalog: const EmptyGameCatalog(),
+          roomProvider: provider,
+          gameProvider: _GameProvider(),
+          storeProvider: _GameProvider(scope: GameListScope.store),
+          onInitialViewReady: () => readyCalls++,
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    });
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(service.creates, 1);
+    expect(readyCalls, 0);
+    expect(find.byType(AppStartupSurface), findsOneWidget);
+    service.createGate!.complete();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    });
+    await tester.pump();
+    expect(service.creates, 1);
+    expect(provider.roomCode, 'NEW12');
+    expect(find.byType(AppStartupSurface), findsNothing);
+    expect(find.byType(TabletLobbyLayout), findsOneWidget);
+    expect(find.text('NEW12'), findsWidgets);
+    expect(readyCalls, 1);
+  });
+
+  testWidgets('기존 방 종료는 새 방을 만든 뒤 새 초대 코드를 바로 보여 준다', (tester) async {
+    provider.dispose();
+    final replacementProvider = _ReplacementRoomProvider(service: service)
+      ..createGate = Completer<void>();
+    provider = replacementProvider;
+    await pumpWaitingRoomReturnPrompt(tester);
+
+    expect(find.text('기존 방 종료'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('session-return-decline')));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    });
+    await tester.pump();
+
+    expect(service.closedCodes, ['ABCDE']);
+    expect(replacementProvider.createCalls, 1);
+    expect(find.text('기존 방 종료'), findsOneWidget);
+
+    replacementProvider.createGate!.complete();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    });
+    await tester.pump(const Duration(milliseconds: 20));
+
+    expect(provider.roomCode, 'NEW12');
+    expect(find.text('NEW12'), findsWidgets);
+    expect(find.text('기존 방 종료'), findsNothing);
+    // 새 방 화면이 소유한 heartbeat·상태 구독을 실제 화면 이탈처럼 정리합니다.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('기존 방 종료 실패 시 새 방을 만들지 않고 선택 화면을 유지한다', (tester) async {
+    provider.dispose();
+    final replacementProvider = _ReplacementRoomProvider(service: service);
+    provider = replacementProvider;
+    service.failClose = true;
+    await pumpWaitingRoomReturnPrompt(tester);
+
+    await tester.tap(find.byKey(const ValueKey('session-return-decline')));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    });
+    await tester.pump();
+
+    expect(service.closedCodes, ['ABCDE']);
+    expect(replacementProvider.createCalls, 0);
+    expect(provider.roomCode, 'ABCDE');
+    expect(find.text('기존 방 종료'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('태블릿은 진행 중 게임 복귀가 확정되기 전 공지 로비를 열지 않는다', (tester) async {
@@ -316,8 +439,11 @@ class _Service implements RoomService {
   final gameStatus = StreamController<String?>.broadcast();
   int gameStatusWatchCalls = 0;
   bool activeGame = false;
+  bool waitingRoom = false;
+  bool restoreNull = false;
   bool failRestore = true, failClose = false;
   Completer<String?>? gate;
+  Completer<void>? createGate;
   final closedCodes = <String>[];
   @override
   Future<String?> restoreControllerRoom() async {
@@ -329,12 +455,13 @@ class _Service implements RoomService {
         message: 'server error',
       );
     }
-    return 'ABCDE';
+    return restoreNull ? null : 'ABCDE';
   }
 
   @override
   Future<String> createRoom({String? operationId}) async {
     creates++;
+    if (createGate != null) await createGate!.future;
     return 'NEW12';
   }
 
@@ -378,7 +505,9 @@ class _Service implements RoomService {
   @override
   Stream<String?> watchGameStatus(String code) {
     gameStatusWatchCalls++;
-    return activeGame ? Stream<String?>.value('playing') : gameStatus.stream;
+    if (activeGame) return Stream<String?>.value('playing');
+    if (waitingRoom) return Stream<String?>.value('waiting');
+    return gameStatus.stream;
   }
 
   @override
@@ -388,6 +517,48 @@ class _Service implements RoomService {
   Stream<bool> watchRoomExists(String code) => const Stream.empty();
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _ReplacementRoomProvider extends RoomProvider {
+  _ReplacementRoomProvider({required _Service service})
+    : _replacementService = service,
+      super(
+        service: service,
+        gameService: _Games(),
+        currentUidReader: () => 'tablet',
+      );
+
+  final _Service _replacementService;
+  int createCalls = 0;
+  Completer<void>? createGate;
+
+  @override
+  Future<void> restoreControllerRoom() async {
+    roomCode = 'ABCDE';
+    errorMessage = null;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> closeControllerRoom() async {
+    final code = roomCode;
+    if (code == null) return;
+    _replacementService.closedCodes.add(code);
+    if (_replacementService.failClose) return;
+    roomCode = null;
+    players = [];
+    errorMessage = null;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> createRoom() async {
+    createCalls++;
+    if (createGate != null) await createGate!.future;
+    roomCode = 'NEW12';
+    errorMessage = null;
+    notifyListeners();
+  }
 }
 
 class _Games implements GameService {

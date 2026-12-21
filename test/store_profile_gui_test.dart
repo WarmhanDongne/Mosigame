@@ -23,6 +23,12 @@ import 'package:project00/platform/home/store/store_motion.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
 import 'package:project00/platform/profile/widgets/phone_profile_menu.dart';
 import 'package:project00/platform/profile/widgets/tablet_profile.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
+import 'package:project00/platform/theme/platform_theme.dart';
+import 'package:project00/platform/theme/seasonal_theme_schedule.dart';
+import 'package:project00/platform/theme/special_day_theme.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
+import 'package:project00/platform/widgets/platform_popover.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/firebase_test_bootstrap.dart';
@@ -36,7 +42,7 @@ void main() {
     ProfileUpdateController.instance.resetForTest();
   });
 
-  testWidgets('공용 프로필 메뉴는 닉네임 실패 초안을 보존하고 재시도할 수 있다', (tester) async {
+  testWidgets('공용 프로필 메뉴는 닉네임 실패 초안을 보존하고 자동 재시도한다', (tester) async {
     final auth = _Auth();
     await tester.pumpWidget(
       MaterialApp(
@@ -57,19 +63,16 @@ void main() {
     auth.profileUpdate.completeError(
       const AuthServiceException('unavailable', '연결 실패'),
     );
-    await tester.pumpAndSettle();
-    expect(ProfileUpdateController.instance.hasFailed, isTrue);
-    expect(find.text('연결 실패'), findsOneWidget);
+    await tester.pump();
+    expect(ProfileUpdateController.instance.isSaving, isTrue);
+    expect(find.textContaining('연결 실패'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byType(SnackBarAction), findsNothing);
 
     auth.profileUpdate = Completer<void>();
-    final retry = ProfileUpdateController.instance.retry();
-    expect(retry, isNotNull);
-    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(auth.profileUpdates, 2);
     auth.profileUpdate.complete();
-    await tester.pump();
-    auth.profileDocument.complete();
-    await retry;
     await tester.pumpAndSettle();
     expect(ProfileUpdateController.instance.status, ProfileUpdateStatus.idle);
     expect(tester.takeException(), isNull);
@@ -123,6 +126,81 @@ void main() {
     response.complete(const StandardMessageCodec().encodeMessage([null]));
     await tester.pumpAndSettle();
     expect(find.byType(PhoneProfileMenu), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('프로필 모달은 열릴 때 원형 진입 애니메이션을 재생하지 않는다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  showPhoneProfileMenu(context, authService: _Auth()),
+              child: const Text('프로필 열기'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('프로필 열기'));
+    await tester.pump();
+
+    expect(find.byType(PhoneProfileMenu), findsOneWidget);
+    expect(find.byKey(const Key('mosi-ripple-reveal')), findsNothing);
+  });
+
+  testWidgets('시즌 프로필 모달은 기존 로비를 유지하고 언어 모달 배리어만 덧댄다', (tester) async {
+    final christmas = SpecialDayThemeData.fromMap({
+      'id': 'christmas',
+      'enabled': true,
+      'colors': SeasonalThemeSchedule.palette['christmas'],
+    });
+    late Color expectedBarrier;
+
+    await tester.pumpWidget(
+      SpecialDayThemeScope(
+        data: christmas,
+        child: MaterialApp(
+          theme: PlatformTheme.light(specialDayTheme: christmas),
+          home: Scaffold(
+            body: SeasonalScene(
+              scene: 'lobby',
+              phone: true,
+              child: Builder(
+                builder: (context) {
+                  expectedBarrier = PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.navyAlpha8C,
+                  );
+                  return TextButton(
+                    onPressed: () =>
+                        showPhoneProfileMenu(context, authService: _Auth()),
+                    child: const Text('기존 로비 요소'),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(SeasonalScene), findsOneWidget);
+    await tester.tap(find.text('기존 로비 요소'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('기존 로비 요소'), findsOneWidget);
+    expect(find.byType(SeasonalScene), findsOneWidget);
+    expect(find.byType(PhoneProfileMenu), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is ColoredBox && widget.color == expectedBarrier,
+      ),
+      findsOneWidget,
+    );
+    expect(expectedBarrier.a, lessThan(1));
     expect(tester.takeException(), isNull);
   });
 
@@ -205,7 +283,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('게스트 프로필의 연필·카메라는 초록색이고 계정 연결 글자는 배경이 없다', (tester) async {
+  testWidgets('게스트 프로필의 닉네임 편집 버튼은 초록색이고 아바타 편집 배지는 없다', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -235,10 +313,31 @@ void main() {
         tester.widget<Container>(find.byKey(ValueKey(key))).decoration!
             as BoxDecoration;
     expect(decoration('profile-pencil-badge').color, MosiColors.lime);
-    expect(decoration('profile-camera-badge').color, MosiColors.lime);
+    expect(find.byKey(const Key('profile-camera-badge')), findsNothing);
+    expect(find.byKey(const Key('profile-character-badge')), findsNothing);
 
     final label = find.byKey(const Key('guest-account-link-label'));
     expect(label, findsOneWidget);
+    expect(find.byType(Divider), findsNothing);
+
+    BoxDecoration menuRowDecoration(Key key) =>
+        tester
+                .widget<Container>(
+                  find
+                      .descendant(
+                        of: find.byKey(key),
+                        matching: find.byType(Container),
+                      )
+                      .first,
+                )
+                .decoration!
+            as BoxDecoration;
+    expect(
+      menuRowDecoration(const Key('guest-account-link-row')).border,
+      isNull,
+    );
+    expect(menuRowDecoration(const Key('profile-logout-row')).border, isNull);
+
     final decoratedAncestors = find.ancestor(
       of: label,
       matching: find.byType(DecoratedBox),
@@ -274,6 +373,44 @@ void main() {
     expect(find.byType(PhoneProfileMenu), findsOneWidget);
     expect(find.text('로그아웃'), findsOneWidget);
     expect(find.text('회원탈퇴'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('왼쪽 줄 프로필 고리 버튼은 언어와 같은 방향(오른쪽 옆)으로 말풍선을 연다', (tester) async {
+    tester.view.physicalSize = const Size(1180, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: EdgeInsets.all(32),
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: ProfileAvatarButton(),
+            ),
+          ),
+        ),
+      ),
+    );
+    final button = tester.getRect(find.byType(ProfileAvatarButton));
+    expect(button.size, const Size.square(84));
+    await tester.tap(find.byType(ProfileAvatarButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PhoneProfileMenu), findsOneWidget);
+    expect(find.text('로그아웃'), findsOneWidget);
+    final bubble = tester.getRect(find.byType(PlatformPopoverBubble));
+    expect(bubble.left, greaterThan(button.right));
+    expect(bubble.bottom, moreOrLessEquals(button.bottom));
+    expect(
+      tester
+          .widget<PlatformPopoverBubble>(find.byType(PlatformPopoverBubble))
+          .tail,
+      PlatformPopoverTail.left,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -740,6 +877,16 @@ class _Auth implements FirebaseAuthService {
 
   @override
   Future<void> updateDisplayName(String displayName) {
+    profileUpdates++;
+    return profileUpdate.future;
+  }
+
+  @override
+  Future<void> updateProfile({
+    required String nickname,
+    required bool nicknameChanged,
+    required String profileCharacterId,
+  }) {
     profileUpdates++;
     return profileUpdate.future;
   }

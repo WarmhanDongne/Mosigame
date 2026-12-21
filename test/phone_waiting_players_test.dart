@@ -22,12 +22,17 @@ import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/phone/screens/phone_room_waiting.dart';
 import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
+import 'package:project00/platform/home/phone/widgets/phone_game_info.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/player_room_session_store.dart';
 import 'package:project00/platform/home/room/services/room_service.dart';
 import 'package:project00/platform/home/room/services/room_leave_intent.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
+import 'package:project00/platform/theme/seasonal_theme_schedule.dart';
+import 'package:project00/platform/theme/special_day_theme.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:project00/firebase_bootstrap.dart';
 
@@ -191,6 +196,89 @@ void main() {
     );
   });
 
+  testWidgets('시즌 테마에서도 게임 선택 안내 태블릿 전체는 검정색을 유지한다', (tester) async {
+    final christmas = SpecialDayThemeData.fromMap({
+      'id': 'christmas',
+      'enabled': true,
+      'colors': SeasonalThemeSchedule.palette['christmas'],
+    });
+    await tester.pumpWidget(
+      SpecialDayThemeScope(
+        data: christmas,
+        child: MaterialApp(
+          theme: PlatformTheme.light(specialDayTheme: christmas),
+          home: PhoneWaitingTabletPickingHero(
+            title: '게임 고르는 중…',
+            message: '고르면 시작 화면으로 바뀌어요',
+            games: [
+              GameInfo.fromJson({'id': 'holdem', 'name': '홀덤'}),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final frame = tester.widget<Container>(
+      find.byKey(const Key('phone-waiting-tablet-frame')),
+    );
+    final frameDecoration = frame.decoration! as BoxDecoration;
+    final screen = tester.widget<Container>(
+      find.byKey(const Key('phone-waiting-tablet-screen')),
+    );
+    final screenDecoration = screen.decoration! as BoxDecoration;
+    final shadow = frameDecoration.boxShadow!.single;
+
+    expect(frameDecoration.color, PlatformPaints.waitingTabletFrame);
+    expect(screenDecoration.color, PlatformPaints.waitingTabletScreen);
+    expect(shadow.color, PlatformPaints.waitingTabletShadow);
+    expect(frameDecoration.color, isNot(Color(christmas.primary!)));
+    expect(screenDecoration.color, isNot(Color(christmas.primary!)));
+    expect(shadow.color, isNot(Color(christmas.primary!)));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('참가자 요약은 빈 원 없이 입장한 사람 수만큼 얼굴만 표시한다', (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PlatformTheme.light(),
+        home: Scaffold(
+          body: PhoneWaitingParticipantSummary(
+            players: [_player(0)],
+            myUid: 'player-0',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey('phone-waiting-participant-player-0')),
+      findsOneWidget,
+    );
+    expect(find.byType(MosiFace), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PlatformTheme.light(),
+        home: Scaffold(
+          body: PhoneWaitingParticipantSummary(
+            players: List.generate(8, _player),
+            myUid: 'player-0',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(MosiFace), findsNWidgets(8));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'foreground recovery reopens the waiting-room game status stream',
     (tester) async {
@@ -215,7 +303,7 @@ void main() {
     },
   );
 
-  testWidgets('그룹 나가기는 즉시 테마 전환을 열고 실패 복귀 뒤 같은 요청을 재시도한다', (tester) async {
+  testWidgets('그룹 나가기는 확인 팝업 뒤 진행 카드를 열고 실패 복귀 뒤 같은 요청을 재시도한다', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -247,19 +335,38 @@ void main() {
       ),
     );
     await tester.pump();
+
+    // 머무르기를 고르면 아무 요청도 보내지 않습니다.
     await tester.tap(find.text('그룹 나가기'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('그룹에서 나갈까요?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('platform-confirm-cancel')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('그룹에서 나갈까요?'), findsNothing);
+    expect(roomService.leaveCalls, 0);
+
+    await tester.tap(find.text('그룹 나가기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byKey(const Key('platform-confirm-ok')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(roomService.leaveCalls, 1);
-    expect(find.byKey(const Key('phone-room-leaving')), findsOneWidget);
-    expect(find.text('그룹에서 나가는 중이에요'), findsOneWidget);
+    // 팝업이 닫히지 않고 같은 카드가 진행 카드로 바뀝니다.
     expect(
-      tester
-          .widget<PhoneBackgroundReveal>(
-            find.byKey(const Key('phone-room-leaving-background')),
-          )
-          .color,
-      MosiGameArt.holdem.shelfTheme.ground,
+      find.byKey(const ValueKey('platform-confirm-pending')),
+      findsOneWidget,
+    );
+    expect(find.text('그룹에서 나갈까요?'), findsNothing);
+    expect(find.text('그룹에서 나가는 중이에요'), findsOneWidget);
+    // 대기실 위에 두 번째 진행 카드나 전체 화면 덮개를 띄우지 않습니다.
+    expect(find.byKey(const Key('phone-room-leaving')), findsNothing);
+    expect(
+      find.byKey(const Key('phone-room-leaving-background')),
+      findsNothing,
     );
 
     roomService.leaveGate!.complete();
@@ -275,7 +382,10 @@ void main() {
       ..leaveError = null;
     await tester.tap(find.text('다시 시도'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     expect(roomService.leaveCalls, 2);
+    // 실패 뒤 다시 시도는 팝업이 없으므로 대기실 위에 진행 카드를 띄웁니다.
+    expect(find.byKey(const Key('phone-room-leaving')), findsOneWidget);
     expect(find.text('그룹에서 나가는 중이에요'), findsOneWidget);
     roomService.leaveGate!.complete();
     await tester.pump(const Duration(milliseconds: 260));
@@ -690,6 +800,63 @@ void main() {
     expect(find.byType(PhoneProfile), findsNothing);
     expect(find.text('그룹 나가기'), findsOneWidget);
     expect(find.text('ABCDE'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    provider.dispose();
+  });
+
+  testWidgets('그룹 게임 표지를 누르면 시트가 넓어지며 설명이 열리고 닫기로 돌아온다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final provider = _provider();
+    final game = GameInfo.fromJson({
+      'id': 'holdem',
+      'name': '홀덤',
+      'description': '게임 설명',
+      'rules': '게임 규칙',
+      'minPlayers': 2,
+      'maxPlayers': 8,
+      'playTime': 20,
+    });
+    provider
+      ..selectedGame = null
+      ..selectedGameId = null
+      ..selectedGameLoadStatus = RoomDataLoadStatus.idle
+      ..groupGames = [game]
+      ..groupGamesLoadStatus = RoomDataLoadStatus.loaded;
+    await tester.pumpWidget(_app(provider));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.tap(find.byKey(const ValueKey('waiting-game-tile-holdem')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PhoneGameInfoPanel), findsOneWidget);
+    expect(find.byKey(const Key('phone-game-info-name')), findsOneWidget);
+    expect(find.byKey(const Key('phone-game-info-fit')), findsOneWidget);
+    expect(find.byKey(const Key('phone-game-info-how-to')), findsOneWidget);
+    expect(find.byType(PhoneWaitingTabletPickingHero), findsOneWidget);
+    // 위 그림은 접혀 시트가 넓어집니다.
+    final heroAlign = tester.widget<Align>(
+      find
+          .ancestor(
+            of: find.byType(PhoneWaitingTabletPickingHero),
+            matching: find.byType(Align),
+          )
+          .first,
+    );
+    expect(heroAlign.heightFactor, 0);
+
+    await tester.tap(find.byKey(const Key('phone-game-info-close')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PhoneGameInfoPanel), findsNothing);
+    expect(
+      find.byKey(const ValueKey('waiting-game-tile-holdem')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     provider.dispose();

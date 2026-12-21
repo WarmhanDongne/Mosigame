@@ -1,3 +1,6 @@
+import 'package:project00/platform/theme/platform_input_style.dart';
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
@@ -255,6 +258,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _buildLogin(BuildContext context) {
     final isBusy = _action != null;
+    final navy = context.mosiColor(MosiColors.navy);
+    final white = context.mosiColor(MosiColors.white);
     final titleSize = isTabletLayout(context) ? 30.0 : 26.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -266,7 +271,7 @@ class _LoginScreenState extends State<LoginScreen> {
             locale: Localizations.maybeLocaleOf(context),
             size: titleSize,
             weight: FontWeight.w700,
-            color: MosiColors.navy,
+            color: navy,
             letterSpacing: -1,
           ),
         ),
@@ -292,34 +297,38 @@ class _LoginScreenState extends State<LoginScreen> {
             enabled: !isBusy,
             obscureText: _obscurePassword,
             onSubmitted: (_) => _signIn(),
-            style: mosiFieldTextStyle(),
-            decoration: mosiInputDecoration(
+            style: mosiFieldTextStyle(mosiTheme: MosiColorTheme.of(context)),
+            decoration: platformInputDecoration(
+              context,
               hintText: context.l10n.password,
-              suffix: IconButton(
-                key: const Key('login-password-visibility-button'),
-                tooltip: _obscurePassword
-                    ? GameLocale.select(
-                        ko: '비밀번호 보기',
-                        en: 'Show password',
-                        zhHans: '显示密码',
-                        zhHant: '顯示密碼',
-                      )
-                    : GameLocale.select(
-                        ko: '비밀번호 숨기기',
-                        en: 'Hide password',
-                        zhHans: '隐藏密码',
-                        zhHant: '隱藏密碼',
-                      ),
-                onPressed: isBusy
-                    ? null
-                    : () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  size: 18,
-                  color: MosiColors.navy,
+              suffix: MosiPressSink(
+                child: IconButton(
+                  key: const Key('login-password-visibility-button'),
+                  tooltip: _obscurePassword
+                      ? GameLocale.select(
+                          ko: '비밀번호 보기',
+                          en: 'Show password',
+                          zhHans: '显示密码',
+                          zhHant: '顯示密碼',
+                        )
+                      : GameLocale.select(
+                          ko: '비밀번호 숨기기',
+                          en: 'Hide password',
+                          zhHans: '隐藏密码',
+                          zhHant: '隱藏密碼',
+                        ),
+                  onPressed: isBusy
+                      ? null
+                      : () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 18,
+                    color: navy,
+                  ),
                 ),
               ),
             ),
@@ -327,21 +336,23 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton(
-            key: const Key('forgot-password-button'),
-            onPressed: isBusy ? null : _openPasswordReset,
-            style: TextButton.styleFrom(
-              foregroundColor: MosiColors.navy,
-              padding: const EdgeInsets.fromLTRB(8, 8, 0, 4),
-              minimumSize: const Size(0, 36),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: MosiFonts.sans(
-                locale: Localizations.maybeLocaleOf(context),
-                size: 13,
-                weight: FontWeight.w700,
+          child: MosiPressSink(
+            child: TextButton(
+              key: const Key('forgot-password-button'),
+              onPressed: isBusy ? null : _openPasswordReset,
+              style: TextButton.styleFrom(
+                foregroundColor: navy,
+                padding: const EdgeInsets.fromLTRB(8, 8, 0, 4),
+                minimumSize: const Size(0, 36),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: MosiFonts.sans(
+                  locale: Localizations.maybeLocaleOf(context),
+                  size: PlatformUiDimensions.text13,
+                  weight: FontWeight.w700,
+                ),
               ),
+              child: Text(context.l10n.forgotPassword),
             ),
-            child: Text(context.l10n.forgotPassword),
           ),
         ),
         if (_errorMessage != null) ...[
@@ -355,8 +366,8 @@ class _LoginScreenState extends State<LoginScreen> {
               flex: 10,
               child: MosiButton(
                 label: context.l10n.signUp,
-                background: MosiColors.white,
-                height: 54,
+                background: white,
+                height: PlatformUiDimensions.buttonHeight54,
                 expand: true,
                 onPressed: isBusy
                     ? null
@@ -371,7 +382,7 @@ class _LoginScreenState extends State<LoginScreen> {
               flex: 14,
               child: MosiButton(
                 label: context.l10n.login,
-                height: 54,
+                height: PlatformUiDimensions.buttonHeight54,
                 expand: true,
                 loading: _action == _LoginAction.password,
                 onPressed: isBusy ? null : _signIn,
@@ -385,8 +396,8 @@ class _LoginScreenState extends State<LoginScreen> {
         MosiButton(
           key: const Key('login-guest-button'),
           label: context.l10n.guestLogin,
-          background: MosiColors.white,
-          height: 50,
+          background: white,
+          height: PlatformUiDimensions.buttonHeight50,
           expand: true,
           loading: _action == _LoginAction.guest,
           onPressed: isBusy ? null : _signInAsGuest,
@@ -406,9 +417,9 @@ class _LoginScreenState extends State<LoginScreen> {
             label: context.l10n.appleLogin,
             dark: true,
             // Apple 로고는 시각 중심이 살짝 위라 아래로 조금 내려 글자와 맞춥니다.
-            icon: const Padding(
+            icon: Padding(
               padding: EdgeInsets.only(bottom: 2),
-              child: Icon(Icons.apple, size: 24, color: MosiColors.white),
+              child: Icon(Icons.apple, size: 24, color: white),
             ),
             enabled: !isBusy,
             onPressed: _signInWithApple,
@@ -420,6 +431,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _buildPasswordReset(BuildContext context) {
     final isBusy = _action != null;
+    final navy = context.mosiColor(MosiColors.navy);
+    final white = context.mosiColor(MosiColors.white);
+    final lime = context.mosiColor(MosiColors.lime);
+    final ink = context.mosiColor(MosiColors.ink);
+    final navyDim = context.mosiColor(MosiColors.navyDim);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -438,17 +454,17 @@ class _LoginScreenState extends State<LoginScreen> {
               height: 72,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: MosiColors.lime,
+                color: lime,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: MosiColors.ink, width: 3),
-                boxShadow: const [
-                  BoxShadow(color: MosiColors.navy, offset: Offset(5, 5)),
+                border: Border.all(color: ink, width: 3),
+                boxShadow: [
+                  BoxShadow(color: navy, offset: PlatformUiEffects.shadow5x5),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.mark_email_read_outlined,
                 size: 36,
-                color: MosiColors.navy,
+                color: navy,
               ),
             ),
           ),
@@ -464,9 +480,9 @@ class _LoginScreenState extends State<LoginScreen> {
             textAlign: TextAlign.center,
             style: MosiFonts.sans(
               locale: Localizations.maybeLocaleOf(context),
-              size: 15,
+              size: PlatformUiDimensions.text15,
               weight: FontWeight.w700,
-              color: MosiColors.navy,
+              color: navy,
             ),
           ),
         ] else ...[
@@ -474,9 +490,9 @@ class _LoginScreenState extends State<LoginScreen> {
             context.l10n.resetPasswordDescription,
             style: MosiFonts.sans(
               locale: Localizations.maybeLocaleOf(context),
-              size: 14,
+              size: PlatformUiDimensions.text14,
               weight: FontWeight.w500,
-              color: MosiColors.navyDim,
+              color: navyDim,
               height: 1.45,
             ),
           ),
@@ -504,7 +520,7 @@ class _LoginScreenState extends State<LoginScreen> {
           label: _passwordResetSent
               ? context.l10n.resendResetEmail
               : context.l10n.sendResetEmail,
-          height: 54,
+          height: PlatformUiDimensions.buttonHeight54,
           expand: true,
           loading: _action == _LoginAction.passwordReset,
           onPressed: isBusy ? null : _sendPasswordResetEmail,
@@ -513,8 +529,8 @@ class _LoginScreenState extends State<LoginScreen> {
         MosiButton(
           key: const Key('back-to-login-button'),
           label: context.l10n.backToLogin,
-          background: MosiColors.white,
-          height: 50,
+          background: white,
+          height: PlatformUiDimensions.buttonHeight50,
           expand: true,
           onPressed: isBusy ? null : _closePasswordReset,
         ),
@@ -544,8 +560,11 @@ class SocialLoginButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = dark ? MosiColors.ink : MosiColors.white;
-    final foreground = dark ? MosiColors.white : MosiColors.navy;
+    final ink = context.mosiColor(MosiColors.ink);
+    final white = context.mosiColor(MosiColors.white);
+    final navy = context.mosiColor(MosiColors.navy);
+    final background = dark ? ink : white;
+    final foreground = dark ? white : navy;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -560,34 +579,33 @@ class SocialLoginButton extends StatelessWidget {
           child: Material(
             color: background,
             borderRadius: BorderRadius.circular(8),
-            child: InkWell(
-              onTap: enabled ? onPressed : null,
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                height: 52,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: dark ? MosiColors.ink : MosiColors.navy,
-                    width: 2,
+            child: MosiPressSink(
+              child: InkWell(
+                onTap: enabled ? onPressed : null,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  height: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: dark ? ink : navy, width: 2),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    icon,
-                    const SizedBox(width: 10),
-                    Text(
-                      label,
-                      style: MosiFonts.sans(
-                        locale: Localizations.maybeLocaleOf(context),
-                        size: 15,
-                        weight: FontWeight.w700,
-                        color: foreground,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      icon,
+                      const SizedBox(width: 10),
+                      Text(
+                        label,
+                        style: MosiFonts.sans(
+                          locale: Localizations.maybeLocaleOf(context),
+                          size: PlatformUiDimensions.text15,
+                          weight: FontWeight.w700,
+                          color: foreground,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

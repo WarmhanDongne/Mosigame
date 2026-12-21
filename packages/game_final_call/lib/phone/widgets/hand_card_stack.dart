@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [hand_card_stack.dart] 는 파이널콜에서 사용하는 휴대폰 게임 화면에서 재사용하는 UI를 구성하는 파일이다.
 //
 // - [Package] : 파이널콜
@@ -447,7 +448,9 @@ class _SelectableHandCard extends StatelessWidget {
                         color: FinalCallColors.green,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: FinalCallColors.ink,
+                          color: MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.text, FinalCallColors.ink),
                           width: 3,
                         ),
                       ),
@@ -658,7 +661,8 @@ class _FourCardStamp extends StatelessWidget {
                     46,
                     color: FinalCallColors.yellow,
                     height: 1,
-                    shadows: finalCallPopRing(2.5),
+                    shadows: finalCallPopRing(2.5, MosiColorTheme.of(context)),
+                    mosiTheme: MosiColorTheme.of(context),
                   ),
                 ),
               ),

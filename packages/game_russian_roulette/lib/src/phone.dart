@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -6,8 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/models/game_room_context.dart';
-import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/phone/animations/game_entry_unroll.dart';
 import 'package:game_kit/phone/widgets/exit_modal.dart';
 import 'package:game_kit/phone/widgets/game_action_tour.dart';
@@ -145,10 +145,18 @@ class _RussianRoulettePhoneScreenState
       characterId: characterId,
       imageHeight: 130,
       maxWidth: 340,
-      surfaceColor: RouletteColors.paper,
-      primaryColor: RouletteColors.red,
-      titleColor: RouletteColors.ink,
-      descriptionColor: RouletteColors.muted,
+      surfaceColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.surface, RouletteColors.paper),
+      primaryColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.primary, RouletteColors.red),
+      titleColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.text, RouletteColors.ink),
+      descriptionColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.textMuted, RouletteColors.muted),
     );
     if (leave != true || !mounted) return;
     setState(() => _leaving = true);
@@ -194,7 +202,9 @@ class _RussianRoulettePhoneScreenState
 
     return GameEntryUnroll(
       child: Scaffold(
-        backgroundColor: RouletteColors.ink,
+        backgroundColor: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.text, RouletteColors.ink),
         body: GameRecoveryLayer(
           session: controller.recoverySession,
           request: GameRequestRecovery(
@@ -317,8 +327,12 @@ class _RussianRoulettePhoneScreenState
                   GameActionTour(
                     onFinished: _finishActionTour,
                     shade: const Color(0xCC060403),
-                    glow: RouletteColors.gold,
-                    captionColor: RouletteColors.cream,
+                    glow: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.accent, RouletteColors.gold),
+                    captionColor: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.surface, RouletteColors.cream),
                     captionSize: 17,
                     steps: [
                       GameTourStep(
@@ -352,9 +366,9 @@ class _RussianRoulettePhoneScreenState
                   Positioned.fill(
                     child: IgnorePointer(
                       child: ColoredBox(
-                        color: RouletteColors.cream.withValues(
-                          alpha: _shotFlash(game, elapsed),
-                        ),
+                        color: MosiColorTheme.of(context)
+                            .pick(MosiColorRole.surface, RouletteColors.cream)
+                            .withValues(alpha: _shotFlash(game, elapsed)),
                       ),
                     ),
                   ),
@@ -443,10 +457,14 @@ class _RussianRoulettePhoneScreenState
     int elapsed,
   ) {
     if (!game.loaded) {
-      return const _PhoneScreen(
+      return _PhoneScreen(
         key: 'loading',
         body: Center(
-          child: CircularProgressIndicator(color: RouletteColors.red),
+          child: CircularProgressIndicator(
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.primary, RouletteColors.red),
+          ),
         ),
         showIcons: false,
         bandTop: null,
@@ -479,7 +497,13 @@ class _RussianRoulettePhoneScreenState
                 '存活 ${game.aliveCount}',
                 '存活 ${game.aliveCount}',
               ),
-              style: RouletteType.number(13, RouletteColors.sub, spacing: 2.4),
+              style: RouletteType.number(
+                13,
+                MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.textMuted, RouletteColors.sub),
+                spacing: 2.4,
+              ),
             ),
             rightKey: 'alive',
           ),
@@ -511,12 +535,18 @@ class _RussianRoulettePhoneScreenState
         game.targetUid == _uid) {
       return _PhoneScreen(
         key: 'blocked-${game.round}',
-        background: RouletteColors.red,
-        bandColor: RouletteColors.ink,
+        background: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.primary, RouletteColors.red),
+        bandColor: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.text, RouletteColors.ink),
         bandTop: 430,
         header: _HeaderSpec(
           subline: '$turn · $fire',
-          subColor: RouletteColors.cream,
+          subColor: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.surface, RouletteColors.cream),
         ),
         body: _BlockedBody(me: me, turn: turn),
       );
@@ -577,12 +607,30 @@ class _RussianRoulettePhoneScreenState
       final aimedAtMe = game.targetUid == _uid;
       return _PhoneScreen(
         key: 'fire-${game.round}',
-        background: aimedAtMe ? RouletteColors.red : RouletteColors.ink,
-        bandColor: aimedAtMe ? RouletteColors.ink : RouletteColors.red,
+        background: aimedAtMe
+            ? MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.primary, RouletteColors.red)
+            : MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.text, RouletteColors.ink),
+        bandColor: aimedAtMe
+            ? MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.text, RouletteColors.ink)
+            : MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.primary, RouletteColors.red),
         bandTop: aimedAtMe ? 500 : 118,
         header: _HeaderSpec(
           subline: fire,
-          subColor: aimedAtMe ? RouletteColors.cream : RouletteColors.sub,
+          subColor: aimedAtMe
+              ? MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream)
+              : MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.textMuted, RouletteColors.sub),
         ),
         body: _FiringBody(game: game, me: me, elapsed: elapsed),
       );
@@ -626,8 +674,8 @@ class _PhoneScreen {
     required this.key,
     required this.body,
     this.header,
-    this.background = RouletteColors.ink,
-    this.bandColor = RouletteColors.red,
+    this.background = const Color(0xFF121110),
+    this.bandColor = const Color(0xFFB3201F),
     this.bandTop,
     this.showIcons = true,
   });
@@ -645,7 +693,7 @@ class _PhoneScreen {
 class _HeaderSpec {
   const _HeaderSpec({
     this.subline,
-    this.subColor = RouletteColors.sub,
+    this.subColor = const Color(0xFFA39B8E),
     this.right,
     this.rightKey = '',
   });
@@ -686,9 +734,20 @@ class _SquareIcon extends StatelessWidget {
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            border: Border.all(color: RouletteColors.cream, width: 2),
+            border: Border.all(
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, RouletteColors.cream),
+              width: 2,
+            ),
           ),
-          child: Icon(icon, color: RouletteColors.cream, size: 22),
+          child: Icon(
+            icon,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, RouletteColors.cream),
+            size: 22,
+          ),
         ),
       ),
     ),
@@ -701,7 +760,7 @@ class _MeHeader extends StatelessWidget {
     super.key,
     required this.me,
     this.subline,
-    this.subColor = RouletteColors.sub,
+    this.subColor = const Color(0xFFA39B8E),
     this.right,
     this.rightKey = '',
   });
@@ -729,7 +788,9 @@ class _MeHeader extends StatelessWidget {
     children: [
       Container(
         padding: const EdgeInsets.all(3),
-        color: RouletteColors.cream,
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
         child: RouletteProfile(characterId: me?.characterId, size: 46),
       ),
       const SizedBox(width: 12),
@@ -747,7 +808,9 @@ class _MeHeader extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: RouletteType.display(
                       24,
-                      RouletteColors.cream,
+                      MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, RouletteColors.cream),
                       height: 1,
                     ),
                   ),
@@ -800,17 +863,36 @@ class _LockedTimer extends StatelessWidget {
     height: _height,
     padding: const EdgeInsets.symmetric(horizontal: 12),
     decoration: BoxDecoration(
-      color: RouletteColors.red,
-      border: Border.all(color: RouletteColors.cream, width: 2),
+      color: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.primary, RouletteColors.red),
+      border: Border.all(
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
+        width: 2,
+      ),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.lock_outline, color: RouletteColors.cream, size: 22),
+        Icon(
+          Icons.lock_outline,
+          color: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.surface, RouletteColors.cream),
+          size: 22,
+        ),
         const SizedBox(width: 6),
         Text(
           rouletteText('선택 마감', 'Locked', '选择截止', '選擇截止'),
-          style: RouletteType.display(20, RouletteColors.cream, height: 1),
+          style: RouletteType.display(
+            20,
+            MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, RouletteColors.cream),
+            height: 1,
+          ),
         ),
       ],
     ),
@@ -843,10 +925,23 @@ class _StepCounter extends StatelessWidget {
         child: Text(
           '$done',
           key: ValueKey(done),
-          style: RouletteType.number(34, RouletteColors.cream),
+          style: RouletteType.number(
+            34,
+            MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, RouletteColors.cream),
+          ),
         ),
       ),
-      Text(' / $total', style: RouletteType.number(34, RouletteColors.sub)),
+      Text(
+        ' / $total',
+        style: RouletteType.number(
+          34,
+          MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.textMuted, RouletteColors.sub),
+        ),
+      ),
     ],
   );
 }
@@ -856,11 +951,17 @@ class _MeTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    color: RouletteColors.cream,
+    color: MosiColorTheme.of(
+      context,
+    ).pick(MosiColorRole.surface, RouletteColors.cream),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     child: Text(
       rouletteText('나', 'ME', '我', '我'),
-      style: RouletteType.body(12, RouletteColors.ink, weight: FontWeight.w700),
+      style: RouletteType.body(
+        12,
+        MosiColorTheme.of(context).pick(MosiColorRole.text, RouletteColors.ink),
+        weight: FontWeight.w700,
+      ),
     ),
   );
 }
@@ -885,17 +986,37 @@ class _TimerBox extends StatelessWidget {
       final seconds = (remaining?.inSeconds ?? 30).clamp(0, 30);
       final text = '00:${seconds.toString().padLeft(2, '0')}';
       if (!boxed) {
-        return Text(text, style: RouletteType.number(34, RouletteColors.cream));
+        return Text(
+          text,
+          style: RouletteType.number(
+            34,
+            MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, RouletteColors.cream),
+          ),
+        );
       }
       final urgent = seconds <= 5;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        color: urgent ? RouletteColors.red : RouletteColors.cream,
+        color: urgent
+            ? MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.primary, RouletteColors.red)
+            : MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, RouletteColors.cream),
         child: Text(
           text,
           style: RouletteType.number(
             40,
-            urgent ? RouletteColors.cream : RouletteColors.ink,
+            urgent
+                ? MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.surface, RouletteColors.cream)
+                : MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.text, RouletteColors.ink),
           ),
         ),
       );
@@ -917,18 +1038,27 @@ class _Alert extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(top: 26),
     decoration: BoxDecoration(
-      color: RouletteColors.ink,
-      border: Border.all(color: RouletteColors.cream, width: 2),
+      color: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.text, RouletteColors.ink),
+      border: Border.all(
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
+        width: 2,
+      ),
     ),
     child: Stack(
       children: [
         if (striped)
-          const Positioned(
+          Positioned(
             left: 0,
             right: 0,
             top: 0,
             height: 8,
-            child: CustomPaint(painter: _Stripes()),
+            child: CustomPaint(
+              painter: _Stripes(mosiTheme: MosiColorTheme.of(context)),
+            ),
           ),
         Padding(
           padding: EdgeInsets.fromLTRB(16, striped ? 20 : 14, 16, 14),
@@ -938,13 +1068,24 @@ class _Alert extends StatelessWidget {
               MosiBalancedText(
                 title,
                 maxLines: 2,
-                style: RouletteType.display(22, RouletteColors.cream),
+                style: RouletteType.display(
+                  22,
+                  MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.surface, RouletteColors.cream),
+                ),
               ),
               const SizedBox(height: 4),
               MosiBalancedText(
                 description,
                 maxLines: 3,
-                style: RouletteType.body(13, RouletteColors.sub, height: 1.5),
+                style: RouletteType.body(
+                  13,
+                  MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.textMuted, RouletteColors.sub),
+                  height: 1.5,
+                ),
               ),
             ],
           ),
@@ -955,13 +1096,15 @@ class _Alert extends StatelessWidget {
 }
 
 class _Stripes extends CustomPainter {
-  const _Stripes();
+  final MosiColorTheme mosiTheme;
+
+  const _Stripes({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
     final p = Paint()
-      ..color = RouletteColors.cream
+      ..color = mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream)
       ..strokeWidth = 4;
     for (var x = -size.height; x < size.width + size.height; x += 12) {
       canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), p);
@@ -969,14 +1112,15 @@ class _Stripes extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _Stripes).mosiTheme != mosiTheme || (false);
 }
 
 //=======================행동 버튼==============================
 enum _ButtonMode { normal, selected, dimmed, disabled }
 
 /// 누르면 그림자 쪽으로 눌려 들어갔다가, 떼면 살짝 튀어 오르며 돌아옵니다(시안).
-class _PressFx extends StatefulWidget {
+class _PressFx extends StatelessWidget {
   const _PressFx({
     required this.onTap,
     required this.child,
@@ -987,51 +1131,29 @@ class _PressFx extends StatefulWidget {
   final Widget child;
   final bool shadow;
   final Color? color;
-
   @override
-  State<_PressFx> createState() => _PressFxState();
-}
-
-class _PressFxState extends State<_PressFx> {
-  bool _down = false;
-
-  void _set(bool down) {
-    if (_down != down && mounted) setState(() => _down = down);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = widget.onTap != null;
-    if (!enabled && _down) _down = false;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: enabled ? (_) => _set(true) : null,
-        onTapUp: enabled ? (_) => _set(false) : null,
-        onTapCancel: enabled ? () => _set(false) : null,
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: Duration(milliseconds: _down ? 70 : 240),
-          curve: _down ? Curves.easeOut : Curves.easeOutBack,
-          transform: Matrix4.translationValues(_down ? 5 : 0, _down ? 5 : 0, 0),
-          decoration: BoxDecoration(
-            color: widget.color,
-            boxShadow: widget.shadow
-                ? [
-                    BoxShadow(
-                      color: MosiPressShadow.color,
-                      offset: _down ? const Offset(1, 1) : const Offset(6, 6),
-                    ),
-                  ]
-                : null,
-          ),
-          child: widget.child,
-        ),
+  Widget build(BuildContext context) => MosiPressable(
+    onPressed: onTap,
+    builder: (context, pressed) => AnimatedContainer(
+      duration: pressed
+          ? MosiPressable.pressDuration
+          : MosiPressable.releaseDuration,
+      curve: MosiPressable.curve,
+      transform: Matrix4.translationValues(pressed ? 5 : 0, pressed ? 5 : 0, 0),
+      decoration: BoxDecoration(
+        color: color,
+        boxShadow: shadow
+            ? [
+                BoxShadow(
+                  color: MosiPressShadow.color,
+                  offset: pressed ? const Offset(1, 1) : const Offset(6, 6),
+                ),
+              ]
+            : null,
       ),
-    );
-  }
+      child: child,
+    ),
+  );
 }
 
 class _HalfButton extends StatelessWidget {
@@ -1052,9 +1174,27 @@ class _HalfButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final spin = action == RouletteAction.spin;
     final disabled = mode == _ButtonMode.disabled;
-    var bg = spin ? RouletteColors.red : RouletteColors.cream;
-    var fg = spin ? RouletteColors.cream : RouletteColors.ink;
-    var sub = spin ? RouletteColors.cream : RouletteColors.line;
+    var bg = spin
+        ? MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.primary, RouletteColors.red)
+        : MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.surface, RouletteColors.cream);
+    var fg = spin
+        ? MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.surface, RouletteColors.cream)
+        : MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.text, RouletteColors.ink);
+    var sub = spin
+        ? MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.surface, RouletteColors.cream)
+        : MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.border, RouletteColors.line);
     var lines = spin
         ? [
             rouletteText('총구 +1칸', 'Gun +1 seat', '枪口 +1格', '槍口 +1格'),
@@ -1073,15 +1213,30 @@ class _HalfButton extends StatelessWidget {
     Border? border;
     if (mode == _ButtonMode.selected) {
       border = Border.all(
-        color: spin ? RouletteColors.cream : RouletteColors.red,
+        color: spin
+            ? MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, RouletteColors.cream)
+            : MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.primary, RouletteColors.red),
         width: 4,
       );
     }
     if (disabled) {
       bg = Colors.transparent;
-      fg = RouletteColors.dim;
-      sub = RouletteColors.dim;
-      border = Border.all(color: RouletteColors.dash, width: 2);
+      fg = MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.textMuted, RouletteColors.dim);
+      sub = MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.textMuted, RouletteColors.dim);
+      border = Border.all(
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.border, RouletteColors.dash),
+        width: 2,
+      );
       lines = [
         rouletteText('지난 턴에 사용', 'Used last turn', '上回合已使用', '上回合已使用'),
         rouletteText('다음 턴에 다시 가능', 'Back next turn', '下回合可再用', '下回合可再用'),
@@ -1131,13 +1286,17 @@ class _HalfButton extends StatelessWidget {
               right: -6,
               top: -10,
               child: Container(
-                color: RouletteColors.track,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.darkSurface, RouletteColors.track),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Text(
                   rouletteText('사용 불가', 'Unavailable', '不可用', '不可用'),
                   style: RouletteType.body(
                     12,
-                    RouletteColors.sub,
+                    MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.textMuted, RouletteColors.sub),
                     weight: FontWeight.w700,
                   ),
                 ),
@@ -1174,7 +1333,9 @@ class _PickedTag extends StatelessWidget {
       child: Transform.scale(scale: 1.2 - .2 * v, child: child),
     ),
     child: Container(
-      color: RouletteColors.ink,
+      color: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.text, RouletteColors.ink),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1187,10 +1348,12 @@ class _PickedTag extends StatelessWidget {
               transitionBuilder: (child, animation) =>
                   ScaleTransition(scale: animation, child: child),
               child: confirmed
-                  ? const Icon(
+                  ? Icon(
                       Icons.check,
                       key: ValueKey('ok'),
-                      color: RouletteColors.cream,
+                      color: MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, RouletteColors.cream),
                       size: 14,
                     )
                   : const _SendingDots(key: ValueKey('sending')),
@@ -1201,7 +1364,9 @@ class _PickedTag extends StatelessWidget {
             rouletteText('선택함', 'Picked', '已选择', '已選擇'),
             style: RouletteType.body(
               12,
-              RouletteColors.cream,
+              MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, RouletteColors.cream),
               weight: FontWeight.w700,
             ),
           ),
@@ -1226,14 +1391,18 @@ class _AutoPickedTag extends StatelessWidget {
       child: Transform.scale(scale: 1.3 - .3 * v, child: child),
     ),
     child: Container(
-      color: RouletteColors.ink,
+      color: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.text, RouletteColors.ink),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.timer_outlined,
-            color: RouletteColors.cream,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, RouletteColors.cream),
             size: 14,
           ),
           const SizedBox(width: 4),
@@ -1241,7 +1410,9 @@ class _AutoPickedTag extends StatelessWidget {
             rouletteText('자동 선택', 'Auto', '自动选择', '自動選擇'),
             style: RouletteType.body(
               12,
-              RouletteColors.cream,
+              MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, RouletteColors.cream),
               weight: FontWeight.w700,
             ),
           ),
@@ -1291,7 +1462,9 @@ class _SendingDotsState extends State<_SendingDots>
               child: Container(
                 width: 3.5,
                 height: 3.5,
-                color: RouletteColors.cream,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
               ),
             ),
           ),
@@ -1326,16 +1499,30 @@ class _NoneButton extends StatelessWidget {
       curve: Curves.easeOut,
       opacity: mode == _ButtonMode.dimmed ? .35 : 1,
       child: _PressFx(
-        color: RouletteColors.ink,
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.text, RouletteColors.ink),
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           constraints: const BoxConstraints(minHeight: 72),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? RouletteColors.red : RouletteColors.cream,
+            color: selected
+                ? MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.primary, RouletteColors.red)
+                : MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.surface, RouletteColors.cream),
             border: Border.all(
-              color: selected ? RouletteColors.cream : RouletteColors.ink,
+              color: selected
+                  ? MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.surface, RouletteColors.cream)
+                  : MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.text, RouletteColors.ink),
               width: selected ? 4 : 3,
             ),
           ),
@@ -1343,7 +1530,13 @@ class _NoneButton extends StatelessWidget {
             children: [
               Icon(
                 Icons.remove_circle_outline,
-                color: selected ? RouletteColors.cream : RouletteColors.ink,
+                color: selected
+                    ? MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, RouletteColors.cream)
+                    : MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.text, RouletteColors.ink),
                 size: 30,
               ),
               const SizedBox(width: 14),
@@ -1356,7 +1549,14 @@ class _NoneButton extends StatelessWidget {
                       rouletteText('아무것도 안 하기', 'Do nothing', '什么都不做', '什麼都不做'),
                       style: RouletteType.display(
                         21,
-                        selected ? RouletteColors.cream : RouletteColors.ink,
+                        selected
+                            ? MosiColorTheme.of(context).pick(
+                                MosiColorRole.surface,
+                                RouletteColors.cream,
+                              )
+                            : MosiColorTheme.of(
+                                context,
+                              ).pick(MosiColorRole.text, RouletteColors.ink),
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -1377,7 +1577,14 @@ class _NoneButton extends StatelessWidget {
                       maxLines: 2,
                       style: RouletteType.body(
                         12,
-                        selected ? RouletteColors.cream : RouletteColors.ink,
+                        selected
+                            ? MosiColorTheme.of(context).pick(
+                                MosiColorRole.surface,
+                                RouletteColors.cream,
+                              )
+                            : MosiColorTheme.of(
+                                context,
+                              ).pick(MosiColorRole.text, RouletteColors.ink),
                         weight: FontWeight.w700,
                       ),
                     ),
@@ -1396,8 +1603,15 @@ class _NoneButton extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: RouletteColors.ink,
-                    border: Border.all(color: RouletteColors.cream, width: 1.5),
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.text, RouletteColors.ink),
+                    border: Border.all(
+                      color: MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, RouletteColors.cream),
+                      width: 1.5,
+                    ),
                   ),
                   child: Text(
                     rouletteText(
@@ -1409,7 +1623,9 @@ class _NoneButton extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: RouletteType.body(
                       10.5,
-                      RouletteColors.cream,
+                      MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, RouletteColors.cream),
                       weight: FontWeight.w700,
                       height: 1.25,
                     ),
@@ -1527,7 +1743,9 @@ class _ActionPanel extends StatelessWidget {
                       maxLines: 2,
                       style: RouletteType.body(
                         13,
-                        RouletteColors.cream,
+                        MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.surface, RouletteColors.cream),
                         weight: FontWeight.w700,
                       ),
                     ),
@@ -1840,7 +2058,9 @@ class _WaitingMiddle extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: RouletteType.display(
                             28,
-                            RouletteColors.cream,
+                            MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.surface, RouletteColors.cream),
                             height: 1.3,
                           ),
                         ),
@@ -1859,7 +2079,10 @@ class _WaitingMiddle extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: RouletteType.display(
                               30,
-                              RouletteColors.cream,
+                              MosiColorTheme.of(context).pick(
+                                MosiColorRole.surface,
+                                RouletteColors.cream,
+                              ),
                             ),
                           ),
                         ),
@@ -1903,7 +2126,13 @@ class _WaitingMiddle extends StatelessWidget {
                             ),
                             maxLines: 1,
                             softWrap: false,
-                            style: RouletteType.body(13, RouletteColors.sub),
+                            style: RouletteType.body(
+                              13,
+                              MosiColorTheme.of(context).pick(
+                                MosiColorRole.textMuted,
+                                RouletteColors.sub,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -1920,7 +2149,13 @@ class _WaitingMiddle extends StatelessWidget {
                             ),
                             maxLines: 1,
                             softWrap: false,
-                            style: RouletteType.body(13, RouletteColors.sub),
+                            style: RouletteType.body(
+                              13,
+                              MosiColorTheme.of(context).pick(
+                                MosiColorRole.textMuted,
+                                RouletteColors.sub,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -1936,7 +2171,9 @@ class _WaitingMiddle extends StatelessWidget {
                         rouletteText('내 선택', 'My choice', '我的选择', '我的選擇'),
                         style: RouletteType.body(
                           13,
-                          RouletteColors.sub,
+                          MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.textMuted, RouletteColors.sub),
                           weight: FontWeight.w700,
                         ),
                       ),
@@ -1965,9 +2202,19 @@ class _AnonSlot extends StatelessWidget {
     width: 52,
     height: 52,
     decoration: BoxDecoration(
-      color: ready ? RouletteColors.cream : Colors.transparent,
+      color: ready
+          ? MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, RouletteColors.cream)
+          : Colors.transparent,
       border: Border.all(
-        color: ready ? RouletteColors.cream : RouletteColors.dash,
+        color: ready
+            ? MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, RouletteColors.cream)
+            : MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.border, RouletteColors.dash),
         width: ready ? 3 : 2,
       ),
     ),
@@ -1979,7 +2226,13 @@ class _AnonSlot extends StatelessWidget {
           child: Icon(
             Icons.person,
             size: 44,
-            color: ready ? RouletteColors.ink : RouletteColors.line,
+            color: ready
+                ? MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.text, RouletteColors.ink)
+                : MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.border, RouletteColors.line),
           ),
         ),
         if (ready)
@@ -1989,11 +2242,15 @@ class _AnonSlot extends StatelessWidget {
             child: Container(
               width: 20,
               height: 20,
-              color: RouletteColors.red,
-              child: const Icon(
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.primary, RouletteColors.red),
+              child: Icon(
                 Icons.check,
                 size: 13,
-                color: RouletteColors.cream,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
               ),
             ),
           ),
@@ -2042,7 +2299,13 @@ class _BouncingDotsState extends State<_BouncingDots>
                     child: Container(
                       width: 12,
                       height: 12,
-                      color: k < 2 ? RouletteColors.cream : RouletteColors.red,
+                      color: k < 2
+                          ? MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.surface, RouletteColors.cream)
+                          : MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.primary, RouletteColors.red),
                     ),
                   ),
                 ),
@@ -2181,20 +2444,31 @@ class _AutoChoiceCard extends StatelessWidget {
       liveRegion: true,
       child: Container(
         decoration: BoxDecoration(
-          color: RouletteColors.ink,
-          border: Border.all(color: RouletteColors.cream, width: 2),
+          color: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.text, RouletteColors.ink),
+          border: Border.all(
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, RouletteColors.cream),
+            width: 2,
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              color: RouletteColors.red,
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.primary, RouletteColors.red),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.timer_outlined,
-                    color: RouletteColors.cream,
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.surface, RouletteColors.cream),
                     size: 16,
                   ),
                   const SizedBox(width: 6),
@@ -2208,7 +2482,9 @@ class _AutoChoiceCard extends StatelessWidget {
                       ),
                       style: RouletteType.body(
                         13,
-                        RouletteColors.cream,
+                        MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.surface, RouletteColors.cream),
                         weight: FontWeight.w700,
                       ),
                     ),
@@ -2220,9 +2496,11 @@ class _AutoChoiceCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.remove_circle_outline,
-                    color: RouletteColors.cream,
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.surface, RouletteColors.cream),
                     size: 34,
                   ),
                   const SizedBox(width: 12),
@@ -2234,7 +2512,9 @@ class _AutoChoiceCard extends StatelessWidget {
                           rouletteText('내 선택', 'My choice', '我的选择', '我的選擇'),
                           style: RouletteType.body(
                             13,
-                            RouletteColors.sub,
+                            MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.textMuted, RouletteColors.sub),
                             weight: FontWeight.w700,
                           ),
                         ),
@@ -2247,7 +2527,9 @@ class _AutoChoiceCard extends StatelessWidget {
                           ),
                           style: RouletteType.display(
                             24,
-                            RouletteColors.cream,
+                            MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.surface, RouletteColors.cream),
                             height: 1.2,
                           ),
                         ),
@@ -2260,7 +2542,9 @@ class _AutoChoiceCard extends StatelessWidget {
                           ),
                           style: RouletteType.body(
                             12,
-                            RouletteColors.sub,
+                            MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.textMuted, RouletteColors.sub),
                             weight: FontWeight.w700,
                           ),
                         ),
@@ -2287,8 +2571,15 @@ class _LockBadge extends StatelessWidget {
       width: 250,
       height: 88,
       decoration: BoxDecoration(
-        color: RouletteColors.red,
-        border: Border.all(color: RouletteColors.cream, width: 4),
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.primary, RouletteColors.red),
+        border: Border.all(
+          color: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.surface, RouletteColors.cream),
+          width: 4,
+        ),
         boxShadow: const [
           BoxShadow(color: Color(0xBF000000), offset: Offset(10, 10)),
         ],
@@ -2296,11 +2587,23 @@ class _LockBadge extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.lock_outline, color: RouletteColors.cream, size: 34),
+          Icon(
+            Icons.lock_outline,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, RouletteColors.cream),
+            size: 34,
+          ),
           const SizedBox(width: 12),
           Text(
             rouletteText('선택 마감', 'LOCKED', '选择截止', '選擇截止'),
-            style: RouletteType.display(40, RouletteColors.cream, height: 1),
+            style: RouletteType.display(
+              40,
+              MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, RouletteColors.cream),
+              height: 1,
+            ),
           ),
         ],
       ),
@@ -2318,13 +2621,28 @@ class _SpinTally extends StatelessWidget {
     margin: const EdgeInsets.only(top: 12, right: 10, bottom: 10),
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
     decoration: BoxDecoration(
-      color: RouletteColors.red,
-      border: Border.all(color: RouletteColors.cream, width: 4),
+      color: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.primary, RouletteColors.red),
+      border: Border.all(
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
+        width: 4,
+      ),
       boxShadow: const [BoxShadow(color: Colors.black, offset: Offset(10, 10))],
     ),
     child: Row(
       children: [
-        Text('$spins', style: RouletteType.number(96, RouletteColors.cream)),
+        Text(
+          '$spins',
+          style: RouletteType.number(
+            96,
+            MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, RouletteColors.cream),
+          ),
+        ),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -2333,9 +2651,11 @@ class _SpinTally extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.rotate_right,
-                    color: RouletteColors.cream,
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.surface, RouletteColors.cream),
                     size: 26,
                   ),
                   const SizedBox(width: 8),
@@ -2347,7 +2667,12 @@ class _SpinTally extends StatelessWidget {
                         '转动 $spins人',
                         '轉動 $spins人',
                       ),
-                      style: RouletteType.display(28, RouletteColors.cream),
+                      style: RouletteType.display(
+                        28,
+                        MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.surface, RouletteColors.cream),
+                      ),
                     ),
                   ),
                 ],
@@ -2364,16 +2689,25 @@ class _SpinTally extends StatelessWidget {
                         width: 26,
                         height: 26,
                         alignment: Alignment.center,
-                        color: RouletteColors.cream,
+                        color: MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.surface, RouletteColors.cream),
                         child: Text(
                           '$i',
-                          style: RouletteType.number(15, RouletteColors.ink),
+                          style: RouletteType.number(
+                            15,
+                            MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.text, RouletteColors.ink),
+                          ),
                         ),
                       ),
                       if (i < spins)
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward,
-                          color: RouletteColors.cream,
+                          color: MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.surface, RouletteColors.cream),
                           size: 14,
                         ),
                     ],
@@ -2395,7 +2729,12 @@ class _SpinTally extends StatelessWidget {
                         '槍口將順時針移動$spins格',
                       ),
                 maxLines: 2,
-                style: RouletteType.body(13, RouletteColors.cream),
+                style: RouletteType.body(
+                  13,
+                  MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.surface, RouletteColors.cream),
+                ),
               ),
             ],
           ),
@@ -2489,7 +2828,10 @@ class _RotationBody extends StatelessWidget {
                         width: _w,
                         height: _h,
                         child: CustomPaint(
-                          painter: _MiniTablePainter(gunAngle: angle),
+                          painter: _MiniTablePainter(
+                            gunAngle: angle,
+                            mosiTheme: MosiColorTheme.of(context),
+                          ),
                         ),
                       ),
                       for (final p in players)
@@ -2498,6 +2840,7 @@ class _RotationBody extends StatelessWidget {
                           _seat(_theta(seatIndex[p.uid]!, count)),
                           current: p.uid == current?.uid,
                           mine: p.uid == me.uid,
+                          mosiTheme: MosiColorTheme.of(context),
                         ),
                       if (current != null)
                         Positioned(
@@ -2516,19 +2859,28 @@ class _RotationBody extends StatelessWidget {
                                 ),
                                 style: RouletteType.display(
                                   18,
-                                  RouletteColors.sub,
+                                  MosiColorTheme.of(context).pick(
+                                    MosiColorRole.textMuted,
+                                    RouletteColors.sub,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              const Icon(
+                              Icon(
                                 Icons.arrow_forward,
-                                color: RouletteColors.red,
+                                color: MosiColorTheme.of(context).pick(
+                                  MosiColorRole.primary,
+                                  RouletteColors.red,
+                                ),
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.all(2),
-                                color: RouletteColors.red,
+                                color: MosiColorTheme.of(context).pick(
+                                  MosiColorRole.primary,
+                                  RouletteColors.red,
+                                ),
                                 child: RouletteProfile(
                                   characterId: current.characterId,
                                   size: 30,
@@ -2542,7 +2894,10 @@ class _RotationBody extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: RouletteType.display(
                                     24,
-                                    RouletteColors.cream,
+                                    MosiColorTheme.of(context).pick(
+                                      MosiColorRole.surface,
+                                      RouletteColors.cream,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -2565,6 +2920,7 @@ class _RotationBody extends StatelessWidget {
     Offset c, {
     required bool current,
     required bool mine,
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
   }) {
     if (!p.alive) {
       return Positioned(
@@ -2575,7 +2931,9 @@ class _RotationBody extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            border: Border.all(color: RouletteColors.dash),
+            border: Border.all(
+              color: mosiTheme.pick(MosiColorRole.border, RouletteColors.dash),
+            ),
           ),
           child: RouletteProfile(
             characterId: p.characterId,
@@ -2595,8 +2953,16 @@ class _RotationBody extends StatelessWidget {
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: current
-              ? RouletteColors.red
-              : (mine ? RouletteColors.cream : RouletteColors.line),
+              ? mosiTheme.pick(MosiColorRole.primary, RouletteColors.red)
+              : (mine
+                    ? mosiTheme.pick(
+                        MosiColorRole.surface,
+                        RouletteColors.cream,
+                      )
+                    : mosiTheme.pick(
+                        MosiColorRole.border,
+                        RouletteColors.line,
+                      )),
           boxShadow: current
               ? const [BoxShadow(color: Colors.black, offset: Offset(6, 6))]
               : null,
@@ -2614,12 +2980,27 @@ class _RotationBody extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
-                      color: RouletteColors.red,
-                      border: Border.all(color: RouletteColors.cream, width: 2),
+                      color: mosiTheme.pick(
+                        MosiColorRole.primary,
+                        RouletteColors.red,
+                      ),
+                      border: Border.all(
+                        color: mosiTheme.pick(
+                          MosiColorRole.surface,
+                          RouletteColors.cream,
+                        ),
+                        width: 2,
+                      ),
                     ),
                     child: Text(
                       rouletteText('조준', 'AIM', '瞄准', '瞄準'),
-                      style: RouletteType.display(13, RouletteColors.cream),
+                      style: RouletteType.display(
+                        13,
+                        mosiTheme.pick(
+                          MosiColorRole.surface,
+                          RouletteColors.cream,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -2634,7 +3015,12 @@ class _RotationBody extends StatelessWidget {
 }
 
 class _MiniTablePainter extends CustomPainter {
-  const _MiniTablePainter({required this.gunAngle});
+  final MosiColorTheme mosiTheme;
+
+  const _MiniTablePainter({
+    required this.gunAngle,
+    this.mosiTheme = MosiColorTheme.base,
+  });
   final double gunAngle;
 
   @override
@@ -2654,27 +3040,36 @@ class _MiniTablePainter extends CustomPainter {
           c.dy + math.sin(gunAngle + half) * length,
         )
         ..close(),
-      Paint()..color = RouletteColors.red,
+      Paint()
+        ..color = mosiTheme.pick(MosiColorRole.primary, RouletteColors.red),
     );
     canvas.drawCircle(
       c,
       62,
       Paint()
-        ..color = RouletteColors.track
+        ..color = mosiTheme.pick(
+          MosiColorRole.darkSurface,
+          RouletteColors.track,
+        )
         ..style = PaintingStyle.stroke
         ..strokeWidth = 6,
     );
-    canvas.drawCircle(c, 56, Paint()..color = RouletteColors.cream);
+    canvas.drawCircle(
+      c,
+      56,
+      Paint()
+        ..color = mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+    );
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.rotate(gunAngle);
-    paintRouletteGun(canvas, scale: .235);
+    paintRouletteGun(canvas, scale: .235, mosiTheme: mosiTheme);
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _MiniTablePainter old) =>
-      old.gunAngle != gunAngle;
+      old.mosiTheme != mosiTheme || (old.gunAngle != gunAngle);
 }
 
 //=======================발포 직전==============================
@@ -2714,7 +3109,11 @@ class _FiringBody extends StatelessWidget {
       };
       stage = CustomPaint(
         size: _stage,
-        painter: _PovPainter(kind: kind, t: t),
+        painter: _PovPainter(
+          kind: kind,
+          t: t,
+          mosiTheme: MosiColorTheme.of(context),
+        ),
       );
     } else {
       final tremble = Offset(
@@ -2728,7 +3127,12 @@ class _FiringBody extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(
-                child: CustomPaint(painter: _SideAimPainter(t: t)),
+                child: CustomPaint(
+                  painter: _SideAimPainter(
+                    t: t,
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
+                ),
               ),
               Positioned(
                 left: _SideAimPainter.target.dx - 56,
@@ -2740,7 +3144,12 @@ class _FiringBody extends StatelessWidget {
               ),
               if (mine == RouletteAction.shield)
                 Positioned.fill(
-                  child: CustomPaint(painter: _HeldShieldPainter(t: t)),
+                  child: CustomPaint(
+                    painter: _HeldShieldPainter(
+                      t: t,
+                      mosiTheme: MosiColorTheme.of(context),
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -2795,7 +3204,13 @@ class _FiringBody extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: RouletteType.display(34, RouletteColors.cream, height: 1.2),
+          style: RouletteType.display(
+            34,
+            MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, RouletteColors.cream),
+            height: 1.2,
+          ),
         ),
         if (sub != null) ...[
           const SizedBox(height: 8),
@@ -2804,7 +3219,9 @@ class _FiringBody extends StatelessWidget {
             textAlign: TextAlign.center,
             style: RouletteType.body(
               15,
-              RouletteColors.cream.withValues(alpha: .85),
+              MosiColorTheme.of(context)
+                  .pick(MosiColorRole.surface, RouletteColors.cream)
+                  .withValues(alpha: .85),
             ),
           ),
         ],
@@ -2818,8 +3235,12 @@ class _FiringBody extends StatelessWidget {
                 style: RouletteType.body(
                   13,
                   aimedAtMe
-                      ? RouletteColors.cream.withValues(alpha: .8)
-                      : RouletteColors.sub,
+                      ? MosiColorTheme.of(context)
+                            .pick(MosiColorRole.surface, RouletteColors.cream)
+                            .withValues(alpha: .8)
+                      : MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.textMuted, RouletteColors.sub),
                   weight: FontWeight.w700,
                 ),
               ),
@@ -2828,7 +3249,12 @@ class _FiringBody extends StatelessWidget {
               if (aimedAtMe && mine == RouletteAction.spin)
                 Container(
                   decoration: BoxDecoration(
-                    border: Border.all(color: RouletteColors.cream, width: 2),
+                    border: Border.all(
+                      color: MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, RouletteColors.cream),
+                      width: 2,
+                    ),
                   ),
                   child: RouletteActionChip(action: mine, size: 15),
                 )
@@ -2857,8 +3283,10 @@ class _AimedProfile extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.all(6),
-          decoration: const BoxDecoration(
-            color: RouletteColors.red,
+          decoration: BoxDecoration(
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.primary, RouletteColors.red),
             boxShadow: [
               BoxShadow(color: Color(0x99000000), offset: Offset(8, 8)),
             ],
@@ -2873,12 +3301,25 @@ class _AimedProfile extends StatelessWidget {
           child: Container(
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: RouletteColors.red,
-              border: Border.all(color: RouletteColors.cream, width: 2),
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.primary, RouletteColors.red),
+              border: Border.all(
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
+                width: 2,
+              ),
             ),
             child: Text(
               rouletteText('조준', 'AIM', '瞄准', '瞄準'),
-              style: RouletteType.display(15, RouletteColors.cream, height: 1),
+              style: RouletteType.display(
+                15,
+                MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
+                height: 1,
+              ),
             ),
           ),
         ),
@@ -2918,9 +3359,14 @@ void _paintRays(
   }
 }
 
-Paint _fill(Color c) => Paint()..color = c;
-Paint _stroke(Color c, double w) => Paint()
-  ..color = c
+Paint _fill(Color c, {MosiColorTheme mosiTheme = MosiColorTheme.base}) =>
+    Paint()..color = mosiTheme.resolve(c);
+Paint _stroke(
+  Color c,
+  double w, {
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) => Paint()
+  ..color = mosiTheme.resolve(c)
   ..style = PaintingStyle.stroke
   ..strokeWidth = w
   ..strokeJoin = StrokeJoin.round
@@ -2935,32 +3381,81 @@ void _paintMuzzle(
   required double glow,
   double? spin,
   bool arrows = false,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
 }) {
   final cylR = r * 1.85;
   final cyl = Offset(c.dx, c.dy + r * 1.55);
   canvas.drawCircle(
     cyl + const Offset(8, 8),
     cylR,
-    _fill(const Color(0x8C000000)),
+    _fill(const Color(0x8C000000), mosiTheme: mosiTheme),
   );
-  canvas.drawCircle(cyl, cylR, _fill(RouletteColors.ink));
-  canvas.drawCircle(cyl, cylR, _stroke(RouletteColors.cream, 4));
+  canvas.drawCircle(
+    cyl,
+    cylR,
+    _fill(
+      mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+      mosiTheme: mosiTheme,
+    ),
+  );
+  canvas.drawCircle(
+    cyl,
+    cylR,
+    _stroke(
+      mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+      4,
+      mosiTheme: mosiTheme,
+    ),
+  );
   canvas.save();
   canvas.translate(cyl.dx, cyl.dy);
   canvas.rotate(spin ?? 0);
   for (var k = 0; k < 6; k++) {
     final a = (90 + k * 60) * math.pi / 180;
     final h = Offset(cylR * .62 * math.cos(a), cylR * .62 * math.sin(a));
-    canvas.drawCircle(h, cylR * .2, _fill(RouletteColors.track));
-    canvas.drawCircle(h, cylR * .2, _stroke(RouletteColors.cream, 3));
-    canvas.drawCircle(h, cylR * .1, _fill(RouletteColors.ink));
+    canvas.drawCircle(
+      h,
+      cylR * .2,
+      _fill(
+        mosiTheme.pick(MosiColorRole.darkSurface, RouletteColors.track),
+        mosiTheme: mosiTheme,
+      ),
+    );
+    canvas.drawCircle(
+      h,
+      cylR * .2,
+      _stroke(
+        mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+        3,
+        mosiTheme: mosiTheme,
+      ),
+    );
+    canvas.drawCircle(
+      h,
+      cylR * .1,
+      _fill(
+        mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+        mosiTheme: mosiTheme,
+      ),
+    );
   }
-  canvas.drawCircle(Offset.zero, cylR * .13, _fill(RouletteColors.cream));
+  canvas.drawCircle(
+    Offset.zero,
+    cylR * .13,
+    _fill(
+      mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+      mosiTheme: mosiTheme,
+    ),
+  );
   canvas.restore();
   if (arrows) {
     // 돌린 실린더: 바깥쪽 회전 흔적 두 줄과 화살촉
     final rect = Rect.fromCircle(center: cyl, radius: cylR + 18);
-    final arc = _stroke(RouletteColors.cream, 5);
+    final arc = _stroke(
+      mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+      5,
+      mosiTheme: mosiTheme,
+    );
     canvas.drawArc(rect, 190 * math.pi / 180, 60 * math.pi / 180, false, arc);
     canvas.drawArc(rect, 10 * math.pi / 180, 60 * math.pi / 180, false, arc);
     for (final end in [250.0, 70.0]) {
@@ -2975,7 +3470,10 @@ void _paintMuzzle(
           ..lineTo(p.dx + n.dx * 9, p.dy + n.dy * 9)
           ..lineTo(p.dx - n.dx * 9, p.dy - n.dy * 9)
           ..close(),
-        _fill(RouletteColors.cream),
+        _fill(
+          mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+          mosiTheme: mosiTheme,
+        ),
       );
     }
   }
@@ -2986,39 +3484,93 @@ void _paintMuzzle(
   );
   canvas.drawRRect(
     body.shift(const Offset(8, 8)),
-    _fill(const Color(0x8C000000)),
+    _fill(const Color(0x8C000000), mosiTheme: mosiTheme),
   );
-  canvas.drawRRect(body, _fill(RouletteColors.ink));
-  canvas.drawRRect(body, _stroke(RouletteColors.cream, 4));
+  canvas.drawRRect(
+    body,
+    _fill(
+      mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+      mosiTheme: mosiTheme,
+    ),
+  );
+  canvas.drawRRect(
+    body,
+    _stroke(
+      mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+      4,
+      mosiTheme: mosiTheme,
+    ),
+  );
   final sight = Rect.fromLTWH(
     c.dx - r * .16,
     c.dy - r * 1.62,
     r * .32,
     r * .42,
   );
-  canvas.drawRect(sight, _fill(RouletteColors.ink));
-  canvas.drawRect(sight, _stroke(RouletteColors.cream, 3));
+  canvas.drawRect(
+    sight,
+    _fill(
+      mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+      mosiTheme: mosiTheme,
+    ),
+  );
+  canvas.drawRect(
+    sight,
+    _stroke(
+      mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+      3,
+      mosiTheme: mosiTheme,
+    ),
+  );
   // 총구 구멍: 크림 테두리, 강선 무늬, 붉게 깜빡이는 속
-  canvas.drawCircle(c, r, _fill(RouletteColors.cream));
-  canvas.drawCircle(c, r * .78, _fill(RouletteColors.ink));
-  final rifling = _stroke(RouletteColors.line, r * .12)
-    ..strokeCap = StrokeCap.butt;
+  canvas.drawCircle(
+    c,
+    r,
+    _fill(
+      mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+      mosiTheme: mosiTheme,
+    ),
+  );
+  canvas.drawCircle(
+    c,
+    r * .78,
+    _fill(
+      mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+      mosiTheme: mosiTheme,
+    ),
+  );
+  final rifling = _stroke(
+    mosiTheme.pick(MosiColorRole.border, RouletteColors.line),
+    r * .12,
+    mosiTheme: mosiTheme,
+  )..strokeCap = StrokeCap.butt;
   final ring = Rect.fromCircle(center: c, radius: r * .78);
   for (var k = 0; k < 10; k++) {
     canvas.drawArc(ring, k * math.pi / 5, math.pi / 5 * .53, false, rifling);
   }
-  canvas.drawCircle(c, r * .5, _fill(Colors.black));
+  canvas.drawCircle(c, r * .5, _fill(Colors.black, mosiTheme: mosiTheme));
   canvas.drawCircle(
     c,
     r * .5,
-    _fill(RouletteColors.red.withValues(alpha: .35 + .45 * glow)),
+    _fill(
+      mosiTheme
+          .pick(MosiColorRole.primary, RouletteColors.red)
+          .withValues(alpha: .35 + .45 * glow),
+      mosiTheme: mosiTheme,
+    ),
   );
-  canvas.drawCircle(c, r * .3, _fill(Colors.black));
+  canvas.drawCircle(c, r * .3, _fill(Colors.black, mosiTheme: mosiTheme));
 }
 
 /// 총구가 나를 겨눌 때의 1인칭 장면입니다(342×400 기준).
 class _PovPainter extends CustomPainter {
-  const _PovPainter({required this.kind, required this.t});
+  final MosiColorTheme mosiTheme;
+
+  const _PovPainter({
+    required this.kind,
+    required this.t,
+    this.mosiTheme = MosiColorTheme.base,
+  });
   final _PovKind kind;
   final double t;
 
@@ -3037,7 +3589,13 @@ class _PovPainter extends CustomPainter {
         color: rays,
       );
       _breathe(canvas, const Offset(171, 96), 1400, () {
-        _paintMuzzle(canvas, const Offset(171, 96), 34, glow: glow);
+        _paintMuzzle(
+          canvas,
+          const Offset(171, 96),
+          34,
+          glow: glow,
+          mosiTheme: mosiTheme,
+        );
       });
       _paintShieldBack(canvas);
       return;
@@ -3060,6 +3618,7 @@ class _PovPainter extends CustomPainter {
         glow: glow,
         spin: spin ? t / 1600 * math.pi * 2 : null,
         arrows: spin,
+        mosiTheme: mosiTheme,
       );
     });
   }
@@ -3087,10 +3646,23 @@ class _PovPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       outer.shift(const Offset(8, 8)),
-      _fill(const Color(0x8C000000)),
+      _fill(const Color(0x8C000000), mosiTheme: mosiTheme),
     );
-    canvas.drawPath(outer, _fill(RouletteColors.cream));
-    canvas.drawPath(outer, _stroke(RouletteColors.ink, 6));
+    canvas.drawPath(
+      outer,
+      _fill(
+        mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+        mosiTheme: mosiTheme,
+      ),
+    );
+    canvas.drawPath(
+      outer,
+      _stroke(
+        mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+        6,
+        mosiTheme: mosiTheme,
+      ),
+    );
     final inner = Path()
       ..moveTo(40, 210)
       ..quadraticBezierTo(171, 172, 302, 210)
@@ -3098,18 +3670,42 @@ class _PovPainter extends CustomPainter {
       ..quadraticBezierTo(302, 350, 171, 376)
       ..quadraticBezierTo(40, 350, 40, 296)
       ..close();
-    canvas.drawPath(inner, _stroke(const Color(0xFFC9BFAA), 4));
+    canvas.drawPath(
+      inner,
+      _stroke(const Color(0xFFC9BFAA), 4, mosiTheme: mosiTheme),
+    );
     canvas.drawRRect(
       RRect.fromLTRBR(96, 252, 246, 286, const Radius.circular(6)),
-      _fill(RouletteColors.ink),
+      _fill(
+        mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+        mosiTheme: mosiTheme,
+      ),
     );
     canvas.drawRRect(
       RRect.fromLTRBR(112, 258, 230, 280, const Radius.circular(11)),
-      _fill(RouletteColors.track),
+      _fill(
+        mosiTheme.pick(MosiColorRole.darkSurface, RouletteColors.track),
+        mosiTheme: mosiTheme,
+      ),
     );
     for (final x in [104.0, 238.0]) {
-      canvas.drawCircle(Offset(x, 269), 7, _fill(RouletteColors.cream));
-      canvas.drawCircle(Offset(x, 269), 7, _stroke(RouletteColors.ink, 3));
+      canvas.drawCircle(
+        Offset(x, 269),
+        7,
+        _fill(
+          mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+          mosiTheme: mosiTheme,
+        ),
+      );
+      canvas.drawCircle(
+        Offset(x, 269),
+        7,
+        _stroke(
+          mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+          3,
+          mosiTheme: mosiTheme,
+        ),
+      );
     }
     for (final p in const [
       Offset(48, 220),
@@ -3117,23 +3713,38 @@ class _PovPainter extends CustomPainter {
       Offset(58, 330),
       Offset(284, 330),
     ]) {
-      canvas.drawCircle(p, 5, _fill(RouletteColors.ink));
+      canvas.drawCircle(
+        p,
+        5,
+        _fill(
+          mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+          mosiTheme: mosiTheme,
+        ),
+      );
     }
     canvas.drawRRect(
       RRect.fromLTRBR(150, 296, 192, 356, const Radius.circular(8)),
-      _fill(RouletteColors.ink),
+      _fill(
+        mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+        mosiTheme: mosiTheme,
+      ),
     );
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _PovPainter old) =>
-      old.kind != kind || old.t != t;
+      old.mosiTheme != mosiTheme || (old.kind != kind || old.t != t);
 }
 
 /// 다른 사람이 겨눠질 때: 빛줄기, 붉은 조준선, 옆에서 본 리볼버(342×400 기준).
 class _SideAimPainter extends CustomPainter {
-  const _SideAimPainter({required this.t});
+  final MosiColorTheme mosiTheme;
+
+  const _SideAimPainter({
+    required this.t,
+    this.mosiTheme = MosiColorTheme.base,
+  });
   final double t;
 
   /// 총구 끝과 대상 프로필 가운데입니다.
@@ -3159,7 +3770,12 @@ class _SideAimPainter extends CustomPainter {
         ..lineTo(target.dx, target.dy + 46)
         ..lineTo(muzzle.dx, muzzle.dy + 6)
         ..close(),
-      _fill(RouletteColors.red.withValues(alpha: .5 + .4 * glow)),
+      _fill(
+        mosiTheme
+            .pick(MosiColorRole.primary, RouletteColors.red)
+            .withValues(alpha: .5 + .4 * glow),
+        mosiTheme: mosiTheme,
+      ),
     );
     final angle = math.atan2(target.dy - muzzle.dy, target.dx - muzzle.dx);
     canvas.save();
@@ -3171,15 +3787,19 @@ class _SideAimPainter extends CustomPainter {
     canvas.translate(8, 8);
     _revolver(canvas, const Color(0x99000000), const Color(0x99000000));
     canvas.restore();
-    _revolver(canvas, RouletteColors.cream, RouletteColors.ink);
+    _revolver(
+      canvas,
+      mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+      mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+    );
     canvas.restore();
   }
 
   /// 총구가 오른쪽을 향한 리볼버 옆모습입니다(손잡이가 왼쪽 아래).
   void _revolver(Canvas canvas, Color fill, Color line) {
     void shape(Path p, double w) {
-      canvas.drawPath(p, _fill(fill));
-      canvas.drawPath(p, _stroke(line, w));
+      canvas.drawPath(p, _fill(fill, mosiTheme: mosiTheme));
+      canvas.drawPath(p, _stroke(line, w, mosiTheme: mosiTheme));
     }
 
     shape(Path()..addRect(const Rect.fromLTWH(96, 22, 104, 18)), 4);
@@ -3199,7 +3819,7 @@ class _SideAimPainter extends CustomPainter {
         ..addRRect(RRect.fromLTRBR(60, 14, 112, 60, const Radius.circular(9))),
       4,
     );
-    final flutes = _stroke(line, 3);
+    final flutes = _stroke(line, 3, mosiTheme: mosiTheme);
     for (final y in [26.0, 37.0, 48.0]) {
       canvas.drawLine(Offset(68, y), Offset(104, y), flutes);
     }
@@ -3217,12 +3837,12 @@ class _SideAimPainter extends CustomPainter {
         ..moveTo(62, 66)
         ..quadraticBezierTo(64, 90, 86, 88)
         ..quadraticBezierTo(96, 86, 94, 66),
-      _stroke(line, 4),
+      _stroke(line, 4, mosiTheme: mosiTheme),
     );
     canvas.drawLine(
       const Offset(76, 66),
       const Offset(74, 80),
-      _stroke(line, 4),
+      _stroke(line, 4, mosiTheme: mosiTheme),
     );
     shape(
       Path()
@@ -3238,12 +3858,18 @@ class _SideAimPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SideAimPainter old) => old.t != t;
+  bool shouldRepaint(covariant _SideAimPainter old) =>
+      old.mosiTheme != mosiTheme || (old.t != t);
 }
 
 /// 다른 사람이 겨눠질 때 화면 아래로 보이는 내 방패 윗부분입니다.
 class _HeldShieldPainter extends CustomPainter {
-  const _HeldShieldPainter({required this.t});
+  final MosiColorTheme mosiTheme;
+
+  const _HeldShieldPainter({
+    required this.t,
+    this.mosiTheme = MosiColorTheme.base,
+  });
   final double t;
 
   @override
@@ -3258,30 +3884,62 @@ class _HeldShieldPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       outer.shift(const Offset(8, 8)),
-      _fill(const Color(0x8C000000)),
+      _fill(const Color(0x8C000000), mosiTheme: mosiTheme),
     );
-    canvas.drawPath(outer, _fill(RouletteColors.cream));
-    canvas.drawPath(outer, _stroke(RouletteColors.ink, 6));
+    canvas.drawPath(
+      outer,
+      _fill(
+        mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+        mosiTheme: mosiTheme,
+      ),
+    );
+    canvas.drawPath(
+      outer,
+      _stroke(
+        mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+        6,
+        mosiTheme: mosiTheme,
+      ),
+    );
     canvas.drawPath(
       Path()
         ..moveTo(50, 342)
         ..quadraticBezierTo(171, 314, 292, 342)
         ..lineTo(292, 430),
-      _stroke(const Color(0xFFC9BFAA), 4),
+      _stroke(const Color(0xFFC9BFAA), 4, mosiTheme: mosiTheme),
     );
     canvas.drawRRect(
       RRect.fromLTRBR(106, 362, 236, 392, const Radius.circular(6)),
-      _fill(RouletteColors.ink),
+      _fill(
+        mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+        mosiTheme: mosiTheme,
+      ),
     );
     for (final x in [114.0, 228.0]) {
-      canvas.drawCircle(Offset(x, 377), 6, _fill(RouletteColors.cream));
-      canvas.drawCircle(Offset(x, 377), 6, _stroke(RouletteColors.ink, 3));
+      canvas.drawCircle(
+        Offset(x, 377),
+        6,
+        _fill(
+          mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+          mosiTheme: mosiTheme,
+        ),
+      );
+      canvas.drawCircle(
+        Offset(x, 377),
+        6,
+        _stroke(
+          mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+          3,
+          mosiTheme: mosiTheme,
+        ),
+      );
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _HeldShieldPainter old) => old.t != t;
+  bool shouldRepaint(covariant _HeldShieldPainter old) =>
+      old.mosiTheme != mosiTheme || (old.t != t);
 }
 
 /// 이름 끝 글자에 받침이 있으면 '을', 없으면 '를'을 붙입니다(한국어 안내 문구용).
@@ -3329,7 +3987,9 @@ class _ActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    color: RouletteColors.panel,
+    color: MosiColorTheme.of(
+      context,
+    ).pick(MosiColorRole.darkSurface, RouletteColors.panel),
     padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
     child: Row(
       children: [
@@ -3343,7 +4003,12 @@ class _ActionRow extends StatelessWidget {
                   target ? rouletteText('총구 대상', 'Target', '枪口对象', '槍口對象') : '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: RouletteType.body(13, RouletteColors.sub),
+                  style: RouletteType.body(
+                    13,
+                    MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.textMuted, RouletteColors.sub),
+                  ),
                 ),
               ),
               if (mine) ...[const SizedBox(width: 6), const _MeTag()],
@@ -3361,10 +4026,17 @@ class _ActionRow extends StatelessWidget {
                   width: 44,
                   height: 32,
                   alignment: Alignment.center,
-                  color: RouletteColors.ink,
+                  color: MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.text, RouletteColors.ink),
                   child: Text(
                     '?',
-                    style: RouletteType.display(20, RouletteColors.cream),
+                    style: RouletteType.display(
+                      20,
+                      MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, RouletteColors.cream),
+                    ),
                   ),
                 )
               : RouletteActionChip(key: ValueKey(action), action: action!),
@@ -3392,22 +4064,32 @@ class _BlockedBody extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(18),
-              decoration: const BoxDecoration(
-                color: RouletteColors.cream,
+              decoration: BoxDecoration(
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
                 boxShadow: [
                   BoxShadow(color: Colors.black, offset: Offset(10, 10)),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.shield_outlined,
-                color: RouletteColors.red,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.primary, RouletteColors.red),
                 size: 72,
               ),
             ),
             const SizedBox(height: 14),
             Text(
               rouletteText('막아냄', 'Blocked', '挡住了', '擋住了'),
-              style: RouletteType.display(72, RouletteColors.cream, height: 1),
+              style: RouletteType.display(
+                72,
+                MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
+                height: 1,
+              ),
             ),
             const SizedBox(height: 10),
             Text(
@@ -3417,20 +4099,30 @@ class _BlockedBody extends StatelessWidget {
                 '枪口停在你身上，\n但护盾挡住了。',
                 '槍口停在你身上，\n但護盾擋住了。',
               ),
-              style: RouletteType.body(15, RouletteColors.cream, height: 1.55),
+              style: RouletteType.body(
+                15,
+                MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
+                height: 1.55,
+              ),
             ),
           ],
         ),
       ),
       const Spacer(),
       Container(
-        color: RouletteColors.ink,
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.text, RouletteColors.ink),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.remove_moderator,
-              color: RouletteColors.cream,
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, RouletteColors.cream),
               size: 26,
             ),
             const SizedBox(width: 12),
@@ -3445,7 +4137,12 @@ class _BlockedBody extends StatelessWidget {
                       '下回合不能用护盾',
                       '下回合不能用護盾',
                     ),
-                    style: RouletteType.display(17, RouletteColors.cream),
+                    style: RouletteType.display(
+                      17,
+                      MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, RouletteColors.cream),
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -3455,7 +4152,12 @@ class _BlockedBody extends StatelessWidget {
                       '只能转动或什么都不做',
                       '只能轉動或什麼都不做',
                     ),
-                    style: RouletteType.body(13, RouletteColors.sub),
+                    style: RouletteType.body(
+                      13,
+                      MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.textMuted, RouletteColors.sub),
+                    ),
                   ),
                 ],
               ),
@@ -3482,14 +4184,18 @@ class _OutBody extends StatelessWidget {
         duration: const Duration(milliseconds: 560),
         builder: (context, t, child) => Container(
           padding: const EdgeInsets.all(6),
-          color: RouletteColors.red,
+          color: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.primary, RouletteColors.red),
           child: RouletteProfile(
             characterId: me.characterId,
             size: 196,
             gray: true,
             crossed: true,
             crossProgress: ((t * 560 - 140) / 420).clamp(0.0, 1.0),
-            background: RouletteColors.ink,
+            background: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.text, RouletteColors.ink),
           ),
         ),
       ),
@@ -3497,7 +4203,13 @@ class _OutBody extends StatelessWidget {
       _Slam(
         child: Text(
           rouletteText('탈락', 'OUT', '淘汰', '淘汰'),
-          style: RouletteType.display(84, RouletteColors.red, height: 1),
+          style: RouletteType.display(
+            84,
+            MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.primary, RouletteColors.red),
+            height: 1,
+          ),
         ),
       ),
       const SizedBox(height: 8),
@@ -3509,7 +4221,13 @@ class _OutBody extends StatelessWidget {
           '槍口停在了你身上。\n最終第${me.rank ?? '-'}名',
         ),
         textAlign: TextAlign.center,
-        style: RouletteType.body(15, RouletteColors.sub, height: 1.55),
+        style: RouletteType.body(
+          15,
+          MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.textMuted, RouletteColors.sub),
+          height: 1.55,
+        ),
       ),
       const Spacer(),
     ],
@@ -3544,7 +4262,12 @@ class _SpectateBody extends StatelessWidget {
         const SizedBox(height: 24),
         Text(
           '${rouletteText('${game.round}턴', 'Turn ${game.round}', '第${game.round}回合', '第${game.round}回合')} · $phaseName',
-          style: RouletteType.display(26, RouletteColors.cream),
+          style: RouletteType.display(
+            26,
+            MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, RouletteColors.cream),
+          ),
         ),
         const SizedBox(height: 14),
         Expanded(
@@ -3555,7 +4278,9 @@ class _SpectateBody extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Container(
-                    color: RouletteColors.panel,
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.darkSurface, RouletteColors.panel),
                     padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
                     child: Row(
                       children: [
@@ -3580,7 +4305,13 @@ class _SpectateBody extends StatelessWidget {
                                 : '',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: RouletteType.body(14, RouletteColors.sub),
+                            style: RouletteType.body(
+                              14,
+                              MosiColorTheme.of(context).pick(
+                                MosiColorRole.textMuted,
+                                RouletteColors.sub,
+                              ),
+                            ),
                           ),
                         ),
                         if (!selecting && game.actions[p.uid] != null)
@@ -3592,7 +4323,9 @@ class _SpectateBody extends StatelessWidget {
                           Container(
                             width: 10,
                             height: 10,
-                            color: RouletteColors.red,
+                            color: MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.primary, RouletteColors.red),
                           ),
                       ],
                     ),
@@ -3610,7 +4343,12 @@ class _SpectateBody extends StatelessWidget {
           ),
           textAlign: TextAlign.center,
           maxLines: 2,
-          style: RouletteType.body(13, RouletteColors.sub),
+          style: RouletteType.body(
+            13,
+            MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.textMuted, RouletteColors.sub),
+          ),
         ),
       ],
     );
@@ -3639,25 +4377,35 @@ class _ResultBody extends StatelessWidget {
             '共${game.round}回合',
             '共${game.round}回合',
           ),
-          style: RouletteType.number(13, RouletteColors.sub, spacing: 3.6),
+          style: RouletteType.number(
+            13,
+            MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.textMuted, RouletteColors.sub),
+            spacing: 3.6,
+          ),
         ),
         const SizedBox(height: 14),
         Row(
           children: [
             Container(
               padding: const EdgeInsets.all(6),
-              decoration: const BoxDecoration(
-                color: RouletteColors.cream,
+              decoration: BoxDecoration(
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
                 boxShadow: [
                   BoxShadow(color: Colors.black, offset: Offset(8, 8)),
                 ],
               ),
               child: winner == null
-                  ? const SizedBox.square(
+                  ? SizedBox.square(
                       dimension: 100,
                       child: Icon(
                         Icons.sports_score,
-                        color: RouletteColors.ink,
+                        color: MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.text, RouletteColors.ink),
                         size: 60,
                       ),
                     )
@@ -3676,7 +4424,9 @@ class _ResultBody extends StatelessWidget {
                       ),
                 style: RouletteType.display(
                   40,
-                  RouletteColors.cream,
+                  MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.surface, RouletteColors.cream),
                   height: 1.05,
                 ),
               ),
@@ -3693,8 +4443,13 @@ class _ResultBody extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Container(
                     color: entry.$2 == 1
-                        ? RouletteColors.red
-                        : RouletteColors.panel,
+                        ? MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.primary, RouletteColors.red)
+                        : MosiColorTheme.of(context).pick(
+                            MosiColorRole.darkSurface,
+                            RouletteColors.panel,
+                          ),
                     padding: const EdgeInsets.fromLTRB(5, 5, 12, 5),
                     child: Row(
                       children: [
@@ -3711,8 +4466,14 @@ class _ResultBody extends StatelessWidget {
                             style: RouletteType.body(
                               13,
                               entry.$2 == 1
-                                  ? RouletteColors.cream
-                                  : RouletteColors.sub,
+                                  ? MosiColorTheme.of(context).pick(
+                                      MosiColorRole.surface,
+                                      RouletteColors.cream,
+                                    )
+                                  : MosiColorTheme.of(context).pick(
+                                      MosiColorRole.textMuted,
+                                      RouletteColors.sub,
+                                    ),
                               weight: FontWeight.w700,
                             ),
                           ),
@@ -3742,7 +4503,10 @@ class _ResultBody extends StatelessWidget {
                               textAlign: TextAlign.right,
                               style: RouletteType.display(
                                 20,
-                                RouletteColors.cream,
+                                MosiColorTheme.of(context).pick(
+                                  MosiColorRole.surface,
+                                  RouletteColors.cream,
+                                ),
                               ),
                             ),
                           ),

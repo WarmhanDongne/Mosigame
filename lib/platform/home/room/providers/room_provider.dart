@@ -106,6 +106,14 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
   RoomDataLoadStatus groupGamesLoadStatus = RoomDataLoadStatus.idle;
   String? groupGamesError;
   bool isLoading = false;
+  Future<void>? _gameSelectionPending;
+  int _gameSelectionRevision = 0;
+
+  /// 상세 화면 전환으로 선택 게임을 서버에 저장하거나 해제하는 중입니다.
+  ///
+  /// 방 생성·종료 같은 화면 차단 작업과 분리해, 선택 저장만으로 방 패널의
+  /// 초기화 버튼이 꺼졌다 켜지지 않게 합니다.
+  bool get isSelectingGame => _gameSelectionPending != null;
   final Set<String> _removingPlayerUids = <String>{};
   bool get isRemovingAnyPlayer => _removingPlayerUids.isNotEmpty;
   bool isRemovingPlayer(String uid) => _removingPlayerUids.contains(uid);
@@ -279,6 +287,10 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
     notifyListeners();
 
     try {
+      // 상세 열기 직후 초기화를 누르면 선택 저장과 방 종료를 동시에 보내지
+      // 않고, 먼저 시작한 선택 저장이 끝난 뒤 방 명령을 실행합니다.
+      final pendingSelection = _gameSelectionPending;
+      if (pendingSelection != null) await pendingSelection;
       final outcome = await _commandExecutor.run(command);
       errorMessage = outcome.errorMessage;
       lastCommandErrorReason = outcome.reason;
@@ -298,8 +310,8 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
 
   //===================================[방 생성]=================================
   Future<void> createRoom() async {
-    // Figma 상태 계약에서 방 생성은 `구성원 없음`에서만 가능합니다.
-    // 기존 방의 `초기화`는 closeRoom이 담당하며 새 코드를 만들지 않습니다.
+    // 방 생성은 방이 없을 때만 가능합니다. 태블릿 방 패널의 `초기화`는
+    // closeRoom으로 기존 방을 닫은 것이 확인된 뒤 이 메서드로 새 방을 만듭니다.
 
     // 룸 코드가 없거나 로딩 중이면 리턴
     if (roomCode != null || isLoading || _controllerRestoreInFlight) return;
@@ -310,6 +322,12 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
       return;
     }
 
+    unawaited(
+      MosigameAnalytics.instance.log(
+        MosigameAnalyticsEvent.roomAttempt,
+        parameters: const {'action': 'create'},
+      ),
+    );
     await RoomActionTiming.run(RoomTimedAction.create, () async {
       // room_service에 전달
       final operationId = _pendingCreateRoomOperationId ??=
@@ -342,7 +360,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
         unawaited(
           MosigameAnalytics.instance.log(
             MosigameAnalyticsEvent.roomActionFailure,
-            parameters: const {'action': 'create'},
+            parameters: {'action': 'create', 'reason': lastCommandErrorReason},
           ),
         );
       }
@@ -383,14 +401,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
   }
 
   Future<bool> selectGame(String gameId) async {
-    if (roomCode == null) return false;
-
-    final result = await _runCommand<bool>(() async {
-      await _service.selectGame(roomCode: roomCode!, gameId: gameId);
-      return true;
-    });
-
-    return result ?? false;
+    return _runGameSelectionCommand(gameId);
   }
 
   Future<Map<String, dynamic>?> captureGameTarget() async {
@@ -409,14 +420,40 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
   }
 
   Future<bool> clearSelectedGame() async {
-    if (roomCode == null) return false;
+    return _runGameSelectionCommand(null);
+  }
 
-    final result = await _runCommand<bool>(() async {
-      await _service.selectGame(roomCode: roomCode!, gameId: null);
+  /// 게임 선택 저장은 방 전체를 막는 [isLoading]과 별도로 실행합니다.
+  /// [TabletLobbySelection]이 선택·해제를 직렬화하며, 다른 방 명령이 시작되면
+  /// [_runCommand]가 이 작업을 기다려 서버 명령 순서를 보존합니다.
+  Future<bool> _runGameSelectionCommand(String? gameId) async {
+    final code = roomCode;
+    if (code == null || isLoading || _gameSelectionPending != null) {
+      return false;
+    }
+
+    errorMessage = null;
+    lastCommandErrorReason = null;
+    final revision = ++_gameSelectionRevision;
+    final operation = _commandExecutor.run<bool>(() async {
+      await _service.selectGame(roomCode: code, gameId: gameId);
       return true;
     });
+    _gameSelectionPending = operation.then((_) {});
+    notifyListeners();
 
-    return result ?? false;
+    try {
+      final outcome = await operation;
+      if (revision != _gameSelectionRevision || roomCode != code) return false;
+      errorMessage = outcome.errorMessage;
+      lastCommandErrorReason = outcome.reason;
+      return outcome.succeeded;
+    } finally {
+      if (revision == _gameSelectionRevision) {
+        _gameSelectionPending = null;
+        notifyListeners();
+      }
+    }
   }
 
   /// 휴대폰 대기실에서 게임 종류와 무관하게 시작 상태를 한 번만 구독합니다.
@@ -2458,10 +2495,17 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
     String rawRoomCode,
     String nickname, {
     required String characterId,
+    String analyticsSource = 'unknown',
   }) async {
     // Room code 받기
     final code = rawRoomCode.trim().toUpperCase();
-    if (code.isEmpty) return false;
+    if (code.isEmpty || isLoading) return false;
+    unawaited(
+      MosigameAnalytics.instance.log(
+        MosigameAnalyticsEvent.roomAttempt,
+        parameters: {'action': 'join', 'source': analyticsSource},
+      ),
+    );
 
     // joinRoom 실행
     final result = await _runCommand(() async {
@@ -2491,14 +2535,18 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
       unawaited(
         MosigameAnalytics.instance.log(
           MosigameAnalyticsEvent.roomJoin,
-          parameters: const {'result': 'success'},
+          parameters: {'result': 'success', 'source': analyticsSource},
         ),
       );
     } else {
       unawaited(
         MosigameAnalytics.instance.log(
           MosigameAnalyticsEvent.roomActionFailure,
-          parameters: const {'action': 'join'},
+          parameters: {
+            'action': 'join',
+            'source': analyticsSource,
+            'reason': lastCommandErrorReason,
+          },
         ),
       );
     }

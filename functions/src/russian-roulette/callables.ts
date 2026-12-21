@@ -1,3 +1,8 @@
+import {
+  requireGameUid as requireUid,
+  parseGameRoomCode as parseRoomCode,
+  runRoomGameMutation,
+} from "../common/game-callable.js";
 /* eslint-disable require-jsdoc, valid-jsdoc, max-len */
 import {getDatabase} from "firebase-admin/database";
 import {CallableRequest, HttpsError, onCall} from "firebase-functions/v2/https";
@@ -109,13 +114,9 @@ async function mutate(request: CallableRequest<Data>, kind: string, action: (roo
   const uid = requireUid(request.auth?.uid);
   const roomCode = parseRoomCode(request.data?.roomCode);
   const ref = getDatabase().ref(`rooms/${roomCode}`);
-  let response: Record<string, unknown> | null = null;
-  const result = await runGameCommandTransaction(ref, request, kind, (raw, now) => {
-    if (!raw) throw new HttpsError("not-found", "방을 찾을 수 없습니다.");
-    response = action(raw as RussianRouletteRoom, uid, now, request.data ?? {});
-    return raw;
-  }, () => response ?? {success: true});
-  return result.operationResult ?? response ?? {success: true};
+  const result = await runRoomGameMutation<RussianRouletteRoom>(ref, request, kind,
+    (room, now) => action(room, uid, now, request.data ?? {}));
+  return result.response;
 }
 
 function requireGame(room: RussianRouletteRoom): RussianRouletteGameState {
@@ -130,15 +131,4 @@ function parseAction(value: unknown): RussianRouletteAction {
     throw new HttpsError("invalid-argument", "행동을 다시 선택해주세요.");
   }
   return value;
-}
-
-function parseRoomCode(value: unknown): string {
-  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
-  if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(code)) throw new HttpsError("invalid-argument", "방 코드가 올바르지 않습니다.");
-  return code;
-}
-
-function requireUid(uid: string | undefined): string {
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  return uid;
 }

@@ -1,3 +1,8 @@
+import {
+  requireGameUid as requireUid,
+  parseGameRoomCode as parseRoomCode,
+  runRoomGameMutation,
+} from "../common/game-callable.js";
 /* eslint-disable require-jsdoc, valid-jsdoc, max-len */
 import {getDatabase} from "firebase-admin/database";
 import {CallableRequest, HttpsError, onCall} from "firebase-functions/v2/https";
@@ -104,12 +109,9 @@ async function mutate(request: CallableRequest<Data>, kind: string, controllerOn
   const ref = getDatabase().ref(`rooms/${roomCode}`);
   const replay = await replayGameCommand(ref, request, kind);
   if (replay) return replay;
-  let response: Record<string, unknown> | null = null;
   let result;
   try {
-    result = await runGameCommandTransaction(ref, request, kind, (raw, now) => {
-      if (!raw) throw new HttpsError("not-found", "방을 찾을 수 없습니다.");
-      const room = raw as ElevenRoom;
+    result = await runRoomGameMutation<ElevenRoom>(ref, request, kind, (room, now) => {
       if (room.selectedGame !== "eleven" || !room.game || room.game.public.gameType !== "eleven") {
         throw new HttpsError("failed-precondition", "진행 중인 일레븐 게임이 없습니다.");
       }
@@ -118,9 +120,8 @@ async function mutate(request: CallableRequest<Data>, kind: string, controllerOn
       } else if (!room.players?.[uid] || room.players[uid].status !== "active" || !room.game.private[uid]) {
         throw new HttpsError("permission-denied", "방 참가자만 조작할 수 있습니다.");
       }
-      response = action(normalizeElevenGame(room.game), request.data ?? {}, uid, now);
-      return room;
-    }, () => response ?? {success: true});
+      return action(normalizeElevenGame(room.game), request.data ?? {}, uid, now);
+    });
   } catch (error) {
     if ((kind === "game_eleven_timeout_turn" || kind === "game_eleven_complete_phase") &&
         error instanceof HttpsError && error.code === "failed-precondition" &&
@@ -130,22 +131,15 @@ async function mutate(request: CallableRequest<Data>, kind: string, controllerOn
     throw error;
   }
   if (!result.committed) throw new HttpsError("aborted", "명령을 처리하지 못했습니다.");
-  return result.operationResult ?? response ?? {success: true};
+  return result.response;
 }
 
-function requireUid(uid: string | undefined): string {
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  return uid;
-}
+
 function parseUid(value: unknown): string {
   if (typeof value !== "string" || !value) throw new HttpsError("invalid-argument", "참가자가 필요합니다.");
   return value;
 }
-function parseRoomCode(value: unknown): string {
-  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
-  if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(code)) throw new HttpsError("invalid-argument", "방 코드가 올바르지 않습니다.");
-  return code;
-}
+
 function parseIntInRange(value: unknown, min: number, max: number): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < min || value > max) {
     throw new HttpsError("invalid-argument", "명령 값이 올바르지 않습니다.");

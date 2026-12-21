@@ -188,7 +188,9 @@ class RoulettePartsBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: RouletteColors.ink,
+    color: MosiColorTheme.of(
+      context,
+    ).pick(MosiColorRole.text, RouletteColors.ink),
     child: FittedBox(
       child: SizedBox(
         width: 960,
@@ -215,13 +217,22 @@ class RoulettePartsBoard extends StatelessWidget {
                           child: Container(
                             width: 240,
                             height: 240,
-                            decoration: _cardDecoration(RouletteColors.ink, 14),
+                            decoration: _cardDecoration(
+                              MosiColorTheme.of(
+                                context,
+                              ).pick(MosiColorRole.text, RouletteColors.ink),
+                              14,
+                              mosiTheme: MosiColorTheme.of(context),
+                            ),
                             alignment: Alignment.center,
                             child: Container(
                               width: 200,
                               height: 200,
-                              decoration: const BoxDecoration(
-                                color: RouletteColors.red,
+                              decoration: BoxDecoration(
+                                color: MosiColorTheme.of(context).pick(
+                                  MosiColorRole.primary,
+                                  RouletteColors.red,
+                                ),
                                 shape: BoxShape.circle,
                               ),
                               alignment: Alignment.center,
@@ -356,15 +367,21 @@ class RoulettePartsBoard extends StatelessWidget {
     ),
   );
 
-  static BoxDecoration _cardDecoration(Color color, double radius) =>
-      BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: const Color(0xFF111111), width: 3),
-        boxShadow: const [
-          BoxShadow(color: RouletteColors.shadow, offset: Offset(5, 5)),
-        ],
-      );
+  static BoxDecoration _cardDecoration(
+    Color color,
+    double radius, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => BoxDecoration(
+    color: color,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: const Color(0xFF111111), width: 3),
+    boxShadow: [
+      BoxShadow(
+        color: mosiTheme.pick(MosiColorRole.border, RouletteColors.shadow),
+        offset: Offset(5, 5),
+      ),
+    ],
+  );
 }
 
 class _Panel extends StatelessWidget {
@@ -377,8 +394,11 @@ class _Panel extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
     decoration: RoulettePartsBoard._cardDecoration(
-      RouletteColors.paperLight,
+      MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.surface, RouletteColors.paperLight),
       10,
+      mosiTheme: MosiColorTheme.of(context),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,9 +486,26 @@ class RouletteActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (action) {
-      RouletteAction.spin => (RouletteColors.red, RouletteColors.cream),
-      RouletteAction.shield => (RouletteColors.cream, RouletteColors.ink),
-      RouletteAction.none => (RouletteColors.ink, RouletteColors.cream),
+      RouletteAction.spin => (
+        MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.primary, RouletteColors.red),
+        MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
+      ),
+      RouletteAction.shield => (
+        MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
+        MosiColorTheme.of(context).pick(MosiColorRole.text, RouletteColors.ink),
+      ),
+      RouletteAction.none => (
+        MosiColorTheme.of(context).pick(MosiColorRole.text, RouletteColors.ink),
+        MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
+      ),
     };
     final label = switch (action) {
       RouletteAction.spin => rouletteText('돌리기', 'Spin', '转动', '轉動'),
@@ -488,16 +525,31 @@ class RouletteActionCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: RouletteColors.ink, width: 3),
-          boxShadow: const [
-            BoxShadow(color: RouletteColors.shadow, offset: Offset(4, 5)),
+          border: Border.all(
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.text, RouletteColors.ink),
+            width: 3,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.border, RouletteColors.shadow),
+              offset: Offset(4, 5),
+            ),
           ],
         ),
         child: Container(
           margin: const EdgeInsets.all(4),
           decoration: action == RouletteAction.none
               ? BoxDecoration(
-                  border: Border.all(color: RouletteColors.cream, width: 2),
+                  border: Border.all(
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.surface, RouletteColors.cream),
+                    width: 2,
+                  ),
                   borderRadius: BorderRadius.circular(6),
                 )
               : null,
@@ -539,7 +591,9 @@ class _Step extends StatelessWidget {
           height: 28,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: RouletteColors.red,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.primary, RouletteColors.red),
             shape: BoxShape.circle,
             border: Border.all(color: const Color(0xFF111111), width: 2),
           ),

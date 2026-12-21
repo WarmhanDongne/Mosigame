@@ -5,6 +5,7 @@ import 'package:game_yut/src/rules.dart';
 import 'package:game_yut/src/theme.dart';
 import 'package:game_yut/src/view.dart';
 import 'package:game_yut/src/widgets.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 /// 끌고 있는 말입니다. 판 위의 말과 남은 말 더미가 같은 값을 씁니다.
 @immutable
@@ -25,9 +26,9 @@ class _Target {
 
 /// 말의 주인 색입니다. 백군은 한지색 대신 먹색으로 빛을 냅니다.
 Color yutOwnerColor(YutGameView game, String owner) {
-  if (game.edition) return YutColors.lilac;
+  if (game.edition) return MosiRuntimeColors.resolve(YutColors.lilac);
   final team = game.teamOfOwner(owner);
-  if (team == YutTeam.white) return YutColors.muted;
+  if (team == YutTeam.white) return MosiRuntimeColors.resolve(YutColors.muted);
   return YutTeamStyle.of(team).fill;
 }
 

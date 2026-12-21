@@ -4,6 +4,7 @@
 // 이 파일은 크기별 그림(실제 카드·Liar 버튼·벌칙 룰렛·프로필)과 문구만 만듭니다.
 
 // ========================[ import ]==========================
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -34,13 +35,18 @@ class LiarsPokerTabletRuleSummary extends StatelessWidget {
   final GameRoomContext provider;
 
   @override
-  Widget build(BuildContext context) => TabletGameRuleSummary(
-    palette: liarsPokerRulePalette,
-    content: liarsPokerRuleContent,
-    onReplayTutorial: () => replayRoomGameTutorial(
-      context,
-      provider: provider,
-      tutorial: const LiarsPokerQuickTutorial(),
+  Widget build(BuildContext context) => UsageTelemetryView(
+    event: MosigameAnalyticsEvent.rulebookOpen,
+    gameId: 'liars_poker',
+    device: 'tablet',
+    child: TabletGameRuleSummary(
+      palette: liarsPokerRulePalette,
+      content: liarsPokerRuleContent,
+      onReplayTutorial: () => replayRoomGameTutorial(
+        context,
+        provider: provider,
+        tutorial: const LiarsPokerQuickTutorial(),
+      ),
     ),
   );
 }
@@ -52,9 +58,14 @@ class LiarsPokerPhoneRuleSummary extends StatelessWidget {
   final String uid;
 
   @override
-  Widget build(BuildContext context) => PhoneGameRuleSummary(
-    palette: liarsPokerRulePalette,
-    content: liarsPokerRuleContent,
+  Widget build(BuildContext context) => UsageTelemetryView(
+    event: MosigameAnalyticsEvent.rulebookOpen,
+    gameId: 'liars_poker',
+    device: 'phone',
+    child: PhoneGameRuleSummary(
+      palette: liarsPokerRulePalette,
+      content: liarsPokerRuleContent,
+    ),
   );
 }
 
@@ -175,10 +186,12 @@ class _BackFan extends StatelessWidget {
               child: Transform.rotate(
                 angle: (i - (count - 1) / 2) * tilt * math.pi / 180,
                 child: DecoratedBox(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     boxShadow: [
                       BoxShadow(
-                        color: Color(0x73000000),
+                        color: MosiColorTheme.of(
+                          context,
+                        ).resolve(const Color(0x73000000)),
                         blurRadius: 5,
                         offset: Offset(0, 3),
                       ),
@@ -317,6 +330,7 @@ class _PenaltyNote extends StatelessWidget {
                       painter: _PenaltyWheelPainter(
                         slots: _spins[i].$1,
                         losing: _spins[i].$2,
+                        mosiTheme: MosiColorTheme.of(context),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -344,7 +358,13 @@ class _PenaltyNote extends StatelessWidget {
 }
 
 class _PenaltyWheelPainter extends CustomPainter {
-  const _PenaltyWheelPainter({required this.slots, required this.losing});
+  final MosiColorTheme mosiTheme;
+
+  const _PenaltyWheelPainter({
+    required this.slots,
+    required this.losing,
+    this.mosiTheme = MosiColorTheme.base,
+  });
 
   final int slots;
   final int losing;
@@ -359,11 +379,11 @@ class _PenaltyWheelPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     final outer = size.width * .426;
     final inner = size.width * .293;
-    canvas.drawCircle(c, inner, Paint()..color = _hub);
+    canvas.drawCircle(c, inner, Paint()..color = mosiTheme.resolve(_hub));
     final step = 2 * math.pi / slots;
     const gap = 2.6 * math.pi / 180;
     final stroke = Paint()
-      ..color = _ink
+      ..color = mosiTheme.resolve(_ink)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     for (var i = 0; i < slots; i++) {
@@ -378,14 +398,17 @@ class _PenaltyWheelPainter extends CustomPainter {
           false,
         )
         ..close();
-      canvas.drawPath(path, Paint()..color = i < losing ? _lie : _paper);
+      canvas.drawPath(
+        path,
+        Paint()..color = mosiTheme.resolve(i < losing ? _lie : _paper),
+      );
       canvas.drawPath(path, stroke);
     }
     canvas.drawCircle(
       c,
       outer,
       Paint()
-        ..color = _ink
+        ..color = mosiTheme.resolve(_ink)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
@@ -393,5 +416,6 @@ class _PenaltyWheelPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PenaltyWheelPainter oldDelegate) =>
-      oldDelegate.slots != slots || oldDelegate.losing != losing;
+      oldDelegate.mosiTheme != mosiTheme ||
+      (oldDelegate.slots != slots || oldDelegate.losing != losing);
 }

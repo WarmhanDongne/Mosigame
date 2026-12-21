@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_yut/src/rules.dart';
 import 'package:game_yut/src/view.dart';
 
@@ -70,7 +71,7 @@ abstract final class YutFonts {
     fontFamily: display,
     fontFamilyFallback: const [body],
     fontSize: size,
-    color: color,
+    color: MosiRuntimeColors.resolve(color),
     height: height,
     shadows: shadows,
   );
@@ -84,7 +85,7 @@ abstract final class YutFonts {
     fontFamily: brush,
     fontFamilyFallback: const [body],
     fontSize: size,
-    color: color,
+    color: MosiRuntimeColors.resolve(color),
     height: height,
     shadows: shadows,
   );
@@ -98,7 +99,7 @@ abstract final class YutFonts {
   }) => TextStyle(
     fontFamily: body,
     fontSize: size,
-    color: color,
+    color: MosiRuntimeColors.resolve(color),
     fontWeight: weight,
     height: height,
     letterSpacing: letterSpacing,
@@ -124,45 +125,45 @@ class YutTeamStyle {
   final String piece;
 
   static YutTeamStyle of(YutTeam? team) => switch (team) {
-    YutTeam.blue || YutTeam.east => const YutTeamStyle(
-      fill: YutColors.blue,
+    YutTeam.blue || YutTeam.east => YutTeamStyle(
+      fill: MosiRuntimeColors.resolve(YutColors.blue),
       ink: Colors.white,
       edge: null,
-      shadow: YutColors.blueDeep,
-      soft: YutColors.blueSoft,
+      shadow: MosiRuntimeColors.resolve(YutColors.blueDeep),
+      soft: MosiRuntimeColors.resolve(YutColors.blueSoft),
       piece: 'piece_blue',
     ),
-    YutTeam.south => const YutTeamStyle(
-      fill: YutColors.vermilion,
+    YutTeam.south => YutTeamStyle(
+      fill: MosiRuntimeColors.resolve(YutColors.vermilion),
       ink: Colors.white,
       edge: null,
-      shadow: Color(0xFF7A2A22),
-      soft: Color(0xFFF6E7E3),
+      shadow: MosiRuntimeColors.resolve(const Color(0xFF7A2A22)),
+      soft: MosiRuntimeColors.resolve(const Color(0xFFF6E7E3)),
       piece: 'piece_red',
     ),
     // 일반 윷놀이 자리 색(시안): 파랑 · 빨강 · 금색 · 초록.
-    YutTeam.west => const YutTeamStyle(
-      fill: Color(0xFFE0A93C),
+    YutTeam.west => YutTeamStyle(
+      fill: MosiRuntimeColors.resolve(const Color(0xFFE0A93C)),
       ink: Colors.white,
       edge: null,
-      shadow: Color(0xFF9A6F1C),
-      soft: Color(0xFFFBF0DA),
+      shadow: MosiRuntimeColors.resolve(const Color(0xFF9A6F1C)),
+      soft: MosiRuntimeColors.resolve(const Color(0xFFFBF0DA)),
       piece: 'piece_gold',
     ),
-    YutTeam.north => const YutTeamStyle(
-      fill: Color(0xFF3F7A5A),
+    YutTeam.north => YutTeamStyle(
+      fill: MosiRuntimeColors.resolve(const Color(0xFF3F7A5A)),
       ink: Colors.white,
       edge: null,
-      shadow: Color(0xFF24503A),
-      soft: Color(0xFFE4F0E9),
+      shadow: MosiRuntimeColors.resolve(const Color(0xFF24503A)),
+      soft: MosiRuntimeColors.resolve(const Color(0xFFE4F0E9)),
       piece: 'piece_green',
     ),
-    _ => const YutTeamStyle(
-      fill: YutColors.paperLight,
+    _ => YutTeamStyle(
+      fill: MosiRuntimeColors.resolve(YutColors.paperLight),
       ink: YutColors.inkSoft,
       edge: YutColors.edge,
       shadow: YutColors.edgeShadow,
-      soft: YutColors.paperLight,
+      soft: MosiRuntimeColors.resolve(YutColors.paperLight),
       piece: 'piece_white',
     ),
   };

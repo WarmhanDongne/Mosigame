@@ -29,6 +29,10 @@ import 'package:project00/platform/home/tablet/tablet_lobby_selection.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_game_shelf.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_layout.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_room_panel.dart';
+import 'package:project00/platform/theme/platform_theme.dart';
+import 'package:project00/platform/theme/seasonal_theme_schedule.dart';
+import 'package:project00/platform/theme/special_day_theme.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/firebase_test_bootstrap.dart';
 
@@ -285,10 +289,85 @@ void main() {
     addTearDown(provider.dispose);
 
     expect(gamePlayerRangeLabel(_russianRoulette, provider), '2–8명');
+    expect(
+      gameCannotStartMessage(_russianRoulette, 0, provider),
+      '2~8명이 모이면 시작할 수 있어요 · 지금 0명',
+    );
     expect(isGamePlayableWith(_russianRoulette, 2, provider), isTrue);
     expect(isGamePlayableWith(_russianRoulette, 6, provider), isTrue);
     expect(isGamePlayableWith(_russianRoulette, 8, provider), isTrue);
     expect(isGamePlayableWith(_russianRoulette, 9, provider), isFalse);
+  });
+
+  testWidgets('크리스마스 설명 보기와 시작하기는 같은 시즌 primary 색을 쓴다', (tester) async {
+    final provider =
+        _RoomProvider(_RoomService(), gameCatalog: const GameRegistry())
+          ..roomCode = 'ABCDE'
+          ..groupGames = [_russianRoulette]
+          ..groupGamesLoadStatus = RoomDataLoadStatus.loaded;
+    final games = GameProvider(service: _GameService())
+      ..games = [_russianRoulette];
+    addTearDown(provider.dispose);
+    addTearDown(games.dispose);
+
+    Future<MosiButton> buttonFor(SpecialDayThemeData season) async {
+      await tester.pumpWidget(
+        SpecialDayThemeScope(
+          data: season,
+          child: MaterialApp(
+            theme: PlatformTheme.light(specialDayTheme: season),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => SizedBox(
+                  width: 900,
+                  height: 650,
+                  child: TabletGameShelf(
+                    gameProvider: games,
+                    roomProvider: provider,
+                    selectedGameId: _russianRoulette.id,
+                    onSelect: (_) {},
+                    onOpenDetail: (_) {},
+                    theme: MosiGameArt.russianRoulette.shelfTheme.resolve(
+                      context,
+                    ),
+                    onlyPlayable: false,
+                    onOnlyPlayableChanged: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return tester.widget<MosiButton>(
+        find.byKey(const Key('shelf-info-view-description')),
+      );
+    }
+
+    final christmas = SpecialDayThemeData.fromMap({
+      'id': 'christmas',
+      'enabled': true,
+      'colors': SeasonalThemeSchedule.palette['christmas'],
+    });
+    final christmasButton = await buttonFor(christmas);
+    expect(christmasButton.background, Color(christmas.primary!));
+    expect(christmasButton.foreground, isNot(christmasButton.background));
+    final christmasContext = tester.element(find.byType(TabletGameShelf));
+    final christmasActionColors = resolveTabletLobbyActionColors(
+      christmasContext,
+      MosiGameArt.russianRoulette.shelfTheme.resolve(christmasContext),
+    );
+    expect(christmasActionColors.background, christmasButton.background);
+    expect(christmasActionColors.foreground, christmasButton.foreground);
+
+    final newYear = SpecialDayThemeData.fromMap({
+      'id': 'new-year',
+      'enabled': true,
+      'colors': SeasonalThemeSchedule.palette['new-year'],
+    });
+    final newYearButton = await buttonFor(newYear);
+    expect(newYearButton.background, isNot(Color(newYear.primary!)));
+    expect(newYearButton.background, isNot(christmasButton.background));
   });
 
   testWidgets('시작 인원이 부족하면 오류 메시지 대신 버튼 피드백을 요청한다', (tester) async {
@@ -371,7 +450,7 @@ void main() {
     await tester.tap(find.byKey(const Key('test-setup-return')));
     await tester.pump();
     expect(returningTransitions, 1);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(MosiLoadingDots), findsNothing);
     await tester.pump(bookOpenTransitionDuration);
     await tester.pump();
 
@@ -454,7 +533,16 @@ void main() {
                   builder: (context, setState) {
                     change = setState;
                     return TabletLobbyLayout(
-                      header: const SizedBox(height: 48),
+                      rail: (_, _, _) => const SizedBox(
+                        key: Key('test-lobby-rail'),
+                        width: 64,
+                      ),
+                      header: detail
+                          ? const SizedBox(
+                              key: Key('test-detail-header'),
+                              height: 48,
+                            )
+                          : null,
                       content: detail
                           ? TabletGameDetailContent(
                               game: _game,
@@ -483,11 +571,27 @@ void main() {
           ),
         );
         expect(tester.takeException(), isNull);
+        expect(find.text('빈 자리'), findsNothing);
+        expect(find.byKey(const ValueKey('room-player-one')), findsOneWidget);
+        expect(find.byKey(const ValueKey('room-player-two')), findsOneWidget);
+        final panelFinder = find.byType(TabletRoomPanel);
         final state = tester.state(find.byType(TabletRoomPanel));
+        final panelRect = tester.getRect(panelFinder);
+        final panelBefore = tester.widget<TabletRoomPanel>(panelFinder);
         await tester.tap(find.byKey(const Key('shelf-selected-cover')));
         await tester.pump();
         expect(find.byType(TabletGameDetailContent), findsOneWidget);
         expect(tester.state(find.byType(TabletRoomPanel)), same(state));
+        expect(tester.getRect(panelFinder), panelRect);
+        final panelAfter = tester.widget<TabletRoomPanel>(panelFinder);
+        expect(panelAfter.deep, panelBefore.deep);
+        expect(panelAfter.coverGemColor, panelBefore.coverGemColor);
+        expect(panelAfter.startBackground, panelBefore.startBackground);
+        expect(panelAfter.startForeground, panelBefore.startForeground);
+        expect(panelAfter.maxSlots, panelBefore.maxSlots);
+        expect(find.text('빈 자리'), findsNothing);
+        expect(find.byKey(const ValueKey('room-player-one')), findsOneWidget);
+        expect(find.byKey(const ValueKey('room-player-two')), findsOneWidget);
         expect(tester.takeException(), isNull);
         change(() => detail = false);
         await tester.pump();
@@ -543,10 +647,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: button,
-        matching: find.byType(CircularProgressIndicator),
-      ),
+      find.descendant(of: button, matching: find.byType(MosiLoadingDots)),
       findsNothing,
     );
     await tester.pumpWidget(const SizedBox.shrink());
@@ -771,7 +872,7 @@ void main() {
       ),
     );
     expect(find.byIcon(Icons.arrow_back), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(MosiLoadingDots), findsNothing);
   });
 
   testWidgets('자리 대기 단절은 공통 상태 띠만 표시하고 화면을 막지 않는다', (tester) async {

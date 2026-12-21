@@ -1,3 +1,5 @@
+import 'package:project00/platform/theme/platform_paints.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -367,7 +369,10 @@ class _TabletCodeScreen extends StatelessWidget {
             Container(
               padding: EdgeInsets.all(unit * 0.012),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  Colors.white,
+                ),
                 borderRadius: BorderRadius.circular(unit * 0.012),
               ),
               child: SizedBox(
@@ -444,7 +449,10 @@ class _CodePacket extends StatelessWidget {
       child: Text(
         _codePacketLabel,
         style: TextStyle(
-          color: Colors.white,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            Colors.white,
+          ),
           fontSize: unit * 0.028,
           fontWeight: FontWeight.w900,
         ),

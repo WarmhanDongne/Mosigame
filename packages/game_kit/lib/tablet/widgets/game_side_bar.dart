@@ -7,6 +7,7 @@
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/localization/game_locale.dart';
 
 // ============================================================
@@ -118,13 +119,13 @@ class _SideBarButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: IconButton(
+      child: MosiPressSink(child: IconButton(
         onPressed: onPressed,
         padding: EdgeInsets.zero,
         constraints: BoxConstraints.tightFor(width: size, height: size),
         iconSize: size,
         icon: SizedBox.square(dimension: size, child: icon),
-      ),
+      )),
     );
   }
 }

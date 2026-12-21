@@ -1,17 +1,12 @@
-import 'package:game_kit/recovery/services/required_image.dart';
+import 'package:game_kit/core/assets/game_asset_preloader.dart';
 // [asset_preloader.dart] 게임 진입 전에 필요한
 // 라이어스 포커 이미지·룰렛·효과음·음성 자산을 미리 준비하는 파일이다.
 
 // ========================[ import ]==========================
-import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:game_kit/core/assets/game_asset_store.dart';
-import 'package:game_kit/core/diagnostics/crash_reporting.dart';
 import 'package:game_liars_poker/game_assets.dart';
-import 'package:game_kit/sound/sound_effects.dart';
 import 'package:game_liars_poker/game_sounds.dart';
 import 'package:game_liars_poker/gen/assets.gen.dart';
-import 'package:game_kit/core/constants/room_character.dart';
 
 // ============================================================
 
@@ -40,69 +35,23 @@ const liarsPokerLoadingTips = <String>[
 Future<void> preloadLiarsPokerAssets(
   BuildContext context, {
   required Iterable<String> characterIds,
-}) async {
-  // 서버 에셋 도입 대비 훅입니다. 지금은 아무것도 하지 않지만, 도입 후에는
-  // 여기서 게임 리소스 버전 검사와 다운로드가 일어납니다. 실패해도 번들
-  // 폴백으로 진행하므로 게임 진입을 막지 않습니다.
-  try {
-    await GameAssetStore.instance.prepareGame('liars_poker');
-  } catch (error, stack) {
-    // 실패해도 번들 폴백으로 게임은 진행됩니다. 다만 원인은 남깁니다.
-    CrashReporting.recordError(error, stack, reason: '라이어스 포커 에셋 준비');
-  }
-  if (!context.mounted) return;
-
-  // 첫 카드 제출·공개 소리가 늦지 않도록 게임 전용 효과음을 먼저 준비합니다.
-  // 이 게임 소리를 미리 풀어 둡니다. 하지 않으면 첫 재생이 화면보다 늦습니다.
-  // `scope`를 주면 다른 게임에 들어갈 때 이 소리들을 자동으로 놓아 줍니다 —
-  // 쌓이면 기기 디코더가 모자라 준비가 실패합니다(2026-08 iOS 사고).
-  final sound = SoundEffects.of(context);
-  if (sound != null) {
-    unawaited(
-      sound.preloadEffects(
-        LiarsPokerSounds.preloadTargets,
-        scope: 'liars_poker',
-      ),
-    );
-    // 안내 음성은 겹쳐 나지 않으므로 사본을 하나만 둡니다.
-    unawaited(
-      sound.preloadEffects(
-        LiarsPokerSounds.narrationTargets,
-        solo: true,
-        scope: 'liars_poker',
-      ),
-    );
-  }
-
-  final images = Assets.games.liarsPoker.images;
-  final localAssets = <GameImage>[
-    // 테이블은 캔버스로 직접 그리므로 큰 배경 비트맵을 디코딩하지 않습니다.
-    ...images.cards.values.game,
-    ...images.button.values.game,
-    ...images.icons.values.game,
-    ...images.modal.values.game,
-    ...images.other.values.game,
+}) {
+  final assets = Assets.games.liarsPoker.images;
+  final images = <GameImage>[
+    ...assets.cards.values.game,
+    ...assets.button.values.game,
+    ...assets.icons.values.game,
+    ...assets.modal.values.game,
+    ...assets.other.values.game,
   ];
-
-  // 한꺼번에 모든 대형 PNG를 디코딩해 메모리가 튀지 않도록 작은 묶음으로 준비합니다.
-  for (var index = 0; index < localAssets.length; index += 4) {
-    if (!context.mounted) return;
-    final end = (index + 4).clamp(0, localAssets.length);
-    await Future.wait(
-      localAssets
-          .sublist(index, end)
-          .map((asset) => precacheRequiredImage(asset.provider(), context)),
-    );
-  }
-
-  final uniqueCharacterIds = characterIds.toSet();
-  if (!context.mounted) return;
-  await Future.wait(
-    uniqueCharacterIds.map(
-      (id) => precacheRequiredImage(
-        AssetImage(roomCharacterAssetPath(id)),
-        context,
-      ),
+  return preloadGameAssets(
+    context,
+    GameAssetPreloadPlan(
+      gameId: 'liars_poker',
+      images: images.map((image) => image.provider()),
+      characterIds: characterIds,
+      effects: LiarsPokerSounds.preloadTargets,
+      narration: LiarsPokerSounds.narrationTargets,
     ),
   );
 }

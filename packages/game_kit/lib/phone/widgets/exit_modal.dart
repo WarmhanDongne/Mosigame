@@ -59,16 +59,15 @@ class SharedPhoneExitModal extends StatefulWidget {
     double maxWidth = 380,
     String? characterId,
   }) {
-    return showGeneralDialog<bool>(
+    return showMosiRippleDialog<bool>(
       context: context,
-      // 여는 버튼의 같은 터치가 새 전체 화면의 투명 barrier로 전달되어
+      origin: origin,
+      // 여는 버튼의 같은 터치가 새 전체 화면의 barrier로 전달되어
       // 열리자마자 닫히지 않게 합니다. 취소는 '더 놀래요' 또는 시스템 뒤로가기로
       // 명시적으로 처리합니다.
       barrierDismissible: false,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 260),
-      pageBuilder: (_, _, _) => Material(
+      builder: (_) => Material(
         color: Colors.transparent,
         child: SharedPhoneExitModal(
           doorImage: doorImage,
@@ -82,10 +81,6 @@ class SharedPhoneExitModal extends StatefulWidget {
           imageHeight: imageHeight,
           maxWidth: maxWidth,
         ),
-      ),
-      transitionBuilder: (_, animation, _, child) => FadeTransition(
-        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-        child: child,
       ),
     );
   }
