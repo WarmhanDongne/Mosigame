@@ -7,6 +7,7 @@
 
 // ========================[ import ]==========================
 import 'dart:async';
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:game_kit/recovery/services/room_recovery_batch.dart';
 import 'package:firebase_database/firebase_database.dart';
@@ -942,6 +943,11 @@ abstract class GameSessionController<TState extends GameSessionState<TState>>
       });
     } finally {
       _acceptingNewGame = false;
+    }
+    if (!_watchPrivate &&
+        session.transportConnected &&
+        !session.transportRecovering) {
+      UsageTelemetry.observeGame(value);
     }
     _updateReadiness();
   }

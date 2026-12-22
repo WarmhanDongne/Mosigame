@@ -669,7 +669,7 @@ void main() {
                       mainAxisAlignment: MainAxisAlignment.end,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.rotate_right,
                           color: RouletteColors.cream,
                           size: 40,
@@ -708,11 +708,7 @@ void main() {
                       mainAxisAlignment: MainAxisAlignment.end,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.shield,
-                          color: RouletteColors.ink,
-                          size: 40,
-                        ),
+                        Icon(Icons.shield, color: RouletteColors.ink, size: 40),
                         const SizedBox(height: 8),
                         Text(
                           '방패',

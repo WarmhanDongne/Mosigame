@@ -466,7 +466,7 @@ class _DecisionButton extends StatelessWidget {
                 ]
               : null,
         ),
-        child: FilledButton(
+        child: MosiPressSink(child: FilledButton(
           onPressed: onPressed,
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(54),
@@ -481,7 +481,7 @@ class _DecisionButton extends StatelessWidget {
             textStyle: MosiFonts.sans(size: 17, weight: FontWeight.w700),
           ),
           child: Text(label),
-        ),
+        )),
       ),
     );
   }

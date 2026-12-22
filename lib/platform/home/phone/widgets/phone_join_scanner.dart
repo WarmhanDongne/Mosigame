@@ -1,3 +1,6 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 // [phone_join_scanner.dart] 는 휴대폰 로비 가운데에서 바로 QR을 찍고, 버튼 위
 // 코드 칸으로 방에 들어가는 참여 영역이다.
 //
@@ -13,16 +16,18 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:project00/platform/home/phone/models/room_join_feedback.dart';
-import 'package:project00/platform/home/phone/screens/phone_room_nickname.dart';
+import 'package:project00/platform/home/phone/screens/phone_room_waiting.dart';
 import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
 import 'package:project00/platform/home/phone/widgets/room_code_entry.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
+import 'package:project00/platform/profile/providers/profile_update_controller.dart';
 
 // ============================================================
 
@@ -30,8 +35,6 @@ import 'package:project00/platform/localization/platform_localizations.dart';
 const phoneScannerLobbyBackground = MosiColors.violet;
 
 /// 스캐너 모서리·스캔선·참여 버튼에 쓰는 강조색입니다.
-const _accent = MosiColors.lime;
-const _finderBackground = Color(0xFF0E0A3D);
 
 class PhoneJoinScanner extends StatefulWidget {
   const PhoneJoinScanner({
@@ -39,6 +42,7 @@ class PhoneJoinScanner extends StatefulWidget {
     required this.gameCatalog,
     required this.busy,
     required this.onJoinFinished,
+    this.roomProvider,
   });
 
   final GameCatalog gameCatalog;
@@ -46,8 +50,11 @@ class PhoneJoinScanner extends StatefulWidget {
   /// 이전 방 복구·대기실 진입 중이면 참여를 막습니다.
   final bool busy;
 
-  /// 닉네임 화면에서 돌아왔을 때 로비가 방 상태를 다시 확인하도록 알립니다.
+  /// 대기실에서 돌아왔을 때 로비가 방 상태를 다시 확인하도록 알립니다.
   final VoidCallback onJoinFinished;
+
+  /// 실제 앱은 내부 provider를 만들고, Preview·테스트만 같은 흐름의 대역을 넣습니다.
+  final RoomProvider? roomProvider;
 
   @override
   State<PhoneJoinScanner> createState() => _PhoneJoinScannerState();
@@ -55,9 +62,8 @@ class PhoneJoinScanner extends StatefulWidget {
 
 class _PhoneJoinScannerState extends State<PhoneJoinScanner>
     with WidgetsBindingObserver {
-  late final RoomProvider _roomProvider = RoomProvider(
-    gameCatalog: widget.gameCatalog,
-  );
+  late final RoomProvider _roomProvider =
+      widget.roomProvider ?? RoomProvider(gameCatalog: widget.gameCatalog);
   final MobileScannerController _scanner = MobileScannerController(
     autoStart: false,
     detectionSpeed: DetectionSpeed.noDuplicates,
@@ -98,7 +104,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
     unawaited(_scanner.dispose());
     _code.dispose();
     _codeFocus.dispose();
-    _roomProvider.dispose();
+    if (widget.roomProvider == null) _roomProvider.dispose();
     super.dispose();
   }
 
@@ -133,13 +139,17 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
             title: Text('카메라 권한이 필요해요'.localized),
             content: Text('설정에서 카메라 접근을 허용하면 QR로 입장할 수 있어요.'.localized),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text('취소'.localized),
+              MosiPressSink(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text('취소'.localized),
+                ),
               ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text('설정 열기'.localized),
+              MosiPressSink(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text('설정 열기'.localized),
+                ),
               ),
             ],
           ),
@@ -196,7 +206,6 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
 
   void _openKeypad() {
     if (_blocked) return;
-    setState(() => _feedback = null);
     _codeFocus.requestFocus();
   }
 
@@ -244,7 +253,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
     }
   }
 
-  /// 코드 다섯 자리를 확인하고 닉네임 화면으로 넘어갑니다.
+  /// 코드 다섯 자리를 확인하고 저장된 프로필로 바로 방에 들어갑니다.
   ///
   /// 다섯 자리가 안 되면 칸을 흔들고 자판을 열어 바로 이어 쓰게 합니다.
   Future<void> _join({bool fromScan = false}) async {
@@ -274,16 +283,33 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
       return;
     }
 
-    // 확인되면 잠깐 체크를 보여 준 뒤 닉네임 화면으로 넘어갑니다.
+    // 확인되면 저장된 프로필을 읽어 중간 확인 화면 없이 바로 입장합니다.
     setState(() => _found = true);
-    await Future<void>.delayed(MosiMotion.of(context, MosiMotion.check));
+    final profile = await _savedProfile();
     if (!mounted) return;
 
-    await Navigator.push(
+    final joined = await _roomProvider.joinRoom(
+      roomCode,
+      profile.nickname,
+      characterId: profile.characterId,
+    );
+    if (!mounted) return;
+    if (!joined) {
+      setState(() {
+        _joining = false;
+        _found = false;
+        _feedback = roomJoinFeedbackFor(_roomProvider.errorMessage);
+        _shake++;
+      });
+      unawaited(_startCamera());
+      if (!fromScan) _openKeypad();
+      return;
+    }
+
+    await Navigator.push<void>(
       context,
       PhoneFlowRoute<void>(
-        builder: (_) =>
-            PhoneRoomNickname(roomCode: roomCode, provider: _roomProvider),
+        builder: (_) => PhoneRoomWaiting(provider: _roomProvider),
       ),
     );
     if (!mounted) return;
@@ -294,6 +320,38 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
     _setCode('');
     widget.onJoinFinished();
     unawaited(_startCamera());
+  }
+
+  Future<({String nickname, String characterId})> _savedProfile() async {
+    String? uid;
+    String? displayName;
+    String? email;
+    try {
+      final user = FirebaseBackend.auth.currentUser;
+      uid = user?.uid;
+      displayName = user?.displayName;
+      email = user?.email;
+    } catch (_) {
+      // Preview·위젯 테스트처럼 Firebase Auth가 없는 환경은 기본 프로필을 씁니다.
+    }
+
+    final updates = ProfileUpdateController.instance;
+    await updates.ensureLoaded(uid);
+    final pendingNickname = updates.pendingFor(uid)?.nickname.trim();
+    final trimmedDisplayName = displayName?.trim();
+    final nickname = pendingNickname?.isNotEmpty == true
+        ? pendingNickname!
+        : trimmedDisplayName?.isNotEmpty == true
+        ? trimmedDisplayName!
+        : email?.split('@').first.trim().isNotEmpty == true
+        ? email!.split('@').first.trim()
+        : GameLocale.select(
+            ko: '사용자',
+            en: 'Player',
+            zhHans: '玩家',
+            zhHant: '玩家',
+          );
+    return (nickname: nickname, characterId: updates.characterIdFor(uid));
   }
 
   @override
@@ -325,6 +383,8 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
   Widget _buildScannerContent(List<String> title, double bottomInset) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final white = context.mosiColor(MosiColors.white);
+        final accent = context.mosiColor(MosiColors.lime);
         final finder = math.min(constraints.maxWidth * .86, 310.0);
         return SingleChildScrollView(
           child: Padding(
@@ -352,9 +412,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                                       TextSpan(
                                         text: title[i],
                                         style: TextStyle(
-                                          color: i == 1
-                                              ? _accent
-                                              : MosiColors.white,
+                                          color: i == 1 ? accent : white,
                                         ),
                                       ),
                                   ],
@@ -362,7 +420,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                                 style: const TextStyle(
                                   fontFamily:
                                       'packages/${MosiFonts.package}/${MosiFonts.logo}',
-                                  fontSize: 28,
+                                  fontSize: PlatformUiDimensions.text28,
                                   height: 1.25,
                                 ),
                               ),
@@ -379,12 +437,12 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                                     zhHant: '輸入房間碼',
                                   ),
                                   key: const ValueKey('room-code-heading'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily:
                                         'packages/${MosiFonts.package}/${MosiFonts.logo}',
-                                    fontSize: 28,
+                                    fontSize: PlatformUiDimensions.text28,
                                     height: 1.25,
-                                    color: MosiColors.white,
+                                    color: white,
                                   ),
                                 ),
                               ),
@@ -418,17 +476,20 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
   }
 
   Widget _buildFinder(double size) {
+    final ink = context.mosiColor(MosiColors.ink);
+    final navy = context.mosiColor(MosiColors.navy);
+    final white = context.mosiColor(MosiColors.white);
     return SizedBox(
       width: size,
       height: size,
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: _finderBackground,
+          color: navy,
           borderRadius: BorderRadius.circular(size * .1),
-          border: Border.all(color: MosiColors.ink, width: 3),
-          boxShadow: const [
-            BoxShadow(color: MosiColors.ink, offset: Offset(0, 6)),
+          border: Border.all(color: ink, width: 3),
+          boxShadow: [
+            BoxShadow(color: ink, offset: PlatformUiEffects.shadow0x6),
           ],
         ),
         child: Stack(
@@ -458,7 +519,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
             if (_cameraFailed && !_keypadOpen) _buildCameraDenied(),
             if (_keypadOpen)
               ColoredBox(
-                color: const Color(0x8C0E0A3D),
+                color: navy.withValues(alpha: .55),
                 child: Center(
                   child: Text(
                     GameLocale.select(
@@ -468,9 +529,9 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                       zhHant: '正在輸入房間碼',
                     ),
                     style: MosiFonts.sans(
-                      size: 11,
+                      size: PlatformUiDimensions.text11,
                       weight: FontWeight.w700,
-                      color: MosiColors.white,
+                      color: white,
                     ),
                   ),
                 ),
@@ -483,6 +544,9 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
 
   /// 카메라를 못 쓸 때 틀 안에 띄우는 안내입니다. 코드 칸으로 들어가면 됩니다.
   Widget _buildCameraDenied() {
+    final accent = context.mosiColor(MosiColors.lime);
+    final ink = context.mosiColor(MosiColors.ink);
+    final white = context.mosiColor(MosiColors.white);
     return ColoredBox(
       color: Colors.transparent,
       child: Padding(
@@ -499,9 +563,9 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
               ),
               textAlign: TextAlign.center,
               style: MosiFonts.sans(
-                size: 13.5,
+                size: PlatformUiDimensions.text13_5,
                 weight: FontWeight.w700,
-                color: MosiColors.white,
+                color: white,
               ),
             ),
             const SizedBox(height: 4),
@@ -513,7 +577,13 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                 zhHant: '請在下方輸入房間碼。',
               ),
               textAlign: TextAlign.center,
-              style: MosiFonts.sans(size: 11.5, color: const Color(0xD9FFFFFF)),
+              style: MosiFonts.sans(
+                size: PlatformUiDimensions.text11_5,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  PlatformPaints.whiteAlphaD9,
+                ),
+              ),
             ),
             const SizedBox(height: 8),
             Semantics(
@@ -526,11 +596,14 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: _accent,
+                    color: accent,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: MosiColors.ink, width: 2.5),
-                    boxShadow: const [
-                      BoxShadow(color: MosiColors.ink, offset: Offset(0, 3)),
+                    border: Border.all(color: ink, width: 2.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ink,
+                        offset: PlatformUiEffects.shadow0x3,
+                      ),
                     ],
                   ),
                   child: Text(
@@ -541,9 +614,9 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                       zhHant: '允許相機',
                     ),
                     style: MosiFonts.sans(
-                      size: 12.5,
+                      size: PlatformUiDimensions.text12_5,
                       weight: FontWeight.w700,
-                      color: MosiColors.ink,
+                      color: ink,
                     ),
                   ),
                 ),
@@ -556,6 +629,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
   }
 
   Widget _buildCodeEntry(double bottomInset) {
+    final white = context.mosiColor(MosiColors.white);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -565,7 +639,14 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               children: [
-                const Expanded(child: Divider(color: Color(0x59FFFFFF))),
+                Expanded(
+                  child: Divider(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      PlatformPaints.whiteAlpha59,
+                    ),
+                  ),
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
@@ -576,13 +657,23 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                       zhHant: '或輸入房間碼',
                     ),
                     style: MosiFonts.sans(
-                      size: 11.5,
+                      size: PlatformUiDimensions.text11_5,
                       weight: FontWeight.w700,
-                      color: const Color(0xD9FFFFFF),
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.whiteAlphaD9,
+                      ),
                     ),
                   ),
                 ),
-                const Expanded(child: Divider(color: Color(0x59FFFFFF))),
+                Expanded(
+                  child: Divider(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      PlatformPaints.whiteAlpha59,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -626,18 +717,14 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.qr_code_scanner_rounded,
-                      size: 20,
-                      color: MosiColors.white,
-                    ),
+                    Icon(Icons.qr_code_scanner_rounded, size: 20, color: white),
                     const SizedBox(width: 9),
                     Text(
                       'QR로 찍기'.localized,
                       style: MosiFonts.sans(
-                        size: 16,
+                        size: PlatformUiDimensions.text16,
                         weight: FontWeight.w700,
-                        color: MosiColors.white,
+                        color: white,
                       ),
                     ),
                   ],
@@ -651,9 +738,11 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
   }
 
   Widget _buildJoinFooter(double bottomInset) {
+    final accent = context.mosiColor(MosiColors.lime);
+    final ink = context.mosiColor(MosiColors.ink);
     final ready = _code.text.length == 5 || _joining || _found;
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
+      duration: MosiMotion.fade,
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       child: ready
@@ -671,12 +760,12 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                   label: widget.busy
                       ? context.l10n.reconnecting
                       : context.l10n.joinGroup,
-                  height: 56,
-                  fontSize: 18,
-                  radius: 16,
-                  shadowOffset: 5,
-                  background: _accent,
-                  foreground: MosiColors.ink,
+                  height: PlatformUiDimensions.buttonHeight56,
+                  fontSize: PlatformUiDimensions.buttonFontSize18,
+                  radius: PlatformUiDimensions.buttonRadius16,
+                  shadowOffset: PlatformUiDimensions.buttonShadowOffset5,
+                  background: accent,
+                  foreground: ink,
                   expand: true,
                   leading: const Icon(Icons.qr_code_scanner_rounded),
                   loading: _joining && !_found,
@@ -725,6 +814,8 @@ class _ScannerOverlayState extends State<_ScannerOverlay>
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
+    final accent = context.mosiColor(MosiColors.lime);
+    final ink = context.mosiColor(MosiColors.ink);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final corner = size * .18;
     final inset = size * .1;
@@ -739,7 +830,7 @@ class _ScannerOverlayState extends State<_ScannerOverlay>
           Alignment.bottomRight,
         ])
           AnimatedPositioned(
-            duration: const Duration(milliseconds: 320),
+            duration: MosiMotion.emphasis,
             curve: Curves.easeOutBack,
             left: align.x < 0 ? inset + pull : null,
             right: align.x > 0 ? inset + pull : null,
@@ -749,7 +840,7 @@ class _ScannerOverlayState extends State<_ScannerOverlay>
               size: Size.square(corner),
               painter: _CornerPainter(
                 align,
-                widget.found ? const Color(0xFFD8F5B0) : _accent,
+                widget.found ? accent.withValues(alpha: .72) : accent,
               ),
             ),
           ),
@@ -759,15 +850,11 @@ class _ScannerOverlayState extends State<_ScannerOverlay>
               width: size * .34,
               height: size * .34,
               decoration: BoxDecoration(
-                color: _accent,
+                color: accent,
                 shape: BoxShape.circle,
-                border: Border.all(color: MosiColors.ink, width: 3),
+                border: Border.all(color: ink, width: 3),
               ),
-              child: Icon(
-                Icons.check_rounded,
-                size: size * .2,
-                color: MosiColors.ink,
-              ),
+              child: Icon(Icons.check_rounded, size: size * .2, color: ink),
             ),
           ),
         if (widget.scanning || widget.cameraFailed)
@@ -785,9 +872,14 @@ class _ScannerOverlayState extends State<_ScannerOverlay>
                 top: size * .1 + (size * .78) * t,
                 child: Container(
                   height: 3,
-                  decoration: const BoxDecoration(
-                    color: _accent,
-                    boxShadow: [BoxShadow(color: _accent, blurRadius: 14)],
+                  decoration: BoxDecoration(
+                    color: accent,
+                    boxShadow: [
+                      BoxShadow(
+                        color: accent,
+                        blurRadius: PlatformUiDimensions.shadowBlurRadius14,
+                      ),
+                    ],
                   ),
                 ),
               );

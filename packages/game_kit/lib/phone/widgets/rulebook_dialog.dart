@@ -84,7 +84,9 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final theme = MosiGameModalTheme.fromName(widget.title);
+    final theme = MosiGameModalTheme.fromName(widget.title).resolve(context);
+    final white = context.mosiColor(MosiColors.white);
+    final ink = context.mosiColor(MosiColors.ink);
     final landscape = size.width > size.height;
     final page = _pages[_page];
 
@@ -102,9 +104,9 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: MosiColors.white,
+            color: white,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: MosiColors.ink, width: 3),
+            border: Border.all(color: ink, width: 3),
             boxShadow: [
               BoxShadow(color: theme.accent, offset: const Offset(0, 6)),
             ],
@@ -112,7 +114,10 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(width: landscape ? 176 : 112, child: _buildIndex(theme)),
+              SizedBox(
+                width: landscape ? 176 : 112,
+                child: _buildIndex(context, theme),
+              ),
               const SizedBox(width: 12),
               Expanded(child: _buildPage(context, theme, page)),
             ],
@@ -134,7 +139,10 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
   }
 
   /// 왼쪽: 제목과 세로로 쌓은 항목입니다.
-  Widget _buildIndex(MosiGameModalTheme theme) {
+  Widget _buildIndex(BuildContext context, MosiGameModalTheme theme) {
+    final white = context.mosiColor(MosiColors.white);
+    final ink = context.mosiColor(MosiColors.ink);
+    final navy = context.mosiColor(MosiColors.navy);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -147,7 +155,7 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
             style: MosiFonts.sans(
               size: 21,
               weight: FontWeight.w700,
-              color: MosiColors.navy,
+              color: navy,
               letterSpacing: -1,
             ),
           ),
@@ -167,7 +175,7 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
               style: MosiFonts.sans(
                 size: 12,
                 weight: FontWeight.w700,
-                color: MosiColors.white,
+                color: white,
               ),
             ),
           ),
@@ -193,9 +201,9 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
                       vertical: 9,
                     ),
                     decoration: BoxDecoration(
-                      color: selected ? theme.deep : MosiColors.white,
+                      color: selected ? theme.deep : white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: MosiColors.ink, width: 2),
+                      border: Border.all(color: ink, width: 2),
                     ),
                     child: Row(
                       children: [
@@ -214,9 +222,7 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
                             style: MosiFonts.sans(
                               size: 11,
                               weight: FontWeight.w700,
-                              color: selected
-                                  ? MosiColors.white
-                                  : MosiColors.navy,
+                              color: selected ? white : navy,
                               height: 1.2,
                             ),
                           ),
@@ -240,22 +246,25 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
     _RulePage page,
   ) {
     final compact = MediaQuery.sizeOf(context).width < 390;
+    final navy = context.mosiColor(MosiColors.navy);
+    final cream = context.mosiColor(MosiColors.cream);
+    final ink = context.mosiColor(MosiColors.ink);
     final title = MosiBalancedText(
       page.title,
       maxLines: 5,
       style: MosiFonts.sans(
         size: compact ? 16 : 20,
         weight: FontWeight.w700,
-        color: MosiColors.navy,
+        color: navy,
         letterSpacing: -0.8,
       ),
     );
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 10, 0),
       decoration: BoxDecoration(
-        color: MosiColors.cream,
+        color: cream,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: MosiColors.ink, width: 2),
+        border: Border.all(color: ink, width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -270,7 +279,7 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
               padding: const EdgeInsets.only(right: 6, bottom: 12),
               child: MarkdownBody(
                 data: page.body,
-                styleSheet: _ruleStyleSheet(theme),
+                styleSheet: _ruleStyleSheet(context, theme),
               ),
             ),
           ),
@@ -280,25 +289,21 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
   }
 }
 
-MarkdownStyleSheet _ruleStyleSheet(MosiGameModalTheme theme) {
-  final body = MosiFonts.sans(size: 14, color: MosiColors.navy, height: 1.55);
+MarkdownStyleSheet _ruleStyleSheet(
+  BuildContext context,
+  MosiGameModalTheme theme,
+) {
+  final navy = context.mosiColor(MosiColors.navy);
+  final body = MosiFonts.sans(size: 14, color: navy, height: 1.55);
   return MarkdownStyleSheet(
     p: body,
     strong: body.copyWith(
       fontWeight: FontWeight.w700,
       backgroundColor: const Color(0x59F2C14E),
     ),
-    h2: MosiFonts.sans(
-      size: 16,
-      weight: FontWeight.w700,
-      color: MosiColors.navy,
-    ),
+    h2: MosiFonts.sans(size: 16, weight: FontWeight.w700, color: navy),
     h2Padding: const EdgeInsets.only(top: 6),
-    h3: MosiFonts.sans(
-      size: 15,
-      weight: FontWeight.w700,
-      color: MosiColors.navy,
-    ),
+    h3: MosiFonts.sans(size: 15, weight: FontWeight.w700, color: navy),
     listBullet: MosiFonts.grotesk(size: 13, color: theme.deep),
     blockSpacing: 8,
   );

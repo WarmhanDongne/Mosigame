@@ -1,6 +1,13 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
+import 'package:project00/platform/home/tablet/widgets/detail/game_presentation.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
+import 'package:project00/platform/theme/seasonal_theme_art.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:project00/platform/home/store/store_motion.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
@@ -22,6 +29,11 @@ import 'package:game_kit/localization/game_locale.dart';
 // 보여줍니다. 결제·구매 복원은 [GamePurchaseGateway] 기본 구현이 비활성입니다.
 
 const _canvas = Size(1194, 834);
+
+Color _storeTheme(
+  Color color, {
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) => mosiTheme.resolve(color);
 
 void _notReady(BuildContext context, [String? message]) {
   ScaffoldMessenger.of(context)
@@ -205,9 +217,7 @@ _StoreCopy _copyFor(GameInfo game, int index) =>
     _knownCopy[game.id] ?? _StoreCopy(tilt: index.isEven ? -1.5 : 1.5);
 
 bool _hasYutStoreDetail(String gameId) =>
-    gameId == 'yut' ||
-    gameId == 'strategy_yut' ||
-    gameId == 'strategy_yut_edition';
+    GamePresentationCatalog.find(gameId)?.yutStoreDetail ?? false;
 
 class TabletStoreScreen extends StatefulWidget {
   const TabletStoreScreen({
@@ -337,7 +347,7 @@ class _TabletStoreScreenState extends State<TabletStoreScreen> {
     final bundle = entry.bundle;
     if (game == null && bundle == null) return;
     Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      MosiPageRoute<void>(
         builder: (_) => game != null
             ? TabletStoreGameDetail(game: game)
             : TabletStoreBundleDetail(
@@ -447,244 +457,367 @@ class _TabletStoreScreenState extends State<TabletStoreScreen> {
         : current.game == null
         ? context.l10n.releaseSoon
         : context.l10n.purchaseSoon;
-    // 한 페이지에 최대 네 권씩 보여 표지와 선택 정보를 읽기 쉽게 유지합니다.
+    final seasonalTheme = SpecialDayThemeScope.of(context);
+    final seasonalStore =
+        seasonalTheme.enabled &&
+        SeasonalThemeArt.asset(seasonalTheme.id, 'store') != null;
+    final seasonalLayout = seasonalStore
+        ? SeasonalThemeArt.storeLayouts[seasonalTheme.id]
+        : null;
+    // 보통 상점은 기존 행 폭을 유지합니다. 시즌 매대는 이미지와 같은
+    // 1280×800 좌표계에서 각각의 칸 중심에 책을 놓습니다.
     final bookRow = Size(
       math.max(_bookRow.width, entries.length * 268.5),
       _bookRow.height,
     );
-
+    Widget reveal(Widget child) =>
+        seasonalStore &&
+            SeasonalThemeArt.storeOffImages.containsKey(seasonalTheme.id)
+        ? SeasonalStoreReveal(child: child)
+        : child;
+    final defaultBackground = _storeTheme(
+      PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.cream),
+      mosiTheme: MosiColorTheme.of(context),
+    );
+    final storeBackground = seasonalStore
+        ? SeasonalThemeArt.baseColors[seasonalTheme.id] ?? defaultBackground
+        : defaultBackground;
     return Scaffold(
-      backgroundColor: MosiColors.cream,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final height = constraints.maxHeight;
-            final compact = width < 1000;
-            final inset = compact ? 16.0 : 32.0;
-            // 시안의 헤더(간판 포함)·계산대 높이입니다. 매대 위 책 영역은 남은 높이에 맞춰 줄입니다.
-            final headerHeight = compact ? 84.0 : 96.0;
-            const counterHeight = 168.0;
-            final displayTop = inset + headerHeight;
-            final displayHeight = math.max(
-              0.0,
-              height - counterHeight - displayTop,
-            );
-            final scale = math.min(
-              (width - inset * 2) / bookRow.width,
-              displayHeight / bookRow.height,
-            );
-            final tableHeight = 78 * scale;
-            final wallBottom = counterHeight + _wallBottomRatio * 506 * scale;
-            final wallTop = math.max(
-              inset + 40,
-              height - wallBottom - 272 * scale,
-            );
-            return ColoredBox(
-              color: MosiColors.cream,
-              child: Stack(
-                children: [
-                  // 뒷벽 책장
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: wallTop,
-                    bottom: wallBottom,
-                    child: const RepaintBoundary(
-                      child: CustomPaint(painter: _BackShelfPainter()),
-                    ),
-                  ),
-                  // 매대
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: counterHeight,
-                    height: tableHeight,
-                    child: _DisplayTable(scale: scale),
-                  ),
-                  // 계산대
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: counterHeight,
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        color: MosiColors.violet,
-                        border: Border(
-                          top: BorderSide(color: MosiColors.ink, width: 4),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // 신간 매대 위 책
-                  Positioned(
-                    left: inset,
-                    right: inset,
-                    top: displayTop,
-                    bottom: counterHeight,
-                    child: FittedBox(
-                      fit: BoxFit.contain,
-                      alignment: Alignment.bottomCenter,
-                      child: SizedBox.fromSize(
-                        size: bookRow,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            for (final (i, entry) in entries.indexed)
-                              _StoreBook(
-                                key: ValueKey('store-book-${entry.id}'),
-                                entry: entry,
-                                owned:
-                                    entry.game?.isOwned == true ||
-                                    entry.bundleOwned,
-                                entranceIndex: i,
-                                selected: entry.id == current.id,
-                                onTap: () => _select(entry),
+      backgroundColor: storeBackground,
+      body: Stack(
+        children: [
+          if (seasonalStore)
+            Positioned.fill(
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(
+                  sigmaX: SeasonalThemeArt.storeNarrowBackdropBlur,
+                  sigmaY: SeasonalThemeArt.storeNarrowBackdropBlur,
+                ),
+                child: Image.asset(
+                  SeasonalThemeArt.asset(seasonalTheme.id, 'store')!,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final height = constraints.maxHeight;
+                final compact = width < 1000;
+                final inset = compact ? 16.0 : 32.0;
+                // 시안의 헤더(간판 포함)·계산대 높이입니다. 매대 위 책 영역은 남은 높이에 맞춰 줄입니다.
+                final headerHeight = compact ? 84.0 : 96.0;
+                const counterHeight = 168.0;
+                final displayTop = seasonalStore
+                    ? height * .344
+                    : inset + headerHeight;
+                final displayHeight = math.max(
+                  0.0,
+                  height -
+                      (seasonalStore ? height * .306 : counterHeight) -
+                      displayTop,
+                );
+                final scale = math.min(
+                  (width - inset * 2) / bookRow.width,
+                  displayHeight / bookRow.height,
+                );
+                final tableHeight = 78 * scale;
+                final wallBottom =
+                    counterHeight + _wallBottomRatio * 506 * scale;
+                final wallTop = math.max(
+                  inset + 40,
+                  height - wallBottom - 272 * scale,
+                );
+                return ColoredBox(
+                  color: seasonalStore ? Colors.transparent : storeBackground,
+                  child: Stack(
+                    children: [
+                      if (seasonalStore)
+                        const Positioned.fill(child: SeasonalStoreBackdrop()),
+                      // 뒷벽 책장
+                      if (!seasonalStore)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: wallTop,
+                          bottom: wallBottom,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _BackShelfPainter(
+                                mosiTheme: MosiColorTheme.of(context),
                               ),
-                          ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                  if (pageCount > 1) ...[
-                    Positioned(
-                      left: 4,
-                      top: displayTop + displayHeight * .47,
-                      child: _StorePageArrow(
-                        key: const ValueKey('store-page-previous'),
-                        label: GameLocale.select(
-                          ko: '이전 상품',
-                          en: 'Previous products',
-                          zhHans: '上一页商品',
-                          zhHant: '上一頁商品',
+                      // 매대
+                      if (!seasonalStore)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: counterHeight,
+                          height: tableHeight,
+                          child: _DisplayTable(scale: scale),
                         ),
-                        icon: Icons.chevron_left_rounded,
-                        enabled: pageIndex > 0,
-                        onPressed: () => setState(() {
-                          _pageStart = math.max(0, _pageStart - pageSize);
-                        }),
-                      ),
-                    ),
-                    Positioned(
-                      right: 4,
-                      top: displayTop + displayHeight * .47,
-                      child: _StorePageArrow(
-                        key: const ValueKey('store-page-next'),
-                        label: GameLocale.select(
-                          ko: '다음 상품',
-                          en: 'Next products',
-                          zhHans: '下一页商品',
-                          zhHant: '下一頁商品',
-                        ),
-                        icon: Icons.chevron_right_rounded,
-                        enabled: pageIndex < pageCount - 1,
-                        onPressed: () => setState(() {
-                          _pageStart = math.min(
-                            (pageCount - 1) * pageSize,
-                            _pageStart + pageSize,
-                          );
-                        }),
-                      ),
-                    ),
-                  ],
-                  // 헤더: 선반 · 간판 · 구매 내역 복원
-                  Positioned(
-                    left: inset,
-                    right: inset,
-                    top: 0,
-                    height: inset + headerHeight,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(top: inset),
-                            child: StoreEntrance(
-                              start: .25,
-                              offset: const Offset(0, -30),
-                              child: Align(
-                                alignment: Alignment.topLeft,
-                                child: _StoreHeaderButton(
-                                  label: context.l10n.shelf,
-                                  icon: Icons.chevron_left_rounded,
-                                  onPressed: () => Navigator.of(context).pop(),
+                      // 계산대
+                      if (!seasonalStore)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: counterHeight,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: _storeTheme(
+                                PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  MosiColors.violet,
+                                ),
+                                mosiTheme: MosiColorTheme.of(context),
+                              ),
+                              border: Border(
+                                top: BorderSide(
+                                  color: _storeTheme(
+                                    PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      MosiColors.ink,
+                                    ),
+                                    mosiTheme: MosiColorTheme.of(context),
+                                  ),
+                                  width: 4,
                                 ),
                               ),
                             ),
                           ),
                         ),
-                        StoreEntrance(
-                          end: .55,
-                          offset: const Offset(0, -110),
-                          child: _HangingSign(
-                            title: context.l10n.galleryTitle,
-                            stringLength: inset + 4,
-                            compact: compact,
+                      // 시즌 원본 매대와 커버를 같은 좌표계에서 함께 확대합니다.
+                      if (seasonalLayout != null)
+                        Positioned.fill(
+                          child: reveal(
+                            SeasonalStoreCanvas(
+                              child: Stack(
+                                children: [
+                                  for (final (i, entry) in entries.indexed)
+                                    Positioned(
+                                      left: seasonalLayout.bookCenters[i] - 110,
+                                      top: seasonalLayout.bookTop,
+                                      width: 220,
+                                      child: Transform.scale(
+                                        scale: seasonalLayout.bookScale,
+                                        alignment: Alignment.topCenter,
+                                        child: _StoreBook(
+                                          key: ValueKey(
+                                            'store-book-${entry.id}',
+                                          ),
+                                          entry: entry,
+                                          owned:
+                                              entry.game?.isOwned == true ||
+                                              entry.bundleOwned,
+                                          entranceIndex: i,
+                                          selected: entry.id == current.id,
+                                          seasonal: true,
+                                          onTap: () => _select(entry),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                        Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(top: inset),
-                            child: StoreEntrance(
-                              start: .25,
-                              offset: const Offset(0, -30),
-                              child: Align(
-                                alignment: Alignment.topRight,
-                                child: _StoreHeaderButton(
-                                  label: context.l10n.restorePurchases,
-                                  onPressed: _purchaseBusy
-                                      ? null
-                                      : () => _restorePurchases(),
+                      // 기본 상점의 신간 매대 위 책
+                      if (!seasonalStore)
+                        Positioned(
+                          left: inset,
+                          right: inset,
+                          top: displayTop,
+                          bottom: counterHeight,
+                          child: reveal(
+                            FittedBox(
+                              fit: BoxFit.contain,
+                              alignment: Alignment.bottomCenter,
+                              child: SizedBox.fromSize(
+                                size: bookRow,
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceAround,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    for (final (i, entry) in entries.indexed)
+                                      _StoreBook(
+                                        key: ValueKey('store-book-${entry.id}'),
+                                        entry: entry,
+                                        owned:
+                                            entry.game?.isOwned == true ||
+                                            entry.bundleOwned,
+                                        entranceIndex: i,
+                                        selected: entry.id == current.id,
+                                        seasonal: false,
+                                        onTap: () => _select(entry),
+                                      ),
+                                  ],
                                 ),
                               ),
+                            ),
+                          ),
+                        ),
+                      if (pageCount > 1) ...[
+                        Positioned(
+                          left: 4,
+                          top: displayTop + displayHeight * .47,
+                          child: reveal(
+                            _StorePageArrow(
+                              key: const ValueKey('store-page-previous'),
+                              label: GameLocale.select(
+                                ko: '이전 상품',
+                                en: 'Previous products',
+                                zhHans: '上一页商品',
+                                zhHant: '上一頁商品',
+                              ),
+                              icon: Icons.chevron_left_rounded,
+                              enabled: pageIndex > 0,
+                              onPressed: () => setState(() {
+                                _pageStart = math.max(0, _pageStart - pageSize);
+                              }),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: 4,
+                          top: displayTop + displayHeight * .47,
+                          child: reveal(
+                            _StorePageArrow(
+                              key: const ValueKey('store-page-next'),
+                              label: GameLocale.select(
+                                ko: '다음 상품',
+                                en: 'Next products',
+                                zhHans: '下一页商品',
+                                zhHant: '下一頁商品',
+                              ),
+                              icon: Icons.chevron_right_rounded,
+                              enabled: pageIndex < pageCount - 1,
+                              onPressed: () => setState(() {
+                                _pageStart = math.min(
+                                  (pageCount - 1) * pageSize,
+                                  _pageStart + pageSize,
+                                );
+                              }),
                             ),
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  // 계산대 위 정보 카드
-                  Positioned(
-                    left: inset,
-                    right: inset,
-                    bottom: math.max(inset - 8, 12),
-                    height: counterHeight - 24 - math.max(inset - 8, 12),
-                    child: StoreEntrance(
-                      start: .45,
-                      offset: const Offset(0, 80),
-                      child: _CounterCard(
-                        name: current.name(locale),
-                        status: chip,
-                        meta: current.meta(locale),
-                        description: current.description(locale),
-                        hint: width >= 1100,
-                        compact: compact,
-                        buttonLabel: buttonLabel,
-                        onPressed:
-                            widget.gameProvider.isLoading || _purchaseBusy
-                            ? null
-                            : () => _act(current),
-                        locale: locale,
-                        showDetails:
-                            current.bundle != null ||
-                            (current.game != null &&
-                                _hasYutStoreDetail(current.game!.id)),
-                        onDetails:
-                            current.bundle != null ||
-                                (current.game != null &&
-                                    _hasYutStoreDetail(current.game!.id))
-                            ? () => _openDetails(current)
-                            : null,
+                      // 헤더: 선반 · 간판 · 구매 내역 복원
+                      Positioned(
+                        left: inset,
+                        right: inset,
+                        top: 0,
+                        height: inset + headerHeight,
+                        child: reveal(
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(top: inset),
+                                  child: StoreEntrance(
+                                    start: .25,
+                                    offset: const Offset(0, -30),
+                                    child: Align(
+                                      alignment: Alignment.topLeft,
+                                      child: _StoreHeaderButton(
+                                        label: context.l10n.shelf,
+                                        icon: Icons.chevron_left_rounded,
+                                        onPressed: () =>
+                                            Navigator.of(context).pop(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (!seasonalStore ||
+                                  seasonalTheme.id != 'halloween')
+                                StoreEntrance(
+                                  end: .55,
+                                  offset: const Offset(0, -110),
+                                  child: _HangingSign(
+                                    title: context.l10n.galleryTitle,
+                                    stringLength: inset + 4,
+                                    compact: compact,
+                                    subtitle: seasonalStore
+                                        ? SeasonalThemeArt
+                                              .storeSignSubtitles[seasonalTheme
+                                              .id]
+                                        : null,
+                                  ),
+                                ),
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(top: inset),
+                                  child: StoreEntrance(
+                                    start: .25,
+                                    offset: const Offset(0, -30),
+                                    child: Align(
+                                      alignment: Alignment.topRight,
+                                      child: _StoreHeaderButton(
+                                        label: context.l10n.restorePurchases,
+                                        onPressed: _purchaseBusy
+                                            ? null
+                                            : () => _restorePurchases(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
+                      // 계산대 위 정보 카드
+                      Positioned(
+                        left: inset,
+                        right: inset,
+                        bottom: seasonalStore ? 12 : math.max(inset - 8, 12),
+                        height: seasonalStore
+                            ? math.min(90, height * .11)
+                            : counterHeight - 24 - math.max(inset - 8, 12),
+                        child: reveal(
+                          StoreEntrance(
+                            start: .45,
+                            offset: const Offset(0, 80),
+                            child: _CounterCard(
+                              name: current.name(locale),
+                              status: chip,
+                              meta: current.meta(locale),
+                              description: current.description(locale),
+                              hint: width >= 1100,
+                              compact: compact,
+                              buttonLabel: buttonLabel,
+                              onPressed:
+                                  widget.gameProvider.isLoading || _purchaseBusy
+                                  ? null
+                                  : () => _act(current),
+                              locale: locale,
+                              showDetails:
+                                  current.bundle != null ||
+                                  (current.game != null &&
+                                      _hasYutStoreDetail(current.game!.id)),
+                              onDetails:
+                                  current.bundle != null ||
+                                      (current.game != null &&
+                                          _hasYutStoreDetail(current.game!.id))
+                                  ? () => _openDetails(current)
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            );
-          },
-        ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -709,18 +842,27 @@ class _StoreHeaderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MosiButton(
-      label: label,
-      onPressed: onPressed,
-      background: MosiColors.white,
-      foreground: MosiColors.ink,
-      shadowOffset: 4,
-      // 그림자 4px를 더해 로비 머리줄 버튼과 같은 44px입니다.
-      height: 40,
-      fontSize: 16,
-      radius: 10,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      leading: icon == null ? null : Icon(icon),
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: MosiButton(
+        label: label,
+        onPressed: onPressed,
+        background: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.white,
+        ),
+        foreground: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.ink,
+        ),
+        shadowOffset: PlatformUiDimensions.buttonShadowOffset4,
+        // 그림자 4px를 더해 로비 머리줄 버튼과 같은 44px입니다.
+        height: PlatformUiDimensions.buttonHeight40,
+        fontSize: PlatformUiDimensions.buttonFontSize16,
+        radius: PlatformUiDimensions.buttonRadius10,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        leading: icon == null ? null : Icon(icon),
+      ),
     );
   }
 }
@@ -745,23 +887,47 @@ class _StorePageArrow extends StatelessWidget {
     enabled: enabled,
     label: label,
     child: Material(
-      color: MosiColors.white.withValues(alpha: enabled ? .95 : .48),
+      color: PlatformPaints.resolve(
+        MosiColorTheme.of(context),
+        MosiColors.white,
+      ).withValues(alpha: enabled ? .95 : .48),
       shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: enabled ? onPressed : null,
-        child: Container(
-          width: 46,
-          height: 46,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: MosiColors.ink, width: 2),
-            boxShadow: const [
-              BoxShadow(color: MosiColors.ink, offset: Offset(2, 2)),
-            ],
+      child: MosiPressSink(
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: enabled ? onPressed : null,
+          child: Container(
+            width: 46,
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.ink,
+                ),
+                width: 2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.ink,
+                  ),
+                  offset: PlatformUiEffects.shadow2x2,
+                ),
+              ],
+            ),
+            child: Icon(
+              icon,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.navy,
+              ),
+              size: 30,
+            ),
           ),
-          child: Icon(icon, color: MosiColors.navy, size: 30),
         ),
       ),
     ),
@@ -773,17 +939,22 @@ class _HangingSign extends StatelessWidget {
     required this.title,
     required this.stringLength,
     required this.compact,
+    this.subtitle,
   });
 
   final String title;
   final double stringLength;
   final bool compact;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.maybeLocaleOf(context);
-    Widget string() =>
-        Container(width: 3, height: stringLength, color: MosiColors.ink);
+    Widget string() => Container(
+      width: 3,
+      height: stringLength,
+      color: PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.ink),
+    );
     // 간판은 정해진 크기의 그림이라 기기 글자 크기를 따르지 않습니다.
     // 따르면 머리줄 높이를 넘어 간판 아래가 잘립니다.
     return MediaQuery.withNoTextScaling(
@@ -806,11 +977,26 @@ class _HangingSign extends StatelessWidget {
               compact ? 8 : 12,
             ),
             decoration: BoxDecoration(
-              color: MosiColors.navy,
-              border: Border.all(color: MosiColors.ink, width: 3),
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.navy,
+              ),
+              border: Border.all(
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.ink,
+                ),
+                width: 3,
+              ),
               borderRadius: BorderRadius.circular(6),
-              boxShadow: const [
-                BoxShadow(color: MosiColors.ink, offset: Offset(5, 5)),
+              boxShadow: [
+                BoxShadow(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.ink,
+                  ),
+                  offset: PlatformUiEffects.shadow5x5,
+                ),
               ],
             ),
             child: Column(
@@ -822,19 +1008,25 @@ class _HangingSign extends StatelessWidget {
                     locale: locale,
                     size: compact ? 22 : 30,
                     weight: FontWeight.w700,
-                    color: MosiColors.cream,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.cream,
+                    ),
                     letterSpacing: 1,
                     height: 1.2,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'NEW ARRIVALS · AUTUMN',
+                  subtitle ?? 'NEW ARRIVALS · AUTUMN',
                   style: MosiFonts.grotesk(
                     locale: locale,
                     size: compact ? 9 : 11,
                     weight: FontWeight.w700,
-                    color: MosiColors.sun,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.sun,
+                    ),
                     letterSpacing: compact ? 3 : 5,
                     height: 1.2,
                   ),
@@ -850,33 +1042,42 @@ class _HangingSign extends StatelessWidget {
 
 /// 뒷벽 책장: 칸 두 줄에 장식용 책등을 꽂고 아래에 나무 선반을 둡니다.
 class _BackShelfPainter extends CustomPainter {
-  const _BackShelfPainter();
+  final MosiColorTheme mosiTheme;
 
-  static const _wall = Color(0xFFE9DFCC);
-  static const _wood = Color(0xFFC99A5B);
+  const _BackShelfPainter({this.mosiTheme = MosiColorTheme.base});
+
+  static const _wall = PlatformPaints.shelfWall;
+  static const _wood = PlatformPaints.shelfWoodLight;
   static const _tones = [
-    Color(0xFFD9D1EE),
-    Color(0xFFE9DCC0),
-    Color(0xFFC9DACD),
-    Color(0xFFEBCFC3),
-    Color(0xFFDAD6CC),
-    Color(0xFFC8D0E6),
-    Color(0xFFEFE5B0),
-    Color(0xFFE2C9DD),
-    Color(0xFFF3EEE2),
+    PlatformPaints.bookLavender,
+    PlatformPaints.bookSand,
+    PlatformPaints.bookGreen,
+    PlatformPaints.bookPeach,
+    PlatformPaints.bookNeutral,
+    PlatformPaints.bookBlue,
+    PlatformPaints.bookYellow,
+    PlatformPaints.bookPink,
+    PlatformPaints.bookCream,
   ];
 
   @override
   void paint(Canvas canvas, Size size) {
     // 시안 272px 기준 비율입니다.
     final k = size.height / 272;
-    final ink = Paint()..color = MosiColors.ink;
-    canvas.drawRect(Offset.zero & size, Paint()..color = _wall);
+    final ink = Paint()
+      ..color = PlatformPaints.resolve(mosiTheme, MosiColors.ink);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = PlatformPaints.resolve(mosiTheme, _wall),
+    );
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, 3), ink);
     canvas.drawRect(Rect.fromLTWH(0, size.height - 3, size.width, 3), ink);
 
     final spineBorder = Paint()
-      ..color = MosiColors.ink.withValues(alpha: .45)
+      ..color = PlatformPaints.resolve(
+        mosiTheme,
+        MosiColors.ink,
+      ).withValues(alpha: .45)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2 * k;
     for (final (row, seed) in [(0, 11), (1, 37)]) {
@@ -893,13 +1094,23 @@ class _BackShelfPainter extends CustomPainter {
           topLeft: Radius.circular(2 * k),
           topRight: Radius.circular(2 * k),
         );
-        canvas.drawRRect(rect, Paint()..color = _tones[(i * 4 + seed) % 9]);
+        canvas.drawRRect(
+          rect,
+          Paint()
+            ..color = PlatformPaints.resolve(
+              mosiTheme,
+              _tones[(i * 4 + seed) % 9],
+            ),
+        );
         canvas.drawRRect(rect.deflate(k), spineBorder);
         x += w + 3 * k;
         i++;
       }
       final plank = Rect.fromLTWH(0, plankTop, size.width, 12 * k);
-      canvas.drawRect(plank, Paint()..color = _wood);
+      canvas.drawRect(
+        plank,
+        Paint()..color = PlatformPaints.resolve(mosiTheme, _wood),
+      );
       canvas.drawRect(Rect.fromLTWH(0, plank.top, size.width, 3 * k), ink);
       if (row == 0) {
         canvas.drawRect(
@@ -911,7 +1122,8 @@ class _BackShelfPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _BackShelfPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _BackShelfPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 class _DisplayTable extends StatelessWidget {
@@ -921,17 +1133,30 @@ class _DisplayTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border = BorderSide(color: MosiColors.ink, width: 3 * scale);
+    final border = BorderSide(
+      color: PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.ink),
+      width: 3 * scale,
+    );
     return Column(
       children: [
         Container(
           height: 16 * scale,
           decoration: BoxDecoration(
-            color: const Color(0xFFE2C48F),
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              PlatformPaints.shelfEdge,
+            ),
             border: Border(top: border, bottom: border),
           ),
         ),
-        Expanded(child: Container(color: const Color(0xFFC99A5B))),
+        Expanded(
+          child: Container(
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              PlatformPaints.shelfWoodLight,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -944,6 +1169,7 @@ class _StoreBook extends StatelessWidget {
     required this.owned,
     required this.entranceIndex,
     required this.selected,
+    required this.seasonal,
     required this.onTap,
   });
 
@@ -951,6 +1177,7 @@ class _StoreBook extends StatelessWidget {
   final bool owned;
   final int entranceIndex;
   final bool selected;
+  final bool seasonal;
   final VoidCallback onTap;
 
   static const _coverSize = Size(180, 250);
@@ -971,23 +1198,35 @@ class _StoreBook extends StatelessWidget {
       height: _coverSize.height,
       decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: const [
+        boxShadow: [
           // 책장 넘김면(흰 종이)과 그 테두리
           BoxShadow(
-            color: MosiColors.ink,
-            offset: Offset(5, 4),
-            spreadRadius: 1,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.ink,
+            ),
+            offset: PlatformUiEffects.shadow5x4,
+            spreadRadius: PlatformUiDimensions.shadowSpreadRadius1,
           ),
           BoxShadow(
-            color: Color(0xFFFBF8F0),
-            offset: Offset(5, 4),
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              PlatformPaints.storeHighlight,
+            ),
+            offset: PlatformUiEffects.shadow5x4,
             spreadRadius: -1,
           ),
         ],
       ),
       foregroundDecoration: BoxDecoration(
         borderRadius: radius,
-        border: Border.all(color: MosiColors.ink, width: 3),
+        border: Border.all(
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.ink,
+          ),
+          width: 3,
+        ),
       ),
       child: ClipRRect(
         borderRadius: radius,
@@ -1018,10 +1257,16 @@ class _StoreBook extends StatelessWidget {
               width: 12,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: book.spineShade),
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    Colors.black,
+                  ).withValues(alpha: book.spineShade),
                   border: Border(
                     right: BorderSide(
-                      color: MosiColors.ink.withValues(alpha: .5),
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.ink,
+                      ).withValues(alpha: .5),
                       width: 2,
                     ),
                   ),
@@ -1036,12 +1281,12 @@ class _StoreBook extends StatelessWidget {
     final bookBody = AnimatedScale(
       scale: selected ? 1.1 : 1,
       alignment: Alignment.bottomCenter,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutBack,
+      duration: MosiMotion.state,
+      curve: MosiMotion.curve,
       child: AnimatedSlide(
         offset: Offset(0, selected ? -14 / 262 : 0),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutBack,
+        duration: MosiMotion.state,
+        curve: MosiMotion.curve,
         child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.topCenter,
@@ -1050,26 +1295,37 @@ class _StoreBook extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: MosiMotion.state,
                   padding: const EdgeInsets.all(6),
                   margin: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: selected ? MosiColors.violet : Colors.transparent,
+                      color: selected
+                          ? PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.violet,
+                            )
+                          : Colors.transparent,
                       width: 4,
                     ),
                   ),
                   child: cover,
                 ),
-                const ClipPath(
-                  clipper: _StandClipper(),
-                  child: SizedBox(
-                    width: 130,
-                    height: 12,
-                    child: ColoredBox(color: MosiColors.ink),
+                if (!seasonal)
+                  ClipPath(
+                    clipper: _StandClipper(),
+                    child: SizedBox(
+                      width: 130,
+                      height: 12,
+                      child: ColoredBox(
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.ink,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
               ],
             ),
             if (owned) const Positioned(top: 0, right: 40, child: _Bookmark()),
@@ -1126,11 +1382,16 @@ class _BundleCover extends StatelessWidget {
         .map((game) => game.localizedName(locale))
         .toList(growable: false);
     return Container(
-      color: const Color(0xFF151E58),
+      color: PlatformPaints.resolve(
+        MosiColorTheme.of(context),
+        PlatformPaints.storeNavy,
+      ),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          CustomPaint(painter: _BundleCoverPainter()),
+          CustomPaint(
+            painter: _BundleCoverPainter(mosiTheme: MosiColorTheme.of(context)),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 24, 16, 18),
             child: Column(
@@ -1144,9 +1405,12 @@ class _BundleCover extends StatelessWidget {
                     zhHant: 'MOSIGAME  ·  套裝',
                   ),
                   style: MosiFonts.grotesk(
-                    size: 10,
+                    size: PlatformUiDimensions.text10,
                     weight: FontWeight.w700,
-                    color: const Color(0xFFF2D58F),
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      PlatformPaints.shelfGold,
+                    ),
                     letterSpacing: 1,
                   ),
                 ),
@@ -1160,8 +1424,14 @@ class _BundleCover extends StatelessWidget {
                           width: 18,
                           height: 3,
                           color: index == 0
-                              ? const Color(0xFFD45349)
-                              : const Color(0xFFF2D58F),
+                              ? PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  PlatformPaints.storeCoral,
+                                )
+                              : PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  PlatformPaints.shelfGold,
+                                ),
                         ),
                         const SizedBox(width: 7),
                         Expanded(
@@ -1170,9 +1440,12 @@ class _BundleCover extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: MosiFonts.sans(
-                              size: 13,
+                              size: PlatformUiDimensions.text13,
                               weight: FontWeight.w900,
-                              color: Colors.white,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                Colors.white,
+                              ),
                             ),
                           ),
                         ),
@@ -1185,9 +1458,12 @@ class _BundleCover extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: MosiFonts.sans(
-                    size: 20,
+                    size: PlatformUiDimensions.text20,
                     weight: FontWeight.w900,
-                    color: const Color(0xFFF2D58F),
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      PlatformPaints.shelfGold,
+                    ),
                     height: 1.05,
                   ),
                 ),
@@ -1202,16 +1478,28 @@ class _BundleCover extends StatelessWidget {
               height: 28,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0xFFF2D58F),
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  PlatformPaints.shelfGold,
+                ),
                 shape: BoxShape.circle,
-                border: Border.all(color: MosiColors.ink, width: 2),
+                border: Border.all(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.ink,
+                  ),
+                  width: 2,
+                ),
               ),
               child: Text(
                 '${names.length}',
                 style: MosiFonts.grotesk(
-                  size: 12,
+                  size: PlatformUiDimensions.text12,
                   weight: FontWeight.w900,
-                  color: const Color(0xFF151E58),
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.storeNavy,
+                  ),
                 ),
               ),
             ),
@@ -1223,10 +1511,16 @@ class _BundleCover extends StatelessWidget {
 }
 
 class _BundleCoverPainter extends CustomPainter {
+  final MosiColorTheme mosiTheme;
+  const _BundleCoverPainter({this.mosiTheme = MosiColorTheme.base});
+
   @override
   void paint(Canvas canvas, Size size) {
     final gold = Paint()
-      ..color = const Color(0x55F2D58F)
+      ..color = PlatformPaints.resolve(
+        mosiTheme,
+        PlatformPaints.shelfGoldAlpha55,
+      )
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     for (var i = 0; i < 4; i++) {
@@ -1242,7 +1536,10 @@ class _BundleCoverPainter extends CustomPainter {
       );
     }
     final flower = Paint()
-      ..color = const Color(0x77D45349)
+      ..color = PlatformPaints.resolve(
+        mosiTheme,
+        PlatformPaints.storeCoralAlpha77,
+      )
       ..style = PaintingStyle.fill;
     for (final point in [
       Offset(size.width - 22, size.height * .36),
@@ -1260,7 +1557,8 @@ class _BundleCoverPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _BundleCoverPainter).mosiTheme != mosiTheme || (false);
 }
 
 class _StandClipper extends CustomClipper<Path> {
@@ -1286,12 +1584,16 @@ class _Bookmark extends StatelessWidget {
   final double height;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size(width, height), painter: const _BookmarkPainter());
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(width, height),
+    painter: _BookmarkPainter(mosiTheme: MosiColorTheme.of(context)),
+  );
 }
 
 class _BookmarkPainter extends CustomPainter {
-  const _BookmarkPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _BookmarkPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1302,18 +1604,22 @@ class _BookmarkPainter extends CustomPainter {
       ..lineTo(size.width / 2, size.height * .8)
       ..lineTo(0, size.height)
       ..close();
-    canvas.drawPath(path, Paint()..color = MosiColors.red);
+    canvas.drawPath(
+      path,
+      Paint()..color = PlatformPaints.resolve(mosiTheme, MosiColors.red),
+    );
     canvas.drawPath(
       path,
       Paint()
-        ..color = MosiColors.ink
+        ..color = PlatformPaints.resolve(mosiTheme, MosiColors.ink)
         ..style = PaintingStyle.stroke
         ..strokeWidth = size.width > 12 ? 2 : 1.5,
     );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _BookmarkPainter).mosiTheme != mosiTheme || (false);
 }
 
 /// 아직 공개되지 않은 게임 자리의 크라프트 상자 표지입니다.
@@ -1323,20 +1629,26 @@ class _ComingSoonCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.maybeLocaleOf(context);
-    const tape = Color(0xFF6E4B28);
+    final tape = PlatformPaints.resolve(
+      MosiColorTheme.of(context),
+      PlatformPaints.shelfWood,
+    );
     return ColoredBox(
-      color: const Color(0xFFCDA873),
+      color: PlatformPaints.resolve(
+        MosiColorTheme.of(context),
+        PlatformPaints.shelfWoodHighlight,
+      ),
       child: Stack(
         alignment: Alignment.center,
         children: [
-          const Positioned(
+          Positioned(
             left: 94,
             top: 0,
             bottom: 0,
             width: 3,
             child: ColoredBox(color: tape),
           ),
-          const Positioned(
+          Positioned(
             left: 0,
             right: 0,
             top: 118,
@@ -1351,18 +1663,30 @@ class _ComingSoonCover extends StatelessWidget {
               height: 72,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: MosiColors.cream,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.cream,
+                ),
                 shape: BoxShape.circle,
-                border: Border.all(color: MosiColors.ink, width: 2.5),
+                border: Border.all(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.ink,
+                  ),
+                  width: 2.5,
+                ),
               ),
               child: Text(
                 '입고\n예정'.localized,
                 textAlign: TextAlign.center,
                 style: MosiFonts.sans(
                   locale: locale,
-                  size: 15,
+                  size: PlatformUiDimensions.text15,
                   weight: FontWeight.w700,
-                  color: MosiColors.ink,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.ink,
+                  ),
                   height: 1.2,
                 ),
               ),
@@ -1377,9 +1701,12 @@ class _ComingSoonCover extends StatelessWidget {
               textAlign: TextAlign.center,
               style: MosiFonts.grotesk(
                 locale: locale,
-                size: 9,
+                size: PlatformUiDimensions.text9,
                 weight: FontWeight.w700,
-                color: const Color(0xFF5A3E1E),
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  PlatformPaints.shelfWoodDeep,
+                ),
                 letterSpacing: 3,
               ),
             ),
@@ -1412,8 +1739,19 @@ class _TapedNote extends StatelessWidget {
       width: 170,
       padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
       decoration: BoxDecoration(
-        color: MosiColors.white,
-        border: dashed ? null : Border.all(color: MosiColors.ink, width: 2),
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.white,
+        ),
+        border: dashed
+            ? null
+            : Border.all(
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.ink,
+                ),
+                width: 2,
+              ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1427,9 +1765,12 @@ class _TapedNote extends StatelessWidget {
               maxLines: 1,
               style: MosiFonts.sans(
                 locale: locale,
-                size: 15,
+                size: PlatformUiDimensions.text15,
                 weight: FontWeight.w700,
-                color: MosiColors.ink,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.ink,
+                ),
                 height: 1.25,
               ),
             ),
@@ -1438,8 +1779,11 @@ class _TapedNote extends StatelessWidget {
             sub,
             style: MosiFonts.sans(
               locale: locale,
-              size: 11,
-              color: MosiColors.muted,
+              size: PlatformUiDimensions.text11,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.muted,
+              ),
               height: 1.3,
             ),
           ),
@@ -1453,7 +1797,14 @@ class _TapedNote extends StatelessWidget {
         alignment: Alignment.topCenter,
         children: [
           if (dashed)
-            MosiDashedBorder(color: MosiColors.ink, radius: 0, child: body)
+            MosiDashedBorder(
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.ink,
+              ),
+              radius: 0,
+              child: body,
+            )
           else
             body,
           Positioned(
@@ -1461,7 +1812,10 @@ class _TapedNote extends StatelessWidget {
             child: Container(
               width: 44,
               height: 14,
-              color: MosiColors.sun.withValues(alpha: .85),
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.sun,
+              ).withValues(alpha: .85),
             ),
           ),
         ],
@@ -1504,11 +1858,26 @@ class _CounterCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(compact ? 18 : 30, 0, compact ? 16 : 26, 0),
       decoration: BoxDecoration(
-        color: MosiColors.white,
-        border: Border.all(color: MosiColors.ink, width: 3),
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.white,
+        ),
+        border: Border.all(
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.ink,
+          ),
+          width: 3,
+        ),
         borderRadius: BorderRadius.circular(14),
-        boxShadow: const [
-          BoxShadow(color: Color(0xFF1E1470), offset: Offset(8, 8)),
+        boxShadow: [
+          BoxShadow(
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              PlatformPaints.storeBrandDeep,
+            ),
+            offset: PlatformUiEffects.shadow8x8,
+          ),
         ],
       ),
       child: Row(
@@ -1517,10 +1886,7 @@ class _CounterCard extends StatelessWidget {
             // 고른 책이 바뀌면 이전 설명은 위로 빠지고 새 설명이 아래에서
             // 올라옵니다(로비 연출 11번).
             child: AnimatedSwitcher(
-              duration: MosiMotion.of(
-                context,
-                const Duration(milliseconds: 260),
-              ),
+              duration: MosiMotion.of(context, MosiMotion.fade),
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeInCubic,
               layoutBuilder: (current, previous) => Stack(
@@ -1561,7 +1927,10 @@ class _CounterCard extends StatelessWidget {
                             locale: locale,
                             size: compact ? 22 : 30,
                             weight: FontWeight.w700,
-                            color: MosiColors.navy,
+                            color: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.navy,
+                            ),
                             height: 1.2,
                           ),
                         ),
@@ -1571,8 +1940,11 @@ class _CounterCard extends StatelessWidget {
                             meta,
                             style: MosiFonts.sans(
                               locale: locale,
-                              size: 13,
-                              color: MosiColors.muted,
+                              size: PlatformUiDimensions.text13,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                MosiColors.muted,
+                              ),
                             ),
                           ),
                       ],
@@ -1584,7 +1956,10 @@ class _CounterCard extends StatelessWidget {
                       style: MosiFonts.sans(
                         locale: locale,
                         size: compact ? 13 : 15,
-                        color: const Color(0xFF4A4766),
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          PlatformPaints.mutedStrong,
+                        ),
                         height: 1.5,
                       ),
                     ),
@@ -1603,9 +1978,12 @@ class _CounterCard extends StatelessWidget {
                   context.l10n.chooseFrame,
                   style: MosiFonts.sans(
                     locale: locale,
-                    size: 14,
+                    size: PlatformUiDimensions.text14,
                     weight: FontWeight.w700,
-                    color: MosiColors.violet,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.violet,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1618,8 +1996,11 @@ class _CounterCard extends StatelessWidget {
                       context.l10n.ownedDot,
                       style: MosiFonts.sans(
                         locale: locale,
-                        size: 13,
-                        color: MosiColors.muted,
+                        size: PlatformUiDimensions.text13,
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.muted,
+                        ),
                       ),
                     ),
                   ],
@@ -1631,10 +2012,13 @@ class _CounterCard extends StatelessWidget {
           if (showDetails) ...[
             MosiButton(
               label: context.l10n.details,
-              background: MosiColors.white,
+              background: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.white,
+              ),
               height: compact ? 54 : 62,
-              radius: 10,
-              shadowOffset: 5,
+              radius: PlatformUiDimensions.buttonRadius10,
+              shadowOffset: PlatformUiDimensions.buttonShadowOffset5,
               fontSize: compact ? 15 : 18,
               padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22),
               onPressed: onDetails,
@@ -1647,10 +2031,13 @@ class _CounterCard extends StatelessWidget {
             child: IntrinsicWidth(
               child: MosiButton(
                 label: buttonLabel,
-                background: MosiColors.white,
+                background: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.white,
+                ),
                 height: compact ? 54 : 62,
-                radius: 10,
-                shadowOffset: 5,
+                radius: PlatformUiDimensions.buttonRadius10,
+                shadowOffset: PlatformUiDimensions.buttonShadowOffset5,
                 fontSize: compact ? 16 : 20,
                 expand: true,
                 onPressed: onPressed,
@@ -1675,8 +2062,17 @@ class _StatusTag extends StatelessWidget {
       height: 28,
       padding: const EdgeInsets.fromLTRB(10, 0, 12, 0),
       decoration: BoxDecoration(
-        color: MosiColors.sun,
-        border: Border.all(color: MosiColors.ink, width: 2),
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.sun,
+        ),
+        border: Border.all(
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.ink,
+          ),
+          width: 2,
+        ),
         borderRadius: const BorderRadius.horizontal(
           left: Radius.circular(4),
           right: Radius.circular(14),
@@ -1689,9 +2085,18 @@ class _StatusTag extends StatelessWidget {
             width: 9,
             height: 9,
             decoration: BoxDecoration(
-              color: MosiColors.white,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.white,
+              ),
               shape: BoxShape.circle,
-              border: Border.all(color: MosiColors.ink, width: 2),
+              border: Border.all(
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.ink,
+                ),
+                width: 2,
+              ),
             ),
           ),
           const SizedBox(width: 7),
@@ -1699,9 +2104,12 @@ class _StatusTag extends StatelessWidget {
             label,
             style: MosiFonts.sans(
               locale: locale,
-              size: 14,
+              size: PlatformUiDimensions.text14,
               weight: FontWeight.w700,
-              color: MosiColors.ink,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.ink,
+              ),
               height: 1,
             ),
           ),
@@ -1722,8 +2130,8 @@ class TabletStoreMafiaDetail extends StatefulWidget {
 
 class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
     with TickerProviderStateMixin {
-  static const _bg = Color(0xFF0A0D12);
-  static const _red = Color(0xFFFF4D4D);
+  static const _bg = PlatformPaints.storeInk;
+  static const _red = PlatformPaints.storeDanger;
 
   late final AnimationController _trailer = AnimationController(
     vsync: this,
@@ -1746,9 +2154,15 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
   @override
   Widget build(BuildContext context) {
     return _DesignCanvas(
-      color: _bg,
+      color: _storeTheme(
+        PlatformPaints.resolve(MosiColorTheme.of(context), _bg),
+        mosiTheme: MosiColorTheme.of(context),
+      ),
       child: ColoredBox(
-        color: _bg,
+        color: _storeTheme(
+          PlatformPaints.resolve(MosiColorTheme.of(context), _bg),
+          mosiTheme: MosiColorTheme.of(context),
+        ),
         child: Stack(
           children: [
             Positioned(
@@ -1761,7 +2175,7 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                 fit: BoxFit.cover,
               ),
             ),
-            const Positioned(
+            Positioned(
               left: 0,
               right: 0,
               top: 0,
@@ -1770,9 +2184,18 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      Color(0xEB0A0D12),
-                      Color(0x8C0A0D12),
-                      Color(0x330A0D12),
+                      PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.storeInkAlphaEB,
+                      ),
+                      PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.storeInkAlpha8C,
+                      ),
+                      PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.storeInkAlpha33,
+                      ),
                     ],
                     stops: [0, 0.45, 1],
                   ),
@@ -1785,7 +2208,10 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
               top: 0,
               height: 72,
               child: ColoredBox(
-                color: Colors.black,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  Colors.black,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
                   child: Row(
@@ -1802,11 +2228,14 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                           zhHans: '正在播放 · 预告片',
                           zhHant: '正在播放 · 預告片',
                         ),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'BebasNeue',
-                          fontSize: 22,
+                          fontSize: PlatformUiDimensions.text22,
                           letterSpacing: 6,
-                          color: Color(0xFFE8EEF5),
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            PlatformPaints.storePaper,
+                          ),
                         ),
                       ),
                       const Spacer(),
@@ -1827,13 +2256,16 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'MAFIA',
                     style: TextStyle(
                       fontFamily: 'BebasNeue',
-                      fontSize: 20,
+                      fontSize: PlatformUiDimensions.text20,
                       letterSpacing: 8,
-                      color: _red,
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        _red,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1841,9 +2273,12 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                     '마피아'.localized,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 70,
+                      size: PlatformUiDimensions.text70,
                       weight: FontWeight.w700,
-                      color: MosiColors.white,
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.white,
+                      ),
                       letterSpacing: -3,
                       height: 1,
                     ),
@@ -1853,9 +2288,12 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                     '오늘 밤, 이 테이블 누군가는\n거짓말을 하고 있다.'.localized,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 19,
+                      size: PlatformUiDimensions.text19,
                       weight: FontWeight.w600,
-                      color: const Color(0xFFE8EEF5),
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.storePaper,
+                      ),
                       height: 1.5,
                     ),
                   ),
@@ -1865,8 +2303,11 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                         .localized,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 14,
-                      color: const Color(0xFFC9D2DD),
+                      size: PlatformUiDimensions.text14,
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.storeSoft,
+                      ),
                       height: 1.65,
                     ),
                   ),
@@ -1884,7 +2325,10 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(4),
                             border: Border.all(
-                              color: const Color(0x99FFFFFF),
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                PlatformPaints.whiteAlpha99,
+                              ),
                               width: 1.5,
                             ),
                           ),
@@ -1892,9 +2336,12 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                             tag.localized,
                             style: MosiFonts.sans(
                               locale: Localizations.maybeLocaleOf(context),
-                              size: 13,
+                              size: PlatformUiDimensions.text13,
                               weight: FontWeight.w600,
-                              color: MosiColors.white,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                MosiColors.white,
+                              ),
                             ),
                           ),
                         ),
@@ -1923,14 +2370,26 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
               child: Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: _bg,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    _bg,
+                  ),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: MosiColors.ink, width: 3),
-                  boxShadow: const [
+                  border: Border.all(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.ink,
+                    ),
+                    width: 3,
+                  ),
+                  boxShadow: [
                     BoxShadow(
-                      color: Color(0x99000000),
-                      blurRadius: 60,
-                      offset: Offset(0, 30),
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.blackAlpha99,
+                      ),
+                      blurRadius: PlatformUiDimensions.shadowBlurRadius60,
+                      offset: PlatformUiEffects.shadow0x30,
                     ),
                   ],
                 ),
@@ -1951,11 +2410,20 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                   horizontal: 40,
                   vertical: 26,
                 ),
-                decoration: const BoxDecoration(
-                  color: MosiColors.white,
+                decoration: BoxDecoration(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.white,
+                  ),
                   borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
                   border: Border(
-                    top: BorderSide(color: MosiColors.ink, width: 3),
+                    top: BorderSide(
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.ink,
+                      ),
+                      width: 3,
+                    ),
                   ),
                 ),
                 child: Row(
@@ -1983,18 +2451,30 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                                         locale: Localizations.maybeLocaleOf(
                                           context,
                                         ),
-                                        size: 26,
+                                        size: PlatformUiDimensions.text26,
                                         weight: FontWeight.w700,
-                                        color: MosiColors.navy,
+                                        color: PlatformPaints.resolve(
+                                          MosiColorTheme.of(context),
+                                          MosiColors.navy,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    const MosiPill(
+                                    MosiPill(
                                       label: 'NEW',
-                                      color: MosiColors.white,
-                                      background: MosiColors.red,
-                                      borderColor: MosiColors.ink,
-                                      fontSize: 11,
+                                      color: PlatformPaints.resolve(
+                                        MosiColorTheme.of(context),
+                                        MosiColors.white,
+                                      ),
+                                      background: PlatformPaints.resolve(
+                                        MosiColorTheme.of(context),
+                                        MosiColors.red,
+                                      ),
+                                      borderColor: PlatformPaints.resolve(
+                                        MosiColorTheme.of(context),
+                                        MosiColors.ink,
+                                      ),
+                                      fontSize: PlatformUiDimensions.text11,
                                       padding: EdgeInsets.symmetric(
                                         horizontal: 8,
                                         vertical: 2,
@@ -2010,8 +2490,11 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                                     locale: Localizations.maybeLocaleOf(
                                       context,
                                     ),
-                                    size: 13,
-                                    color: MosiColors.muted,
+                                    size: PlatformUiDimensions.text13,
+                                    color: PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      MosiColors.muted,
+                                    ),
                                     height: 1.55,
                                   ),
                                 ),
@@ -2025,10 +2508,13 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                     Expanded(
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 26),
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           border: Border.symmetric(
                             vertical: BorderSide(
-                              color: Color(0xFFE4E1EE),
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                PlatformPaints.divider,
+                              ),
                               width: 2,
                             ),
                           ),
@@ -2041,21 +2527,60 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                               '구성품 · 역할 카드 43종'.localized,
                               style: MosiFonts.sans(
                                 locale: Localizations.maybeLocaleOf(context),
-                                size: 14,
+                                size: PlatformUiDimensions.text14,
                                 weight: FontWeight.w700,
-                                color: MosiColors.navy,
+                                color: PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  MosiColors.navy,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 10),
                             Row(
                               children: [
-                                for (final (role, color) in const [
-                                  ('시민', MosiColors.sky),
-                                  ('경찰', MosiColors.sky),
-                                  ('의사', MosiColors.sky),
-                                  ('마피아', Color(0xFFFF0000)),
-                                  ('스파이', Color(0xFFFF0000)),
-                                  ('광대', MosiColors.sun),
+                                for (final (role, color) in [
+                                  (
+                                    '시민',
+                                    PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      MosiColors.sky,
+                                    ),
+                                  ),
+                                  (
+                                    '경찰',
+                                    PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      MosiColors.sky,
+                                    ),
+                                  ),
+                                  (
+                                    '의사',
+                                    PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      MosiColors.sky,
+                                    ),
+                                  ),
+                                  (
+                                    '마피아',
+                                    PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      PlatformPaints.saleRed,
+                                    ),
+                                  ),
+                                  (
+                                    '스파이',
+                                    PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      PlatformPaints.saleRed,
+                                    ),
+                                  ),
+                                  (
+                                    '광대',
+                                    PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      MosiColors.sun,
+                                    ),
+                                  ),
                                 ]) ...[
                                   _RoleChip(name: role.localized, color: color),
                                   const SizedBox(width: 8),
@@ -2066,8 +2591,11 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                                     locale: Localizations.maybeLocaleOf(
                                       context,
                                     ),
-                                    size: 16,
-                                    color: const Color(0xFF8C8AA8),
+                                    size: PlatformUiDimensions.text16,
+                                    color: PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      PlatformPaints.muted,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -2077,8 +2605,11 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                               '시민 19 · 마피아 15 · 중립 9 · 비밀 투표 · 밤낮 진행'.localized,
                               style: MosiFonts.sans(
                                 locale: Localizations.maybeLocaleOf(context),
-                                size: 12,
-                                color: MosiColors.muted,
+                                size: PlatformUiDimensions.text12,
+                                color: PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  MosiColors.muted,
+                                ),
                               ),
                             ),
                           ],
@@ -2100,8 +2631,11 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                                 : context.l10n.purchaseSoon,
                             style: MosiFonts.grotesk(
                               locale: Localizations.maybeLocaleOf(context),
-                              size: 30,
-                              color: MosiColors.navy,
+                              size: PlatformUiDimensions.text30,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                MosiColors.navy,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -2109,12 +2643,19 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                             label: widget.game?.isAccessible == true
                                 ? context.l10n.playFromShelf
                                 : context.l10n.purchaseSoon,
-                            background: MosiColors.red,
-                            foreground: MosiColors.white,
-                            height: 60,
-                            fontSize: 18,
-                            radius: 12,
-                            shadowOffset: 5,
+                            background: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.red,
+                            ),
+                            foreground: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.white,
+                            ),
+                            height: PlatformUiDimensions.buttonHeight60,
+                            fontSize: PlatformUiDimensions.buttonFontSize18,
+                            radius: PlatformUiDimensions.buttonRadius12,
+                            shadowOffset:
+                                PlatformUiDimensions.buttonShadowOffset5,
                             expand: true,
                             onPressed: () => widget.game?.isAccessible == true
                                 ? Navigator.of(context).pop('mafia')
@@ -2125,8 +2666,11 @@ class _TabletStoreMafiaDetailState extends State<TabletStoreMafiaDetail>
                             '구매·복원 기능은 준비 중이에요'.localized,
                             style: MosiFonts.sans(
                               locale: Localizations.maybeLocaleOf(context),
-                              size: 11,
-                              color: const Color(0xFF8C8AA8),
+                              size: PlatformUiDimensions.text11,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                PlatformPaints.muted,
+                              ),
                             ),
                           ),
                         ],
@@ -2155,9 +2699,12 @@ class _LetterboxButton extends StatelessWidget {
       label: label,
       onPressed: onPressed,
       variant: MosiButtonVariant.outline,
-      foreground: MosiColors.white,
-      height: 42,
-      fontSize: 15,
+      foreground: PlatformPaints.resolve(
+        MosiColorTheme.of(context),
+        MosiColors.white,
+      ),
+      height: PlatformUiDimensions.buttonHeight42,
+      fontSize: PlatformUiDimensions.buttonFontSize15,
       padding: const EdgeInsets.symmetric(horizontal: 16),
     );
   }
@@ -2176,9 +2723,18 @@ class _RoleChip extends StatelessWidget {
       height: 70,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: MosiColors.white,
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.white,
+        ),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: MosiColors.ink, width: 2.5),
+        border: Border.all(
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.ink,
+          ),
+          width: 2.5,
+        ),
       ),
       child: Column(
         children: [
@@ -2188,9 +2744,12 @@ class _RoleChip extends StatelessWidget {
             name,
             style: MosiFonts.sans(
               locale: Localizations.maybeLocaleOf(context),
-              size: 10,
+              size: PlatformUiDimensions.text10,
               weight: FontWeight.w700,
-              color: MosiColors.ink,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.ink,
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -2216,9 +2775,18 @@ class _BgmCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: const Color(0xC70A0D12),
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          PlatformPaints.storeInkAlphaC7,
+        ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0x38FFFFFF), width: 1.5),
+        border: Border.all(
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            PlatformPaints.whiteAlpha38,
+          ),
+          width: 1.5,
+        ),
       ),
       child: AnimatedBuilder(
         animation: animation,
@@ -2233,14 +2801,35 @@ class _BgmCard extends StatelessWidget {
                   height: 54,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.black, width: 2),
-                    gradient: const RadialGradient(
+                    border: Border.all(
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        Colors.black,
+                      ),
+                      width: 2,
+                    ),
+                    gradient: RadialGradient(
                       colors: [
-                        Color(0xFF111111),
-                        Color(0xFF1E242C),
-                        Color(0xFF111111),
-                        Color(0xFF1E242C),
-                        Color(0xFF111111),
+                        PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          PlatformPaints.ink,
+                        ),
+                        PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          PlatformPaints.storePanel,
+                        ),
+                        PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          PlatformPaints.ink,
+                        ),
+                        PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          PlatformPaints.storePanel,
+                        ),
+                        PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          PlatformPaints.ink,
+                        ),
                       ],
                     ),
                   ),
@@ -2249,9 +2838,18 @@ class _BgmCard extends StatelessWidget {
                     width: 18,
                     height: 18,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF4D4D),
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.storeDanger,
+                      ),
                       shape: BoxShape.circle,
-                      border: Border.all(color: MosiColors.ink, width: 2),
+                      border: Border.all(
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.ink,
+                        ),
+                        width: 2,
+                      ),
                     ),
                   ),
                 ),
@@ -2268,11 +2866,17 @@ class _BgmCard extends StatelessWidget {
                           (playing ? '배경 음악 · 재생 중' : '배경 음악 · 준비 중').localized,
                           style: MosiFonts.sans(
                             locale: Localizations.maybeLocaleOf(context),
-                            size: 11,
+                            size: PlatformUiDimensions.text11,
                             weight: FontWeight.w700,
                             color: playing
-                                ? MosiColors.lime
-                                : const Color(0xFF9AA6B5),
+                                ? PlatformPaints.resolve(
+                                    MosiColorTheme.of(context),
+                                    MosiColors.lime,
+                                  )
+                                : PlatformPaints.resolve(
+                                    MosiColorTheme.of(context),
+                                    PlatformPaints.storeMuted,
+                                  ),
                             letterSpacing: 1,
                           ),
                         ),
@@ -2307,7 +2911,10 @@ class _BgmCard extends StatelessWidget {
                                                           .abs()
                                             : 0.3),
                                     decoration: BoxDecoration(
-                                      color: MosiColors.lime,
+                                      color: PlatformPaints.resolve(
+                                        MosiColorTheme.of(context),
+                                        MosiColors.lime,
+                                      ),
                                       borderRadius: BorderRadius.circular(2),
                                     ),
                                   ),
@@ -2324,9 +2931,12 @@ class _BgmCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: MosiFonts.sans(
                         locale: Localizations.maybeLocaleOf(context),
-                        size: 15,
+                        size: PlatformUiDimensions.text15,
                         weight: FontWeight.w700,
-                        color: MosiColors.white,
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.white,
+                        ),
                       ),
                     ),
                   ],
@@ -2355,13 +2965,25 @@ class _BgmCard extends StatelessWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: MosiColors.white,
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.white,
+                      ),
                       shape: BoxShape.circle,
-                      border: Border.all(color: MosiColors.ink, width: 2),
+                      border: Border.all(
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.ink,
+                        ),
+                        width: 2,
+                      ),
                     ),
                     child: Icon(
                       playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      color: const Color(0xFF0A0D12),
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.storeInk,
+                      ),
                     ),
                   ),
                 ),
@@ -2407,16 +3029,27 @@ class _Trailer extends StatelessWidget {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: dark ? const Color(0xBF000000) : const Color(0xB3000000),
+          color: dark
+              ? PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  PlatformPaints.blackAlphaBF,
+                )
+              : PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  PlatformPaints.blackAlphaB3,
+                ),
           borderRadius: BorderRadius.circular(4),
         ),
         child: Text(
           text,
           style: MosiFonts.sans(
             locale: Localizations.maybeLocaleOf(context),
-            size: 17,
+            size: PlatformUiDimensions.text17,
             weight: FontWeight.w600,
-            color: MosiColors.white,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.white,
+            ),
           ),
         ),
       );
@@ -2445,11 +3078,20 @@ class _Trailer extends StatelessWidget {
           f1o,
           f1s,
           DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: Alignment(0, -0.1),
                 radius: 0.9,
-                colors: [Color(0xFF1F2A3A), Color(0xFF0A0D12)],
+                colors: [
+                  PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.storePanelMuted,
+                  ),
+                  PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.storeInk,
+                  ),
+                ],
               ),
             ),
             child: Column(
@@ -2460,15 +3102,27 @@ class _Trailer extends StatelessWidget {
                   height: 214,
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: MosiColors.ink,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.ink,
+                    ),
                     borderRadius: BorderRadius.circular(18),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x2EFFC400), blurRadius: 60),
+                    boxShadow: [
+                      BoxShadow(
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          PlatformPaints.storeGoldAlpha2E,
+                        ),
+                        blurRadius: PlatformUiDimensions.shadowBlurRadius60,
+                      ),
                     ],
                   ),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF10131A),
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.storeRaised,
+                      ),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Column(
@@ -2480,9 +3134,12 @@ class _Trailer extends StatelessWidget {
                           '밤이 되었습니다'.localized,
                           style: MosiFonts.sans(
                             locale: Localizations.maybeLocaleOf(context),
-                            size: 22,
+                            size: PlatformUiDimensions.text22,
                             weight: FontWeight.w700,
-                            color: MosiColors.white,
+                            color: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.white,
+                            ),
                           ),
                         ),
                       ],
@@ -2499,11 +3156,20 @@ class _Trailer extends StatelessWidget {
           f2o,
           f2s,
           DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: Alignment(0, -0.1),
                 radius: 0.9,
-                colors: [Color(0xFF3A1418), Color(0xFF0A0D12)],
+                colors: [
+                  PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.storeDangerDeep,
+                  ),
+                  PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.storeInk,
+                  ),
+                ],
               ),
             ),
             child: Column(
@@ -2517,13 +3183,19 @@ class _Trailer extends StatelessWidget {
                       height: 280,
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: MosiColors.ink,
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.ink,
+                        ),
                         borderRadius: BorderRadius.circular(26),
                       ),
                       child: Container(
                         padding: const EdgeInsets.only(top: 18),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1E2A3A),
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            PlatformPaints.storePanelBlue,
+                          ),
                           borderRadius: BorderRadius.circular(19),
                         ),
                         child: Stack(
@@ -2537,9 +3209,12 @@ class _Trailer extends StatelessWidget {
                                     locale: Localizations.maybeLocaleOf(
                                       context,
                                     ),
-                                    size: 11,
+                                    size: PlatformUiDimensions.text11,
                                     weight: FontWeight.w700,
-                                    color: const Color(0xFFFF8A8A),
+                                    color: PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      PlatformPaints.saleSoft,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -2549,9 +3224,12 @@ class _Trailer extends StatelessWidget {
                                     locale: Localizations.maybeLocaleOf(
                                       context,
                                     ),
-                                    size: 13,
+                                    size: PlatformUiDimensions.text13,
                                     weight: FontWeight.w700,
-                                    color: MosiColors.white,
+                                    color: PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      MosiColors.white,
+                                    ),
                                   ),
                                 ),
                                 for (final (i, (who, name)) in const [
@@ -2568,13 +3246,25 @@ class _Trailer extends StatelessWidget {
                                     ),
                                     decoration: BoxDecoration(
                                       color: i == 1
-                                          ? const Color(0x40FF4D4D)
-                                          : const Color(0x14FFFFFF),
+                                          ? PlatformPaints.resolve(
+                                              MosiColorTheme.of(context),
+                                              PlatformPaints.storeDangerAlpha40,
+                                            )
+                                          : PlatformPaints.resolve(
+                                              MosiColorTheme.of(context),
+                                              PlatformPaints.whiteAlpha14,
+                                            ),
                                       borderRadius: BorderRadius.circular(8),
                                       border: Border.all(
                                         color: i == 1
-                                            ? const Color(0xFFFF4D4D)
-                                            : const Color(0x33FFFFFF),
+                                            ? PlatformPaints.resolve(
+                                                MosiColorTheme.of(context),
+                                                PlatformPaints.storeDanger,
+                                              )
+                                            : PlatformPaints.resolve(
+                                                MosiColorTheme.of(context),
+                                                PlatformPaints.whiteAlpha33,
+                                              ),
                                         width: 2,
                                       ),
                                     ),
@@ -2591,9 +3281,12 @@ class _Trailer extends StatelessWidget {
                                             locale: Localizations.maybeLocaleOf(
                                               context,
                                             ),
-                                            size: 12,
+                                            size: PlatformUiDimensions.text12,
                                             weight: FontWeight.w700,
-                                            color: MosiColors.white,
+                                            color: PlatformPaints.resolve(
+                                              MosiColorTheme.of(context),
+                                              MosiColors.white,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -2605,10 +3298,13 @@ class _Trailer extends StatelessWidget {
                             Positioned(
                               right: 6,
                               top: 70 + aimY,
-                              child: const Icon(
+                              child: Icon(
                                 Icons.gps_fixed_rounded,
                                 size: 34,
-                                color: Color(0xFFFF4D4D),
+                                color: PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  PlatformPaints.storeDanger,
+                                ),
                               ),
                             ),
                           ],
@@ -2625,15 +3321,22 @@ class _Trailer extends StatelessWidget {
                             Container(
                               width: 26,
                               height: 12,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFFF0000),
+                              decoration: BoxDecoration(
+                                color: PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  PlatformPaints.saleRed,
+                                ),
                                 borderRadius: BorderRadius.all(
                                   Radius.elliptical(13, 6),
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Color(0xFFFF0000),
-                                    blurRadius: 18,
+                                    color: PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      PlatformPaints.saleRed,
+                                    ),
+                                    blurRadius:
+                                        PlatformUiDimensions.shadowBlurRadius18,
                                   ),
                                 ],
                               ),
@@ -2654,17 +3357,23 @@ class _Trailer extends StatelessWidget {
           f3o,
           f3s,
           ColoredBox(
-            color: const Color(0xFFFFC400),
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              PlatformPaints.storeGold,
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
+                Text(
                   'DAY 2',
                   style: TextStyle(
                     fontFamily: 'BebasNeue',
-                    fontSize: 26,
+                    fontSize: PlatformUiDimensions.text26,
                     letterSpacing: 8,
-                    color: MosiColors.ink,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.ink,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -2672,9 +3381,12 @@ class _Trailer extends StatelessWidget {
                   '아침이 밝았어요'.localized,
                   style: MosiFonts.sans(
                     locale: Localizations.maybeLocaleOf(context),
-                    size: 34,
+                    size: PlatformUiDimensions.text34,
                     weight: FontWeight.w700,
-                    color: MosiColors.ink,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.ink,
+                    ),
                     letterSpacing: -1,
                   ),
                 ),
@@ -2686,7 +3398,10 @@ class _Trailer extends StatelessWidget {
                   ),
                   radius: 12,
                   shadowOffset: 5,
-                  shadowColor: MosiColors.ink,
+                  shadowColor: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.ink,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -2728,9 +3443,12 @@ class _Trailer extends StatelessWidget {
                         ),
                         style: MosiFonts.sans(
                           locale: Localizations.maybeLocaleOf(context),
-                          size: 16,
+                          size: PlatformUiDimensions.text16,
                           weight: FontWeight.w700,
-                          color: MosiColors.ink,
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.ink,
+                          ),
                         ),
                       ),
                     ],
@@ -2746,23 +3464,35 @@ class _Trailer extends StatelessWidget {
           f4o,
           f4s,
           DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: Alignment(0, -0.2),
                 radius: 0.95,
-                colors: [Color(0xFF24314A), Color(0xFF0A0D12)],
+                colors: [
+                  PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.storeSlate,
+                  ),
+                  PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.storeInk,
+                  ),
+                ],
               ),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
+                Text(
                   'SECRET VOTE',
                   style: TextStyle(
                     fontFamily: 'BebasNeue',
-                    fontSize: 24,
+                    fontSize: PlatformUiDimensions.text24,
                     letterSpacing: 8,
-                    color: Color(0xFFE8EEF5),
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      PlatformPaints.storePaper,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 22),
@@ -2783,11 +3513,20 @@ class _Trailer extends StatelessWidget {
                           vertical: 14,
                         ),
                         color: votes == 3
-                            ? const Color(0xFFFF4D4D)
-                            : MosiColors.cream,
+                            ? PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                PlatformPaints.storeDanger,
+                              )
+                            : PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                MosiColors.cream,
+                              ),
                         radius: 12,
                         shadowOffset: 4,
-                        shadowColor: Colors.black,
+                        shadowColor: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          Colors.black,
+                        ),
                         child: Column(
                           children: [
                             MosiFace(characterId: face(who), size: 52),
@@ -2796,11 +3535,17 @@ class _Trailer extends StatelessWidget {
                               name.localized,
                               style: MosiFonts.sans(
                                 locale: Localizations.maybeLocaleOf(context),
-                                size: 14,
+                                size: PlatformUiDimensions.text14,
                                 weight: FontWeight.w700,
                                 color: votes == 3
-                                    ? MosiColors.white
-                                    : MosiColors.navy,
+                                    ? PlatformPaints.resolve(
+                                        MosiColorTheme.of(context),
+                                        MosiColors.white,
+                                      )
+                                    : PlatformPaints.resolve(
+                                        MosiColorTheme.of(context),
+                                        MosiColors.navy,
+                                      ),
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -2813,10 +3558,16 @@ class _Trailer extends StatelessWidget {
                               ),
                               style: MosiFonts.grotesk(
                                 locale: Localizations.maybeLocaleOf(context),
-                                size: 18,
+                                size: PlatformUiDimensions.text18,
                                 color: votes == 3
-                                    ? MosiColors.white
-                                    : MosiColors.navy,
+                                    ? PlatformPaints.resolve(
+                                        MosiColorTheme.of(context),
+                                        MosiColors.white,
+                                      )
+                                    : PlatformPaints.resolve(
+                                        MosiColorTheme.of(context),
+                                        MosiColors.navy,
+                                      ),
                               ),
                             ),
                           ],
@@ -2845,11 +3596,19 @@ class _Trailer extends StatelessWidget {
                     borderRadius: BorderRadius.circular(2),
                     child: Container(
                       height: 4,
-                      color: const Color(0x40FFFFFF),
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.whiteAlpha40,
+                      ),
                       alignment: Alignment.centerLeft,
                       child: FractionallySizedBox(
                         widthFactor: ((pct - i * 25) / 25).clamp(0.0, 1.0),
-                        child: Container(color: MosiColors.white),
+                        child: Container(
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.white,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -2873,27 +3632,35 @@ class _Moon extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(painter: _MoonPainter()),
+      child: CustomPaint(
+        painter: _MoonPainter(mosiTheme: MosiColorTheme.of(context)),
+      ),
     );
   }
 }
 
 class _MoonPainter extends CustomPainter {
+  final MosiColorTheme mosiTheme;
+  const _MoonPainter({this.mosiTheme = MosiColorTheme.base});
+
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width / 34;
     canvas.drawCircle(
       Offset(17 * s, 17 * s),
       13 * s,
-      Paint()..color = const Color(0xFFFFC400),
+      Paint()
+        ..color = PlatformPaints.resolve(mosiTheme, PlatformPaints.storeGold),
     );
     canvas.drawCircle(
       Offset(23 * s, 12 * s),
       12 * s,
-      Paint()..color = const Color(0xFF10131A),
+      Paint()
+        ..color = PlatformPaints.resolve(mosiTheme, PlatformPaints.storeRaised),
     );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _MoonPainter).mosiTheme != mosiTheme || (false);
 }

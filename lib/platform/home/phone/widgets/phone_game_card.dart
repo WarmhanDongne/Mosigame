@@ -1,3 +1,4 @@
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
@@ -13,6 +14,9 @@ class PhoneGameCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final navy = context.mosiColor(MosiColors.navy);
+    final violet = context.mosiColor(MosiColors.violet);
+    final muted = context.mosiColor(MosiColors.muted);
     final locale = Localizations.localeOf(context);
     final displayName = gameInfo.localizedName(locale);
     final description = gameInfo.localizedDescription(locale);
@@ -44,17 +48,17 @@ class PhoneGameCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: MosiFonts.sans(
-                      size: 18,
+                      size: PlatformUiDimensions.text18,
                       weight: FontWeight.w700,
-                      color: MosiColors.navy,
+                      color: navy,
                     ),
                   ),
                   if (englishName.toUpperCase() != displayName.toUpperCase())
                     Text(
                       englishName,
                       style: MosiFonts.grotesk(
-                        size: 10,
-                        color: MosiColors.violet,
+                        size: PlatformUiDimensions.text10,
+                        color: violet,
                         letterSpacing: 2,
                       ),
                     ),
@@ -66,7 +70,7 @@ class PhoneGameCard extends StatelessWidget {
                           child: GameMetadataBadge(
                             type: GameMetadataBadgeType.playTime,
                             value: '${gameInfo.playTime}',
-                            color: MosiColors.navy,
+                            color: navy,
                           ),
                         ),
                       if (gameInfo.playTime > 0 && gameInfo.minPlayers > 0)
@@ -76,7 +80,7 @@ class PhoneGameCard extends StatelessWidget {
                           child: GameMetadataBadge(
                             type: GameMetadataBadgeType.players,
                             value: formatGamePlayerRangeValue(gameInfo),
-                            color: MosiColors.navy,
+                            color: navy,
                           ),
                         ),
                     ],
@@ -87,8 +91,8 @@ class PhoneGameCard extends StatelessWidget {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: MosiFonts.sans(
-                      size: 12,
-                      color: MosiColors.muted,
+                      size: PlatformUiDimensions.text12,
+                      color: muted,
                       height: 1.45,
                     ),
                   ),

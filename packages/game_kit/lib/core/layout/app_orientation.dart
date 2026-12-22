@@ -6,6 +6,8 @@
 // 즉, 휴대폰과 태블릿 화면을 일관된 규칙으로 배치하기 위해 필요한 파일이다.
 
 // ========================[ import ]==========================
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:game_kit/core/layout/device_layout.dart';
@@ -45,8 +47,9 @@ abstract final class AppOrientation {
   ];
 
   static List<DeviceOrientation>? _applied;
-  static List<DeviceOrientation>? _pendingOrientations;
-  static Future<void>? _pendingRequest;
+  static _OrientationRequest? _activeRequest;
+  static final List<_OrientationRequest> _queuedRequests = [];
+  static bool _isDraining = false;
 
   /// 게임 선택·방 참여·자리 배치 등 플랫폼 화면은 휴대폰에서 세로로 고정합니다.
   static Future<void> lockPlatformPortrait() => _apply(_portrait);
@@ -98,43 +101,88 @@ abstract final class AppOrientation {
   /// 값이라 건너뛰면 영영 복구되지 않습니다. 그런 상황에서 호출하세요.
   static void invalidate() {
     _applied = null;
-    _pendingOrientations = null;
-    _pendingRequest = null;
   }
 
   /// 게임 나가기처럼 짧은 시간에 여러 화면이 같은 방향을 요청하는 경우가 많아,
-  /// 직전에 적용한 값과 같으면 네이티브 회전 요청을 다시 보내지 않습니다.
-  /// 연속된 회전 요청이 겹치면 화면 전환과 부딪혀 검은 화면에서 멈추는 문제가
-  /// 있었습니다.
+  /// 네이티브 요청을 하나씩만 실행합니다. iOS의 방향 전환은 이전 요청이
+  /// 끝나기 전에 다음 요청을 보내면 마지막 요청이 유실되거나 화면이 검게
+  /// 남을 수 있으므로, 가로→세로→가로 같은 연속 전환도 큐 순서대로 처리합니다.
   static Future<void> _apply(List<DeviceOrientation> orientations) {
-    if (_applied != null && listEquals(_applied, orientations)) {
+    final requested = List<DeviceOrientation>.unmodifiable(orientations);
+    if (_activeRequest == null &&
+        _queuedRequests.isEmpty &&
+        _applied != null &&
+        listEquals(_applied, requested)) {
       return Future<void>.value();
     }
-    final pending = _pendingRequest;
-    if (pending != null && listEquals(_pendingOrientations, orientations)) {
-      return pending;
+
+    final active = _activeRequest;
+    if (_queuedRequests.isEmpty &&
+        active != null &&
+        listEquals(active.orientations, requested)) {
+      return active.completer.future;
     }
 
-    // 네이티브 호출이 끝나기 전에는 적용된 것으로 기록하지 않습니다. iOS scene이
-    // 아직 연결되지 않았거나 플랫폼 호출이 실패했는데 캐시부터 갱신하면, 다음
-    // 화면의 복구 요청이 중복으로 오인되어 검은 화면 상태가 고착됩니다.
-    final requested = List<DeviceOrientation>.unmodifiable(orientations);
-    late final Future<void> request;
-    request = SystemChrome.setPreferredOrientations(requested)
-        .then((_) {
-          // 더 최근의 다른 방향 요청이 없다면 성공한 값만 적용 상태로 저장합니다.
-          if (identical(_pendingRequest, request)) {
-            _applied = requested;
-          }
-        })
-        .whenComplete(() {
-          if (identical(_pendingRequest, request)) {
-            _pendingOrientations = null;
-            _pendingRequest = null;
-          }
-        });
-    _pendingOrientations = requested;
-    _pendingRequest = request;
-    return request;
+    final lastQueued = _queuedRequests.isEmpty ? null : _queuedRequests.last;
+    if (lastQueued != null && listEquals(lastQueued.orientations, requested)) {
+      return lastQueued.completer.future;
+    }
+
+    final request = _OrientationRequest(requested);
+    _queuedRequests.add(request);
+    unawaited(_drainQueue());
+    return request.completer.future;
   }
+
+  static Future<void> _drainQueue() async {
+    if (_isDraining) return;
+    _isDraining = true;
+    try {
+      while (_queuedRequests.isNotEmpty) {
+        final request = _queuedRequests.removeAt(0);
+        if (_applied != null && listEquals(_applied, request.orientations)) {
+          request.completer.complete();
+          continue;
+        }
+
+        _activeRequest = request;
+        try {
+          // 이 await가 끝나야 다음 방향 요청을 네이티브로 보냅니다.
+          await SystemChrome.setPreferredOrientations(request.orientations);
+          _applied = request.orientations;
+          request.completer.complete();
+        } catch (error, stackTrace) {
+          if (!request.completer.isCompleted) {
+            request.completer.completeError(error, stackTrace);
+          }
+        } finally {
+          if (identical(_activeRequest, request)) {
+            _activeRequest = null;
+          }
+        }
+      }
+    } finally {
+      _isDraining = false;
+    }
+  }
+
+  /// 방향 큐의 회귀 테스트가 이전 테스트의 완료 상태를 물려받지 않게 합니다.
+  @visibleForTesting
+  static void resetForTesting() {
+    assert(() {
+      if (_activeRequest != null || _queuedRequests.isNotEmpty) {
+        throw StateError('Cannot reset orientation queue while it is active.');
+      }
+      return true;
+    }());
+    _applied = null;
+    _isDraining = false;
+  }
+}
+
+class _OrientationRequest {
+  _OrientationRequest(this.orientations);
+
+  final List<DeviceOrientation> orientations;
+  final Completer<void> completer = Completer<void>();
 }

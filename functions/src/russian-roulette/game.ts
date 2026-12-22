@@ -110,7 +110,10 @@ export function createRussianRouletteGame(
       updatedAt: now,
     },
     private: Object.fromEntries(ordered.map(({uid}) => [uid, {choiceSubmitted: false}])),
-    server: {},
+    // 참가자 휴대폰의 일시적인 연결·포커스 손실은 전체 게임을 멈추지 않고
+    // 서버 시간 기준 선택·총구 연출이 계속되도록 개별 복구 정책을 사용합니다.
+    // controller 연결은 공용 recovery pause로 별도 보호됩니다.
+    server: {playerRecoveryPolicy: "independent-v1"},
   };
 }
 

@@ -1,3 +1,4 @@
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
@@ -11,6 +12,8 @@ class PhoneOwnedGamesHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final navy = context.mosiColor(MosiColors.navy);
+    final muted = context.mosiColor(MosiColors.muted);
     return Wrap(
       spacing: 10,
       runSpacing: 4,
@@ -20,9 +23,9 @@ class PhoneOwnedGamesHeader extends StatelessWidget {
           context.l10n.ownedGames,
           style: MosiFonts.sans(
             locale: Localizations.maybeLocaleOf(context),
-            size: 20,
+            size: PlatformUiDimensions.text20,
             weight: FontWeight.w700,
-            color: MosiColors.navy,
+            color: navy,
             letterSpacing: -0.5,
           ),
         ),
@@ -30,8 +33,8 @@ class PhoneOwnedGamesHeader extends StatelessWidget {
           context.l10n.phonePlayHint,
           style: MosiFonts.sans(
             locale: Localizations.maybeLocaleOf(context),
-            size: 12,
-            color: MosiColors.muted,
+            size: PlatformUiDimensions.text12,
+            color: muted,
           ),
         ),
       ],

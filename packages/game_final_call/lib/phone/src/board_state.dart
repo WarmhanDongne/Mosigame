@@ -220,6 +220,13 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
     // 두 개 쌓인 뒤 두 번째 확인이 삼켜집니다.
     if (_isLeavingRoom || _isExitModalOpen) return;
     _isExitModalOpen = true;
+    final args = sessionArgs;
+    final characterId = args == null
+        ? null
+        : ref
+              .read(finalCallSessionProvider(args))
+              .players[args.uid]
+              ?.characterId;
     final leave = await SharedPhoneExitModal.show(
       context,
       doorImage: Assets.games.finalCall.images.modal.modalImageDoor.game.image(
@@ -229,6 +236,7 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
       titleColor: Colors.white,
       descriptionColor: Colors.white,
       primaryColor: const Color(0xFF171717),
+      characterId: characterId,
       showSurface: false,
       showText: true,
     );

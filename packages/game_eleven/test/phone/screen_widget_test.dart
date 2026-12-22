@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/phone/noir_view.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
@@ -59,8 +60,30 @@ void main() {
       }
       if (fixture.id == 'P10') {
         expect(find.byType(ElevenNoirCrown), findsNWidgets(2));
-        expect(find.text('5 : 5'), findsWidgets);
+        // 상단 점수 칩이 없으므로 최종 점수는 무승부 안내의 접근성 문구로 전달한다.
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics &&
+                widget.properties.label == ElevenScreenCopy.drawSemantics(5, 5),
+          ),
+          findsOneWidget,
+        );
       }
+      final isEnd = const {'P08', 'P09', 'P10'}.contains(fixture.id);
+      // #365: 게임 종료 화면에는 시안대로 상단 줄(점수 칩·?·나가기)이 없다.
+      for (final key in const [
+        'eleven-phone-score-chip',
+        'eleven-phone-rules',
+        'eleven-phone-exit',
+      ]) {
+        expect(
+          find.byKey(ValueKey(key)),
+          isEnd ? findsNothing : findsOneWidget,
+          reason: '${fixture.id} $key',
+        );
+      }
+      if (isEnd) expect(find.byType(ElevenPhoneStatusChip), findsNothing);
       if (fixture.id == 'G6') {
         final tiles = tester
             .widgetList<ElevenNoirTile>(find.byType(ElevenNoirTile))

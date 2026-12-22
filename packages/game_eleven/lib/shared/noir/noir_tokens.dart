@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [noir_tokens.dart] 는 ELEVEN 시안 A(느와르 카드룸)의 색·간격·반경·테두리·그림자·글꼴 토큰 파일이다.
 //
 // - [Package] : ELEVEN
@@ -217,9 +218,12 @@ abstract final class ElevenNoirShadow {
   ];
 
   /// 전적칸: 플레이어 쪽으로만 `-3px 0 0`(A) / `3px 0 0`(B).
-  static List<BoxShadow> historyCell({required bool towardLeft}) => [
+  static List<BoxShadow> historyCell({
+    required bool towardLeft,
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => [
     BoxShadow(
-      color: ElevenNoirColors.ink,
+      color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
       offset: Offset(towardLeft ? -3 : 3, 0),
     ),
   ];

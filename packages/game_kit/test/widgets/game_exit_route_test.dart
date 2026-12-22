@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
+import 'package:game_kit/mosi_ui/mosi_transitions.dart';
 import 'package:game_kit/widgets/game_exit_route.dart';
 
 void main() {
@@ -47,7 +48,7 @@ void main() {
   });
 
   for (final instantEntry in [false, true]) {
-    testWidgets('game exit covers the old screen then reveals the destination '
+    testWidgets('game exit uses the shared diagonal page wipe '
         '(${instantEntry ? 'instant' : 'material'} entry)', (tester) async {
       late NavigatorState navigator;
       await tester.pumpWidget(
@@ -71,34 +72,30 @@ void main() {
             );
       expect(route.popGestureEnabled, isFalse);
       expect(route.popDisposition, RoutePopDisposition.doNotPop);
+      expect(route.reverseTransitionDuration, MosiTransitions.exit);
+      if (instantEntry) expect(route.transitionDuration, Duration.zero);
       navigator.push(route);
       await tester.pumpAndSettle();
       expect(find.text('game'), findsOneWidget);
-      expect(find.byKey(const Key('game-exit-pattern')), findsNothing);
+      ClipPath wipe() => tester.widget<ClipPath>(
+        find.ancestor(
+          of: find.text('game'),
+          matching: find.byKey(const Key('mosi-page-wipe')),
+        ),
+      );
+      // 다 드러난 뒤에는 자르지 않습니다.
+      expect(wipe().clipper, isNull);
 
       navigator.pop();
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 155));
-      expect(find.byKey(const Key('game-exit-pattern')), findsOneWidget);
-      expect(
-        tester
-            .widget<Opacity>(find.byKey(const Key('game-exit-old-screen')))
-            .opacity,
-        1,
-      );
-
-      await tester.pump(const Duration(milliseconds: 215));
-      expect(find.byKey(const Key('game-exit-pattern')), findsOneWidget);
-      expect(
-        tester
-            .widget<Opacity>(find.byKey(const Key('game-exit-old-screen')))
-            .opacity,
-        0,
-      );
+      await tester.pump(const Duration(milliseconds: 130));
+      // 물러나는 중에는 대각선으로 거둬집니다.
+      expect(find.text('game'), findsOneWidget);
+      expect(wipe().clipper, isNotNull);
 
       await tester.pumpAndSettle();
       expect(find.text('lobby'), findsOneWidget);
-      expect(find.byKey(const Key('game-exit-pattern')), findsNothing);
+      expect(find.text('game'), findsNothing);
     });
   }
 }

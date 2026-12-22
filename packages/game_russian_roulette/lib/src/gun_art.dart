@@ -34,21 +34,14 @@ Path _p(List<double> v, [bool evenOdd = false]) {
   return p;
 }
 
-final _fills = <int, Paint>{};
-final _strokes = <(int, double, StrokeCap), Paint>{};
+Paint _fill(int color) => Paint()..color = Color(color);
 
-Paint _fill(int color) =>
-    _fills.putIfAbsent(color, () => Paint()..color = Color(color));
-
-Paint _stroke(int color, double width, StrokeCap cap) => _strokes.putIfAbsent(
-  (color, width, cap),
-  () => Paint()
-    ..color = Color(color)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = width
-    ..strokeCap = cap
-    ..strokeJoin = StrokeJoin.round,
-);
+Paint _stroke(int color, double width, StrokeCap cap) => Paint()
+  ..color = Color(color)
+  ..style = PaintingStyle.stroke
+  ..strokeWidth = width
+  ..strokeCap = cap
+  ..strokeJoin = StrokeJoin.round;
 
 final _s0 = _p(const <double>[
   0,

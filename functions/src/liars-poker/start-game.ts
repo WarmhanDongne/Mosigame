@@ -31,6 +31,11 @@ import {
   assertStartGameSnapshot,
   startGameFingerprint,
 } from "../common/start-game-transaction.js";
+import {
+  assertRestartPlayerCount,
+  assertRoomCanRestart,
+  compactSeatIndexes,
+} from "../common/restart-players.js";
 
 type StartGameData = {
   roomCode?: unknown;
@@ -74,6 +79,9 @@ export const game_liars_poker_start_game =
       // 방을 만든 아이패드인지 확인합니다.
       assertController(room, uid, request.data?.controllerSessionId);
 
+      // 결과 화면 퇴장으로 방이 이미 대기실로 돌아갔으면 새 판을 만들지 않습니다.
+      if (restart) assertRoomCanRestart(room);
+
       if (room.selectedGame !== "liars_poker") {
         throw new HttpsError(
           "failed-precondition",
@@ -87,12 +95,24 @@ export const game_liars_poker_start_game =
         );
       }
 
-      const players = await createPublicPlayers(
+      const seatedPlayers = await createPublicPlayers(
         room.players,
       );
 
       const playerCount =
-        Object.keys(players).length;
+        Object.keys(seatedPlayers).length;
+
+      // 다시 하기는 자리 배치를 건너뛰므로, 결과 화면에서 누가 나가도
+      // 남은 사람의 앉은 순서를 유지한 채 자리 번호를 다시 매깁니다.
+      if (restart) {
+        assertRestartPlayerCount("liars_poker", playerCount);
+      }
+      const players = restart ?
+        Object.fromEntries(
+          compactSeatIndexes(Object.values(seatedPlayers))
+            .map((player) => [player.uid, player]),
+        ) :
+        seatedPlayers;
 
       if (playerCount < 2 || playerCount > 6) {
         throw new HttpsError(
@@ -186,6 +206,7 @@ export const game_liars_poker_start_game =
           assertController(
             currentRoom, uid, request.data?.controllerSessionId,
           );
+          if (restart) assertRoomCanRestart(currentRoom);
           assertStartGameSnapshot(startFingerprint, currentRoom);
           if (currentRoom.game?.public?.status === "playing" && !restart) {
             return;

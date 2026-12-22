@@ -1,3 +1,4 @@
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'dart:async';
 
@@ -162,89 +163,90 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: false,
-    onPopInvokedWithResult: (didPop, result) {
-      if (!didPop) unawaited(_leave());
-    },
-    child: MosiAuthScaffold(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          MosiAuthHeader(
-            title: GameLocale.select(
-              ko: '이메일 인증',
-              en: 'Verify email',
-              zhHans: '验证邮箱',
-              zhHant: '驗證電子郵件',
+  Widget build(BuildContext context) {
+    final violet = context.mosiColor(MosiColors.violet);
+    final navy = context.mosiColor(MosiColors.navy);
+    final white = context.mosiColor(MosiColors.white);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: MosiAuthScaffold(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MosiAuthHeader(
+              title: GameLocale.select(
+                ko: '이메일 인증',
+                en: 'Verify email',
+                zhHans: '验证邮箱',
+                zhHant: '驗證電子郵件',
+              ),
+              steps: passwordSignupSteps,
+              stepIndex: 2,
+              onBack: _busy ? null : () => unawaited(_leave()),
             ),
-            steps: passwordSignupSteps,
-            stepIndex: 2,
-            onBack: _busy ? null : () => unawaited(_leave()),
-          ),
-          const SizedBox(height: 20),
-          const Icon(
-            Icons.mark_email_read_outlined,
-            size: 52,
-            color: MosiColors.violet,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            widget.email,
-            textAlign: TextAlign.center,
-            style: MosiFonts.sans(
-              size: 17,
-              weight: FontWeight.w700,
-              color: MosiColors.navy,
+            const SizedBox(height: 20),
+            Icon(Icons.mark_email_read_outlined, size: 52, color: violet),
+            const SizedBox(height: 16),
+            Text(
+              widget.email,
+              textAlign: TextAlign.center,
+              style: MosiFonts.sans(
+                size: PlatformUiDimensions.text17,
+                weight: FontWeight.w700,
+                color: navy,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          MosiNotice(
-            message:
-                _message ??
-                (_sent
-                    ? GameLocale.select(
-                        ko: '인증 메일을 보냈어요. 메일의 링크를 눌러 인증한 뒤 앱으로 돌아와 주세요.',
-                        en: 'Verification email sent. Open its link, then return to the app.',
-                        zhHans: '验证邮件已发送，请打开链接验证后返回应用。',
-                        zhHant: '驗證郵件已傳送，請開啟連結驗證後返回 App。',
-                      )
-                    : GameLocale.select(
-                        ko: '인증 메일을 준비하고 있어요.',
-                        en: 'Preparing verification email.',
-                        zhHans: '正在准备验证邮件。',
-                        zhHant: '正在準備驗證郵件。',
-                      )),
-            tone: _error ? MosiNoticeTone.error : MosiNoticeTone.info,
-          ),
-          const SizedBox(height: 18),
-          MosiButton(
-            label: GameLocale.select(
-              ko: '인증했어요',
-              en: 'I verified',
-              zhHans: '已完成验证',
-              zhHant: '已完成驗證',
+            const SizedBox(height: 12),
+            MosiNotice(
+              message:
+                  _message ??
+                  (_sent
+                      ? GameLocale.select(
+                          ko: '인증 메일을 보냈어요. 메일의 링크를 눌러 인증한 뒤 앱으로 돌아와 주세요.',
+                          en: 'Verification email sent. Open its link, then return to the app.',
+                          zhHans: '验证邮件已发送，请打开链接验证后返回应用。',
+                          zhHant: '驗證郵件已傳送，請開啟連結驗證後返回 App。',
+                        )
+                      : GameLocale.select(
+                          ko: '인증 메일을 준비하고 있어요.',
+                          en: 'Preparing verification email.',
+                          zhHans: '正在准备验证邮件。',
+                          zhHant: '正在準備驗證郵件。',
+                        )),
+              tone: _error ? MosiNoticeTone.error : MosiNoticeTone.info,
             ),
-            height: 54,
-            expand: true,
-            loading: _busy,
-            onPressed: _busy || !_prepared ? null : _check,
-          ),
-          const SizedBox(height: 12),
-          MosiButton(
-            label: GameLocale.select(
-              ko: '인증 메일 다시 보내기',
-              en: 'Resend verification email',
-              zhHans: '重新发送验证邮件',
-              zhHant: '重新傳送驗證郵件',
+            const SizedBox(height: 18),
+            MosiButton(
+              label: GameLocale.select(
+                ko: '인증했어요',
+                en: 'I verified',
+                zhHans: '已完成验证',
+                zhHant: '已完成驗證',
+              ),
+              height: PlatformUiDimensions.buttonHeight54,
+              expand: true,
+              loading: _busy,
+              onPressed: _busy || !_prepared ? null : _check,
             ),
-            background: MosiColors.white,
-            height: 50,
-            expand: true,
-            onPressed: _busy ? null : _resend,
-          ),
-        ],
+            const SizedBox(height: 12),
+            MosiButton(
+              label: GameLocale.select(
+                ko: '인증 메일 다시 보내기',
+                en: 'Resend verification email',
+                zhHans: '重新发送验证邮件',
+                zhHant: '重新傳送驗證郵件',
+              ),
+              background: white,
+              height: PlatformUiDimensions.buttonHeight50,
+              expand: true,
+              onPressed: _busy ? null : _resend,
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

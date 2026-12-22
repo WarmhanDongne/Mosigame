@@ -1314,7 +1314,7 @@ class _RouletteState extends State<_Roulette>
             angle: Curves.easeOutCubic.transform(_c.value) * math.pi * 2 * 4.25,
             child: CustomPaint(
               size: Size.square(widget.size),
-              painter: const _RoulettePainter(),
+              painter: _RoulettePainter(mosiTheme: MosiColorTheme.of(context)),
             ),
           ),
         ),
@@ -1334,7 +1334,9 @@ class _RouletteState extends State<_Roulette>
 
 /// 실제 게임 벌칙 룰렛(금테 · 보랏빛 칸 · 빨간 탈락 칸 · 금색 축)을 작게 그립니다.
 class _RoulettePainter extends CustomPainter {
-  const _RoulettePainter();
+  final MosiColorTheme mosiTheme;
+
+  const _RoulettePainter({this.mosiTheme = MosiColorTheme.base});
 
   static const _gold = Color(0xFFC9A25B);
   static const _goldLight = Color(0xFFF6DE9A);
@@ -1349,14 +1351,18 @@ class _RoulettePainter extends CustomPainter {
     final c = size.center(Offset.zero);
     final r = size.width / 2;
     final rim = Rect.fromCircle(center: c, radius: r);
-    final goldShader = const RadialGradient(
+    final goldShader = RadialGradient(
       center: Alignment(-.3, -.4),
       radius: .9,
-      colors: [_goldLight, _gold, Color(0xFF7A5A22)],
+      colors: [
+        mosiTheme.resolve(_goldLight),
+        mosiTheme.resolve(_gold),
+        mosiTheme.resolve(const Color(0xFF7A5A22)),
+      ],
       stops: [0, .45, 1],
     ).createShader(rim);
     canvas.drawCircle(c, r, Paint()..shader = goldShader);
-    canvas.drawCircle(c, r * .975, Paint()..color = _abyss);
+    canvas.drawCircle(c, r * .975, Paint()..color = mosiTheme.resolve(_abyss));
     const slots = 16;
     const bad = {0, 4, 8, 12};
     final inner = r * .908;
@@ -1367,11 +1373,14 @@ class _RoulettePainter extends CustomPainter {
         -math.pi / 2 + i * sweep,
         sweep,
         true,
-        Paint()..color = bad.contains(i) ? _red : (i.isEven ? _plumA : _plumB),
+        Paint()
+          ..color = mosiTheme.resolve(
+            bad.contains(i) ? _red : (i.isEven ? _plumA : _plumB),
+          ),
       );
     }
     final divider = Paint()
-      ..color = _ivory.withValues(alpha: .35)
+      ..color = mosiTheme.resolve(_ivory.withValues(alpha: .35))
       ..strokeWidth = math.max(.6, r * .012);
     for (var i = 0; i < slots; i++) {
       final a = -math.pi / 2 + i * sweep;
@@ -1383,11 +1392,14 @@ class _RoulettePainter extends CustomPainter {
       inner,
       Paint()
         ..shader = RadialGradient(
-          colors: [Colors.transparent, Colors.black.withValues(alpha: .45)],
+          colors: [
+            mosiTheme.resolve(const Color(0x00000000)),
+            mosiTheme.resolve(const Color(0x73000000)),
+          ],
           stops: const [.55, 1],
         ).createShader(Rect.fromCircle(center: c, radius: inner)),
     );
-    canvas.drawCircle(c, r * .21, Paint()..color = _abyss);
+    canvas.drawCircle(c, r * .21, Paint()..color = mosiTheme.resolve(_abyss));
     canvas.drawCircle(
       c,
       r * .21,
@@ -1408,18 +1420,19 @@ class _RoulettePainter extends CustomPainter {
         c.dy - r * 1.03,
       )
       ..close();
-    canvas.drawPath(pointer, Paint()..color = _ivory);
+    canvas.drawPath(pointer, Paint()..color = mosiTheme.resolve(_ivory));
     canvas.drawPath(
       pointer,
       Paint()
-        ..color = _abyss
+        ..color = mosiTheme.resolve(_abyss)
         ..style = PaintingStyle.stroke
         ..strokeWidth = math.max(1, r * .02),
     );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _RoulettePainter).mosiTheme != mosiTheme || (false);
 }
 
 //======================================================================

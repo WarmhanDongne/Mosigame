@@ -9,6 +9,8 @@
 /// 늦추지 않는다").
 library;
 
+import 'package:game_kit/mosi_ui/mosi_design.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 

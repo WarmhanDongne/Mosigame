@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
+import 'package:project00/preview/platform_locale_theme_preview.dart';
 // ignore: depend_on_referenced_packages
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
@@ -13,29 +17,34 @@ import 'package:project00/platform/home/gamelist/provider/game_list_provider.dar
 import 'package:project00/platform/home/store/screens/tablet_store_screen.dart';
 import 'package:project00/platform/localization/locale_settings.dart';
 import 'package:project00/platform/localization/locale_settings_button.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
+import 'package:project00/platform/widgets/platform_popover.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/firebase_test_bootstrap.dart';
 
 Widget _app(LocaleSettings settings, Widget home, {double scale = 1}) =>
-    LocaleSettingsScope(
-      settings: settings,
-      child: ListenableBuilder(
-        listenable: settings,
-        builder: (_, _) => MaterialApp(
-          locale: settings.language.locale,
-          supportedLocales: AppLanguage.values.map(
-            (language) => language.locale,
+    RepaintBoundary(
+      key: const ValueKey('locale-capture-root'),
+      child: LocaleSettingsScope(
+        settings: settings,
+        child: ListenableBuilder(
+          listenable: settings,
+          builder: (_, _) => MaterialApp(
+            locale: settings.language.locale,
+            supportedLocales: AppLanguage.values.map(
+              (language) => language.locale,
+            ),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            theme: PlatformTheme.light(locale: settings.language.locale),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: home,
           ),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          theme: PlatformTheme.light(locale: settings.language.locale),
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(scale)),
-            child: child!,
-          ),
-          home: home,
         ),
       ),
     );
@@ -45,6 +54,9 @@ void main() {
   TestFirebaseCoreHostApi.setUp(_FirebaseCore());
   setUpAll(() async {
     await initializeFirebaseAppsForTest();
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await icons.load();
     for (final (family, files) in const [
       ('IBMPlexSansKR', ['IBMPlexSansKR-Regular', 'IBMPlexSansKR-Bold']),
       ('SpaceGrotesk', ['SpaceGrotesk-Bold']),
@@ -148,18 +160,60 @@ void main() {
             localizations.localeName.replaceAll('_', '-'),
             language.locale.toLanguageTag(),
           );
-          await tester.tap(find.byKey(const Key('display-language')));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('English').last);
-          await tester.pumpAndSettle();
-          await tester.ensureVisible(
-            find.widgetWithText(MosiButton, localizations.cancel),
+          if (language == AppLanguage.english) {
+            expect(find.text('Choose your app language'), findsOneWidget);
+            expect(find.text('Simplified Chinese'), findsOneWidget);
+          }
+          // showGeneralDialog does not provide a Material text style by itself.
+          // Check the resolved RichText, including inherited decoration.
+          final renderedTexts = tester.widgetList<RichText>(
+            find.descendant(
+              of: find.byType(LocaleSettingsDialog),
+              matching: find.byType(RichText),
+            ),
           );
-          await tester.tap(
-            find.widgetWithText(MosiButton, localizations.cancel),
+          expect(renderedTexts, isNotEmpty);
+          for (final text in renderedTexts) {
+            expect(
+              text.text.style?.decoration?.contains(TextDecoration.underline) ??
+                  false,
+              isFalse,
+              reason:
+                  'Language modal must not inherit the yellow fallback underline',
+            );
+          }
+          final captureDirectory =
+              Platform.environment['MOSIGAME_LOCALE_CAPTURE'];
+          if (captureDirectory != null) {
+            await tester.runAsync(() async {
+              final boundary = tester.renderObject<RenderRepaintBoundary>(
+                find.byKey(const ValueKey('locale-capture-root')),
+              );
+              final image = await boundary.toImage(pixelRatio: 3);
+              final bytes = await image.toByteData(
+                format: ui.ImageByteFormat.png,
+              );
+              image.dispose();
+              Directory(captureDirectory).createSync(recursive: true);
+              File(
+                '$captureDirectory/${language.name}_${size.width.toInt()}.png',
+              ).writeAsBytesSync(bytes!.buffer.asUint8List());
+            });
+          }
+          final beforeLanguageChange = tester.getRect(
+            find.byType(LocaleSettingsDialog),
           );
+          await tester.tap(find.byKey(const Key('language-row-english')));
           await tester.pumpAndSettle();
-          expect(settings.language, language);
+          expect(settings.language, AppLanguage.english);
+          expect(find.byType(LocaleSettingsDialog), findsOneWidget);
+          expect(
+            tester.getRect(find.byType(LocaleSettingsDialog)).height,
+            closeTo(beforeLanguageChange.height, .01),
+            reason: 'Changing the language must not increase the card height',
+          );
+          await tester.tapAt(const Offset(4, 4));
+          await tester.pumpAndSettle();
           expect(find.byType(LocaleSettingsDialog), findsNothing);
           expect(tester.takeException(), isNull);
         },
@@ -179,20 +233,11 @@ void main() {
       final state = tester.state(find.byType(LoginScreen));
       final navigator = tester.state(find.byType(Navigator).first);
       final context = tester.element(find.byType(LoginScreen));
-      showMosiDialog<void>(
-        context: context,
-        builder: (_) => LocaleSettingsDialog(settings: settings),
+      showLocaleSettingsDialog(context, settings);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('language-row-traditionalChinese')),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('display-language')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('繁體中文').last);
-      await tester.pumpAndSettle();
-      // 지역은 더 고를 수 없고, 모달 제목도 언어만 보여 줍니다.
-      expect(find.byKey(const Key('display-region')), findsNothing);
-      expect(find.text('국가/지역 및 언어'), findsNothing);
-      expect(find.text('언어'), findsOneWidget);
-      await tester.tap(find.widgetWithText(MosiButton, '저장'));
       await tester.pumpAndSettle();
       expect(settings.language, AppLanguage.traditionalChinese);
       expect(settings.region, 'KR');
@@ -209,6 +254,8 @@ void main() {
       expect(tester.state(find.byType(LoginScreen)), same(state));
       expect(tester.state(find.byType(Navigator).first), same(navigator));
       expect(tester.takeException(), isNull);
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -225,16 +272,77 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(LocaleSettingsButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('display-language')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('English').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(MosiButton, '저장'));
+    await tester.tap(find.byKey(const Key('language-row-english')));
     await tester.pumpAndSettle();
     expect(find.text('저장하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
     expect(settings.language, AppLanguage.korean);
     expect(find.byType(LocaleSettingsDialog), findsOneWidget);
   });
+
+  testWidgets(
+    'tablet left rail globe opens a tailed bubble beside the button',
+    (tester) async {
+      tester.view.physicalSize = const Size(1180, 820);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final settings = LocaleSettings();
+      await settings.load();
+      addTearDown(settings.dispose);
+      await tester.pumpWidget(
+        _app(
+          settings,
+          const Scaffold(
+            body: Padding(
+              padding: EdgeInsets.fromLTRB(52, 0, 0, 120),
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: LocaleSettingsButton(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final globe = tester.getRect(find.byType(LocaleSettingsButton));
+      await tester.tap(find.byType(LocaleSettingsButton));
+      await tester.pumpAndSettle();
+      // 프로필 메뉴와 같은 규칙: 왼쪽 줄 버튼이면 오른쪽 옆에, 아래쪽을 버튼
+      // 아래쪽에 맞추고, 꼬리 달린 말풍선으로 감쌉니다.
+      final bubble = tester.getRect(find.byType(PlatformPopoverBubble));
+      expect(bubble.left, greaterThan(globe.right));
+      expect(bubble.bottom, moreOrLessEquals(globe.bottom));
+      expect(bubble.right, lessThanOrEqualTo(1180));
+      expect(
+        find.descendant(
+          of: find.byType(PlatformPopoverBubble),
+          matching: find.byType(LocaleSettingsDialog),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tapAt(const Offset(1100, 780));
+      await tester.pumpAndSettle();
+      expect(find.byType(LocaleSettingsDialog), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'locale Preview changes displayed language without saving preferences',
+    (tester) async {
+      await tester.pumpWidget(buildPlatformLocaleThemePreview());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(LocaleSettingsButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('language-row-simplifiedChinese')));
+      await tester.pumpAndSettle();
+      expect(find.text('语言'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(LocaleSettings.storageKey), isNull);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets('phone globe fits immediately left of profile at 320px', (
     tester,
@@ -252,8 +360,19 @@ void main() {
     await tester.pumpAndSettle();
     final globe = tester.getRect(find.byType(LocaleSettingsButton));
     final profile = tester.getRect(find.byType(PhoneProfile));
-    expect(globe.width, 44);
-    expect(globe.height, 44);
+    expect(globe.width, PlatformUiDimensions.lobbyHeaderCircleDiameter);
+    expect(globe.height, PlatformUiDimensions.lobbyHeaderCircleDiameter);
+    final help = tester.getRect(
+      find.byKey(const ValueKey('phone-first-launch-guide-button')),
+    );
+    expect(
+      help.size,
+      Size.square(PlatformUiDimensions.lobbyHeaderCircleDiameter),
+    );
+    expect(
+      profile.size,
+      Size.square(PlatformUiDimensions.lobbyHeaderCircleDiameter),
+    );
     expect(globe.right, lessThan(profile.left));
     expect(profile.right, lessThanOrEqualTo(320));
     expect(tester.takeException(), isNull);

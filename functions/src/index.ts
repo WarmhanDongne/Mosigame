@@ -47,6 +47,7 @@ export {syncGoogleUserProfile} from "./auth/sync-google-profile.js";
 export {syncAppleUserProfile} from "./auth/sync-apple-profile.js";
 export {completeGuestOnboarding} from "./auth/complete-guest-onboarding.js";
 export {markGuestAccountLinked} from "./auth/mark-guest-account-linked.js";
+export {updateUserProfile} from "./auth/update-user-profile.js";
 
 export {
   advanceOnboarding,
@@ -60,6 +61,8 @@ export {
 } from "./auth/cleanup-incomplete-accounts.js";
 
 // ---------------------------------------------- 플랫폼 운영 공지
+export {updateOperationsGameVisibility} from "./operations/game-visibility.js";
+export {updateSeasonalThemes} from "./operations/seasonal-themes.js";
 export {
   updatePlatformAnnouncement,
 } from "./operations/announcements.js";
@@ -200,3 +203,5 @@ export {
 export {
   game_common_controller_presence_changed,
 } from "./game-interruption/controller-presence.js";
+
+export {getOperationsUsage} from "./operations/usage.js";

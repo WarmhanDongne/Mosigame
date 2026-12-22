@@ -11,7 +11,7 @@ import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/core/theme/game_shadow_colors.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -40,14 +40,21 @@ class FinalCallResultOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: _ResultColors.paper,
+      color: _resultTheme(
+        _ResultColors.paper,
+        mosiTheme: MosiColorTheme.of(context),
+      ),
       child: SafeArea(
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const Positioned.fill(
+            Positioned.fill(
               child: IgnorePointer(
-                child: CustomPaint(painter: _AccentPainter()),
+                child: CustomPaint(
+                  painter: _AccentPainter(
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
+                ),
               ),
             ),
             Padding(
@@ -80,6 +87,13 @@ abstract final class _ResultLayout {
   static const height = 1080.0;
 }
 
+/// 결과 화면 팀 식별색. 브랜드/오류 팔레트로 치환하지 않습니다.
+abstract final class FinalCallResultTeamColors {
+  static const red = Color(0xFFD20B13);
+  static const blue = Color(0xFF1686E8);
+  static const green = Color(0xFF269B60);
+}
+
 abstract final class _ResultColors {
   static const paper = Color(0xFFF8F8F6);
   static const ink = Color(0xFF061525);
@@ -88,6 +102,21 @@ abstract final class _ResultColors {
   static const red = Color(0xFFD20B13);
   static const redDark = Color(0xFFA70008);
   static const gold = Color(0xFFFFC423);
+}
+
+Color _resultTheme(
+  Color color, {
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) {
+  // 결과 화면 장식/버튼의 빨강은 브랜드 강조입니다. 팀 식별색은
+  // FinalCallResultTeamColors에서 직접 읽어 이 경계를 통과하지 않습니다.
+  if (color == _ResultColors.red) {
+    return mosiTheme.pick(MosiColorRole.primary, color);
+  }
+  if (color == _ResultColors.redDark) {
+    return mosiTheme.pick(MosiColorRole.primaryStrong, color);
+  }
+  return mosiTheme.resolve(color);
 }
 
 class _ResultContent extends StatelessWidget {
@@ -140,13 +169,31 @@ class _ResultContent extends StatelessWidget {
                     zhHant: '再玩一次',
                   ),
                   onTap: onRestart,
-                  colors: const [_ResultColors.red, _ResultColors.redDark],
+                  colors: [
+                    _resultTheme(
+                      _ResultColors.red,
+                      mosiTheme: MosiColorTheme.of(context),
+                    ),
+                    _resultTheme(
+                      _ResultColors.redDark,
+                      mosiTheme: MosiColorTheme.of(context),
+                    ),
+                  ],
                 ),
                 _AngledActionButton(
                   key: const Key('final-call-home-button'),
                   label: 'HOME',
                   onTap: onHome,
-                  colors: const [_ResultColors.navyLight, _ResultColors.navy],
+                  colors: [
+                    _resultTheme(
+                      _ResultColors.navyLight,
+                      mosiTheme: MosiColorTheme.of(context),
+                    ),
+                    _resultTheme(
+                      _ResultColors.navy,
+                      mosiTheme: MosiColorTheme.of(context),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -175,8 +222,11 @@ class _ResultTitle extends StatelessWidget {
               zhHant: '結束遊戲',
             ),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: _ResultColors.ink,
+            style: TextStyle(
+              color: _resultTheme(
+                _ResultColors.ink,
+                mosiTheme: MosiColorTheme.of(context),
+              ),
               fontSize: 118,
               height: 0.92,
               fontWeight: FontWeight.w900,
@@ -195,11 +245,14 @@ class _ResultTitle extends StatelessWidget {
         Container(
           width: 300,
           height: 5,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
                 Colors.transparent,
-                _ResultColors.red,
+                _resultTheme(
+                  _ResultColors.red,
+                  mosiTheme: MosiColorTheme.of(context),
+                ),
                 Colors.transparent,
               ],
             ),
@@ -228,9 +281,9 @@ class _WinnerPresentation extends StatelessWidget {
         .where((nickname) => nickname.isNotEmpty)
         .join('  ·  ');
     final accentColor = switch (winningTeam) {
-      FinalCallTeam.blue => const Color(0xFF1686E8),
-      FinalCallTeam.green => const Color(0xFF269B60),
-      _ => _ResultColors.red,
+      FinalCallTeam.blue => FinalCallResultTeamColors.blue,
+      FinalCallTeam.green => FinalCallResultTeamColors.green,
+      _ => FinalCallResultTeamColors.red,
     };
     final victoryLabel = isDraw
         ? GameLocale.select(ko: '무승부', en: 'Draw', zhHans: '平局', zhHant: '平局')
@@ -257,12 +310,16 @@ class _WinnerPresentation extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        const Positioned(
+        Positioned(
           left: 152,
           right: 0,
           top: 72,
           height: 252,
-          child: CustomPaint(painter: _WinnerBannerPainter()),
+          child: CustomPaint(
+            painter: _WinnerBannerPainter(
+              mosiTheme: MosiColorTheme.of(context),
+            ),
+          ),
         ),
         Positioned(
           left: 435,
@@ -322,10 +379,13 @@ class _WinnerPresentation extends StatelessWidget {
               const SizedBox(height: 18),
               _WinnerDivider(color: accentColor),
               const SizedBox(height: 13),
-              const Text(
+              Text(
                 'FINAL CALL WINNER',
                 style: TextStyle(
-                  color: Color(0xFFC7D0D8),
+                  color: _resultTheme(
+                    const Color(0xFFC7D0D8),
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 6,
@@ -348,12 +408,16 @@ class _WinnerPresentation extends StatelessWidget {
               ),
             ),
         if (!isDraw)
-          const Positioned(
+          Positioned(
             left: 118,
             top: -32,
             width: 196,
             height: 134,
-            child: IgnorePointer(child: CustomPaint(painter: _CrownPainter())),
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _CrownPainter(mosiTheme: MosiColorTheme.of(context)),
+              ),
+            ),
           ),
       ],
     );
@@ -379,7 +443,10 @@ class _WinnerDivider extends StatelessWidget {
             width: 13,
             height: 13,
             decoration: BoxDecoration(
-              color: _ResultColors.navy,
+              color: _resultTheme(
+                _ResultColors.navy,
+                mosiTheme: MosiColorTheme.of(context),
+              ),
               border: Border.all(color: color, width: 3),
             ),
           ),
@@ -612,7 +679,9 @@ class _ActionButtonPainter extends CustomPainter {
 }
 
 class _WinnerBannerPainter extends CustomPainter {
-  const _WinnerBannerPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _WinnerBannerPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -623,13 +692,17 @@ class _WinnerBannerPainter extends CustomPainter {
       ..lineTo(0, size.height - 6)
       ..close();
     final bannerPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [_ResultColors.navy, Color(0xFF0A2033), Color(0xFF06131F)],
+      ..shader = LinearGradient(
+        colors: [
+          _resultTheme(_ResultColors.navy, mosiTheme: mosiTheme),
+          _resultTheme(const Color(0xFF0A2033), mosiTheme: mosiTheme),
+          _resultTheme(const Color(0xFF06131F), mosiTheme: mosiTheme),
+        ],
       ).createShader(Offset.zero & size);
     canvas.drawPath(bannerPath, bannerPaint);
 
     final topLine = Paint()
-      ..color = const Color(0xFFB9C5CE)
+      ..color = _resultTheme(const Color(0xFFB9C5CE), mosiTheme: mosiTheme)
       ..strokeWidth = 3;
     canvas.drawLine(
       Offset(size.width * 0.67, 0),
@@ -637,7 +710,8 @@ class _WinnerBannerPainter extends CustomPainter {
       topLine,
     );
 
-    final red = Paint()..color = _ResultColors.red;
+    final red = Paint()
+      ..color = _resultTheme(_ResultColors.red, mosiTheme: mosiTheme);
     final firstStripe = Path()
       ..moveTo(size.width - 94, 6)
       ..lineTo(size.width - 42, 6)
@@ -664,11 +738,14 @@ class _WinnerBannerPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _WinnerBannerPainter).mosiTheme != mosiTheme || (false);
 }
 
 class _CrownPainter extends CustomPainter {
-  const _CrownPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _CrownPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -682,13 +759,17 @@ class _CrownPainter extends CustomPainter {
       ..lineTo(size.width * 0.88, size.height * 0.76)
       ..close();
     final fill = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFFFFF18B), _ResultColors.gold, Color(0xFFE18400)],
+        colors: [
+          _resultTheme(const Color(0xFFFFF18B), mosiTheme: mosiTheme),
+          _resultTheme(_ResultColors.gold, mosiTheme: mosiTheme),
+          _resultTheme(const Color(0xFFE18400), mosiTheme: mosiTheme),
+        ],
       ).createShader(Offset.zero & size);
     final outline = Paint()
-      ..color = const Color(0xFFB56300)
+      ..color = _resultTheme(const Color(0xFFB56300), mosiTheme: mosiTheme)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4;
     canvas.drawShadow(crown, const Color(0x77000000), 8, true);
@@ -707,7 +788,8 @@ class _CrownPainter extends CustomPainter {
     canvas.drawRRect(band, fill);
     canvas.drawRRect(band, outline);
 
-    final jewel = Paint()..color = _ResultColors.red;
+    final jewel = Paint()
+      ..color = _resultTheme(_ResultColors.red, mosiTheme: mosiTheme);
     for (final x in [0.28, 0.50, 0.72]) {
       final center = Offset(size.width * x, size.height * 0.76);
       final path = Path()
@@ -721,19 +803,28 @@ class _CrownPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _CrownPainter).mosiTheme != mosiTheme || (false);
 }
 
 class _AccentPainter extends CustomPainter {
-  const _AccentPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _AccentPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
     final navy = Paint()
-      ..color = _ResultColors.navy.withValues(alpha: 0.055)
+      ..color = _resultTheme(
+        _ResultColors.navy,
+        mosiTheme: mosiTheme,
+      ).withValues(alpha: 0.055)
       ..strokeWidth = 2;
     final red = Paint()
-      ..color = _ResultColors.red.withValues(alpha: 0.08)
+      ..color = _resultTheme(
+        _ResultColors.red,
+        mosiTheme: mosiTheme,
+      ).withValues(alpha: 0.08)
       ..strokeWidth = 4;
     canvas.drawLine(
       Offset(size.width * 0.02, size.height * 0.34),
@@ -753,5 +844,6 @@ class _AccentPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _AccentPainter).mosiTheme != mosiTheme || (false);
 }

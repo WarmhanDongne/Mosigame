@@ -186,9 +186,14 @@ class _HoldemPhoneGameState extends ConsumerState<HoldemPhoneGame> {
   Future<void> _requestExit() async {
     if (_isLeavingRoom || _isExitModalOpen) return;
     _isExitModalOpen = true;
+    final args = _args;
+    final characterId = args == null
+        ? null
+        : ref.read(holdemSessionProvider(args)).players[args.uid]?.characterId;
     final leave = await SharedPhoneExitModal.show(
       context,
       doorImage: const _HoldemExitBadge(),
+      characterId: characterId,
       imageHeight: 150,
       maxWidth: 340,
       surfaceColor: HoldemColors.ivory,

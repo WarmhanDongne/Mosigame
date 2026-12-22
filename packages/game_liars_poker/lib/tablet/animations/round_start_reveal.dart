@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/tablet/animations/board_element_entrance.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_liars_poker/gen/assets.gen.dart';
 import 'package:game_liars_poker/game_assets.dart';
 import 'package:game_liars_poker/shared/widgets/wood_table_background.dart';
@@ -231,13 +232,14 @@ class _TurnCircleLight extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resolve = MosiRuntimeColors.resolve;
     return IgnorePointer(
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: Color(0x665A2F55),
+              color: resolve(const Color(0x665A2F55)),
               blurRadius: 34,
               spreadRadius: 5,
             ),
@@ -246,8 +248,12 @@ class _TurnCircleLight extends StatelessWidget {
         child: ClipOval(
           child: ShaderMask(
             blendMode: BlendMode.dstIn,
-            shaderCallback: (bounds) => const RadialGradient(
-              colors: [Color(0xFFFFFFFF), Color(0xE8FFFFFF), Color(0x00FFFFFF)],
+            shaderCallback: (bounds) => RadialGradient(
+              colors: [
+                resolve(const Color(0xFFFFFFFF)),
+                resolve(const Color(0xE8FFFFFF)),
+                resolve(const Color(0x00FFFFFF)),
+              ],
               stops: [0, 0.58, 1],
             ).createShader(bounds),
             child: Stack(
@@ -257,13 +263,13 @@ class _TurnCircleLight extends StatelessWidget {
                   opacity: 0.82,
                   child: LiarsPokerWoodTableBackground(),
                 ),
-                const DecoratedBox(
+                DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
                       colors: [
-                        Color(0x7088467C),
-                        Color(0x405F3259),
-                        Color(0x00281927),
+                        resolve(const Color(0x7088467C)),
+                        resolve(const Color(0x405F3259)),
+                        resolve(const Color(0x00281927)),
                       ],
                       stops: [0, 0.56, 1],
                     ),

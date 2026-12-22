@@ -1,3 +1,4 @@
+import {requireGameUid, parseGameRoomCode} from "../common/game-callable.js";
 /* eslint-disable valid-jsdoc, max-len, require-jsdoc */
 
 import {CallableRequest, HttpsError} from "firebase-functions/v2/https";
@@ -7,22 +8,15 @@ import {mafiaRole} from "./roles.js";
 import {MafiaGameState, MafiaPhase, MafiaRoom, MafiaRules} from "./types.js";
 
 export const MAFIA_REGION = "asia-northeast3";
-const ROOM_CODE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/;
 const COMMAND_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const UID = /^[A-Za-z0-9_-]{1,128}$/;
 
 export function mafiaUid(request: CallableRequest<unknown>): string {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  return uid;
+  return requireGameUid(request.auth?.uid);
 }
 
 export function mafiaRoomCode(value: unknown): string {
-  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
-  if (!ROOM_CODE.test(code)) {
-    throw new HttpsError("invalid-argument", "올바른 방 코드가 아닙니다.");
-  }
-  return code;
+  return parseGameRoomCode(value, "올바른 방 코드가 아닙니다.");
 }
 
 export function mafiaCommandId(value: unknown): string {

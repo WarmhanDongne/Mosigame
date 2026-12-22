@@ -1,19 +1,38 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'dart:async';
 import 'dart:math' as math;
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/platform/auth/models/nickname_policy.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
-import 'package:project00/platform/home/phone/models/guest_room_nickname.dart';
 import 'package:project00/platform/home/phone/screens/phone_room_waiting.dart';
 import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
+import 'package:project00/platform/theme/seasonal_theme_art.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
+
+/// 닉네임·캐릭터 선택 화면의 시즌 배경입니다.
+///
+/// 시즌 원본 사진과 눈·전구 연출만 사용하며 별도 점 격자는 덧씌우지 않습니다.
+class PhoneRoomNicknameBackground extends StatelessWidget {
+  const PhoneRoomNicknameBackground({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      SeasonalScene(scene: 'lobby', phone: true, child: child);
+}
 
 //=======================닉네임과 방 캐릭터 설정==============================
 class PhoneRoomNickname extends StatefulWidget {
@@ -21,9 +40,11 @@ class PhoneRoomNickname extends StatefulWidget {
     super.key,
     required this.roomCode,
     required this.provider,
+    this.analyticsSource = 'unknown',
   });
 
   final String roomCode;
+  final String analyticsSource;
   final RoomProvider provider;
 
   @override
@@ -35,11 +56,9 @@ const _roomNicknameMaxLength = 10;
 enum _NicknameFieldStatus { empty, typing, available, duplicate, invalid }
 
 class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
-  final math.Random _random = math.Random();
   late final TextEditingController _nicknameController;
   final FocusNode _nicknameFocus = FocusNode();
   String? _selectedCharacterId;
-  bool _nicknameFollowsGuestCharacter = false;
 
   /// 닉네임 칸 오류가 날 때마다 바뀌어 그 칸만 흔듭니다(로비 연출 10번).
   int _nicknameShake = 0;
@@ -50,55 +69,33 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
   @override
   void initState() {
     super.initState();
-    final available = _availableCharacters;
-    _selectedCharacterId = available.isEmpty
-        ? null
-        : available[_random.nextInt(available.length)].id;
     final user = FirebaseBackend.auth.currentUser;
+    _selectedCharacterId = ProfileUpdateController.instance.characterIdFor(
+      user?.uid,
+    );
     final pendingNickname = ProfileUpdateController.instance
         .pendingFor(user?.uid)
         ?.nickname
         .trim();
-    final seed = roomNicknameSeed(
-      isAnonymous: user?.isAnonymous == true,
-      characterId: _selectedCharacterId,
-      pendingNickname: pendingNickname,
-      displayName: user?.displayName,
-      email: user?.email,
-      maxLength: _roomNicknameMaxLength,
+    final nickname = pendingNickname?.isNotEmpty == true
+        ? pendingNickname!
+        : (user?.displayName?.trim().isNotEmpty == true
+              ? user!.displayName!.trim()
+              : user?.email?.split('@').first ?? '사용자');
+    _nicknameController = TextEditingController(text: nickname);
+    unawaited(
+      ProfileUpdateController.instance.ensureLoaded(user?.uid).then((_) {
+        if (!mounted) return;
+        setState(() {
+          _selectedCharacterId = ProfileUpdateController.instance
+              .characterIdFor(user?.uid);
+        });
+      }),
     );
-    _nicknameController = TextEditingController(text: seed.nickname);
     _nicknameFocus.addListener(_handleNicknameFocus);
-    _nicknameFollowsGuestCharacter = seed.followsCharacter;
     _roomProvider.addListener(_handleRoomUpdate);
     _roomProvider.listenRoomPreview(widget.roomCode);
   }
-
-  Set<String> get _occupiedCharacterIds {
-    final currentUid = FirebaseBackend.auth.currentUser?.uid;
-    return _roomProvider.players
-        .where((player) => player.uid != currentUid)
-        // 예전 동물 id도 같은 포커페이스로 그려지므로 그 얼굴로 맞춰 비교합니다.
-        .map((player) => roomCharacterById(player.characterId).id)
-        .toSet();
-  }
-
-  Set<String> get _occupiedNicknames {
-    final currentUid = FirebaseBackend.auth.currentUser?.uid;
-    return _roomProvider.players
-        .where((player) => player.uid != currentUid)
-        .map((player) => player.nickname)
-        .toSet();
-  }
-
-  List<RoomCharacter> get _availableCharacters => _nicknameFollowsGuestCharacter
-      ? availableGuestRoomCharacters(
-          occupiedCharacterIds: _occupiedCharacterIds,
-          occupiedNicknames: _occupiedNicknames,
-        )
-      : roomCharacters
-            .where((character) => !_occupiedCharacterIds.contains(character.id))
-            .toList(growable: false);
 
   void _handleRoomUpdate() {
     if (!_roomProvider.roomPreviewReady) {
@@ -117,28 +114,7 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
       if (mounted) setState(() {});
       return;
     }
-    _selectRandomAvailableCharacter();
-  }
-
-  void _selectRandomAvailableCharacter() {
-    final available = _availableCharacters;
-    final next = available.isEmpty
-        ? null
-        : available[_random.nextInt(available.length)].id;
-    _setSelectedCharacter(next);
-  }
-
-  void _setSelectedCharacter(String? characterId) {
-    if (!mounted) {
-      _selectedCharacterId = characterId;
-      return;
-    }
-    setState(() {
-      _selectedCharacterId = characterId;
-      if (_nicknameFollowsGuestCharacter && characterId != null) {
-        _nicknameController.text = guestRoomNicknameForCharacter(characterId);
-      }
-    });
+    if (mounted) setState(() {});
   }
 
   @override
@@ -171,14 +147,13 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
         : _NicknameFieldStatus.available;
   }
 
-  /// 입력한 닉네임과 캐릭터를 이 방의 참가자 정보에만 저장하고 입장합니다.
-  ///
-  /// 계정 프로필은 수정하지 않으며, [RoomProvider.joinRoom]이 전달한 값은
-  /// `rooms/{roomCode}/players/{uid}`의 방 전용 표시 정보로만 사용됩니다.
+  /// 계정 프로필에 저장된 닉네임·프로필 이미지를 그대로 방에 전달합니다.
   Future<void> _joinRoomWithNickname() async {
     FocusScope.of(context).unfocus();
     final nickname = _nicknameController.text.trim();
-    final characterId = _selectedCharacterId;
+    final characterId = ProfileUpdateController.instance.characterIdFor(
+      FirebaseBackend.auth.currentUser?.uid,
+    );
     if (nickname.isEmpty) {
       _roomProvider.errorMessage = GameLocale.select(
         ko: '닉네임을 입력해주세요.',
@@ -209,48 +184,6 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
       setState(() => _nicknameShake++);
       return;
     }
-    if (characterId == null) {
-      _roomProvider.errorMessage = GameLocale.select(
-        ko: '사용할 수 있는 캐릭터가 없습니다.',
-        en: 'No characters are available.',
-        zhHans: '没有可用角色。',
-        zhHant: '沒有可用角色。',
-      );
-      setState(() {});
-      return;
-    }
-
-    final currentUid = FirebaseBackend.auth.currentUser?.uid;
-    final duplicateNickname = _roomProvider.players.any(
-      (player) => player.uid != currentUid && player.nickname == nickname,
-    );
-    if (duplicateNickname) {
-      _roomProvider.errorMessage = GameLocale.select(
-        ko: '이미 사용 중인 닉네임입니다.',
-        en: 'That nickname is already in use.',
-        zhHans: '该昵称已被使用。',
-        zhHant: '該暱稱已被使用。',
-      );
-      setState(() => _nicknameShake++);
-      return;
-    }
-    if (_occupiedCharacterIds.contains(characterId)) {
-      _roomProvider.errorMessage = _availableCharacters.isEmpty
-          ? GameLocale.select(
-              ko: '사용할 수 있는 캐릭터가 없습니다.',
-              en: 'No characters are available.',
-              zhHans: '没有可用角色。',
-              zhHant: '沒有可用角色。',
-            )
-          : GameLocale.select(
-              ko: '이미 선택된 캐릭터입니다. 다른 캐릭터를 골라주세요.',
-              en: 'That character is taken. Choose another one.',
-              zhHans: '该角色已被选择，请选择其他角色。',
-              zhHant: '該角色已被選擇，請選擇其他角色。',
-            );
-      setState(() {});
-      return;
-    }
     if (_isOpeningWaitingRoom) return;
     setState(() => _isOpeningWaitingRoom = true);
 
@@ -258,6 +191,7 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
       widget.roomCode,
       nickname,
       characterId: characterId,
+      analyticsSource: widget.analyticsSource,
     );
     if (!mounted) return;
     if (!joined) {
@@ -279,12 +213,6 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
     if (!_roomProvider.isInRoom) Navigator.of(context).pop();
   }
 
-  void _selectCharacter(String characterId) {
-    if (_occupiedCharacterIds.contains(characterId)) return;
-    _roomProvider.errorMessage = null;
-    _setSelectedCharacter(characterId);
-  }
-
   Future<void> _cancelSetup() async {
     if (_roomProvider.isLoading) return;
     _roomProvider.stopRoomPreview();
@@ -296,10 +224,13 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
     return AnimatedBuilder(
       animation: _roomProvider,
       builder: (context, _) {
+        final violet = context.mosiColor(MosiColors.violet);
+        final white = context.mosiColor(MosiColors.white);
         final bottomInset = MediaQuery.paddingOf(context).bottom;
         final nickname = _nicknameController.text.trim();
-        final nicknameTaken =
-            nickname.isNotEmpty && _occupiedNicknames.contains(nickname);
+        final profileCharacterId = ProfileUpdateController.instance
+            .characterIdFor(FirebaseBackend.auth.currentUser?.uid);
+        final nicknameTaken = false;
         final nicknameStatus = _nicknameStatus(
           nickname: nickname,
           duplicate: nicknameTaken,
@@ -307,9 +238,10 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.light,
           child: Scaffold(
-            backgroundColor: MosiColors.violet,
-            body: CustomPaint(
-              painter: const _JoinDotsPainter(),
+            backgroundColor: SpecialDayThemeScope.of(context).enabled
+                ? Colors.transparent
+                : violet,
+            body: PhoneRoomNicknameBackground(
               child: SafeArea(
                 bottom: false,
                 child: Column(
@@ -332,32 +264,35 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
                               children: [
                                 Text(
                                   GameLocale.select(
-                                    ko: '닉네임 정하기',
-                                    en: 'Pick a nickname',
-                                    zhHans: '设置昵称',
-                                    zhHant: '設定暱稱',
+                                    ko: '프로필 확인',
+                                    en: 'Check your profile',
+                                    zhHans: '确认个人资料',
+                                    zhHant: '確認個人資料',
                                   ),
                                   style: TextStyle(
                                     fontFamily:
                                         'packages/${MosiFonts.package}'
                                         '/${MosiFonts.logo}',
-                                    fontSize: 26,
+                                    fontSize: PlatformUiDimensions.text26,
                                     height: 1.2,
-                                    color: MosiColors.white,
+                                    color: white,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
                                 MosiBalancedText(
                                   GameLocale.select(
-                                    ko: '이 그룹에서만 쓰는 이름이에요. 다른 사람과 겹치면 안 돼요.',
-                                    en: 'Only used in this room. It must differ from everyone else’s.',
-                                    zhHans: '仅在此房间使用，不能与其他人重复。',
-                                    zhHant: '僅在此房間使用，不能與其他人重複。',
+                                    ko: '프로필에서 정한 닉네임과 이미지를 이 방과 게임에 그대로 사용해요.',
+                                    en: 'Your saved nickname and profile image are used in this room and game.',
+                                    zhHans: '此房间和游戏会使用你保存的昵称和个人资料图片。',
+                                    zhHant: '此房間和遊戲會使用你儲存的暱稱和個人資料圖片。',
                                   ),
                                   maxLines: 3,
                                   style: MosiFonts.sans(
-                                    size: 12.5,
-                                    color: const Color(0xD9FFFFFF),
+                                    size: PlatformUiDimensions.text12_5,
+                                    color: PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      PlatformPaints.whiteAlphaD9,
+                                    ),
                                     height: 1.45,
                                   ),
                                 ),
@@ -371,64 +306,10 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
                                     status: nicknameStatus,
                                   ),
                                 ),
-                                const SizedBox(height: 20),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        GameLocale.select(
-                                          ko: '캐릭터 고르기',
-                                          en: 'Pick a character',
-                                          zhHans: '选择角色',
-                                          zhHant: '選擇角色',
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontFamily:
-                                              'packages/${MosiFonts.package}'
-                                              '/${MosiFonts.logo}',
-                                          fontSize: 21,
-                                          height: 1.2,
-                                          color: MosiColors.white,
-                                        ),
-                                      ),
-                                    ),
-                                    _RandomCharacterButton(
-                                      onPressed: _availableCharacters.isEmpty
-                                          ? null
-                                          : _selectRandomAvailableCharacter,
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 14),
-                                GridView.builder(
-                                  key: const Key('room-character-grid'),
-                                  shrinkWrap: true,
-                                  padding: EdgeInsets.zero,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: roomCharacters.length,
-                                  gridDelegate:
-                                      const SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: 4,
-                                        mainAxisSpacing: 12,
-                                        crossAxisSpacing: 6,
-                                        // 얼굴 아래 이름표까지 한 칸에 들어오는 비율입니다.
-                                        childAspectRatio: .9,
-                                      ),
-                                  itemBuilder: (context, index) {
-                                    final character = roomCharacters[index];
-                                    return _CharacterChoice(
-                                      character: character,
-                                      selected:
-                                          character.id == _selectedCharacterId,
-                                      taken: _occupiedCharacterIds.contains(
-                                        character.id,
-                                      ),
-                                      onTap: () =>
-                                          _selectCharacter(character.id),
-                                    );
-                                  },
+                                const SizedBox(height: 18),
+                                _ProfileSummaryCard(
+                                  nickname: nickname,
+                                  characterId: profileCharacterId,
                                 ),
                               ],
                             ),
@@ -436,80 +317,12 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
                         ),
                       ),
                     ),
-                    // 아래 버튼은 보라 바탕이 짙어지며 떠 있는 것처럼 보입니다.
-                    DecoratedBox(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x003A22C8), Color(0xF23A22C8)],
-                          stops: [0, .3],
-                        ),
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          18,
-                          14,
-                          18,
-                          16 + bottomInset,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (_isOpeningWaitingRoom) ...[
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  '입장하는 중…'.localized,
-                                  textAlign: TextAlign.center,
-                                  style: MosiFonts.sans(
-                                    size: 14,
-                                    color: MosiColors.white,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                            ],
-                            // 오류 안내는 부드럽게 펼쳐지고, 고치면 접힙니다(로비 연출 10번).
-                            MosiReveal(
-                              visible: _roomProvider.errorMessage != null,
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: Semantics(
-                                  liveRegion: true,
-                                  child: _SetupAlert(
-                                    message: _roomProvider.errorMessage ?? '',
-                                  ),
-                                ),
-                              ),
-                            ),
-                            MosiButton(
-                              label: '입장하기'.localized,
-                              expand: true,
-                              height: 56,
-                              fontSize: 18,
-                              radius: 16,
-                              shadowOffset: 5,
-                              background: MosiColors.lime,
-                              foreground: MosiColors.ink,
-                              trailing: const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 20,
-                                color: MosiColors.ink,
-                              ),
-                              loading: _isOpeningWaitingRoom,
-                              // 참가 전에는 RTDB 규칙상 다른 참가자 목록을 읽지 못할 수 있습니다.
-                              // 미리보기는 보조 정보이고 최종 중복 검증은 join callable이 담당합니다.
-                              onPressed:
-                                  _selectedCharacterId == null ||
-                                      _isOpeningWaitingRoom
-                                  ? null
-                                  : _joinRoomWithNickname,
-                            ),
-                          ],
-                        ),
-                      ),
+                    PhoneRoomNicknameFooter(
+                      bottomInset: bottomInset,
+                      opening: _isOpeningWaitingRoom,
+                      errorMessage: _roomProvider.errorMessage,
+                      enabled: _selectedCharacterId != null,
+                      onPressed: _joinRoomWithNickname,
                     ),
                   ],
                 ),
@@ -526,20 +339,22 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
     required String nickname,
     required _NicknameFieldStatus status,
   }) {
+    final white = context.mosiColor(MosiColors.white);
+    final navy = context.mosiColor(MosiColors.navy);
+    final ink = context.mosiColor(MosiColors.ink);
+    final red = context.mosiColor(MosiColors.red);
+    final muted = context.mosiColor(MosiColors.muted);
     final invalid = status == _NicknameFieldStatus.invalid;
     final taken = status == _NicknameFieldStatus.duplicate;
     return Container(
       height: 58,
       padding: const EdgeInsets.only(left: 14, right: 10),
       decoration: BoxDecoration(
-        color: MosiColors.white,
+        color: white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: invalid || taken ? MosiColors.red : MosiColors.ink,
-          width: 3,
-        ),
-        boxShadow: const [
-          BoxShadow(color: MosiColors.navy, offset: Offset(0, 5)),
+        border: Border.all(color: invalid || taken ? red : ink, width: 3),
+        boxShadow: [
+          BoxShadow(color: navy, offset: PlatformUiEffects.shadow0x5),
         ],
       ),
       child: Row(
@@ -548,14 +363,15 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
             child: TextField(
               controller: _nicknameController,
               focusNode: _nicknameFocus,
+              readOnly: true,
               maxLength: _roomNicknameMaxLength,
               inputFormatters: [
                 LengthLimitingTextInputFormatter(_roomNicknameMaxLength),
               ],
               style: MosiFonts.sans(
-                size: 20,
+                size: PlatformUiDimensions.text20,
                 weight: FontWeight.w800,
-                color: MosiColors.navy,
+                color: navy,
               ),
               // 앱 테마의 입력칸 테두리(눌렀을 때 생기는 네모 선)를 모두 끕니다.
               // 바깥 흰 칸이 테두리 역할을 합니다.
@@ -576,28 +392,15 @@ class _PhoneRoomNicknameState extends State<PhoneRoomNickname> {
                   zhHans: '昵称 · 最多 $_roomNicknameMaxLength 个字符',
                   zhHant: '暱稱 · 最多 $_roomNicknameMaxLength 個字元',
                 ),
-                hintStyle: MosiFonts.sans(size: 15, color: MosiColors.muted),
+                hintStyle: MosiFonts.sans(
+                  size: PlatformUiDimensions.text15,
+                  color: muted,
+                ),
               ),
-              onChanged: (_) {
-                final followedCharacter = _nicknameFollowsGuestCharacter;
-                _nicknameFollowsGuestCharacter = false;
-                if (followedCharacter &&
-                    _selectedCharacterId == null &&
-                    _availableCharacters.isNotEmpty) {
-                  _selectedCharacterId =
-                      _availableCharacters[_random.nextInt(
-                            _availableCharacters.length,
-                          )]
-                          .id;
-                }
-                _roomProvider.errorMessage = null;
-                // 사용 가능 표시가 글자마다 바뀌도록 다시 그립니다.
-                setState(() {});
-              },
             ),
           ),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
+            duration: MosiMotion.fade,
             transitionBuilder: (child, animation) =>
                 ScaleTransition(scale: animation, child: child),
             child: switch (status) {
@@ -646,16 +449,28 @@ class _NicknameTakenBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 11),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFFFFD0D8),
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            PlatformPaints.roomDangerSoft,
+          ),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: MosiColors.ink, width: 2.5),
+          border: Border.all(
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.ink,
+            ),
+            width: 2.5,
+          ),
         ),
         child: Text(
           label,
           style: MosiFonts.sans(
-            size: 12.5,
+            size: PlatformUiDimensions.text12_5,
             weight: FontWeight.w800,
-            color: const Color(0xFFC2283C),
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              PlatformPaints.profileDanger,
+            ),
           ),
         ),
       ),
@@ -674,8 +489,11 @@ class _NicknameCountBadge extends StatelessWidget {
     '$count/$_roomNicknameMaxLength',
     key: const ValueKey('nickname-count-label'),
     style: MosiFonts.grotesk(
-      size: 13,
-      color: MosiColors.muted,
+      size: PlatformUiDimensions.text13,
+      color: PlatformPaints.resolve(
+        MosiColorTheme.of(context),
+        MosiColors.muted,
+      ),
       weight: FontWeight.w700,
     ),
   );
@@ -698,14 +516,26 @@ class _NicknameInvalidBadge extends StatelessWidget {
       width: 28,
       height: 28,
       decoration: BoxDecoration(
-        color: MosiColors.red,
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.red,
+        ),
         shape: BoxShape.circle,
-        border: Border.all(color: MosiColors.ink, width: 2.5),
+        border: Border.all(
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.ink,
+          ),
+          width: 2.5,
+        ),
       ),
-      child: const Icon(
+      child: Icon(
         Icons.close_rounded,
         size: 18,
-        color: MosiColors.white,
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.white,
+        ),
         weight: 800,
       ),
     ),
@@ -729,17 +559,35 @@ class _NicknameOkBadge extends StatelessWidget {
       width: 28,
       height: 28,
       decoration: BoxDecoration(
-        color: const Color(0xFF3FAE5A),
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          PlatformPaints.roomSuccess,
+        ),
         shape: BoxShape.circle,
-        border: Border.all(color: MosiColors.ink, width: 2.5),
-        boxShadow: const [
-          BoxShadow(color: MosiColors.navy, offset: Offset(0, 2)),
+        border: Border.all(
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.ink,
+          ),
+          width: 2.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.navy,
+            ),
+            offset: PlatformUiEffects.shadow0x2,
+          ),
         ],
       ),
-      child: const Icon(
+      child: Icon(
         Icons.check_rounded,
         size: 18,
-        color: MosiColors.white,
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.white,
+        ),
         weight: 800,
       ),
     ),
@@ -777,14 +625,26 @@ class _JoinHeader extends StatelessWidget {
                 height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0x26FFFFFF),
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.whiteAlpha26,
+                  ),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0x80FFFFFF), width: 2),
+                  border: Border.all(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      PlatformPaints.whiteAlpha80,
+                    ),
+                    width: 2,
+                  ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.arrow_back_ios_new_rounded,
                   size: 17,
-                  color: MosiColors.white,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.white,
+                  ),
                 ),
               ),
             ),
@@ -802,7 +662,10 @@ class _JoinHeader extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
               decoration: BoxDecoration(
-                color: const Color(0x33000000),
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  PlatformPaints.blackAlpha33,
+                ),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
@@ -816,17 +679,23 @@ class _JoinHeader extends StatelessWidget {
                       zhHant: '房間',
                     ),
                     style: MosiFonts.sans(
-                      size: 10.5,
+                      size: PlatformUiDimensions.text10_5,
                       weight: FontWeight.w700,
-                      color: const Color(0xCCFFFFFF),
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        PlatformPaints.whiteAlphaCC,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     roomCode,
                     style: MosiFonts.grotesk(
-                      size: 14,
-                      color: MosiColors.white,
+                      size: PlatformUiDimensions.text14,
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.white,
+                      ),
                       letterSpacing: 2,
                     ),
                   ),
@@ -845,7 +714,13 @@ class _JoinHeader extends StatelessWidget {
                   zhHans: '正在确认…',
                   zhHant: '正在確認…',
                 ),
-                style: MosiFonts.sans(size: 12, color: const Color(0xFFD9D3FF)),
+                style: MosiFonts.sans(
+                  size: PlatformUiDimensions.text12,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.brandSoft,
+                  ),
+                ),
               ),
             )
           else if (faces.isNotEmpty) ...[
@@ -864,7 +739,10 @@ class _JoinHeader extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: MosiColors.white,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                MosiColors.white,
+                              ),
                               width: 2,
                             ),
                           ),
@@ -887,9 +765,12 @@ class _JoinHeader extends StatelessWidget {
                 zhHant: '${players.length} 人',
               ),
               style: MosiFonts.sans(
-                size: 13,
+                size: PlatformUiDimensions.text13,
                 weight: FontWeight.w700,
-                color: MosiColors.white,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.white,
+                ),
               ),
             ),
           ],
@@ -911,79 +792,84 @@ class _RandomCharacterButton extends StatefulWidget {
 }
 
 class _RandomCharacterButtonState extends State<_RandomCharacterButton> {
-  bool _pressed = false;
   int _rolls = 0;
 
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: '랜덤 선택'.localized,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-        onTapCancel: () => setState(() => _pressed = false),
-        onTapUp: enabled
-            ? (_) {
-                setState(() {
-                  _pressed = false;
-                  _rolls++;
-                });
-                widget.onPressed!();
-              }
-            : null,
-        child: Opacity(
-          opacity: enabled ? 1 : .45,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 90),
-            transform: Matrix4.translationValues(
-              _pressed ? 3 : 0,
-              _pressed ? 3 : 0,
-              0,
+    final theme = MosiColorTheme.of(context);
+    return MosiPressable(
+      onPressed: enabled
+          ? () {
+              setState(() => _rolls++);
+              widget.onPressed!();
+            }
+          : null,
+      semanticLabel: '랜덤 선택'.localized,
+      builder: (context, pressed) => Opacity(
+        opacity: enabled ? 1 : .45,
+        child: AnimatedContainer(
+          duration: MosiMotion.press,
+          transform: Matrix4.translationValues(
+            pressed ? 3 : 0,
+            pressed ? 3 : 0,
+            0,
+          ),
+          padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
+          decoration: BoxDecoration(
+            color: PlatformPaints.role(
+              theme,
+              PlatformPaintRole.warning,
+              fallback: MosiColors.sun,
             ),
-            padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
-            decoration: BoxDecoration(
-              color: MosiColors.sun,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: MosiColors.ink, width: 2.5),
-              boxShadow: [
-                BoxShadow(
-                  color: MosiPressShadow.color,
-                  offset: Offset(_pressed ? 0 : 3, _pressed ? 0 : 3),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: PlatformPaints.role(
+                theme,
+                PlatformPaintRole.border,
+                fallback: MosiColors.ink,
+              ),
+              width: 2.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: MosiPressShadow.color,
+                offset: Offset(pressed ? 0 : 3, pressed ? 0 : 3),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 누를 때마다 주사위가 한 바퀴 굴러갑니다.
+              AnimatedRotation(
+                turns: _rolls.toDouble(),
+                duration: MosiMotion.emphasis,
+                curve: Curves.easeOutBack,
+                child: CustomPaint(
+                  size: Size(28, 24),
+                  painter: _TwoDicePainter(mosiTheme: theme),
                 ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // 누를 때마다 주사위가 한 바퀴 굴러갑니다.
-                AnimatedRotation(
-                  turns: _rolls.toDouble(),
-                  duration: const Duration(milliseconds: 420),
-                  curve: Curves.easeOutBack,
-                  child: const CustomPaint(
-                    size: Size(28, 24),
-                    painter: _TwoDicePainter(),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                GameLocale.select(
+                  ko: '랜덤',
+                  en: 'Random',
+                  zhHans: '随机',
+                  zhHant: '隨機',
+                ),
+                style: MosiFonts.sans(
+                  size: PlatformUiDimensions.text14,
+                  weight: FontWeight.w700,
+                  color: PlatformPaints.role(
+                    theme,
+                    PlatformPaintRole.border,
+                    fallback: MosiColors.ink,
                   ),
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  GameLocale.select(
-                    ko: '랜덤',
-                    en: 'Random',
-                    zhHans: '随机',
-                    zhHant: '隨機',
-                  ),
-                  style: MosiFonts.sans(
-                    size: 14,
-                    weight: FontWeight.w700,
-                    color: MosiColors.ink,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -993,7 +879,9 @@ class _RandomCharacterButtonState extends State<_RandomCharacterButton> {
 
 /// 보라 주사위(눈 2)와 흰 주사위(눈 3)가 엇갈려 구르는 아이콘입니다(28×24 기준).
 class _TwoDicePainter extends CustomPainter {
-  const _TwoDicePainter();
+  final MosiColorTheme mosiTheme;
+
+  const _TwoDicePainter({this.mosiTheme = MosiColorTheme.base});
 
   void _die(
     Canvas canvas,
@@ -1017,7 +905,7 @@ class _TwoDicePainter extends CustomPainter {
     canvas.drawRRect(
       rrect,
       Paint()
-        ..color = MosiColors.ink
+        ..color = PlatformPaints.resolve(mosiTheme, MosiColors.ink)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.2 * s,
     );
@@ -1038,8 +926,8 @@ class _TwoDicePainter extends CustomPainter {
       canvas,
       Rect.fromLTWH(2 * s, 6 * s, 14 * s, 14 * s),
       -14,
-      MosiColors.violet,
-      MosiColors.white,
+      PlatformPaints.resolve(mosiTheme, MosiColors.violet),
+      PlatformPaints.resolve(mosiTheme, MosiColors.white),
       const [Offset(-.2, -.2), Offset(.2, .2)],
       s,
     );
@@ -1047,40 +935,23 @@ class _TwoDicePainter extends CustomPainter {
       canvas,
       Rect.fromLTWH(12 * s, 2 * s, 14 * s, 14 * s),
       12,
-      MosiColors.white,
-      MosiColors.ink,
+      PlatformPaints.resolve(mosiTheme, MosiColors.white),
+      PlatformPaints.resolve(mosiTheme, MosiColors.ink),
       const [Offset(-.2, -.2), Offset(0, 0), Offset(.2, .2)],
       s,
     );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _TwoDicePainter).mosiTheme != mosiTheme || (false);
 }
 
-/// 로비와 같은 옅은 흰 점무늬입니다.
-class _JoinDotsPainter extends CustomPainter {
-  const _JoinDotsPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0x1FFFFFFF);
-    const gap = 18.0;
-    for (var y = gap / 2; y < size.height; y += gap) {
-      for (var x = gap / 2; x < size.width; x += gap) {
-        canvas.drawCircle(Offset(x, y), 1.5, paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// 동그란 캐릭터 한 칸입니다. 얼굴 아래에 이름표가 붙고, 고르면 라임 고리와
+/// 동그란 캐릭터 한 칸입니다. 얼굴 아래에 이름표가 붙고, 고르면 테두리와
 /// 체크가, 다른 사람이 쓰면 흑백 얼굴에 '사용 중' 이름표가 됩니다.
-class _CharacterChoice extends StatelessWidget {
-  const _CharacterChoice({
+class PhoneRoomCharacterChoice extends StatelessWidget {
+  const PhoneRoomCharacterChoice({
+    super.key,
     required this.character,
     required this.selected,
     required this.taken,
@@ -1105,6 +976,7 @@ class _CharacterChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final disabled = taken;
     final face = MosiFace(characterId: character.id, size: 60, ring: true);
+    final desaturate = !selected || disabled;
     return Semantics(
       key: ValueKey('room-character-${character.id}'),
       button: true,
@@ -1132,28 +1004,36 @@ class _CharacterChoice extends StatelessWidget {
                     children: [
                       Positioned.fill(
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          padding: EdgeInsets.all(selected ? 4 : 0),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: selected ? MosiColors.lime : null,
-                            border: selected
-                                ? Border.all(color: MosiColors.ink, width: 4)
-                                : null,
-                          ),
+                          duration: MosiMotion.state,
+                          decoration: BoxDecoration(shape: BoxShape.circle),
+                          // 선택 표시가 얼굴의 레이아웃 영역을 줄이지 않도록
+                          // 테두리는 자식 위에 그립니다. 기존 padding 방식은
+                          // 선택된 프로필만 4px씩 안쪽으로 줄였습니다.
+                          foregroundDecoration: selected
+                              ? BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: PlatformPaints.resolve(
+                                      MosiColorTheme.of(context),
+                                      MosiColors.ink,
+                                    ),
+                                    width: 4,
+                                  ),
+                                )
+                              : null,
                           // 고른 얼굴이 살짝 커졌다 안착합니다(로비 연출 2번).
                           child: MosiSelectPop(
                             selected: selected,
                             child: FittedBox(
-                              child: disabled
-                                  ? Opacity(
-                                      opacity: .45,
-                                      child: ColorFiltered(
+                              child: Opacity(
+                                opacity: disabled ? .45 : 1,
+                                child: desaturate
+                                    ? ColorFiltered(
                                         colorFilter: _grayscale,
                                         child: face,
-                                      ),
-                                    )
-                                  : face,
+                                      )
+                                    : face,
+                              ),
                             ),
                           ),
                         ),
@@ -1167,17 +1047,26 @@ class _CharacterChoice extends StatelessWidget {
                             width: 22,
                             height: 22,
                             decoration: BoxDecoration(
-                              color: MosiColors.lime,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                MosiColors.lime,
+                              ),
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: MosiColors.ink,
+                                color: PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  MosiColors.ink,
+                                ),
                                 width: 2.5,
                               ),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.check_rounded,
                               size: 13,
-                              color: MosiColors.ink,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                MosiColors.ink,
+                              ),
                             ),
                           ),
                         ),
@@ -1188,37 +1077,222 @@ class _CharacterChoice extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Container(
-              padding: selected
-                  ? const EdgeInsets.symmetric(horizontal: 7, vertical: 1)
-                  : EdgeInsets.zero,
-              decoration: selected
-                  ? BoxDecoration(
-                      color: MosiColors.lime,
-                      borderRadius: BorderRadius.circular(999),
-                    )
-                  : null,
-              child: Text(
-                disabled
-                    ? GameLocale.select(
-                        ko: '사용 중',
-                        en: 'In use',
-                        zhHans: '使用中',
-                        zhHant: '使用中',
-                      )
-                    : character.localizedLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: MosiFonts.sans(
-                  size: 11,
-                  weight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected
-                      ? MosiColors.navy
-                      : disabled
-                      ? const Color(0x99FFFFFF)
-                      : const Color(0xE6FFFFFF),
+            SizedBox(
+              height: 24,
+              child: Center(
+                child: Container(
+                  padding: selected
+                      ? const EdgeInsets.symmetric(horizontal: 7, vertical: 1)
+                      : EdgeInsets.zero,
+                  decoration: selected
+                      ? BoxDecoration(
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.lime,
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                        )
+                      : null,
+                  child: Text(
+                    disabled
+                        ? GameLocale.select(
+                            ko: '사용 중',
+                            en: 'In use',
+                            zhHans: '使用中',
+                            zhHant: '使用中',
+                          )
+                        : character.localizedLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: MosiFonts.sans(
+                      size: PlatformUiDimensions.text11,
+                      weight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: selected
+                          ? PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.navy,
+                            )
+                          : disabled
+                          ? PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              PlatformPaints.whiteAlpha99,
+                            )
+                          : PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              PlatformPaints.whiteAlphaE6,
+                            ),
+                    ),
+                  ),
                 ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 방 입장 버튼과 안전영역을 감싸는 하단 영역입니다.
+///
+/// 버튼은 특별일 키 컬러를 따르지만, 배경 스크림은 시즌 장면의 기본색을
+/// 사용해 강조색이 화면 배경으로 번지지 않게 역할을 분리합니다.
+class _ProfileSummaryCard extends StatelessWidget {
+  const _ProfileSummaryCard({
+    required this.nickname,
+    required this.characterId,
+  });
+
+  final String nickname;
+  final String characterId;
+
+  @override
+  Widget build(BuildContext context) {
+    final white = context.mosiColor(MosiColors.white);
+    final ink = context.mosiColor(MosiColors.ink);
+    final navy = context.mosiColor(MosiColors.navy);
+    final character = roomCharacterById(characterId);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: white.withValues(alpha: .94),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: ink, width: 3),
+        boxShadow: [
+          BoxShadow(color: navy, offset: PlatformUiEffects.shadow0x5),
+        ],
+      ),
+      child: Row(
+        children: [
+          MosiFace(characterId: character.id, size: 64, ring: true),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  nickname,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: MosiFonts.sans(
+                    size: PlatformUiDimensions.text20,
+                    weight: FontWeight.w900,
+                    color: navy,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  character.localizedLabel,
+                  style: MosiFonts.sans(
+                    size: PlatformUiDimensions.text13,
+                    weight: FontWeight.w700,
+                    color: context.mosiColor(MosiColors.muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PhoneRoomNicknameFooter extends StatelessWidget {
+  const PhoneRoomNicknameFooter({
+    super.key,
+    required this.bottomInset,
+    required this.opening,
+    required this.errorMessage,
+    required this.enabled,
+    required this.onPressed,
+  });
+
+  final double bottomInset;
+  final bool opening;
+  final String? errorMessage;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final seasonal = SpecialDayThemeScope.of(context);
+    final seasonalBase = seasonal.enabled
+        ? SeasonalThemeArt.baseColors[seasonal.id]
+        : null;
+    final mosiTheme = MosiColorTheme.of(context);
+    final colors = seasonalBase == null
+        ? [
+            PlatformPaints.resolve(mosiTheme, PlatformPaints.brandDeepAlpha00),
+            PlatformPaints.resolve(mosiTheme, PlatformPaints.brandDeepAlphaF2),
+          ]
+        : [
+            seasonalBase.withValues(
+              alpha: SeasonalThemeArt.lobbyFooterScrimStartOpacity,
+            ),
+            seasonalBase.withValues(
+              alpha: SeasonalThemeArt.lobbyFooterScrimEndOpacity,
+            ),
+          ];
+    final white = context.mosiColor(MosiColors.white);
+    final ink = context.mosiColor(MosiColors.ink);
+    final lime = context.mosiColor(MosiColors.lime);
+
+    return DecoratedBox(
+      key: const ValueKey('phone-room-nickname-footer'),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors,
+          stops: SeasonalThemeArt.lobbyFooterGradientStops,
+        ),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(18, 14, 18, 16 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (opening) ...[
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  '입장하는 중…'.localized,
+                  textAlign: TextAlign.center,
+                  style: MosiFonts.sans(
+                    size: PlatformUiDimensions.text14,
+                    color: white,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            // 오류 안내는 부드럽게 펼쳐지고, 고치면 접힙니다(로비 연출 10번).
+            MosiReveal(
+              visible: errorMessage != null,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Semantics(
+                  liveRegion: true,
+                  child: _SetupAlert(message: errorMessage ?? ''),
+                ),
+              ),
+            ),
+            MosiButton(
+              label: '입장하기'.localized,
+              expand: true,
+              height: PlatformUiDimensions.buttonHeight56,
+              fontSize: PlatformUiDimensions.buttonFontSize18,
+              radius: PlatformUiDimensions.buttonRadius16,
+              shadowOffset: PlatformUiDimensions.buttonShadowOffset5,
+              background: lime,
+              foreground: ink,
+              trailing: Icon(Icons.arrow_forward_rounded, size: 20, color: ink),
+              loading: opening,
+              // 참가 전에는 RTDB 규칙상 다른 참가자 목록을 읽지 못할 수 있습니다.
+              // 미리보기는 보조 정보이고 최종 중복 검증은 join callable이 담당합니다.
+              onPressed: enabled && !opening ? onPressed : null,
             ),
           ],
         ),

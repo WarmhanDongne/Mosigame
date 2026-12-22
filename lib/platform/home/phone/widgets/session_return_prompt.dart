@@ -41,14 +41,16 @@ class SessionReturnPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sun = context.mosiColor(MosiColors.sun);
+    final lime = context.mosiColor(MosiColors.lime);
     // 시안 '앱을 다시 켰을 때': 둥근 테이블과 비워 둔 내 자리를 보여 줍니다.
     return Scaffold(
       body: MosiConnectionLayout(
         semanticLabel: _isGame ? '진행 중인 게임'.localized : '참여 중인 그룹'.localized,
-        background: MosiColors.sun,
+        background: sun,
         scene: const MosiReturnTableScene(),
         tag: _isGame ? '게임 진행 중'.localized : '그룹 참여 중'.localized,
-        tagColor: MosiColors.lime,
+        tagColor: lime,
         title: _isGame ? '진행 중인 게임이 있어요'.localized : '참여 중인 그룹이 있어요'.localized,
         body: _isGame
             ? GameLocale.select(

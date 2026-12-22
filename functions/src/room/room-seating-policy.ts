@@ -84,6 +84,7 @@ type MutableRoomSelection = {
   game?: unknown;
   finishedAt?: number;
   retainUntil?: number;
+  lastReturnReason?: string;
 };
 
 /**
@@ -100,6 +101,8 @@ export function applyWaitingGameSelection(
   delete room.game;
   delete room.finishedAt;
   delete room.retainUntil;
+  // 서버가 대기실로 되돌린 이유는 그 복귀 한 번에만 해당합니다.
+  delete room.lastReturnReason;
   room.status = "waiting";
 }
 

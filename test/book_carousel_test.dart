@@ -17,6 +17,7 @@ import 'package:project00/platform/home/room/services/room_service.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_book_carousel.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_game_shelf.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_content_transition.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 
 final _books = [
   GameInfo.fromJson({'id': 'liars_poker', 'name': '라이어스 포커'}),
@@ -25,6 +26,90 @@ final _books = [
 ];
 
 void main() {
+  testWidgets('태블릿 선반은 필터부터 버튼까지 한 묶음으로 가로세로 중앙에 놓는다', (tester) async {
+    tester.view.physicalSize = const Size(1194, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final room = RoomProvider(
+      service: _RoomService(),
+      gameService: _GameService(),
+    );
+    final games = GameProvider(
+      service: _GameService(),
+      bundleService: _BundleService(),
+    )..games = _books;
+    addTearDown(room.dispose);
+    addTearDown(games.dispose);
+
+    for (final height in [600.0, 700.0, 1000.0]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 900,
+              height: height,
+              child: TabletGameShelf(
+                gameProvider: games,
+                roomProvider: room,
+                selectedGameId: _books.first.id,
+                onSelect: (_) {},
+                onOpenDetail: (_) {},
+                theme: MosiGameArt.liarsPoker.shelfTheme,
+                onlyPlayable: false,
+                onOnlyPlayableChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final contentArea = tester.getRect(
+        find.byKey(const Key('shelf-content-area')),
+      );
+      final contentGroup = tester.getRect(
+        find.byKey(const Key('shelf-content-group')),
+      );
+      expect(
+        (contentArea.center.dx - contentGroup.center.dx).abs(),
+        lessThan(1),
+      );
+      expect(
+        (contentArea.center.dy - contentGroup.center.dy).abs(),
+        lessThan(1),
+      );
+      final area = tester.getCenter(find.byKey(const Key('shelf-book-area')));
+      final carousel = tester.getCenter(find.byKey(const Key('book-carousel')));
+      expect((area.dy - carousel.dy).abs(), lessThan(1));
+      final filterRect = tester.getRect(
+        find.byKey(const Key('playable-filter')),
+      );
+      final carouselRect = tester.getRect(
+        find.byKey(const Key('book-carousel')),
+      );
+      expect(
+        carouselRect.top - filterRect.bottom,
+        greaterThanOrEqualTo(
+          PlatformUiDimensions.tabletShelfPlayableFilterVerticalGap,
+        ),
+      );
+      expect(
+        (filterRect.center.dx - carouselRect.center.dx).abs(),
+        lessThan(1),
+      );
+      expect(find.byKey(const Key('shelf-info-title')), findsOneWidget);
+      expect(find.byKey(const Key('shelf-info-english-name')), findsNothing);
+      final gap =
+          tester.getTopLeft(find.byKey(const Key('shelf-info-title'))).dy -
+          tester.getBottomLeft(find.byKey(const Key('book-carousel'))).dy;
+      expect(
+        gap,
+        greaterThanOrEqualTo(PlatformUiDimensions.tabletShelfBookInfoGap - 1),
+      );
+      expect(gap, lessThanOrEqualTo(44));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('첫 게임 목록 로딩에는 책장 스켈레톤만 표시한다', (tester) async {
     final room = RoomProvider(
       service: _RoomService(),
@@ -60,7 +145,7 @@ void main() {
 
     expect(find.byKey(const Key('shelf-loading-skeleton')), findsOneWidget);
     expect(find.byType(TabletBookCarousel), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(MosiLoadingDots), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -285,7 +370,7 @@ void main() {
       expect(roomCharacterById(artId).id, character.id);
       expect(roomCharacterAssetPath(artId), character.assetPath);
     }
-    expect(defaultRoomCharacterId, 'frog');
+    expect(defaultRoomCharacterId, 'cat');
     expect(roomCharacterById('burger').id, roomCharacterById('frog').id);
     expect(roomCharacters, hasLength(8));
     const removedCharacters = {

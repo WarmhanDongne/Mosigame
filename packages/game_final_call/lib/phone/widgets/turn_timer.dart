@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [turn_timer.dart] 는 파이널콜에서 사용하는 휴대폰 게임 화면에서 재사용하는 UI를 구성하는 파일이다.
 //
 // - [Package] : 파이널콜
@@ -49,7 +50,13 @@ class FinalCallTimer extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
       decoration: BoxDecoration(
-        color: dark ? FinalCallColors.ink : FinalCallColors.lilac,
+        color: dark
+            ? MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.text, FinalCallColors.ink)
+            : MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, FinalCallColors.lilac),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
@@ -60,8 +67,11 @@ class FinalCallTimer extends StatelessWidget {
               ? FinalCallColors.red
               : dark
               ? FinalCallColors.yellow
-              : FinalCallColors.ink,
+              : MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.text, FinalCallColors.ink),
           height: 1.3,
+          mosiTheme: MosiColorTheme.of(context),
         ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
       ),
     );

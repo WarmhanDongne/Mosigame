@@ -70,14 +70,15 @@ class MosiConnectionLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = background.computeLuminance() < .4;
+    final resolvedBackground = context.mosiColor(background);
+    final dark = resolvedBackground.computeLuminance() < .4;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Semantics(
         container: true,
         label: semanticLabel?.localized,
         child: Material(
-          color: background,
+          color: resolvedBackground,
           child: LayoutBuilder(
             builder: (context, constraints) {
               // 가로로 눕힌 화면은 폭이 좁은 휴대폰(SE 가로 568)이어도 장면과
@@ -102,6 +103,8 @@ class MosiConnectionLayout extends StatelessWidget {
   Widget _buildTall(BuildContext context, BoxConstraints constraints) {
     final sceneHeight = constraints.maxHeight * 0.46;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final ink = context.mosiColor(MosiColors.ink);
+    final white = context.mosiColor(MosiColors.white);
     return Column(
       children: [
         SizedBox(
@@ -117,15 +120,15 @@ class MosiConnectionLayout extends StatelessWidget {
         Expanded(
           // 위쪽 테두리만 검은 선으로 보이도록 검은 판 위에 흰 판을 3px 내려 겹칩니다.
           child: DecoratedBox(
-            decoration: const BoxDecoration(
-              color: MosiColors.ink,
+            decoration: BoxDecoration(
+              color: ink,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: Padding(
               padding: const EdgeInsets.only(top: 3),
               child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: MosiColors.white,
+                decoration: BoxDecoration(
+                  color: white,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
                 ),
                 child: LayoutBuilder(
@@ -149,6 +152,7 @@ class MosiConnectionLayout extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: _sheet(
+                              context,
                               wide: false,
                               availableWidth:
                                   sheet.maxWidth - padding.horizontal,
@@ -169,6 +173,8 @@ class MosiConnectionLayout extends StatelessWidget {
 
   Widget _buildWide(BuildContext context, BoxConstraints constraints) {
     final panelPadding = constraints.maxWidth >= 1000 ? 72.0 : 40.0;
+    final white = context.mosiColor(MosiColors.white);
+    final ink = context.mosiColor(MosiColors.ink);
     return Row(
       children: [
         Expanded(
@@ -184,9 +190,9 @@ class MosiConnectionLayout extends StatelessWidget {
         Expanded(
           flex: 614,
           child: Container(
-            decoration: const BoxDecoration(
-              color: MosiColors.white,
-              border: Border(left: BorderSide(color: MosiColors.ink, width: 4)),
+            decoration: BoxDecoration(
+              color: white,
+              border: Border(left: BorderSide(color: ink, width: 4)),
             ),
             child: SafeArea(
               left: false,
@@ -202,6 +208,7 @@ class MosiConnectionLayout extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: _sheet(
+                        context,
                         wide: true,
                         compactWide: constraints.maxWidth < 700,
                       ),
@@ -216,11 +223,15 @@ class MosiConnectionLayout extends StatelessWidget {
     );
   }
 
-  List<Widget> _sheet({
+  List<Widget> _sheet(
+    BuildContext context, {
     required bool wide,
     double? availableWidth,
     bool compactWide = false,
   }) {
+    final navy = context.mosiColor(MosiColors.navy);
+    final ink2 = context.mosiColor(MosiColors.ink2);
+    final muted = context.mosiColor(MosiColors.muted);
     return [
       Align(
         alignment: Alignment.centerLeft,
@@ -238,7 +249,7 @@ class MosiConnectionLayout extends StatelessWidget {
         style: MosiFonts.sans(
           size: wide ? (compactWide ? 28 : 38) : 24,
           weight: FontWeight.w700,
-          color: MosiColors.navy,
+          color: navy,
           height: wide ? 1.25 : 1.3,
         ),
       ),
@@ -247,11 +258,7 @@ class MosiConnectionLayout extends StatelessWidget {
         body.localized,
         maxLines: 3,
         availableWidth: availableWidth,
-        style: MosiFonts.sans(
-          size: wide ? 18 : 15,
-          color: MosiColors.ink2,
-          height: 1.55,
-        ),
+        style: MosiFonts.sans(size: wide ? 18 : 15, color: ink2, height: 1.55),
       ),
       if (status != null) ...[SizedBox(height: wide ? 28 : 20), status!],
       if (extra != null) ...[const SizedBox(height: 14), extra!],
@@ -277,7 +284,7 @@ class MosiConnectionLayout extends StatelessWidget {
         Text(
           footnote!.localized,
           textAlign: TextAlign.center,
-          style: MosiFonts.sans(size: wide ? 14 : 12, color: MosiColors.muted),
+          style: MosiFonts.sans(size: wide ? 14 : 12, color: muted),
         ),
       ],
     ];
@@ -299,26 +306,30 @@ class MosiConnectionTag extends StatelessWidget {
   final bool large;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.symmetric(
-      horizontal: large ? 12 : 10,
-      vertical: large ? 5 : 4,
-    ),
-    decoration: BoxDecoration(
-      color: color,
-      border: Border.all(color: MosiColors.ink, width: 2),
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      label.localized,
-      style: MosiFonts.sans(
-        size: large ? 14 : 12,
-        weight: FontWeight.w700,
-        color: MosiColors.ink,
-        height: 1.2,
+  Widget build(BuildContext context) {
+    final tagColor = context.mosiColor(color);
+    final ink = context.mosiColor(MosiColors.ink);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: large ? 12 : 10,
+        vertical: large ? 5 : 4,
       ),
-    ),
-  );
+      decoration: BoxDecoration(
+        color: tagColor,
+        border: Border.all(color: ink, width: 2),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label.localized,
+        style: MosiFonts.sans(
+          size: large ? 14 : 12,
+          weight: FontWeight.w700,
+          color: ink,
+          height: 1.2,
+        ),
+      ),
+    );
+  }
 }
 
 /// 기다리는 중임을 알리는 크림색 상태 줄입니다.
@@ -346,17 +357,20 @@ class MosiConnectionStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final panel = context.mosiColor(MosiColors.paper);
+    final ink = context.mosiColor(MosiColors.ink);
+    final resolvedColor = context.mosiColor(color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
-        color: MosiColors.paper,
-        border: Border.all(color: MosiColors.ink, width: 2),
+        color: panel,
+        border: Border.all(color: ink, width: 2),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
           if (icon != null)
-            Icon(icon, size: 22, color: color)
+            Icon(icon, size: 22, color: resolvedColor)
           else if (dots)
             const _BlinkingDots(),
           if (icon != null || dots) const SizedBox(width: 12),
@@ -371,7 +385,7 @@ class MosiConnectionStatus extends StatelessWidget {
                 style: MosiFonts.sans(
                   size: 14,
                   weight: FontWeight.w700,
-                  color: color,
+                  color: resolvedColor,
                   height: 1.35,
                 ),
               ),

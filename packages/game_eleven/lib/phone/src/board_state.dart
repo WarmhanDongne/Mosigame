@@ -241,6 +241,14 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
   Future<void> _leaveRoom() async {
     if (_leaving || _exitModalOpen) return;
     _exitModalOpen = true;
+    final args = _args;
+    final characterId = args == null
+        ? null
+        : ref
+              .read(elevenSessionProvider(args))
+              .public
+              .players[args.uid]
+              ?.characterId;
     final leave = await SharedPhoneExitModal.show(
       context,
       doorImage: const Icon(
@@ -248,6 +256,7 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
         size: 96,
         color: ElevenColors.ink,
       ),
+      characterId: characterId,
       surfaceColor: ElevenColors.background,
       primaryColor: ElevenColors.blackTile,
       titleColor: ElevenColors.ink,
@@ -291,11 +300,17 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
     final error = _initializationError;
     if (error != null || _args == null) {
       return Scaffold(
-        backgroundColor: ElevenNoirColors.table,
+        backgroundColor: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
         body: Center(
           child: Text(
             error ?? GameFlowCopy.gameOpenFailed,
-            style: ElevenNoirText.topBar(color: ElevenNoirColors.cream),
+            style: ElevenNoirText.topBar(
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, ElevenNoirColors.cream),
+            ),
           ),
         ),
       );
@@ -323,7 +338,9 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
       drawResultRevealed: _drawResultRevealed,
     );
     return Scaffold(
-      backgroundColor: ElevenNoirColors.table,
+      backgroundColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
       body: GameRecoveryLayer(
         session: controller.recoverySession,
         onExit: () => unawaited(_leaveRoom()),

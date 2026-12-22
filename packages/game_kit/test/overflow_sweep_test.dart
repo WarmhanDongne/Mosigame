@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/models/game_room_context.dart';
-import 'package:game_kit/phone/widgets/rule_dialog.dart';
 import 'package:game_kit/phone/widgets/rulebook_dialog.dart';
 import 'package:game_kit/recovery/widgets/game_reconnect_screen.dart';
-import 'package:game_kit/recovery/widgets/network_unavailable_modal.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
 import 'package:provider/provider.dart';
@@ -37,22 +35,6 @@ void main() {
     for (final device in [...sweepPhones, ...sweepPhonesLandscape]) {
       applySweepDevice(tester, device);
       for (final game in _games) {
-        sweep.where = '휴대폰 $device 규칙 $game';
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: sweepTheme(),
-            home: Scaffold(
-              body: PhoneGameRuleDialog(
-                title: game,
-                rules: _rules,
-                surfaceColor: Colors.white,
-                foregroundColor: Colors.black,
-              ),
-            ),
-          ),
-        );
-        await _settle(tester);
-        sweep.scanText(tester);
         sweep.where = '휴대폰 $device 룰북 $game';
         await tester.pumpWidget(
           MaterialApp(
@@ -65,17 +47,6 @@ void main() {
         await _settle(tester);
         sweep.scanText(tester);
       }
-      sweep.where = '휴대폰 $device 인터넷 끊김';
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: sweepTheme(),
-          home: Scaffold(
-            body: NetworkUnavailableModal(onRetry: () {}, onExit: () {}),
-          ),
-        ),
-      );
-      await _settle(tester);
-      sweep.scanText(tester);
       sweep.where = '휴대폰 $device 다시 접속';
       await tester.pumpWidget(
         MaterialApp(
@@ -124,17 +95,6 @@ void main() {
         await _settle(tester);
         sweep.scanText(tester);
       }
-      sweep.where = '태블릿 $device 인터넷 끊김';
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: sweepTheme(),
-          home: Scaffold(
-            body: NetworkUnavailableModal(onRetry: () {}, onExit: () {}),
-          ),
-        ),
-      );
-      await _settle(tester);
-      sweep.scanText(tester);
       sweep.where = '태블릿 $device 다시 접속';
       await tester.pumpWidget(
         MaterialApp(

@@ -1,3 +1,6 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -17,6 +20,7 @@ import 'package:project00/platform/auth/widgets/auth_design.dart';
 import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
 import 'package:project00/platform/home/home.dart';
 import 'package:project00/platform/notifications/push_notification_host.dart';
+import 'package:project00/platform/analytics/widgets/analytics_consent_ui.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -24,6 +28,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AuthGate extends StatefulWidget {
   const AuthGate({
     super.key,
+    this.onInitialViewReady,
     this.userChanges,
     this.emailLinks,
     this.initialEmailLink,
@@ -31,14 +36,20 @@ class AuthGate extends StatefulWidget {
     this.authService,
     this.onAuthRestoreTimeout,
     this.gameCatalog = const EmptyGameCatalog(),
+    this.showAnalyticsConsent = false,
   });
 
   final Stream<User?>? userChanges;
+  final VoidCallback? onInitialViewReady;
   final Stream<Uri>? emailLinks;
   final Uri? initialEmailLink;
   final OnboardingService? onboardingService;
   final FirebaseAuthService? authService;
   final GameCatalog gameCatalog;
+
+  /// 실제 앱에서만 최초 Analytics 동의 모달을 띄웁니다. 인증·화면 단위
+  /// 테스트는 기존처럼 Home을 바로 검증할 수 있도록 기본값을 끕니다.
+  final bool showAnalyticsConsent;
 
   /// 저장된 로그인 정보를 제때 복원하지 못했을 때 할 일입니다.
   ///
@@ -147,11 +158,23 @@ class _AuthGateState extends State<AuthGate> {
         if (view is _AppInitializingView) {
           return AppStartupSurface(child: view);
         }
-        if (view is Home) _authEntranceFromGuide = false;
+        // 태블릿 로비는 방 복구·생성이 끝난 뒤에 시작 로고를 걷습니다.
+        // 로그인·첫 안내와 휴대폰 화면은 준비되는 즉시 표시합니다.
+        if (!isTabletLayout(context) || view is! AnalyticsConsentGate) {
+          final onReady = widget.onInitialViewReady;
+          if (onReady != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) onReady();
+            });
+          }
+        }
+        if (view is Home || view is AnalyticsConsentGate) {
+          _authEntranceFromGuide = false;
+        }
         return _AuthSurfaceTransition(
           child: KeyedSubtree(
             key: ValueKey(switch (view) {
-              Home() => 'home',
+              Home() || AnalyticsConsentGate() => 'home',
               FirstLaunchGuide() => 'guide',
               _ => 'auth',
             }),
@@ -159,6 +182,7 @@ class _AuthGateState extends State<AuthGate> {
             // 화면 전체를 쓰므로 틀 없이 둡니다.
             child:
                 view is Home ||
+                    view is AnalyticsConsentGate ||
                     view is _GateErrorView ||
                     view is FirstLaunchGuide
                 ? view
@@ -350,9 +374,13 @@ class _AuthGateState extends State<AuthGate> {
       OnboardingStatus.settingProfile => ProfileSetupScreen(
         passwordFirst: onboarding.provider == OnboardingProvider.legacyPassword,
       ),
-      OnboardingStatus.complete => Home(
-        gameCatalog: widget.gameCatalog,
-        pushUid: user.uid,
+      OnboardingStatus.complete => AnalyticsConsentGate(
+        enabled: widget.showAnalyticsConsent,
+        child: Home(
+          gameCatalog: widget.gameCatalog,
+          pushUid: user.uid,
+          onInitialViewReady: widget.onInitialViewReady,
+        ),
       ),
     };
   }
@@ -615,8 +643,14 @@ class _AutomaticGuestSignInErrorView extends StatelessWidget {
         key: const ValueKey('automatic-guest-retry'),
         label: '다시 시도'.localized,
         expand: true,
-        background: MosiColors.lime,
-        foreground: MosiColors.ink,
+        background: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.lime,
+        ),
+        foreground: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.ink,
+        ),
         onPressed: onRetry,
       ),
       const SizedBox(height: 12),
@@ -629,8 +663,14 @@ class _AutomaticGuestSignInErrorView extends StatelessWidget {
           zhHant: '登入現有帳號',
         ),
         expand: true,
-        background: MosiColors.white,
-        foreground: MosiColors.navy,
+        background: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.white,
+        ),
+        foreground: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.navy,
+        ),
         onPressed: onUseExistingAccount,
       ),
     ],
@@ -647,15 +687,12 @@ class _AuthSurfaceTransition extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final violet = MosiColors.resolve(context, MosiColors.violet);
     return ColoredBox(
-      color: MosiColors.violet,
+      color: violet,
       child: AnimatedSwitcher(
-        duration: reducedMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 460),
-        reverseDuration: reducedMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 180),
+        duration: reducedMotion ? Duration.zero : MosiTransitions.swap,
+        reverseDuration: reducedMotion ? Duration.zero : MosiTransitions.swap,
         layoutBuilder: (current, previous) =>
             Stack(fit: StackFit.expand, children: [...previous, ?current]),
         transitionBuilder: (child, animation) => AnimatedBuilder(
@@ -776,10 +813,18 @@ class _GateErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final violet = MosiColors.resolve(context, MosiColors.violet);
+    final sun = MosiColors.resolve(context, MosiColors.sun);
+    final ink = MosiColors.resolve(context, MosiColors.ink);
+    final navy = MosiColors.resolve(context, MosiColors.navy);
+    final white = MosiColors.resolve(context, MosiColors.white);
+    final cream = MosiColors.resolve(context, MosiColors.cream);
+    final coral = MosiColors.resolve(context, MosiColors.coral);
+    final red = MosiColors.resolve(context, MosiColors.red);
     return Material(
-      color: MosiColors.violet,
+      color: violet,
       child: CustomPaint(
-        painter: const _GateDotsPainter(),
+        painter: _GateDotsPainter(color: white.withValues(alpha: .13)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -799,25 +844,22 @@ class _GateErrorView extends StatelessWidget {
                             height: 88,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: MosiColors.sun,
+                              color: sun,
                               borderRadius: BorderRadius.circular(22),
-                              border: Border.all(
-                                color: MosiColors.ink,
-                                width: 4,
-                              ),
-                              boxShadow: const [
+                              border: Border.all(color: ink, width: 4),
+                              boxShadow: [
                                 BoxShadow(
-                                  color: MosiColors.navy,
-                                  offset: Offset(0, 7),
+                                  color: navy,
+                                  offset: PlatformUiEffects.shadow0x7,
                                 ),
                               ],
                             ),
                             child: Text(
                               '!',
                               style: MosiFonts.sans(
-                                size: 52,
+                                size: PlatformUiDimensions.text52,
                                 weight: FontWeight.w800,
-                                color: MosiColors.ink,
+                                color: ink,
                                 height: 1,
                               ),
                             ),
@@ -833,9 +875,9 @@ class _GateErrorView extends StatelessWidget {
                           zhHant: '無法載入\n帳號狀態',
                         ),
                         style: MosiFonts.sans(
-                          size: 30,
+                          size: PlatformUiDimensions.text30,
                           weight: FontWeight.w700,
-                          color: MosiColors.white,
+                          color: white,
                           height: 1.35,
                         ),
                       ),
@@ -848,8 +890,11 @@ class _GateErrorView extends StatelessWidget {
                           zhHant: '可能是網路短暫不穩定。\n登入資訊沒有被刪除。',
                         ),
                         style: MosiFonts.sans(
-                          size: 15,
-                          color: const Color(0xFFD9D3FF),
+                          size: PlatformUiDimensions.text15,
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            PlatformPaints.brandSoft,
+                          ),
                           height: 1.6,
                         ),
                       ),
@@ -860,12 +905,10 @@ class _GateErrorView extends StatelessWidget {
             ),
             Container(
               padding: EdgeInsets.fromLTRB(22, 22, 22, 24 + bottomInset),
-              decoration: const BoxDecoration(
-                color: MosiColors.white,
+              decoration: BoxDecoration(
+                color: white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                border: Border(
-                  top: BorderSide(color: MosiColors.ink, width: 4),
-                ),
+                border: Border(top: BorderSide(color: ink, width: 4)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -879,9 +922,9 @@ class _GateErrorView extends StatelessWidget {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: MosiColors.cream,
+                        color: cream,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: MosiColors.ink, width: 3),
+                        border: Border.all(color: ink, width: 3),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -891,12 +934,9 @@ class _GateErrorView extends StatelessWidget {
                             height: 10,
                             margin: const EdgeInsets.only(top: 5),
                             decoration: BoxDecoration(
-                              color: MosiColors.coral,
+                              color: coral,
                               shape: BoxShape.circle,
-                              border: Border.all(
-                                color: MosiColors.ink,
-                                width: 2,
-                              ),
+                              border: Border.all(color: ink, width: 2),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -905,9 +945,9 @@ class _GateErrorView extends StatelessWidget {
                               message,
                               maxLines: 4,
                               style: MosiFonts.sans(
-                                size: 13,
+                                size: PlatformUiDimensions.text13,
                                 weight: FontWeight.w600,
-                                color: MosiColors.navy,
+                                color: navy,
                                 height: 1.45,
                               ),
                             ),
@@ -924,11 +964,15 @@ class _GateErrorView extends StatelessWidget {
                         child: MosiButton(
                           label: '로그아웃'.localized,
                           expand: true,
-                          height: 56,
-                          radius: 14,
-                          shadowOffset: 5,
-                          background: MosiColors.white,
-                          foreground: MosiColors.red,
+                          height: PlatformUiDimensions.buttonHeight56,
+                          radius: PlatformUiDimensions.buttonRadius14,
+                          shadowOffset:
+                              PlatformUiDimensions.buttonShadowOffset5,
+                          background: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.white,
+                          ),
+                          foreground: red,
                           // 누를 때 찾습니다. 빌드할 때 찾으면 Firebase 준비가 늦거나 실패한
                           // 상황에서 **이 오류 화면 자체가 다시 터집니다.**
                           onPressed: () =>
@@ -941,12 +985,16 @@ class _GateErrorView extends StatelessWidget {
                         child: MosiButton(
                           label: '다시 시도'.localized,
                           expand: true,
-                          height: 56,
-                          fontSize: 17,
-                          radius: 14,
-                          shadowOffset: 5,
-                          background: MosiColors.lime,
-                          foreground: MosiColors.ink,
+                          height: PlatformUiDimensions.buttonHeight56,
+                          fontSize: PlatformUiDimensions.buttonFontSize17,
+                          radius: PlatformUiDimensions.buttonRadius14,
+                          shadowOffset:
+                              PlatformUiDimensions.buttonShadowOffset5,
+                          background: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.lime,
+                          ),
+                          foreground: ink,
                           onPressed: onRetry,
                         ),
                       ),
@@ -964,11 +1012,13 @@ class _GateErrorView extends StatelessWidget {
 
 /// 로비와 같은 옅은 흰 점무늬입니다.
 class _GateDotsPainter extends CustomPainter {
-  const _GateDotsPainter();
+  const _GateDotsPainter({required this.color});
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0x21FFFFFF);
+    final paint = Paint()..color = color;
     const gap = 22.0;
     for (var y = gap / 2; y < size.height; y += gap) {
       for (var x = gap / 2; x < size.width; x += gap) {
@@ -978,7 +1028,8 @@ class _GateDotsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _GateDotsPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// 앱을 준비하는 동안 보여 주는 화면입니다.
@@ -1056,12 +1107,13 @@ class _AppInitializingViewState extends State<_AppInitializingView> {
 
   @override
   Widget build(BuildContext context) {
+    final white = MosiColors.resolve(context, MosiColors.white);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 36),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(color: Colors.white),
+          MosiLoadingDots(color: white, size: 10),
           if (_isSlow) ...[
             const SizedBox(height: 16),
             Text(
@@ -1071,7 +1123,10 @@ class _AppInitializingViewState extends State<_AppInitializingView> {
                 zhHans: '${widget.step.localized}…',
                 zhHant: '${widget.step.localized}…',
               ),
-              style: MosiFonts.sans(size: 15, color: Colors.white),
+              style: MosiFonts.sans(
+                size: PlatformUiDimensions.text15,
+                color: white,
+              ),
             ),
           ],
         ],

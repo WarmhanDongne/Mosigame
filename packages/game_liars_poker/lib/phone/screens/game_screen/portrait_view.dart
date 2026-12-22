@@ -54,12 +54,6 @@ extension _PortraitGameView on _LiarsPokerPhoneGameScreenState {
                     entryAnimation: controller?.recoverySession.canSend == false
                         ? null
                         : _controlsEntryController,
-                    onSettingPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (_) => const PhoneSettingsDialog(),
-                      );
-                    },
                     onTipPressed: _showRules,
                     onOutPressed: () => unawaited(_showExitModal()),
                     onTipPressedAt: _showRules,

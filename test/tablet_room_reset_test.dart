@@ -4,7 +4,6 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/widgets/game_exit_route.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
@@ -31,6 +30,39 @@ void main() {
       expect(service.closeCalls, 1);
       expect(provider.roomCode, isNull);
       expect(provider.isLoading, isFalse);
+      provider.dispose();
+    });
+
+    test('게임 선택 저장은 방 로딩을 켜지 않고 뒤따른 초기화를 순서대로 실행한다', () async {
+      final selectionCompleter = Completer<void>();
+      final closeCompleter = Completer<void>();
+      final service = _FakeRoomService(
+        selectionCompleter: selectionCompleter,
+        closeCompleter: closeCompleter,
+      );
+      final provider = _provider(service)..roomCode = 'ABCDE';
+
+      final selection = provider.selectGame('russian_roulette');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(provider.isSelectingGame, isTrue);
+      expect(provider.isLoading, isFalse);
+      expect(service.selectCalls, 1);
+
+      final reset = provider.closeRoom();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(provider.isLoading, isTrue);
+      expect(service.closeCalls, 0);
+
+      selectionCompleter.complete();
+      expect(await selection, isTrue);
+      await Future<void>.delayed(Duration.zero);
+      expect(service.closeCalls, 1);
+
+      closeCompleter.complete();
+      await reset;
+      expect(provider.roomCode, isNull);
       provider.dispose();
     });
 
@@ -74,6 +106,43 @@ void main() {
   });
 
   group('TabletRoomPanel Figma state flow', () {
+    testWidgets('게임 선택 저장 중에도 초기화 버튼 모양을 활성 상태로 유지한다', (tester) async {
+      final selectionCompleter = Completer<void>();
+      final service = _FakeRoomService(selectionCompleter: selectionCompleter);
+      final provider = _provider(service)
+        ..roomCode = 'ABCDE'
+        ..players = const [
+          RoomPlayer(
+            uid: 'one',
+            nickname: '친구1',
+            characterId: 'burger',
+            seatIndex: 0,
+            isConnected: true,
+            role: 'player',
+            status: 'active',
+            penaltyAttemptCount: 0,
+          ),
+        ];
+      await _pumpPanel(tester, provider);
+
+      final selection = provider.selectGame('russian_roulette');
+      await tester.pump();
+
+      expect(provider.isSelectingGame, isTrue);
+      expect(provider.isLoading, isFalse);
+      expect(
+        tester
+            .widget<MosiButton>(find.byKey(const Key('room-reset-button')))
+            .onPressed,
+        isNotNull,
+      );
+
+      selectionCompleter.complete();
+      expect(await selection, isTrue);
+      await tester.pump();
+      provider.dispose();
+    });
+
     testWidgets('room primary action follows the selected game theme', (
       tester,
     ) async {
@@ -106,37 +175,47 @@ void main() {
       provider.dispose();
     });
 
-    testWidgets('초대하기는 누르는 즉시 방 목록 전체를 덮고 서버가 응답하면 걷는다', (tester) async {
+    testWidgets('초대하기는 카드를 하얗게 비우고 점을 돌리다가 방이 생기면 QR로 모은다', (tester) async {
       final create = Completer<String>();
       final provider = _provider(_FakeRoomService(createCompleter: create));
-      await _pumpPanel(
-        tester,
-        provider,
-        coverGemColor: const Color(0xFF1F6E4A),
-      );
-      expect(find.byKey(const Key('room-panel-reveal')), findsNothing);
+      await _pumpPanel(tester, provider);
+      const creating = Key('room-creating-cover');
+      expect(find.byKey(creating), findsNothing);
 
       await tester.tap(find.text('초대하기'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      // 응답이 없는 동안은 몇 초가 지나도 덮인 채로 있습니다.
+      // 응답이 없는 동안은 몇 초가 지나도 하얀 카드와 로딩 점이 그대로입니다.
       await tester.pump(const Duration(seconds: 3));
-      final cover = find.byKey(const Key('room-panel-reveal'));
-      expect(cover, findsOneWidget);
-      // 덮개는 안쪽 여백까지 포함해 블록 전체 크기입니다.
-      expect(tester.getSize(cover), tester.getSize(find.byType(MosiBox)));
-
-      // 덮개는 흰 바탕이고, 마름모 색은 선택한 게임의 색을 따릅니다.
-      final layer = tester.widget<GameExitPatternLayer>(
-        find.byType(GameExitPatternLayer),
+      expect(find.byKey(creating), findsOneWidget);
+      expect(find.text('방을 만들고 있어요'), findsOneWidget);
+      // 하얀 카드는 안쪽 여백까지 포함해 블록 전체 크기입니다.
+      expect(
+        tester.getSize(find.byKey(creating)),
+        tester.getSize(find.byType(MosiBox)),
       );
-      expect(layer.color, Colors.white);
-      expect(layer.diamondColor, const Color(0xFF1F6E4A));
+      // 초대하기에는 무늬 덮개를 쓰지 않습니다.
+      expect(find.byKey(const Key('room-panel-reveal')), findsNothing);
 
       create.complete('NEW12');
+      await tester.pump();
+      // 방 생성 최소 표시 시간(900ms)과 조립 시작을 기다립니다.
+      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pump(const Duration(milliseconds: 300));
+      // 방 코드가 먼저 비치지 않고, 조립 연출 중에는 숨겨져 있어야 합니다.
+      final codeOpacity = tester.widget<Opacity>(
+        find.ancestor(
+          of: find.byKey(const Key('room-code-display')),
+          matching: find.byType(Opacity),
+        ),
+      );
+      expect(codeOpacity.opacity, 0);
+
       await tester.pumpAndSettle();
       expect(provider.roomCode, 'NEW12');
-      expect(cover, findsNothing);
+      expect(find.byKey(creating), findsNothing);
+      expect(find.byKey(const Key('room-qr-logo')), findsOneWidget);
+      expect(find.byKey(const Key('room-code-display')), findsOneWidget);
       provider.dispose();
     });
 
@@ -155,24 +234,34 @@ void main() {
 
       close.complete();
       await tester.pumpAndSettle();
-      expect(provider.roomCode, isNull);
+      // 닫기가 확인되면 바로 새 방을 만듭니다.
+      expect(provider.roomCode, 'NEW12');
       expect(find.byKey(const Key('room-panel-reveal')), findsNothing);
       provider.dispose();
     });
 
-    testWidgets('방 생성 실패는 빈 로비에 표시하고 재시도 성공 시 지운다', (tester) async {
+    testWidgets('방 생성 실패는 다시 시도 카드로 보여 주고 재시도 성공 시 지운다', (tester) async {
       final service = _FakeRoomService(failFirstCreate: true);
       final provider = _provider(service);
       await _pumpPanel(tester, provider);
       await tester.tap(find.text('초대하기'));
       await tester.pumpAndSettle();
       expect(provider.roomCode, isNull);
-      expect(find.byKey(const Key('room-create-error')), findsOneWidget);
-      expect(find.text(provider.errorMessage!), findsOneWidget);
-      await tester.tap(find.text('초대하기'));
+      expect(find.byKey(const Key('room-create-failed-cover')), findsOneWidget);
+      expect(find.text('방을 만들지 못했어요'), findsOneWidget);
+      expect(
+        tester
+            .widget<MosiBalancedText>(
+              find.byKey(const Key('room-create-error')),
+            )
+            .data,
+        provider.errorMessage,
+      );
+      await tester.tap(find.byKey(const Key('room-create-retry')));
       await tester.pumpAndSettle();
       expect(provider.roomCode, 'NEW12');
       expect(find.byKey(const Key('room-create-error')), findsNothing);
+      expect(find.byKey(const Key('room-create-failed-cover')), findsNothing);
       expect(service.createOperationIds[1], service.createOperationIds[0]);
       provider.dispose();
     });
@@ -553,7 +642,7 @@ void main() {
       expect(service.closeCalls, 0);
       expect(provider.isLoading, isFalse);
       expect(provider.isRemovingPlayer('player-1'), isTrue);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(MosiLoadingDots), findsOneWidget);
 
       await tester.tap(find.text('초기화'));
       await tester.pump();
@@ -565,7 +654,7 @@ void main() {
       provider.dispose();
     });
 
-    testWidgets('초대 모드 초기화는 구성원 없음으로 돌아간다', (tester) async {
+    testWidgets('초대 모드 초기화는 기존 방을 닫고 새 방을 만든다', (tester) async {
       final service = _FakeRoomService();
       final provider = _provider(service)..roomCode = 'ABCDE';
       await _pumpPanel(tester, provider);
@@ -575,16 +664,18 @@ void main() {
 
       await tester.tap(find.text('초기화'));
       await tester.pump();
-
       expect(service.closeCalls, 1);
-      expect(service.createCalls, 0);
-      expect(find.text('구성원 목록'), findsOneWidget);
-      expect(find.text('아직 아무도 없습니다'), findsOneWidget);
-      expect(find.text('초대하기'), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(service.createCalls, 1);
+      expect(provider.roomCode, 'NEW12');
+      // 구성원 없음 화면을 거치지 않고 새 방 QR이 나옵니다.
+      expect(find.text('초대하기'), findsNothing);
+      expect(find.byKey(const Key('room-qr-logo')), findsOneWidget);
       provider.dispose();
     });
 
-    testWidgets('구성원 참여 후 초기화도 새 방 없이 구성원 없음으로 돌아간다', (tester) async {
+    testWidgets('구성원 참여 후 초기화도 기존 방을 닫고 새 방을 만든다', (tester) async {
       final service = _FakeRoomService();
       final provider = _provider(service)
         ..roomCode = 'ABCDE'
@@ -605,17 +696,16 @@ void main() {
       expect(find.text('1 / 8'), findsOneWidget);
 
       await tester.tap(find.text('초기화'));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(service.closeCalls, 1);
-      expect(service.createCalls, 0);
-      expect(provider.roomCode, isNull);
-      expect(find.text('구성원 목록'), findsOneWidget);
-      expect(find.text('아직 아무도 없습니다'), findsOneWidget);
+      expect(service.createCalls, 1);
+      expect(provider.roomCode, 'NEW12');
+      expect(provider.players, isEmpty);
       provider.dispose();
     });
 
-    testWidgets('구성원 참여 후 작은 QR을 누르면 중앙에 확대한다', (tester) async {
+    testWidgets('구성원 참여 후 작은 QR을 누르면 전체 화면 안내를 연다', (tester) async {
       final service = _FakeRoomService();
       final provider = _provider(service)
         ..roomCode = 'ABCDE'
@@ -636,19 +726,31 @@ void main() {
       await tester.tap(find.byKey(const Key('active-room-qr-expand')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('expanded-room-qr-dialog')), findsOneWidget);
+      expect(
+        find.byKey(const Key('full-screen-room-qr-overlay')),
+        findsOneWidget,
+      );
       expect(find.text('참여 QR'), findsNothing);
       expect(find.text('ABCDE'), findsNWidgets(2));
+      for (final text in ['JOIN ROOM', '방 코드', 'QR을 스캔하거나 방 코드를 입력하세요.']) {
+        final style = DefaultTextStyle.of(
+          tester.element(find.text(text)),
+        ).style;
+        expect(style.decoration, isNot(TextDecoration.underline), reason: text);
+      }
       expect(
-        tester.getSize(find.byKey(const Key('expanded-room-qr'))).width,
+        tester.getSize(find.byKey(const Key('full-screen-room-qr'))).width,
         greaterThan(92),
       );
       expect(service.createCalls, 0);
       expect(service.closeCalls, 0);
 
-      await tester.tap(find.byTooltip('QR 확대 닫기'));
+      await tester.tap(find.byTooltip('QR 전체화면 닫기'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('expanded-room-qr-dialog')), findsNothing);
+      expect(
+        find.byKey(const Key('full-screen-room-qr-overlay')),
+        findsNothing,
+      );
       provider.dispose();
     });
 
@@ -662,7 +764,10 @@ void main() {
       expect(find.byKey(const Key('active-room-qr-expand')), findsNothing);
       await tester.tap(find.byKey(const Key('invite-room-qr-expand')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('expanded-room-qr-dialog')), findsOneWidget);
+      expect(
+        find.byKey(const Key('full-screen-room-qr-overlay')),
+        findsOneWidget,
+      );
       expect(service.createCalls, 0);
       expect(service.closeCalls, 0);
       provider.dispose();
@@ -711,16 +816,19 @@ Future<void> _pumpPanel(
 class _FakeRoomService implements RoomService {
   _FakeRoomService({
     this.closeCompleter,
+    this.selectionCompleter,
     this.removeCompleter,
     this.createCompleter,
     this.failFirstCreate = false,
   });
 
   final Completer<void>? closeCompleter;
+  final Completer<void>? selectionCompleter;
   final Completer<void>? removeCompleter;
   final Completer<String>? createCompleter;
   final bool failFirstCreate;
   int closeCalls = 0;
+  int selectCalls = 0;
   int removeCalls = 0;
   int createCalls = 0;
   final List<String?> createOperationIds = [];
@@ -729,6 +837,12 @@ class _FakeRoomService implements RoomService {
   Future<void> closeControllerRoom(String roomCode) {
     closeCalls += 1;
     return closeCompleter?.future ?? Future<void>.value();
+  }
+
+  @override
+  Future<void> selectGame({required String roomCode, String? gameId}) {
+    selectCalls += 1;
+    return selectionCompleter?.future ?? Future<void>.value();
   }
 
   @override

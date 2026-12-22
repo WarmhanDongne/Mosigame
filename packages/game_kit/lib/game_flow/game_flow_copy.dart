@@ -10,6 +10,10 @@ abstract final class GameFlowCopy {
   static const gameStart = 'GAME START';
   static const preparingGame = '';
   static const insufficientPlayers = '인원 부족으로 게임을 종료합니다';
+
+  /// 결과 화면에서 참가자가 나가 다시 시작할 수 없게 되어 서버가 방을
+  /// 대기실로 되돌렸을 때 태블릿이 잠시 보여 주는 문구입니다(#365).
+  static const insufficientPlayersReturnToLobby = '인원 부족으로 로비로 이동합니다';
   static const interruptionVoteExpired = '계속 진행 동의를 얻지 못해 게임을 종료합니다';
   static const gameFinished = '게임이 종료되었습니다.';
   static const authenticationRequired = '게임에 참여하려면 사용자 인증이 필요합니다.';

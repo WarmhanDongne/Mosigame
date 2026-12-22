@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import 'package:game_eleven/game_copy.dart';
@@ -42,9 +43,9 @@ class ElevenTileRack extends StatelessWidget {
           height: 190,
           child: Column(
             children: [
-              _row(blackRow),
+              _row(blackRow, mosiTheme: MosiColorTheme.of(context)),
               const SizedBox(height: ElevenNoirSpacing.handRowGap),
-              _row(whiteRow),
+              _row(whiteRow, mosiTheme: MosiColorTheme.of(context)),
             ],
           ),
         ),
@@ -52,17 +53,20 @@ class ElevenTileRack extends StatelessWidget {
     ),
   );
 
-  Widget _row(List<int> values) => Row(
+  Widget _row(
+    List<int> values, {
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => Row(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       for (var i = 0; i < values.length; i++) ...[
         if (i > 0) const SizedBox(width: ElevenNoirSpacing.handTileGap),
-        _tile(values[i]),
+        _tile(values[i], mosiTheme: mosiTheme),
       ],
     ],
   );
 
-  Widget _tile(int value) {
+  Widget _tile(int value, {MosiColorTheme mosiTheme = MosiColorTheme.base}) {
     final available = remaining.contains(value);
     final tappable = enabled && available;
     final state = !available
@@ -109,7 +113,10 @@ class ElevenTileRack extends StatelessWidget {
                     color: ElevenNoirColors.red,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text('$order', style: ElevenNoirText.tag()),
+                  child: Text(
+                    '$order',
+                    style: ElevenNoirText.tag(mosiTheme: mosiTheme),
+                  ),
                 ),
               ),
           ],

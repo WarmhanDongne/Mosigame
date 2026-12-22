@@ -43,7 +43,7 @@ export function createUsagePanel(root, {load}) {
   toolbar.append(env,label,refresh);
   const status=el('p','운영자 로그인 후 조회할 수 있습니다.','usage-message');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const dates=el('p',null,'usage-note'), body=el('div');
-  root.replaceChildren(title,el('p','평균 이용 시간은 세션당 시간입니다. 게임 집계는 진행 기기에서 관찰한 전체 게임 기준입니다.','usage-note'),toolbar,status,dates,body);
+  root.replaceChildren(title,toolbar,status,dates,body);
   function reset(nextEnvironment, allowed) {
     generation++;environment=nextEnvironment;authorized=allowed;loaded=false;
     env.textContent=environment==='production'?'모시겜 본 서버':'TEST 서버';
@@ -58,7 +58,7 @@ export function createUsagePanel(root, {load}) {
       const data=await load({days,environment:selectedEnvironment});
       if(request!==generation)return;
       loaded=true;
-      status.textContent=data.status==='not_configured'?'Analytics 연결 준비 중 · 실제 데이터는 아직 수집·조회하지 않습니다.':data.status==='empty'?'선택한 기간에 수집된 데이터가 없습니다.': '이전 동일 기간과 비교합니다. 비율의 차이는 %p로 표시합니다.';
+      status.textContent=data.status==='not_configured'?'Analytics 연결 준비 중 · 실제 통계 조회는 아직 연결하지 않았습니다.':data.status==='empty'?'선택한 기간에 수집된 데이터가 없습니다.': '이전 동일 기간과 비교합니다. 비율의 차이는 %p로 표시합니다.';
       dates.textContent='마지막 데이터 갱신 시각: 연결 후 표시';
       if(data.fetchedAt)dates.textContent=`마지막 조회: ${new Date(data.fetchedAt).toLocaleString('ko-KR')} · 마지막 데이터 갱신 시각: ${data.lastEventAt ? new Date(data.lastEventAt).toLocaleString('ko-KR') : 'GA Data API에서 제공하지 않음'} · GA 처리 지연으로 최근 수치는 달라질 수 있습니다.`;
       if(data.period)dates.textContent+=`\n조회 ${data.period.startDate} ~ ${data.period.endDate} / 비교 ${data.previousPeriod.startDate} ~ ${data.previousPeriod.endDate} (${data.timeZone})`;
@@ -83,13 +83,14 @@ export function createUsagePanel(root, {load}) {
     const rooms=section('방 생성·입장 흐름','성공률 = 성공 ÷ 시도');
     rooms.append(table(['작업','시도','성공','실패','성공률'],[['create','방 생성'],['join','방 입장']].map(([key,name])=>[name,...[['attempts',count],['success',count],['failure',count],['successRate',percent]].map(([metric,format])=>compared(current.rooms?.[key]?.[metric],previous.rooms?.[key]?.[metric],format,format===percent))])));
     rooms.append(el('p',`QR 입장 ${percent(current.rooms?.qrRate)} · 코드 입장 ${percent(current.rooms?.codeRate)} (입장 시도 기준)`,'usage-note'));
-    rooms.append(table(['실패 작업','실패 사유','횟수'],(current.rooms?.failures??[{action:'—',reason:'연결 후 표시'}]).map(x=>[x.action,x.reason,count(x.count)])));body.append(rooms);
+    rooms.append(table(['실패 작업','실패 사유','횟수'],(current.rooms?.failures??[{action:'—',reason:'연결 후 표시'}]).map(x=>[x.action,x.reason,count(x.count)])));const columns=el('div',null,'usage-columns');columns.append(rooms);body.append(columns);
     const tutorials=section('튜토리얼·룰북','완료율 = 완료 ÷ 시작 · 룰북 비율 = 열람 ÷ 게임 시작. 자동 실행과 직접 다시 보기는 별도 집계합니다.');
     tutorials.append(table(['게임','실행 방식','시작','완료','건너뛰기','완료율'],(current.tutorials??Object.keys(gameNames).flatMap(gameId=>['automatic','manual'].map(source=>({gameId,source})))).map(x=>[gameNames[x.gameId]??x.gameId,x.source==='automatic'?'자동 실행':'직접 다시 보기',count(x.starts),count(x.completed),count(x.skipped),percent(x.completionRate)])));
-    tutorials.append(table(['게임','룰북 열람','시작 대비 열람','휴대폰 열람 비중','태블릿 열람 비중'],Object.entries(gameNames).map(([id,name])=>{const game=current.games?.[id];return [name,count(game?.rulebookViews),percent(game?.rulebookRate),percent(game?.phoneRulebookRate),percent(game?.tabletRulebookRate)];})));body.append(tutorials);
+    tutorials.append(table(['게임','룰북 열람','시작 대비 열람','휴대폰 열람 비중','태블릿 열람 비중'],Object.entries(gameNames).map(([id,name])=>{const game=current.games?.[id];return [name,count(game?.rulebookViews),percent(game?.rulebookRate),percent(game?.phoneRulebookRate),percent(game?.tabletRulebookRate)];})));columns.append(tutorials);
     const devices=section('기기·앱 환경','분포는 항목별 활성 사용자 ÷ 해당 분포 행의 사용자 합계입니다. 기간 중 여러 환경을 쓴 기기는 중복될 수 있습니다.');
+    const distributions=el('div',null,'usage-distributions');devices.append(distributions);
     for(const [key,title] of [['deviceCategory','휴대폰·태블릿'],['operatingSystem','iOS·Android'],['operatingSystemVersion','OS 버전'],['appVersion','앱 버전']]){
-      devices.append(el('h4',title),table(['종류','활성 사용자','비율'],(current.distributions?.[key]??[{label:'연결 후 표시'}]).map(x=>[x.label,count(x.users),percent(x.share)])));
+      const group=el('div');distributions.append(group);group.append(el('h4',title),table(['종류','활성 사용자','비율'],(current.distributions?.[key]??[{label:'연결 후 표시'}]).map(x=>[x.label,count(x.users),percent(x.share)])));
     }
     const detail=el('details');detail.append(el('summary','주요 기기 종류 펼치기'),table(['기기 모델','활성 사용자','비율'],(current.distributions?.mobileDeviceModel??[{label:'연결 후 표시'}]).map(x=>[x.label,count(x.users),percent(x.share)])));devices.append(detail);body.append(devices);
   }

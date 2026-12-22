@@ -1,5 +1,5 @@
 // [top_bar.dart] 휴대폰 상단에 현재 기준 카드와
-// 규칙·설정·퇴장 버튼을 표시하는 상단바 파일이다.
+// 규칙·퇴장 버튼을 표시하는 상단바 파일이다.
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
@@ -15,12 +15,11 @@ class PhoneGameTopBar extends StatelessWidget {
   const PhoneGameTopBar({
     super.key,
     required this.isLandscape,
-    required this.onSettingPressed,
+    required this.onTipPressed,
+    required this.onOutPressed,
     this.leadingWidget,
     this.centerWidget,
     this.entryAnimation,
-    this.onTipPressed,
-    this.onOutPressed,
     this.onTipPressedAt,
     this.onOutPressedAt,
   });
@@ -29,11 +28,10 @@ class PhoneGameTopBar extends StatelessWidget {
   final Widget? leadingWidget;
   final Widget? centerWidget;
   final Animation<double>? entryAnimation;
-  final VoidCallback? onTipPressed;
-  final VoidCallback? onOutPressed;
+  final VoidCallback onTipPressed;
+  final VoidCallback onOutPressed;
   final ValueChanged<Offset>? onTipPressedAt;
   final ValueChanged<Offset>? onOutPressedAt;
-  final VoidCallback onSettingPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +45,8 @@ class PhoneGameTopBar extends StatelessWidget {
       outIcon: Assets.games.liarsPoker.images.icons.iconOut.game.image(
         fit: BoxFit.contain,
       ),
-      onBookPressed: onTipPressed ?? onSettingPressed,
-      onOutPressed: onOutPressed ?? onSettingPressed,
+      onBookPressed: onTipPressed,
+      onOutPressed: onOutPressed,
       onBookPressedAt: onTipPressedAt,
       onOutPressedAt: onOutPressedAt,
       itemBuilder: _buildEntry,

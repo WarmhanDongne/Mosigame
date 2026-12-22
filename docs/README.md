@@ -9,6 +9,7 @@ AI는 루트 [`AGENTS.md`](../AGENTS.md) 하나에서 시작합니다. 모든 �
 | --- | --- |
 | [`CURRENT_PROJECT.md`](CURRENT_PROJECT.md) | 현재 버전, 게임 공개 계획, 패키지·Functions 기준 |
 | [`ENGINEERING_CONTRACT.md`](engineering/ENGINEERING_CONTRACT.md) | 완료 조건, 작업 트리 보호, 승인 경계 |
+| [`AI_UI_DESIGN_GUIDE.md`](engineering/AI_UI_DESIGN_GUIDE.md) | AI·개발자가 새 UI를 재사용 구조와 테마 토큰에 맞춰 구현하는 규칙 |
 | [`ARCHITECTURE.md`](engineering/ARCHITECTURE.md) | 앱·게임·서버·데이터 책임과 패키지 구조 |
 | [`PROJECT_CLI.md`](engineering/PROJECT_CLI.md) | 검증 명령, 플랫폼 실행 경로, exit code |
 | [`CLOUD_FUNCTIONS.md`](engineering/CLOUD_FUNCTIONS.md) | 현재 Functions source inventory와 배포 경계 |

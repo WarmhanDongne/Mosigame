@@ -15,7 +15,7 @@ import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/shared/widgets/card_view.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -107,7 +107,13 @@ class _TurnStartAction extends StatelessWidget {
         Text(
           FinalCallCopy.whereToDraw,
           textAlign: TextAlign.center,
-          style: finalCallPopText(15, color: FinalCallColors.muted),
+          style: finalCallPopText(
+            15,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
+            mosiTheme: MosiColorTheme.of(context),
+          ),
         ),
         const SizedBox(height: 10),
         Row(
@@ -150,7 +156,9 @@ class _TurnStartAction extends StatelessWidget {
         const Spacer(),
         if (lastSwap)
           FinalCallPopBox(
-            color: FinalCallColors.lilac,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, FinalCallColors.lilac),
             radius: 16,
             borderWidth: 3,
             shadowDepth: 0,
@@ -158,7 +166,10 @@ class _TurnStartAction extends StatelessWidget {
             child: Text(
               FinalCallCopy.lastSwap,
               textAlign: TextAlign.center,
-              style: finalCallPopText(15),
+              style: finalCallPopText(
+                15,
+                mosiTheme: MosiColorTheme.of(context),
+              ),
             ),
           )
         else
@@ -188,14 +199,19 @@ class _SourceButton extends StatelessWidget {
   Widget build(BuildContext context) => FinalCallPopButton(
     semanticLabel: semanticLabel,
     onPressed: onPressed,
-    color: FinalCallColors.lilac,
+    color: MosiColorTheme.of(
+      context,
+    ).pick(MosiColorRole.surface, FinalCallColors.lilac),
     height: 108,
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         card,
         const SizedBox(height: 6),
-        Text(label, style: finalCallPopText(16)),
+        Text(
+          label,
+          style: finalCallPopText(16, mosiTheme: MosiColorTheme.of(context)),
+        ),
       ],
     ),
   );
@@ -294,7 +310,12 @@ class _FinalCallHoldToCallButtonState extends State<FinalCallHoldToCallButton>
                     decoration: BoxDecoration(
                       color: FinalCallColors.red,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: FinalCallColors.ink, width: 4),
+                      border: Border.all(
+                        color: MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.text, FinalCallColors.ink),
+                        width: 4,
+                      ),
                       boxShadow: [
                         if (depth > 0)
                           BoxShadow(
@@ -309,7 +330,11 @@ class _FinalCallHoldToCallButtonState extends State<FinalCallHoldToCallButton>
                         FractionallySizedBox(
                           alignment: Alignment.centerLeft,
                           widthFactor: _hold.value,
-                          child: const ColoredBox(color: Color(0x2E1B1530)),
+                          child: ColoredBox(
+                            color: MosiColorTheme.of(
+                              context,
+                            ).resolve(const Color(0x2E1B1530)),
+                          ),
                         ),
                         Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -328,12 +353,20 @@ class _FinalCallHoldToCallButtonState extends State<FinalCallHoldToCallButton>
                                 fourCard ? 36 : 26,
                                 color: Colors.white,
                                 height: 1.1,
-                                shadows: finalCallPopOutline(),
+                                shadows: finalCallPopOutline(
+                                  2,
+                                  MosiColorTheme.of(context),
+                                ),
+                                mosiTheme: MosiColorTheme.of(context),
                               ),
                             ),
                             Text(
                               FinalCallCopy.holdToCall,
-                              style: finalCallPopText(12, color: Colors.white),
+                              style: finalCallPopText(
+                                12,
+                                color: Colors.white,
+                                mosiTheme: MosiColorTheme.of(context),
+                              ),
                             ),
                           ],
                         ),
@@ -375,11 +408,16 @@ class _FourCardTurnStart extends StatelessWidget {
       child: FinalCallPopButton(
         semanticLabel: label,
         onPressed: onPressed,
-        color: FinalCallColors.lilac,
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, FinalCallColors.lilac),
         height: 40,
         radius: 12,
         shadowDepth: 3,
-        child: Text(label, style: finalCallPopText(14)),
+        child: Text(
+          label,
+          style: finalCallPopText(14, mosiTheme: MosiColorTheme.of(context)),
+        ),
       ),
     );
     return Column(
@@ -390,8 +428,11 @@ class _FourCardTurnStart extends StatelessWidget {
           textAlign: TextAlign.center,
           style: finalCallPopText(
             13,
-            color: FinalCallColors.muted,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
             height: 1.35,
+            mosiTheme: MosiColorTheme.of(context),
           ),
         ),
         const SizedBox(height: 8),
@@ -538,7 +579,11 @@ class _PendingCardAction extends StatelessWidget {
                             softWrap: false,
                             style: finalCallPopText(
                               13,
-                              color: FinalCallColors.muted,
+                              color: MosiColorTheme.of(context).pick(
+                                MosiColorRole.textMuted,
+                                FinalCallColors.muted,
+                              ),
+                              mosiTheme: MosiColorTheme.of(context),
                             ),
                           ),
                         )
@@ -559,7 +604,9 @@ class _PendingCardAction extends StatelessWidget {
               onPressed: selected == null || replacementInProgress
                   ? null
                   : () => onCompleteTurn(selected.id),
-              color: FinalCallColors.violet,
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.primary, FinalCallColors.violet),
               height: compact ? 46 : 54,
               radius: 18,
               borderWidth: 4,
@@ -579,7 +626,8 @@ class _PendingCardAction extends StatelessWidget {
                   style: finalCallPopText(
                     18,
                     color: Colors.white,
-                    shadows: finalCallPopOutline(),
+                    shadows: finalCallPopOutline(2, MosiColorTheme.of(context)),
+                    mosiTheme: MosiColorTheme.of(context),
                   ),
                 ),
               ),
@@ -593,7 +641,10 @@ class _PendingCardAction extends StatelessWidget {
               height: compact ? 38 : 44,
               child: Text(
                 FinalCallCopy.discardNewCard,
-                style: finalCallPopText(16),
+                style: finalCallPopText(
+                  16,
+                  mosiTheme: MosiColorTheme.of(context),
+                ),
               ),
             ),
           ],
@@ -617,7 +668,13 @@ class _ScorePreview extends StatelessWidget {
       children: [
         Text(
           FinalCallCopy.ifReplaced,
-          style: finalCallPopText(13, color: FinalCallColors.muted),
+          style: finalCallPopText(
+            13,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
+            mosiTheme: MosiColorTheme.of(context),
+          ),
         ),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -627,14 +684,22 @@ class _ScorePreview extends StatelessWidget {
             children: [
               Text(
                 '$before',
-                style: finalCallPopText(22, color: const Color(0xFF9C95B8)),
+                style: finalCallPopText(
+                  22,
+                  color: MosiColorTheme.of(
+                    context,
+                  ).resolve(const Color(0xFF9C95B8)),
+                  mosiTheme: MosiColorTheme.of(context),
+                ),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 6),
                 child: Icon(
                   Icons.arrow_forward_rounded,
                   size: 18,
-                  color: FinalCallColors.ink,
+                  color: MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.text, FinalCallColors.ink),
                 ),
               ),
               Text(
@@ -642,10 +707,13 @@ class _ScorePreview extends StatelessWidget {
                 style: finalCallPopText(
                   makesFourCard ? 25 : 40,
                   color: makesFourCard || after.score >= before
-                      ? FinalCallColors.violet
+                      ? MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.primary, FinalCallColors.violet)
                       : FinalCallColors.red,
                   height: 1,
-                  shadows: finalCallPopOutline(),
+                  shadows: finalCallPopOutline(2, MosiColorTheme.of(context)),
+                  mosiTheme: MosiColorTheme.of(context),
                 ),
               ),
             ],
@@ -655,7 +723,7 @@ class _ScorePreview extends StatelessWidget {
           FinalCallCopy.combinationName(after, finalCallCardColorLabel),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: finalCallPopText(13),
+          style: finalCallPopText(13, mosiTheme: MosiColorTheme.of(context)),
         ),
       ],
     );
@@ -712,8 +780,11 @@ class _FinalCallNewCardLoadingPanelState
               textAlign: TextAlign.center,
               style: finalCallPopText(
                 17,
-                color: FinalCallColors.ink,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.text, FinalCallColors.ink),
                 height: 1.15,
+                mosiTheme: MosiColorTheme.of(context),
               ),
             ),
             const SizedBox(height: 10),
@@ -734,9 +805,11 @@ class _FinalCallNewCardLoadingPanelState
                               ),
                             ),
                       ),
-                      child: const DecoratedBox(
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: FinalCallColors.violet,
+                          color: MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.primary, FinalCallColors.violet),
                           shape: BoxShape.circle,
                         ),
                         child: SizedBox.square(dimension: 8),
@@ -886,7 +959,13 @@ class FinalCallWaitingPanel extends StatelessWidget {
           children: [
             Text(
               FinalCallCopy.myScore,
-              style: finalCallPopText(15, color: FinalCallColors.muted),
+              style: finalCallPopText(
+                15,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
+                mosiTheme: MosiColorTheme.of(context),
+              ),
             ),
             const Spacer(),
             if (fourCard) ...[
@@ -901,9 +980,12 @@ class FinalCallWaitingPanel extends StatelessWidget {
               '$score',
               style: finalCallPopText(
                 44,
-                color: FinalCallColors.violet,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.primary, FinalCallColors.violet),
                 height: 1,
-                shadows: finalCallPopOutline(),
+                shadows: finalCallPopOutline(2, MosiColorTheme.of(context)),
+                mosiTheme: MosiColorTheme.of(context),
               ),
             ),
           ],
@@ -912,7 +994,9 @@ class FinalCallWaitingPanel extends StatelessWidget {
         Container(
           height: 3,
           decoration: BoxDecoration(
-            color: FinalCallColors.lilac,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, FinalCallColors.lilac),
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -926,11 +1010,21 @@ class FinalCallWaitingPanel extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
             child: Column(
               children: [
-                Text(FinalCallCopy.fourCardReady, style: finalCallPopText(16)),
+                Text(
+                  FinalCallCopy.fourCardReady,
+                  style: finalCallPopText(
+                    16,
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
+                ),
                 Text(
                   FinalCallCopy.fourCardCallNext,
                   textAlign: TextAlign.center,
-                  style: finalCallPopText(11.5, height: 1.3),
+                  style: finalCallPopText(
+                    11.5,
+                    height: 1.3,
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
                 ),
               ],
             ),
@@ -939,7 +1033,13 @@ class FinalCallWaitingPanel extends StatelessWidget {
         ],
         Text(
           FinalCallCopy.turnOrder,
-          style: finalCallPopText(14, color: FinalCallColors.muted),
+          style: finalCallPopText(
+            14,
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
+            mosiTheme: MosiColorTheme.of(context),
+          ),
         ),
         const SizedBox(height: 6),
         Expanded(
@@ -981,8 +1081,11 @@ class FinalCallWaitingPanel extends StatelessWidget {
             textAlign: TextAlign.center,
             style: finalCallPopText(
               10.5,
-              color: const Color(0xFFD93A40),
+              color: MosiColorTheme.of(
+                context,
+              ).resolve(const Color(0xFFD93A40)),
               height: 1.35,
+              mosiTheme: MosiColorTheme.of(context),
             ),
           ),
       ],
@@ -1016,12 +1119,14 @@ class _TurnOrderRow extends StatelessWidget {
         color: isCurrent
             ? Color.lerp(Colors.white, teamColor, 0.16)
             : fourCard
-            ? const Color(0xFFFFF4CC)
+            ? MosiColorTheme.of(context).resolve(const Color(0xFFFFF4CC))
             : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isCurrent
-              ? FinalCallColors.ink
+              ? MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.text, FinalCallColors.ink)
               : fourCard
               ? FinalCallColors.yellow
               : Colors.transparent,
@@ -1042,7 +1147,10 @@ class _TurnOrderRow extends StatelessWidget {
               isMe ? FinalCallCopy.me : player.nickname,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: finalCallPopText(16),
+              style: finalCallPopText(
+                16,
+                mosiTheme: MosiColorTheme.of(context),
+              ),
             ),
           ),
           if (note != null)
@@ -1053,10 +1161,17 @@ class _TurnOrderRow extends StatelessWidget {
                 color: isCurrent
                     ? teamColor
                     : fourCard
-                    ? const Color(0xFFB07A00)
+                    ? MosiColorTheme.of(
+                        context,
+                      ).resolve(const Color(0xFFB07A00))
                     : isMe
-                    ? FinalCallColors.violet
-                    : FinalCallColors.muted,
+                    ? MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.primary, FinalCallColors.violet)
+                    : MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
+                mosiTheme: MosiColorTheme.of(context),
               ),
             ),
         ],

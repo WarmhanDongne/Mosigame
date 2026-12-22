@@ -6,6 +6,7 @@
 /// 실제 턴 제한시간·승패 규칙은 서버가 결정하며 연출 시간과 구분합니다.
 library;
 
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -28,6 +29,7 @@ import 'package:game_final_call/tablet/providers/game_stage.dart';
 import 'package:game_final_call/tablet/screens/seat_geometry.dart';
 import 'package:game_final_call/tablet/screens/game_overlay.dart';
 import 'package:game_final_call/tablet/widgets/result_overlay.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/core/assets/game_asset_store.dart';
 import 'package:game_kit/core/layout/app_orientation.dart';
 import 'package:game_kit/core/layout/app_system_ui.dart';
@@ -371,7 +373,13 @@ class FinalCallTabletGameLayer extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: finalCallPopText(
                         15 * scale,
-                        color: FinalCallColors.muted,
+                        color: context.mosiColor(
+                          MosiColorTheme.of(context).pick(
+                            MosiColorRole.textMuted,
+                            FinalCallColors.muted,
+                          ),
+                        ),
+                        mosiTheme: MosiColorTheme.of(context),
                       ),
                     ),
                   ),
