@@ -1,0 +1,128 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_eleven/phone/noir_view.dart';
+import 'package:game_eleven/shared/models/game_state.dart';
+import 'package:game_eleven/shared/noir/noir_motion.dart';
+import 'package:game_eleven/shared/noir/noir_tokens.dart';
+import 'package:game_eleven/shared/services/history_mapper.dart';
+import 'package:game_eleven/shared/services/public_state_mapper.dart';
+import 'package:game_eleven/tablet/providers/game_stage.dart';
+import 'package:game_eleven/tablet/widgets/noir_board.dart';
+import 'phone/screen_fixtures.dart';
+import 'support/eleven_test_support.dart';
+
+final _key = GlobalKey();
+const _players = {
+  'a': {'uid': 'a', 'nickname': '나', 'seatIndex': 0, 'characterId': 'bear'},
+  'b': {'uid': 'b', 'nickname': '상대', 'seatIndex': 1, 'characterId': 'cat'},
+};
+// 실제로 가능한 9라운드: (내 타일, 상대 타일)
+const _pairs = [(2, 1), (3, 2), (1, 8), (4, 3), (6, 5), (5, 4), (7, 6), (11, 9), (8, 7)];
+const _wins = ['a', 'a', 'b', 'a', 'b', 'a', 'b', 'a', 'b'];
+String _color(int v) => v == 11 || v.isEven ? 'black' : 'white';
+List<Map<String, Object?>> _history(int n) {
+  var first = 'a';
+  final out = <Map<String, Object?>>[];
+  for (var i = 0; i < 9; i++) {
+    out.add({'round': i + 1, 'firstUid': first, 'colors': {'a': _color(_pairs[i].$1), 'b': _color(_pairs[i].$2)}, 'winnerUid': _wins[i]});
+    first = _wins[i];
+  }
+  if (n == 10) out.add({'round': 10, 'firstUid': 'b', 'colors': {'a': 'black', 'b': 'black'}, 'winnerUid': 'a'});
+  return out;
+}
+
+ElevenGameState _tablet(String phase) {
+  final done = phase == 'finished';
+  final result = phase == 'roundResult';
+  return ElevenGameState.initial().copyWith(
+    loading: false,
+    public: ElevenPublicSnapshot.fromValue({
+      'status': done ? 'finished' : 'playing', 'phase': phase, 'startedAt': 1000, 'revision': 5, 'round': 10,
+      'players': _players, 'scores': done || result ? {'a': 6, 'b': 4} : {'a': 5, 'b': 4},
+      'firstUid': 'b', 'secondUid': 'a',
+      'turnUid': phase == 'firstSubmit' ? 'b' : phase == 'secondSubmit' ? 'a' : null,
+      'turnDeadlineAt': DateTime.now().millisecondsSinceEpoch + 48000,
+      'currentRound': {'round': 10, if (phase != 'firstSubmit') 'firstColor': 'black', if (done || result) 'secondColor': 'black'},
+      if (done || result) 'lastRoundResult': {'round': 10, 'winnerUid': 'a'},
+      if (done) ...{'winnerUid': 'a', 'finishReason': 'winner', 'finishDetail': 'earlyEnd', 'earlyEnd': {'remainingRounds': 1, 'leaderUid': 'a', 'gap': 2}},
+    }),
+    history: parseElevenHistory(_history(done || result ? 10 : 9)),
+  );
+}
+
+Widget _host(Widget child) => MaterialApp(debugShowCheckedModeBanner: false, home: RepaintBoundary(key: _key, child: Scaffold(body: child)));
+
+Future<void> _save(WidgetTester tester, String name, double ratio, {int settle = 3}) async {
+  for (var i = 0; i < settle; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await tester.runAsync(() async {
+    final b = _key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await b.toImage(pixelRatio: ratio);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('shots/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+  });
+}
+
+void _size(WidgetTester t, Size s) {
+  t.view.physicalSize = s;
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+}
+
+void main() {
+  setUpAll(() async {
+    Directory('shots').createSync();
+    await loadElevenTestFonts();
+  });
+  Widget board(String phase, ElevenTabletScreen screen, {int? ms, ElevenResultTimeline line = ElevenResultTimeline.round}) => _host(ElevenTabletBoardView(
+    key: ValueKey('$phase$ms'), game: _tablet(phase), screen: screen, animate: false,
+    resultClock: ms == null ? null : AlwaysStoppedAnimation(ms / ElevenV2ResultTimeline.total(line).inMilliseconds),
+    resultTimeline: line, onPick: (_) {}, onRules: () {}, onSettings: () {}, onRestart: () {}, onHome: () {},
+  ));
+  testWidgets('tablet', (tester) async {
+    _size(tester, const Size(1194, 834));
+    for (final (n, p, s) in [
+      ('t_opp', 'firstSubmit', ElevenTabletScreen.t04FirstChoosing),
+      ('t_me', 'secondSubmit', ElevenTabletScreen.t05SecondChoosing),
+      ('t_final', 'finished', ElevenTabletScreen.t13Final),
+    ]) {
+      await tester.pumpWidget(board(p, s));
+      await _save(tester, n, 1.6);
+    }
+    for (final (n, p, s, line) in [
+      ('round', 'roundResult', ElevenTabletScreen.t07RoundWin, ElevenResultTimeline.round),
+    ]) {
+      final total = ElevenV2ResultTimeline.total(line).inMilliseconds;
+      // ignore: avoid_print
+      print('$n total $total');
+      for (var ms = 0; ms <= 2000; ms += 40) {
+        await tester.pumpWidget(board(p, s, ms: ms, line: line));
+        await _save(tester, 'r${ms.toString().padLeft(4, '0')}', 1.4, settle: ms == 0 ? 3 : 0);
+      }
+    }
+  });
+  testWidgets('phone', (tester) async {
+    _size(tester, const Size(844, 390));
+    const mine = {'tiles': [0, 9], 'played': [2, 3, 1, 4, 6, 5, 7, 11, 8]};
+    final base = {'round': 10, 'firstUid': 'b', 'secondUid': 'a', 'players': _players, 'scores': {'a': 5, 'b': 4}};
+    final turn = {...base, 'phase': 'secondSubmit', 'turnUid': 'a', 'currentRound': {'round': 10, 'firstColor': 'black'}};
+    for (final (n, c) in [
+      ('p_wait', PhoneCase('w', {...base, 'phase': 'firstSubmit', 'turnUid': 'b'}, private: mine, text: '')),
+      ('p_turn', PhoneCase('t', turn, private: mine, countdownSeconds: 48, text: '')),
+      ('p_nine', PhoneCase('n', turn, private: mine, selected: 9, countdownSeconds: 41, text: '', canSubmit: true)),
+      ('p_zero', PhoneCase('z', turn, private: mine, selected: 0, countdownSeconds: 37, text: '', canSubmit: true)),
+      ('p_sent', PhoneCase('s', {...base, 'phase': 'roundResult', 'scores': {'a': 6, 'b': 4}, 'currentRound': {'round': 10, 'firstColor': 'black', 'secondColor': 'black'}, 'lastRoundResult': {'round': 10, 'winnerUid': 'a'}}, private: mine, text: '')),
+      ('p_win', PhoneCase('x', {...base, 'status': 'finished', 'phase': 'finished', 'scores': {'a': 6, 'b': 4}, 'winnerUid': 'a', 'finishReason': 'winner', 'finishDetail': 'earlyEnd'}, text: '')),
+    ]) {
+      await tester.pumpWidget(_host(ColoredBox(color: ElevenNoirColors.table, child: ElevenPhoneNoirView(
+        game: c.game, uid: c.uid, screen: c.screen, stage: c.stage, selected: c.selected, submitting: false,
+        onSelect: (_) {}, onSubmit: () {}, onExit: () {}, onRules: () {}))));
+      await _save(tester, n, 1.5);
+    }
+  });
+}
