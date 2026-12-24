@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
-import 'package:game_kit/phone/widgets/show_phone_header.dart';
+import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
 import 'package:game_kit/sound/app_sounds.dart';

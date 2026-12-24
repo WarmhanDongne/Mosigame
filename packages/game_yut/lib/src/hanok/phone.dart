@@ -9,7 +9,7 @@ import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/phone/widgets/exit_modal.dart';
-import 'package:game_kit/phone/widgets/show_phone_header.dart';
+import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_yut/src/hanok/copy.dart';
 import 'package:game_yut/src/hanok/cup.dart';
 import 'package:game_yut/src/hanok/motion.dart';

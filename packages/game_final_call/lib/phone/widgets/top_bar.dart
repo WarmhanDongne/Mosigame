@@ -1,6 +1,6 @@
-import 'package:game_kit/phone/widgets/show_phone_header.dart';
+import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_final_call/phone/widgets/hand_card_stack.dart';
-import 'package:game_final_call/phone/widgets/phone_fit.dart';
+import 'package:game_final_call/phone/widgets/screen_fit.dart';
 // [top_bar.dart] 는 파이널콜에서 사용하는 휴대폰 게임 화면에서 재사용하는 UI를 구성하는 파일이다.
 //
 // - [Package] : 파이널콜

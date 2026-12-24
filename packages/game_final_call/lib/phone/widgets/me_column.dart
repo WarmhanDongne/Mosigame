@@ -9,7 +9,7 @@ import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/phone/widgets/show_phone_header.dart';
+import 'package:game_kit/phone/widgets/show_header.dart';
 
 /// 나와 같은 팀인 짝꿍입니다.
 FinalCallPlayer? finalCallMate(FinalCallController game) {

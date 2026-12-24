@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
-import 'package:game_kit/phone/widgets/show_phone_header.dart';
+import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_russian_roulette/src/show_tokens.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';

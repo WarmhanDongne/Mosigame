@@ -19,7 +19,7 @@ import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_final_call/phone/widgets/game_actions.dart';
 import 'package:game_final_call/phone/widgets/hand_card_stack.dart';
 import 'package:game_final_call/phone/widgets/me_column.dart';
-import 'package:game_final_call/phone/widgets/phone_fit.dart';
+import 'package:game_final_call/phone/widgets/screen_fit.dart';
 import 'package:game_final_call/phone/widgets/score_bar.dart';
 import 'package:game_final_call/phone/widgets/four_card_call_splash.dart';
 import 'package:game_final_call/phone/widgets/timeout_alarm.dart';

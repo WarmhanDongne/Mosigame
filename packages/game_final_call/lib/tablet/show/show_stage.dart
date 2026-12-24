@@ -16,7 +16,7 @@ import 'package:game_final_call/tablet/show/show_tokens.dart';
 import 'package:game_kit/characters/character_top_art.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/phone/widgets/show_phone_header.dart';
+import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 
 /// 자리 하나에 보여 줄 내용입니다.
