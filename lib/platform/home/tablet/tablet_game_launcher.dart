@@ -32,6 +32,7 @@ import 'package:project00/platform/home/tablet/tablet_seat_signals.dart';
 import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_seat_skin.dart';
+import 'package:project00/platform/home/tablet/widgets/tablet_lobby_return_guard.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:project00/platform/sound/lobby_music.dart';
@@ -602,10 +603,15 @@ class _TabletGameLauncher {
         Animation<double> _,
         Animation<double> _,
       ) => GameVisualScope(
-        child: templateGame.buildTabletScreen(
-          playerLayout: completedLayout,
-          provider: provider,
-          roomCode: roomCode,
+        // 결과 화면에서 인원이 부족해져 서버가 방을 대기실로 되돌리면 로비로 돌아갑니다.
+        child: TabletLobbyReturnGuard(
+          listenable: provider,
+          isReturnedToLobby: () => isRoomReturnedToLobby(provider),
+          child: templateGame.buildTabletScreen(
+            playerLayout: completedLayout,
+            provider: provider,
+            roomCode: roomCode,
+          ),
         ),
       );
       // 윷놀이처럼 자기 입장 연출이 있는 게임은 창호문이 닫혔다 열리며 들어갑니다.

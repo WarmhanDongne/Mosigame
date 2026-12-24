@@ -42,14 +42,18 @@
 
 ### 1-2. 글꼴
 
+> **변경(2026-12-04, #290):** 원본 시안의 타일 왼쪽 위 작은 숫자(`.tile::before{content:attr(data-n);font-size:11px}`)는
+> 쓰지 않는다. 숫자가 두 번 보여 헷갈리므로 휴대폰·태블릿·룰북·안내 카드 등 모든 ELEVEN 타일은 가운데 숫자 하나만 그린다.
+> `v2/boards/*.dc.html` 원본 사본에는 작은 숫자가 남아 있지만 이 문서가 우선한다.
+
 | 패밀리 | 굵기(로드) | 쓰임 |
 |---|---|---|
 | `"Noto Sans KR",system-ui,sans-serif` | 500·700·900 (Google Fonts `wght@500;700;900`) | 모든 한글·UI 글자. 굵기 지정 없는 본문(400)은 로드된 굵기가 없어 브라우저가 500으로 그린다 — 기준 PNG도 그렇게 렌더링함 |
-| `"Stardos Stencil","Noto Sans KR",serif` | 700 | 숫자: `.slot`/`.tile`/`.mini` 본문, 타일 모서리 숫자(`::before content:attr(data-n)` 11px), `.score` 숫자(라벨 “점수”는 Noto), `fhNum`, MotionKit 카드·카운터 |
+| `"Stardos Stencil","Noto Sans KR",serif` | 700 | 숫자: `.slot`/`.tile`/`.mini` 본문, `.score` 숫자(라벨 “점수”는 Noto), `fhNum`, MotionKit 카드·카운터 |
 | `ui-monospace,Menlo,monospace` | — | MotionKit `.curve` 표기만 |
 
 글자 크기 단계 (px/굵기)
-- 태블릿: 토스트 72/900 · 점수 숫자 88/900(Stardos) · 최종 헤더 84(fhNum 700 Stardos, fhName 900) · 슬롯 숫자 68/900 · 뽑기카드 숫자 36/900 · pill 26/900(T09 30, T10 28, T13 19→인라인 26) · 점수 라벨 22/700 · 버튼 22/900 · 결과 `◀ 승` 20/900 · fhLabel 20/700(자간 2px) · `+1` 20/900 · tag 16/700 · 선 배지 15/900(전적행 12) · resRn 14/700 · A/B 표식 14/900 · colHead 13/900 · note 15/700(T13 13) · 타일 모서리 숫자 11
+- 태블릿: 토스트 72/900 · 점수 숫자 88/900(Stardos) · 최종 헤더 84(fhNum 700 Stardos, fhName 900) · 슬롯 숫자 68/900 · 뽑기카드 숫자 36/900 · pill 26/900(T09 30, T10 28, T13 19→인라인 26) · 점수 라벨 22/700 · 버튼 22/900 · 결과 `◀ 승` 20/900 · fhLabel 20/700(자간 2px) · `+1` 20/900 · tag 16/700 · 선 배지 15/900(전적행 12) · resRn 14/700 · A/B 표식 14/900 · colHead 13/900 · note 15/700(T13 13)
 - 휴대폰: G7 점수 46/900 · 패널 큰 타일 40 · P09 11 타일 36 · 승자 아바타 글자 36/900 · 안내 제목 34/900 · 손패 타일 32 · G4/G5 타일 30, P08 “6라운드” 30/900 · 승자 이름 26/900 · 패널 값(흑 6) 22/900, `?` 22 · vs 20/900(G6 22) · 안내 본문 19 · 제출 버튼 18/900, P08 18/900 · 상단 바 17/900 · 아바타 16/900, 안내 부문 16 · WINNER 15/900 자간 3px, 대시 상자 15/700, 잠긴 버튼 15 · 태그 13/700, 패널 라벨 13/700 · 배지 12/900, 작은 안내 12
 
 ### 1-3. 모서리 반경
@@ -101,7 +105,7 @@
 | 플레이어 칩 | 높이 52, `padding:6px 14px 6px 6px;gap:10px`; 아바타 38×38 원 #e7dccb 테두리 2px 글자 16/900 (“A”/“B”); “나” 17/900; 점수 “x : y” 17/900 #c9242a | 화면 x=20,y=18 |
 | 상태 칩 | `flex:1;height:52px;padding:0 8px 0 16px;gap:12px`; 태그 13/700 글자 #f7f0e4 배경 #141414 반경 8 `padding:2px 8px`; 메시지 17/900 `flex:1`; 타이머(있을 때) 17/900 배경 #141414 반경 10 `padding:4px 12px` | 내 차례 = 배경 #c9242a 글자 #f7f0e4 (`turnFlash` 반복 연출 붙음) · 기다림 = 배경 #f7f0e4 글자 #141414 |
 | 아이콘 버튼 | `.btn` 52×52 바탕 #f7f0e4: “?”(22px, aria 규칙 보기) · 나가기 svg 22×22 stroke 2.6 | 상단 오른쪽 x=706, 772 |
-| 손패 타일 `.tile` | `64×84;border-radius:12px;border:3px solid #141414;box-shadow:0 5px 0 #141414;font-size:32px;font-weight:900` + Stardos 700; 모서리 숫자 `::before content:attr(data-n)` 11px inset 5 r6; 모서리 점 `::after` #d42a2f 1.5px | 흑 줄 `[0,2,4,6,8,11]`, 백 줄 `[1,3,5,7,9]` (소스 `renderVals`). `used` opacity .28 · `wait` opacity .6 · `sel` 빨강 외곽선+들림+기울임 + `.badge`“선택”(12/900, 배경 #e23a3a, `bottom:-16px; rotate(-3deg)`) |
+| 손패 타일 `.tile` | `64×84;border-radius:12px;border:3px solid #141414;box-shadow:0 5px 0 #141414;font-size:32px;font-weight:900` + Stardos 700; 안쪽선 `::before` inset 5 r6(숫자 없음); 모서리 점 `::after` #d42a2f 1.5px | 흑 줄 `[0,2,4,6,8,11]`, 백 줄 `[1,3,5,7,9]` (소스 `renderVals`). `used` opacity .28 · `wait` opacity .6 · `sel` 빨강 외곽선+들림+기울임 + `.badge`“선택”(12/900, 배경 #e23a3a, `bottom:-16px; rotate(-3deg)`) |
 | 오른쪽 패널 | `width:268px;border-radius:24px;padding:18px;gap:14px` | 큰 타일 78×104(40px), 라벨 13/700 #6e655a, 값 22/900, 보조 12 #6e655a; 아래 버튼 또는 대시 상자(`height:56px;border-radius:16px;border:3px dashed #b9ae9c;15/700 #6e655a`) |
 | 제출 버튼 | `.btn` `height:56px;background:#c9242a;color:#f7f0e4;font-size:18px` (P05 52px) | `submitPop` 반복 연출 · 잠김: 배경 #ece3d3 글자 #6e655a 15px `box-shadow:none;border-color:#b9ae9c` disabled |
 | 기울어진 배지 `.auto` | `position:absolute;top:-12px;left:22px;transform:rotate(8deg);background:#d42a2f;color:#f7f0e4;border:2px solid #141414;border-radius:8px;font-size:12px;font-weight:900;padding:1px 8px` | “자동 제출”(P06) · “제출 완료”(P07; P04는 같은 모양 인라인, `left:30px`) |

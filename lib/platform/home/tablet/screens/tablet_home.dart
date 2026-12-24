@@ -28,10 +28,12 @@ import 'package:project00/platform/home/tablet/screens/tablet_game_detail.dart';
 import 'package:project00/platform/sound/lobby_music.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_game_shelf.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_game_detail_header.dart';
+import 'package:project00/platform/home/tablet/widgets/tablet_lobby_return_guard.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_layout.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_content_transition.dart';
 import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
 import 'package:project00/platform/home/tablet/tablet_lobby_selection.dart';
+import 'package:project00/platform/home/tablet/tablet_player_limits.dart';
 import 'package:project00/platform/home/tablet/tablet_game_launcher.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_room_panel.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_connector.dart';
@@ -406,10 +408,15 @@ class _TabletHomeState extends State<TabletHome>
     if (!mounted) return;
     final gameRoute = GameExitMaterialPageRoute<void>(
       builder: (_) => GameVisualScope(
-        child: game.buildTabletScreen(
-          playerLayout: layout,
-          provider: roomProvider,
-          roomCode: roomCode,
+        // 결과 화면에서 인원이 부족해져 서버가 방을 대기실로 되돌리면 로비로 돌아갑니다.
+        child: TabletLobbyReturnGuard(
+          listenable: roomProvider,
+          isReturnedToLobby: () => isRoomReturnedToLobby(roomProvider),
+          child: game.buildTabletScreen(
+            playerLayout: layout,
+            provider: roomProvider,
+            roomCode: roomCode,
+          ),
         ),
       ),
     );
@@ -604,6 +611,14 @@ class _TabletHomeState extends State<TabletHome>
     unawaited(_gameExit.reverse());
   }
 
+  /// 설명 보기 중인 게임의 최대 인원입니다. 시작 검사와 같은 인원 규칙을 씁니다.
+  int _maxSlots(GameInfo game) {
+    final limits = tabletPlayerLimits(game, roomProvider.gameCatalog);
+    final counts = limits.counts;
+    if (counts == null || counts.isEmpty) return limits.max;
+    return counts.reduce((a, b) => a > b ? a : b);
+  }
+
   /// 새 로비 상점을 엽니다. 게임 설명을 보고 있었다면 먼저 로비로 돌아갑니다.
   Future<void> _openStore() async {
     if (_isStarting) return;
@@ -640,10 +655,9 @@ class _TabletHomeState extends State<TabletHome>
     final seasonal = season.enabled;
     final art = MosiGameArt.of(_selectedGameId ?? 'liars_poker');
     final roomTheme = art.shelfTheme.resolve(context);
-    // 설명보기를 열면 게임 상세 전용색으로, 선반에서는 선반 색으로 칠합니다.
-    final theme = (_isDetailOpen ? art.detailTheme : art.shelfTheme).resolve(
-      context,
-    );
+    // 설명보기를 열면 로비 상세 전용색으로, 선반에서는 선반 색으로 칠합니다.
+    final theme = (_isDetailOpen ? art.lobbyDetailTheme : art.shelfTheme)
+        .resolve(context);
     // 오른쪽 방 패널은 설명 보기와 무관하게 로비에서 보던 모양을 유지합니다.
     final roomActionColors = resolveTabletLobbyActionColors(context, roomTheme);
     final detail = _isDetailOpen ? _selection.game : null;
@@ -779,6 +793,14 @@ class _TabletHomeState extends State<TabletHome>
                             : roomTheme.ground,
                         startBackground: roomActionColors.background,
                         startForeground: roomActionColors.foreground,
+                        cardColor:
+                            roomTheme.panel ??
+                            PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.white,
+                            ),
+                        buttonShadow: roomTheme.btnShadow,
+                        maxSlots: detail == null ? null : _maxSlots(detail),
                         // 시작 요청 중에는 버튼만 눌린 채 "게임 준비 중"을 보입니다.
                         // 버튼 크기·위치는 그대로라 책 전환의 출발점이 흔들리지
                         // 않습니다.

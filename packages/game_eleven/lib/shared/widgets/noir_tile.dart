@@ -80,6 +80,8 @@ enum ElevenTileState {
 
 /// 부품별 크기 변형입니다. 값은 screens.md 2절 원문입니다.
 @immutable
+/// 숫자는 가운데에 하나만 그립니다. 시안의 왼쪽 위 작은 숫자(`.tile::before`)는
+/// 숫자가 두 번 보여 헷갈려서 모든 ELEVEN 타일에서 뺐습니다(#290).
 class ElevenTileSpec {
   const ElevenTileSpec({
     required this.size,
@@ -89,20 +91,18 @@ class ElevenTileSpec {
     this.shadow = ElevenNoirShadow.regular,
     this.innerInset,
     this.innerRadius,
-    this.cornerNumberSize,
     this.dotRadius,
     this.dotAnchor,
     this.inHistoryRow = false,
   });
 
-  /// 휴대폰 손패 `.tile` 64×84, 반경 12, 숫자 32, 모서리 숫자 11, 모서리 점 1.5.
+  /// 휴대폰 손패 `.tile` 64×84, 반경 12, 숫자 32, 모서리 점 1.5.
   static const phoneHand = ElevenTileSpec(
     size: Size(64, 84),
     radius: ElevenNoirRadius.tile,
     numberSize: 32,
     innerInset: 5,
     innerRadius: ElevenNoirRadius.tileInner,
-    cornerNumberSize: 11,
     dotRadius: 1.5,
     dotAnchor: Offset(8, 12),
   );
@@ -114,7 +114,6 @@ class ElevenTileSpec {
     numberSize: 40,
     innerInset: 5,
     innerRadius: ElevenNoirRadius.tileInner,
-    cornerNumberSize: 11,
     dotRadius: 1.5,
     dotAnchor: Offset(8, 12),
   );
@@ -126,7 +125,6 @@ class ElevenTileSpec {
     numberSize: 36,
     innerInset: 5,
     innerRadius: ElevenNoirRadius.tileInner,
-    cornerNumberSize: 11,
     dotRadius: 1.5,
     dotAnchor: Offset(8, 12),
   );
@@ -138,12 +136,11 @@ class ElevenTileSpec {
     numberSize: 36,
     innerInset: 5,
     innerRadius: ElevenNoirRadius.tileInner,
-    cornerNumberSize: 11,
     dotRadius: 1.5,
     dotAnchor: Offset(8, 12),
   );
 
-  /// 안내 카드 그림 타일 50×66, 테두리 3, 그림자 없음, 숫자 30, 모서리 숫자 11, 모서리 점 없음.
+  /// 안내 카드 그림 타일 50×66, 테두리 3, 그림자 없음, 숫자 30, 모서리 점 없음.
   static const phoneGuide = ElevenTileSpec(
     size: Size(50, 66),
     radius: ElevenNoirRadius.tile,
@@ -151,10 +148,9 @@ class ElevenTileSpec {
     shadow: [],
     innerInset: 5,
     innerRadius: ElevenNoirRadius.tileInner,
-    cornerNumberSize: 11,
   );
 
-  /// G6 그림 줄 타일 50×66: 숫자 없이 이번 라운드 색만, 안쪽선·모서리 점(1.5)은 있고 모서리 숫자 없음.
+  /// G6 그림 줄 타일 50×66: 숫자 없이 이번 라운드 색만, 안쪽선·모서리 점(1.5)은 있음.
   static const phoneGuideColor = ElevenTileSpec(
     size: Size(50, 66),
     radius: ElevenNoirRadius.tile,
@@ -272,9 +268,6 @@ class ElevenTileSpec {
   final double? innerInset;
   final double? innerRadius;
 
-  /// 왼쪽 위 작은 숫자 크기. null이면 그리지 않습니다.
-  final double? cornerNumberSize;
-
   /// 모서리 빨간 점(#d42a2f) 반지름. null이면 그리지 않습니다.
   final double? dotRadius;
 
@@ -292,7 +285,6 @@ class ElevenTileSpec {
     shadow: shadow ?? this.shadow,
     innerInset: innerInset,
     innerRadius: innerRadius,
-    cornerNumberSize: cornerNumberSize,
     dotRadius: dotRadius,
     dotAnchor: dotAnchor,
     inHistoryRow: inHistoryRow,
@@ -470,15 +462,6 @@ class ElevenNoirTile extends StatelessWidget {
                 radius: dot,
                 anchor: spec.dotAnchor ?? Offset.zero,
                 mosiTheme: MosiColorTheme.of(context),
-              ),
-            ),
-          if (spec.cornerNumberSize case final cornerSize? when showsNumber)
-            Positioned(
-              left: (spec.innerInset ?? 0) - spec.border + 3,
-              top: (spec.innerInset ?? 0) - spec.border + 1,
-              child: Text(
-                '$value',
-                style: ElevenNoirText.number(cornerSize, color: foreground),
               ),
             ),
           if (showsNumber)

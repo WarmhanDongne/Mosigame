@@ -205,6 +205,14 @@ abstract final class ElevenScreenCopy {
   static String get me =>
       GameLocale.select(ko: '나', en: 'Me', zhHans: '我', zhHant: '我');
 
+  /// 상단 점수 칩 aria: 시안 P05-W “점수 나 1, 상대 2”.
+  static String scoreLabel(int mine, int theirs) => GameLocale.select(
+    ko: '점수 나 $mine, 상대 $theirs',
+    en: 'Score: me $mine, opponent $theirs',
+    zhHans: '比分 我 $mine，对手 $theirs',
+    zhHant: '比分 我 $mine，對手 $theirs',
+  );
+
   /// 아이콘 버튼 aria: “규칙 보기”.
   static String get rules => GameLocale.select(
     ko: '규칙 보기',

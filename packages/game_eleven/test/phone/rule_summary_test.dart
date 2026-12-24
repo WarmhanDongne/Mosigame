@@ -165,6 +165,48 @@ void main() {
     expect(find.byType(ElevenNoirTile), findsWidgets);
   });
 
+  // #290: 룰북 그림 타일은 가운데 숫자 하나만, 목표 칸에는 '11' 동그라미가 없습니다.
+  Future<void> expectSingleNumberTiles(WidgetTester tester) async {
+    final tiles = tester.widgetList<ElevenNoirTile>(
+      find.byType(ElevenNoirTile),
+    );
+    expect(tiles, isNotEmpty);
+    // 앞면 타일 하나당 숫자 글자는 하나뿐입니다.
+    for (final tile in tiles.where((t) => t.value != null)) {
+      final texts = find.descendant(
+        of: find.byWidget(tile),
+        matching: find.text('${tile.value}'),
+      );
+      expect(texts, findsOneWidget);
+    }
+    // '11' 글자는 모두 타일 안에만 있습니다(목표 동그라미 없음).
+    expect(
+      find.text('11'),
+      findsNWidgets(
+        find
+            .descendant(
+              of: find.byType(ElevenNoirTile),
+              matching: find.text('11'),
+            )
+            .evaluate()
+            .length,
+      ),
+    );
+    expect(find.text('11라운드 동안 더 많이 이기세요'), findsOneWidget);
+  }
+
+  testWidgets('휴대폰 룰북 타일은 숫자 하나만 두고 11 동그라미가 없다', (tester) async {
+    await _pump(tester, const Size(844, 390));
+    await expectSingleNumberTiles(tester);
+    await _pump(tester, const Size(390, 844));
+    await expectSingleNumberTiles(tester);
+  });
+
+  testWidgets('태블릿 룰북 타일은 숫자 하나만 두고 11 동그라미가 없다', (tester) async {
+    await _pumpTablet(tester, const Size(1194, 834));
+    await expectSingleNumberTiles(tester);
+  });
+
   testWidgets('알겠어요를 누르면 닫힌다', (tester) async {
     tester.view.physicalSize = const Size(844, 390);
     tester.view.devicePixelRatio = 1;

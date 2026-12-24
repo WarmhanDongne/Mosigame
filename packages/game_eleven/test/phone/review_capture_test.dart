@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/phone/noir_view.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/widgets/rule_summary.dart';
+import 'package:game_kit/localization/game_locale.dart';
 
 import '../support/eleven_test_support.dart';
 import 'rule_summary_support.dart';
@@ -97,6 +98,26 @@ void main() {
         size: const Size(667, 375),
       );
     }, skip: !elevenReviewEnabled);
+  }
+
+  // #292 상단 줄: 두 사람 프로필 점수 칩과 긴 상태 문구(언어별) 맞춤 확인용입니다.
+  for (final (locale, tag) in [
+    (const Locale('ko'), 'ko'),
+    (const Locale('en'), 'en'),
+    (const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'), 'zhHans'),
+    (const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'), 'zhHant'),
+  ]) {
+    for (final id in ['P05', 'P06', 'P07']) {
+      testWidgets('$id-topbar-$tag review', (tester) async {
+        GameLocale.current = locale;
+        addTearDown(() => GameLocale.current = const Locale('ko'));
+        await capture(
+          tester,
+          phoneCases.firstWhere((item) => item.id == id),
+          '$id-topbar-$tag',
+        );
+      }, skip: !elevenReviewEnabled);
+    }
   }
 
   for (final ms in [0, 250, 500, 700]) {

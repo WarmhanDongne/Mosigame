@@ -51,6 +51,53 @@ void main() {
     expect(_visibleLayers(31.9), {0, 4});
   });
 
+  testWidgets('선공 뽑기 승리 강조 테두리는 카드 바깥 5px에 6px로 그린다(시안 outline)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Center(
+          child: FittedBox(
+            child: ElevenCinematicTablet(t: 6.6, upright: false),
+          ),
+        ),
+      ),
+    );
+    final card = tester.getRect(find.text('7'));
+    final outline = find.byWidgetPredicate(
+      (w) =>
+          w is DecoratedBox &&
+          w.decoration is BoxDecoration &&
+          ((w.decoration as BoxDecoration).border as Border?)?.top.width == 6,
+    );
+    expect(outline, findsOneWidget);
+    final ring = tester.getRect(outline);
+    // 숫자를 감싼 150×201 카드보다 사방 11px(띄움 5 + 선 6) 큽니다.
+    expect(ring.width, closeTo(150 + 22, .5));
+    expect(ring.height, closeTo(201 + 22, .5));
+    expect(ring.center.dx, closeTo(card.center.dx, .5));
+  });
+
+  testWidgets('승리 장면은 사라질 때까지 정리된 판을 유지해 동점 장면과 겹치지 않는다', (tester) async {
+    // 19.2–19.6초: 승리·동점 장면이 함께 보이는 교차 구간입니다.
+    expect(_visibleLayers(19.4), {2, 3});
+    for (final t in [19.25, 19.4, 19.55]) {
+      await _pumpAt(tester, t);
+      // 5라운드 큰 칸(168×224, 가운데 가로 503)이 되살아나면 동점 장면 큰 칸
+      // (597)과 겹칩니다. 승리 장면의 큰 칸은 정리된 6라운드 칸(597)뿐이어야 합니다.
+      final layer = find.byKey(elevenCinematicLayerKeys[2]);
+      final centers = tester
+          .widgetList<Positioned>(
+            find.descendant(of: layer, matching: find.byType(Positioned)),
+          )
+          .where((p) => p.width == 168 && p.height == 224)
+          .map((p) => p.left! + 84)
+          .toSet();
+      expect(centers, {597}, reason: '$t초');
+    }
+  });
+
   testWidgets('0–32초 모든 시각에서 예외·넘침 없이 그린다', (tester) async {
     for (var t = 0.0; t <= elevenCinematicLoop; t += .5) {
       await _pumpAt(tester, t);

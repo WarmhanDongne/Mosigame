@@ -2,6 +2,7 @@ import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:project00/platform/theme/platform_paints.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
 import 'package:game_kit/localization/game_locale.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -86,6 +87,22 @@ enum _StartFeedbackKind {
   };
 }
 
+/// 서버 응답을 기다리는 동안 흰 덮개 위에 놓이는 마름모 색입니다.
+/// 보통은 게임 바탕색이고, 남색 바탕 게임은 버튼 색을 씁니다. ELEVEN은
+/// 크림 바탕이 흰 덮개 위에서 보이지 않아 검정 버튼 색을 씁니다.
+Color tabletRoomCoverGemColor(String gameId, MosiShelfTheme theme) =>
+    theme.ground == MosiColors.navy || gameId == 'eleven'
+    ? theme.btnBg
+    : theme.ground;
+
+/// 시작 버튼 글자색입니다. 꺼진 버튼은 회색 바탕(#E4E2EA) 위에 글자를 55%로
+/// 그리므로, ELEVEN 크림처럼 밝은 글자는 보이지 않습니다. 이때만 다른 게임과
+/// 같은 남색 글자를 쓰고, 어두운 글자를 쓰는 게임은 그대로 둡니다.
+Color tabletRoomStartForeground(Color foreground, {required bool enabled}) =>
+    !enabled && foreground.computeLuminance() > 0.5
+    ? MosiColors.navy
+    : foreground;
+
 class TabletRoomPanel extends StatefulWidget {
   const TabletRoomPanel({
     super.key,
@@ -94,6 +111,8 @@ class TabletRoomPanel extends StatefulWidget {
     this.coverGemColor = MosiColors.navy,
     this.startBackground = MosiColors.lime,
     this.startForeground = MosiColors.navy,
+    this.cardColor = MosiColors.white,
+    this.buttonShadow,
     this.maxSlots,
     this.onStart,
     this.startLoading = false,
@@ -112,6 +131,14 @@ class TabletRoomPanel extends StatefulWidget {
   final Color startBackground;
   final Color startForeground;
 
+  /// 방 카드 바탕색입니다. 기본은 흰 카드입니다.
+  final Color cardColor;
+
+  /// 패널 버튼 그림자 색입니다. null이면 시작·초대 버튼은 [deep], 초기화
+  /// 버튼은 먹색을 그대로 씁니다.
+  final Color? buttonShadow;
+
+  /// 빈 자리를 몇 칸까지 그릴지 정합니다. null이면 빈 자리를 그리지 않습니다.
   /// 선택한 게임의 최대 참가 인원입니다. 목록은 이 값과 무관하게 실제 참가자만
   /// 표시하고, 값은 플레이어 수 표기의 최대 인원에만 사용합니다.
   final int? maxSlots;
@@ -338,7 +365,7 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
         onReset: _resetRoom,
         primaryBackground: widget.startBackground,
         primaryForeground: widget.startForeground,
-        primaryShadow: widget.deep,
+        primaryShadow: widget.buttonShadow ?? widget.deep,
       );
     } else {
       final players = _showActiveRoom
@@ -357,6 +384,7 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
         staticUids: _staticUids,
         resetting: _isResetting,
         onReset: _resetRoom,
+        resetShadow: widget.buttonShadow ?? MosiColors.ink,
         assemble: _assembledCode == code ? _assemble : null,
         assembleAngle: _assembleAngle,
         start: widget.onStart == null
@@ -379,8 +407,11 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
                     zhHant: '遊戲準備中',
                   ),
                   background: widget.startBackground,
-                  foreground: widget.startForeground,
-                  shadowColor: widget.deep,
+                  foreground: tabletRoomStartForeground(
+                    widget.startForeground,
+                    enabled: activeCount > 0,
+                  ),
+                  shadowColor: widget.buttonShadow ?? widget.deep,
                 ),
               ),
       );
@@ -388,7 +419,11 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
     return Stack(
       fit: StackFit.passthrough,
       children: [
-        _RoomPanelSurface(deep: widget.deep, child: body),
+        _RoomPanelSurface(
+          deep: widget.deep,
+          color: widget.cardColor,
+          child: body,
+        ),
         // 방 목록 블록(테두리 안쪽 전체)을 덮는 무늬 덮개입니다.
         Positioned.fill(
           child: IgnorePointer(
@@ -465,9 +500,14 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
 /// 꽉 찬 판(내비게이션 바탕색, 본문 쪽 테두리)을 깔고 글자를 그 위 색으로
 /// 바꿉니다. 그 밖(세로 화면·미리보기)에는 기존 흰 카드를 씁니다.
 class _RoomPanelSurface extends StatelessWidget {
-  const _RoomPanelSurface({required this.deep, required this.child});
+  const _RoomPanelSurface({
+    required this.deep,
+    required this.color,
+    required this.child,
+  });
 
   final Color deep;
+  final Color color;
   final Widget child;
 
   @override
@@ -476,6 +516,7 @@ class _RoomPanelSurface extends StatelessWidget {
     if (slot == null || !slot.edge) {
       return MosiBox(
         padding: const EdgeInsets.all(20),
+        color: color,
         shadowColor: deep,
         child: DefaultTextStyle(
           style: MosiFonts.sans(
@@ -924,11 +965,13 @@ class _RoomBody extends StatelessWidget {
     required this.staticUids,
     required this.resetting,
     required this.onReset,
+    this.resetShadow = MosiColors.ink,
     this.assemble,
     this.assembleAngle = 0,
   });
 
   final Set<String> staticUids;
+  final Color resetShadow;
   final bool resetting;
   final VoidCallback onReset;
 
@@ -1093,6 +1136,7 @@ class _RoomBody extends StatelessWidget {
                 label: resetting ? context.l10n.resetting : context.l10n.reset,
                 variant: MosiButtonVariant.outline,
                 foreground: TabletRoomPanelInk.textOf(context),
+                shadowColor: resetShadow,
                 height: PlatformUiDimensions.buttonHeight34,
                 fontSize: PlatformUiDimensions.buttonFontSize13,
                 radius: PlatformUiDimensions.buttonRadius999,

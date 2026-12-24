@@ -19,6 +19,7 @@ import {
   assertStartGameSnapshot,
   startGameFingerprint,
 } from "../common/start-game-transaction.js";
+import {assertRoomCanRestart} from "../common/restart-players.js";
 
 type StartData = {
   roomCode?: unknown;
@@ -39,6 +40,8 @@ export const game_final_call_start_game = onCall<StartData>(
     if (!room) throw new HttpsError("not-found", "방을 찾을 수 없습니다.");
     const startFingerprint = startGameFingerprint(room);
     assertFinalCallController(room, uid, request.data?.controllerSessionId);
+    // 결과 화면 퇴장으로 방이 이미 대기실로 돌아갔으면 새 판을 만들지 않습니다.
+    if (restart) assertRoomCanRestart(room);
     if (room.selectedGame !== "final_call") {
       throw new HttpsError("failed-precondition", "Final Call이 선택되지 않았습니다.");
     }
@@ -48,7 +51,7 @@ export const game_final_call_start_game = onCall<StartData>(
         "자리 배치를 시작한 뒤 게임을 시작해주세요.",
       );
     }
-    const players = await createFinalCallPlayers(room.players);
+    const players = await createFinalCallPlayers(room.players, {restart});
     const game = createInitialFinalCallGame(players, Date.now());
     const transaction = await runGameCommandTransaction(roomRef, request, "game_final_call_start_game", (current) => {
       if (current === null) return current;
@@ -58,6 +61,7 @@ export const game_final_call_start_game = onCall<StartData>(
         uid,
         request.data?.controllerSessionId,
       );
+      if (restart) assertRoomCanRestart(currentRoom);
       assertStartGameSnapshot(startFingerprint, currentRoom);
       if (currentRoom.game?.public?.status === "playing" && !restart) return;
       currentRoom.game = game;

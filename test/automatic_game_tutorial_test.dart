@@ -3,7 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_final_call/game_final_call.dart';
 import 'package:game_final_call/game_sounds.dart';
-import 'package:game_final_call/tutorial/final_call_tutorial.dart';
+import 'package:game_final_call/tutorial/quick_tutorial.dart';
 import 'package:game_liars_poker/game_liars_poker.dart';
 import 'package:game_liars_poker/game_sounds.dart';
 import 'package:game_liars_poker/phone/phone_board.dart';

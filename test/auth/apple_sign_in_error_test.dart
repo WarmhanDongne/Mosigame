@@ -1,6 +1,8 @@
 import 'dart:ui';
 
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
+// ignore: depend_on_referenced_packages
+import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/core/diagnostics/dev_error_log.dart';
@@ -9,6 +11,8 @@ import 'package:project00/platform/auth/models/apple_sign_in_error_message.dart'
 import 'package:project00/platform/auth/providers/auth_provider.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+
+import '../support/firebase_test_bootstrap.dart';
 
 class _AuthService extends Fake implements FirebaseAuthService {}
 
@@ -27,6 +31,10 @@ Future<String?> _signIn(WidgetTester tester, Object error) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  TestFirebaseCoreHostApi.setUp(FirebaseTestCore());
+  // 운영 기본 모드에서는 오류 기록이 Crashlytics를 찾으므로 Firebase가 필요합니다.
+  setUpAll(initializeFirebaseAppsForTest);
   setUp(DevErrorLog.instance.clear);
 
   testWidgets('애플 로그인 실패는 내부 오류 대신 안내 문구를 보이고 기록한다', (tester) async {

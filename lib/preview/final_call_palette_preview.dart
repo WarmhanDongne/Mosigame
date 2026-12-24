@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:game_final_call/tutorial/final_call_tutorial.dart';
+import 'package:game_final_call/tutorial/quick_tutorial.dart';
 import 'support/tutorial_preview_shell.dart';
 import 'support/palette_preview_app.dart';
 
