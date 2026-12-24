@@ -74,7 +74,8 @@ flutter run --dart-define=MOSIGAME_BACKEND=server
 `firebase.json`, `.firebaserc`, 플랫폼 운영 설정은 바꾸지 않는다. 별도
 `firebase.local.json`이 실제 저장소의 DB/Firestore/Storage rules를 사용한다.
 기존 E13 어댑터는 데모 프로젝트·에뮬레이터 실행을 확인한 다음 **로컬 런타임에서만**
-RTDB 트리거 리전을 바꾼다. callable 리전은 `asia-northeast3`를 유지한다.
+RTDB 트리거 리전을 바꾼다. callable 리전은 `asia-northeast3`, 게임 묶음 함수는
+`asia-southeast1`을 유지한다.
 
 Functions 코드를 바꾸면 서버 터미널에서 `Ctrl+C` 후 `start`를 다시 실행한다.
 시작할 때 TypeScript를 다시 빌드한다. Flutter 화면 수정은 평소처럼 hot reload한다.

@@ -7,7 +7,7 @@ import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 
-/// 로비 맨 위의 줄입니다. 로고 · 메뉴(상점·언어·이용 설명) · 방 코드.
+/// 로비 맨 위의 줄입니다. 로고 · 메뉴(상점·언어·이용 설명·개인정보) · 방 코드.
 ///
 /// 들어온 사람은 떠다니는 캐릭터로 보이므로 여기에는 따로 그리지 않습니다.
 class TabletLobbyTopBar extends StatelessWidget {
@@ -18,6 +18,7 @@ class TabletLobbyTopBar extends StatelessWidget {
     required this.onLanguage,
     required this.onHowTo,
     required this.onRoom,
+    this.onPrivacy,
   });
 
   final String roomCode;
@@ -25,6 +26,9 @@ class TabletLobbyTopBar extends StatelessWidget {
   final VoidCallback onLanguage;
   final VoidCallback onHowTo;
   final VoidCallback onRoom;
+
+  /// 없으면 개인정보 단추를 그리지 않습니다.
+  final VoidCallback? onPrivacy;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +39,12 @@ class TabletLobbyTopBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
           LobbyBrandMark(height: 36, label: TabletLobbyText.logoAlt),
-          _Menu(onStore: onStore, onLanguage: onLanguage, onHowTo: onHowTo),
+          _Menu(
+            onStore: onStore,
+            onLanguage: onLanguage,
+            onHowTo: onHowTo,
+            onPrivacy: onPrivacy,
+          ),
           _RoomCodeButton(code: roomCode, onPressed: onRoom),
         ],
       ),
@@ -48,11 +57,13 @@ class _Menu extends StatelessWidget {
     required this.onStore,
     required this.onLanguage,
     required this.onHowTo,
+    required this.onPrivacy,
   });
 
   final VoidCallback? onStore;
   final VoidCallback onLanguage;
   final VoidCallback onHowTo;
+  final VoidCallback? onPrivacy;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +99,13 @@ class _Menu extends StatelessWidget {
               label: TabletLobbyText.how,
               onPressed: onHowTo,
             ),
+            if (onPrivacy != null)
+              _MenuIcon(
+                key: const ValueKey('lobby-menu-privacy'),
+                icon: Icons.shield_outlined,
+                label: TabletLobbyText.privacyTitle,
+                onPressed: onPrivacy,
+              ),
             const _MusicToggle(),
           ],
         ),
@@ -104,40 +122,62 @@ class _MusicToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final sound = SoundEffects.of(context);
     if (sound == null) return const SizedBox.shrink();
-    final m = LobbyMetrics.of(context);
     return ListenableBuilder(
       listenable: sound,
       builder: (context, _) {
         final on = sound.bgmVolume > 0;
-        return Padding(
-          padding: EdgeInsets.only(left: m.px(4)),
-          child: MosiPressable(
-            key: const ValueKey('lobby-menu-music'),
-            haptic: true,
-            semanticLabel: on
-                ? TabletLobbyText.musicOff
-                : TabletLobbyText.musicOn,
-            onPressed: () =>
-                sound.setBgmVolume(on ? 0 : LobbyProtoStyle.musicVolume),
-            builder: (context, pressed) => AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              width: m.px(50),
-              height: m.px(50),
-              decoration: BoxDecoration(
-                color: on
-                    ? LobbyProtoStyle.primary
-                    : LobbyProtoStyle.primarySoft,
-                borderRadius: BorderRadius.circular(m.px(17)),
-              ),
-              child: Icon(
-                on ? Icons.music_note_rounded : Icons.music_off_rounded,
-                size: m.px(22),
-                color: on ? LobbyProtoStyle.surface : LobbyProtoStyle.primary,
-              ),
-            ),
-          ),
+        return _MenuIcon(
+          key: const ValueKey('lobby-menu-music'),
+          icon: on ? Icons.music_note_rounded : Icons.music_off_rounded,
+          label: on ? TabletLobbyText.musicOff : TabletLobbyText.musicOn,
+          on: on,
+          onPressed: () =>
+              sound.setBgmVolume(on ? 0 : LobbyProtoStyle.musicVolume),
         );
       },
+    );
+  }
+}
+
+/// 글자 없는 네모 단추입니다. 켜져 있으면([on]) 보라로 칠합니다.
+class _MenuIcon extends StatelessWidget {
+  const _MenuIcon({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.on = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return Padding(
+      padding: EdgeInsets.only(left: m.px(4)),
+      child: MosiPressable(
+        haptic: true,
+        semanticLabel: label,
+        onPressed: onPressed,
+        builder: (context, pressed) => AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          width: m.px(50),
+          height: m.px(50),
+          decoration: BoxDecoration(
+            color: on ? LobbyProtoStyle.primary : LobbyProtoStyle.primarySoft,
+            borderRadius: BorderRadius.circular(m.px(17)),
+          ),
+          child: Icon(
+            icon,
+            size: m.px(22),
+            color: on ? LobbyProtoStyle.surface : LobbyProtoStyle.primary,
+          ),
+        ),
+      ),
     );
   }
 }

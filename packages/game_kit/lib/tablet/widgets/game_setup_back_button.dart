@@ -47,22 +47,24 @@ class GameSetupBackButton extends StatelessWidget {
     return MosiPressShadow(
       offset: isBusy ? 0 : 3,
       borderRadius: radius,
-      child: MosiPressSink(child: IconButton(
-        tooltip: '뒤로가기'.localized,
-        onPressed: isBusy ? null : onPressed,
-        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-        padding: EdgeInsets.zero,
-        style: IconButton.styleFrom(
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          backgroundColor: MosiColors.white,
-          disabledBackgroundColor: MosiColors.white,
-          foregroundColor: MosiColors.navy,
-          disabledForegroundColor: MosiColors.navy,
-          shape: RoundedRectangleBorder(borderRadius: radius),
-          side: const BorderSide(color: MosiColors.ink, width: 2),
+      child: MosiPressSink(
+        child: IconButton(
+          tooltip: '뒤로가기'.localized,
+          onPressed: isBusy ? null : onPressed,
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+          padding: EdgeInsets.zero,
+          style: IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            backgroundColor: MosiColors.white,
+            disabledBackgroundColor: MosiColors.white,
+            foregroundColor: MosiColors.navy,
+            disabledForegroundColor: MosiColors.navy,
+            shape: RoundedRectangleBorder(borderRadius: radius),
+            side: const BorderSide(color: MosiColors.ink, width: 2),
+          ),
+          icon: const Icon(Icons.arrow_back, size: 22),
         ),
-        icon: const Icon(Icons.arrow_back, size: 22),
-      )),
+      ),
     );
   }
 }

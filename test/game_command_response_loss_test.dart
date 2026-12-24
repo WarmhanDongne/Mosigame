@@ -79,14 +79,25 @@ GameRecoveryContext _context(String id, int phase) => GameRecoveryContext(
   resumeEpoch: 1,
 );
 
+/// 서버의 묶음 함수처럼 `command`를 떼어 원래 명령으로 되돌립니다.
+Map<String, dynamic> _asLegacy(Map<String, dynamic> request) {
+  final parameters = Map<String, dynamic>.from(request['parameters'] as Map);
+  final command = parameters.remove('command') as String;
+  final group = request['functionName'] as String;
+  expect(group, endsWith('_command'));
+  expect(command, startsWith(group.replaceFirst(RegExp(r'command$'), '')));
+  expect(request['region'], FirebaseBackend.gameFunctionsRegion);
+  return {...request, 'functionName': command, 'parameters': parameters};
+}
+
 class _Calls {
   final requests = <Map<String, dynamic>>[];
   late Future<Object?> Function(String name, Map<String, dynamic> data) reply;
   void install() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockDecodedMessageHandler(_channel, (call) {
-          final request = Map<String, dynamic>.from(
-            (call as List).single as Map,
+          final request = _asLegacy(
+            Map<String, dynamic>.from((call as List).single as Map),
           );
           requests.add(
             Map<String, dynamic>.from(jsonDecode(jsonEncode(request)) as Map),

@@ -20,6 +20,9 @@ abstract final class FirebaseBackend {
   static const appName = 'mosigame-local';
   static const _testAppName = 'mosigame-test';
   static const functionsRegion = 'asia-northeast3';
+
+  /// 게임 묶음 함수는 Realtime Database와 같은 싱가포르에 있습니다.
+  static const gameFunctionsRegion = 'asia-southeast1';
   static const configuredHost = String.fromEnvironment(
     'MOSIGAME_EMULATOR_HOST',
   );
@@ -78,4 +81,6 @@ abstract final class FirebaseBackend {
   );
   static FirebaseFunctions get functions =>
       FirebaseFunctions.instanceFor(app: app, region: functionsRegion);
+  static FirebaseFunctions get gameFunctions =>
+      FirebaseFunctions.instanceFor(app: app, region: gameFunctionsRegion);
 }

@@ -1,6 +1,6 @@
 // This entrypoint only uses in-memory fixtures. Production never imports it.
 import {startOperationsConsole} from './console.js';
-import {usageFixture} from './preview-fixtures.js';
+import {serverUsageFixture,usageFixture} from './preview-fixtures.js';
 const initialPanel=document.body.dataset.previewPanel;
 const params=new URLSearchParams(location.search);
 const fixtureState=params.get('state')??(initialPanel==='login'?'locked':'ready');
@@ -21,6 +21,7 @@ const catalog=[['liars_poker','라이어스'],['final_call','파이널 콜'],['h
 function seed(){return {
  'appConfig/seasonalThemes':fixtureState==='empty'?null:{revision:4,themes:{christmas:{enabled:true,override:null},halloween:{enabled:false,override:null},'new-year':{enabled:true,override:{year:2026,startDate:'2026-12-29',endDate:'2027-01-03'}}}},
  'games':fixtureState==='empty'?[]:structuredClone(catalog),
+ 'gameStatsDaily':fixtureState==='empty'?[]:serverUsageFixture(),
  'platformAnnouncements/notice':{active:true,showStoreButton:true,localized:localized('모시겜 새로운 게임 출시','친구들과 함께 새로운 게임을 즐겨 보세요.')},
  'platformAnnouncements/maintenance':{active:false,maintenancePeriod:'12월 7일 02:00–03:00 (KST)',localized:localized('서버 점검 안내','더 나은 서비스를 위해 잠시 점검 중입니다.')},
  'pushDeliveryStatus/current':fixtureState==='empty'?null:Object.fromEntries(['gameStarted','yourTurn','gameFinished'].map((id,index)=>[id,{accepted:1240+index*200,rejected:3,lastAttemptAt:timestamp}])),

@@ -194,9 +194,9 @@ test('legacy startup marker is inert and the scheduler does not write it', async
     ref: {on() {transactionStarts++;}},
   };
   const query = {
-    orderByChild(key) {assert.equal(key, 'status'); return this;},
-    equalTo(value) {assert.equal(value, 'playing'); return this;},
-    async get() {return {forEach: callback => callback(child)};},
+    orderByChild(key) {assert.equal(key, 'game/public/recovery/paused'); return this;},
+    equalTo(value) {assert.equal(value, true); return this;},
+    async once(event) {assert.equal(event, 'value'); return {forEach: callback => callback(child)};},
   };
   t.mock.method(database, 'getDatabase', () => ({
     ref: path => {assert.equal(path, 'rooms'); return query;},

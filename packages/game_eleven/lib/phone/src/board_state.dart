@@ -291,7 +291,11 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
       context: context,
       origin: origin,
       barrierColor: elevenRuleBarrier,
-      builder: (_) => const ElevenPhoneRuleSummary(),
+      builder: (_) => const UsageTelemetryView.rulebook(
+        gameId: 'eleven',
+        device: 'phone',
+        child: ElevenPhoneRuleSummary(),
+      ),
     );
   }
 

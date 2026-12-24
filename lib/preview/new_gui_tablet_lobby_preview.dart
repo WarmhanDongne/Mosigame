@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/generated/l10n/app_localizations.dart';
+import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
+import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_privacy_dialog.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_prototype.dart';
 import 'package:project00/platform/localization/locale_settings.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
@@ -15,6 +19,15 @@ import 'package:project00/platform/theme/platform_theme.dart';
 /// flutter run -t lib/preview/new_gui_tablet_lobby_preview.dart
 /// ```
 void main() => runApp(const NewGuiTabletLobbyPreview());
+
+/// 실제 계정과 섞이지 않는 미리보기 전용 동의 기록입니다.
+final _privacyStore = AnalyticsConsentStore(
+  accountScope: () => 'tablet-lobby-preview',
+);
+final _privacyTracker = MosigameAnalytics(
+  store: _privacyStore,
+  useFirebase: false,
+);
 
 class NewGuiTabletLobbyPreview extends StatefulWidget {
   const NewGuiTabletLobbyPreview({super.key});
@@ -65,6 +78,13 @@ class _NewGuiTabletLobbyPreviewState extends State<NewGuiTabletLobbyPreview> {
                 setState(() => _players.removeWhere((p) => p.id == target.id)),
             onLanguage: (option) => setState(() => _language = option.language),
             onRequestPayment: (_, _) => _previewPayment(),
+            onPrivacy: () => unawaited(
+              showTabletLobbyPrivacy(
+                context,
+                store: _privacyStore,
+                tracker: _privacyTracker,
+              ),
+            ),
           ),
         ),
       ),

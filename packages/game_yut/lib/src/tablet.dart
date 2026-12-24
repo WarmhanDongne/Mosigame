@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_kit/analytics/usage_telemetry.dart';
+import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
@@ -15,6 +17,7 @@ import 'package:game_yut/src/board.dart';
 import 'package:game_yut/src/service.dart';
 import 'package:game_yut/src/session.dart';
 import 'package:game_yut/src/theme.dart';
+import 'package:game_yut/src/turn_timeout.dart';
 import 'package:game_yut/src/view.dart';
 import 'package:game_yut/src/widgets.dart';
 import 'package:game_yut/game_sounds.dart';
@@ -41,8 +44,11 @@ class YutTabletScreen extends ConsumerStatefulWidget {
 class _YutTabletScreenState extends ConsumerState<YutTabletScreen> {
   late final _service = YutService();
   final _backgroundMusic = GameBackgroundMusic();
-  Timer? _timeoutTimer;
-  String? _timeoutKey;
+  late final _timeout = YutTurnTimeout(
+    () => ref
+        .read(yutSessionProvider(_args).notifier)
+        .execute(() => _service.command.timeout(widget.roomCode)),
+  );
   bool _reportedReady = false;
   bool _soundPrepared = false;
   bool _hasObservedRollState = false;
@@ -85,37 +91,15 @@ class _YutTabletScreenState extends ConsumerState<YutTabletScreen> {
   @override
   void dispose() {
     _backgroundMusic.dispose();
-    _timeoutTimer?.cancel();
+    _timeout.cancel();
     _revealTimer?.cancel();
     _captureTimer?.cancel();
     super.dispose();
   }
 
-  /// 마감 시각에 맞춰 한 번만 시간 초과 명령을 보냅니다(진행용 태블릿 전용).
-  void _scheduleTimeout(YutGameView game) {
-    final key = '${game.phase}:${game.round}:${game.deadlineAt}';
-    if (game.finished || game.paused || game.deadlineAt <= 0) {
-      _timeoutTimer?.cancel();
-      _timeoutKey = null;
-      return;
-    }
-    if (_timeoutKey == key) return;
-    _timeoutKey = key;
-    _timeoutTimer?.cancel();
-    final wait = game.deadlineAt - DateTime.now().millisecondsSinceEpoch + 400;
-    _timeoutTimer = Timer(Duration(milliseconds: math.max(0, wait)), () {
-      if (!mounted) return;
-      unawaited(
-        ref
-            .read(yutSessionProvider(_args).notifier)
-            .execute(() => _service.command.timeout(widget.roomCode)),
-      );
-    });
-  }
-
   /// 새 윷 결과·잡기를 받으면 잠시 연출을 띄웁니다.
   void _trackOverlays(YutGameView game) {
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = ServerClock.nowMillis();
     final roll = game.lastRoll;
     if (roll != null && roll.createdAt > _revealedAt) {
       _revealedAt = roll.createdAt;
@@ -162,7 +146,7 @@ class _YutTabletScreenState extends ConsumerState<YutTabletScreen> {
     final roll = game.lastRoll;
     return roll != null &&
         roll.createdAt == _revealedAt &&
-        DateTime.now().millisecondsSinceEpoch < _revealEndsAt;
+        ServerClock.nowMillis() < _revealEndsAt;
   }
 
   bool _showingCapture(YutGameView game) {
@@ -170,7 +154,7 @@ class _YutTabletScreenState extends ConsumerState<YutTabletScreen> {
     return move != null &&
         move.extraThrow &&
         move.createdAt == _captureAt &&
-        DateTime.now().millisecondsSinceEpoch - move.createdAt <
+        ServerClock.nowMillis() - move.createdAt <
             _ribbonDuration.inMilliseconds + 1500;
   }
 
@@ -192,17 +176,15 @@ class _YutTabletScreenState extends ConsumerState<YutTabletScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
-  Future<void> _restart() async {
-    await ref
-        .read(yutSessionProvider(_args).notifier)
-        .execute(
-          () => _service.command.startGame(
-            widget.roomCode,
-            widget.gameId,
-            restart: true,
-          ),
-        );
-  }
+  Future<bool> _restart() => ref
+      .read(yutSessionProvider(_args).notifier)
+      .execute(
+        () => _service.command.startGame(
+          widget.roomCode,
+          widget.gameId,
+          restart: true,
+        ),
+      );
 
   Future<void> _endAndExit(YutGameView game) async {
     if (!game.finished) {
@@ -233,7 +215,7 @@ class _YutTabletScreenState extends ConsumerState<YutTabletScreen> {
     } else {
       _backgroundMusic.stop();
     }
-    _scheduleTimeout(game);
+    _timeout.sync(game);
     _trackOverlays(game);
     final edition = game.edition;
     final reveal = _showingReveal(game);
@@ -320,19 +302,28 @@ class _YutTabletScreenState extends ConsumerState<YutTabletScreen> {
                   if (game.paused) const _PauseBanner(),
                   if (game.finished)
                     Positioned.fill(
-                      child: _TabletResult(
-                        game: game,
-                        onRestart: _restart,
-                        onHome: () => _endAndExit(game),
+                      child: yutResultTelemetry(
+                        game,
+                        _TabletResult(
+                          game: game,
+                          onRestart: () => unawaited(
+                            UsageTelemetry.replay(widget.gameId, _restart),
+                          ),
+                          onHome: () => _endAndExit(game),
+                        ),
                       ),
                     ),
                 ],
                 if (!game.strategy && game.seated.length >= 4)
                   _CornerMenu(
                     visible: game.loaded && !game.finished,
-                    roleDialogBuilder: (_) => TabletGameRulebookDialog(
-                      title: YutCopy.gameTitle(widget.gameId),
-                      markdown: YutCopy.rulesMarkdown(widget.gameId),
+                    roleDialogBuilder: (_) => UsageTelemetryView.rulebook(
+                      gameId: widget.gameId,
+                      device: 'tablet',
+                      child: TabletGameRulebookDialog(
+                        title: YutCopy.gameTitle(widget.gameId),
+                        markdown: YutCopy.rulesMarkdown(widget.gameId),
+                      ),
                     ),
                     settingDialogBuilder: (_) => TabletGameSettingsDialog(
                       provider: widget.provider,
@@ -345,9 +336,13 @@ class _YutTabletScreenState extends ConsumerState<YutTabletScreen> {
                     visible: game.loaded && !game.finished,
                     roleIcon: Image(image: YutImages.book),
                     settingIcon: Image(image: YutImages.coin),
-                    roleDialogBuilder: (_) => TabletGameRulebookDialog(
-                      title: YutCopy.gameTitle(widget.gameId),
-                      markdown: YutCopy.rulesMarkdown(widget.gameId),
+                    roleDialogBuilder: (_) => UsageTelemetryView.rulebook(
+                      gameId: widget.gameId,
+                      device: 'tablet',
+                      child: TabletGameRulebookDialog(
+                        title: YutCopy.gameTitle(widget.gameId),
+                        markdown: YutCopy.rulesMarkdown(widget.gameId),
+                      ),
                     ),
                     settingDialogBuilder: (_) => TabletGameSettingsDialog(
                       provider: widget.provider,
@@ -1045,7 +1040,7 @@ class _RevealOverlayState extends State<_RevealOverlay>
     super.initState();
     final elapsed =
         _revealDuration.inMilliseconds -
-        (widget.endsAt - DateTime.now().millisecondsSinceEpoch);
+        (widget.endsAt - ServerClock.nowMillis());
     _controller.forward(
       from: (elapsed / _revealDuration.inMilliseconds).clamp(0.0, 1.0),
     );

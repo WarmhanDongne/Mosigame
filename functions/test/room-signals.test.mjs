@@ -43,7 +43,8 @@ test("release notices go out only when a closed game opens", () => {
 
 test("clients can never write signals, requests or results", () => {
   const rules = JSON.parse(readFileSync(new URL("../../database.rules.json", import.meta.url), "utf8")).rules.rooms.$roomCode;
-  for (const key of ["seatSignals", "payRequests", "lastResult"]) assert.equal(rules[key][".write"], false);
+  for (const key of ["seatSignals", "payRequests", "lastResult", "gameUsage"]) assert.equal(rules[key][".write"], false);
   assert.equal(rules.lastResult[".read"], false);
+  assert.equal(rules.gameUsage[".read"], false);
   assert.match(rules.payRequests.$payerUid[".read"], /auth\.uid == \$payerUid/);
 });

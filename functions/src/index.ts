@@ -8,6 +8,7 @@ initializeApp();
 // 이름 규칙
 //   게임 함수      game_<게임 id>_<동작>      예: game_liars_poker_start_game
 //   게임 공용 함수  game_common_<영역>_<동작>  예: game_common_interruption_expire
+//   게임 묶음 함수  game_<게임 id>_command        예: game_holdem_command
 //   방·인증 함수    기존 camelCase 유지
 // 배포된 callable 이름을 바꾸면 구버전 앱이 함수를 찾지 못합니다. 이름을 고칠
 // 때는 클라이언트 호출부를 같은 커밋에서 함께 고치고 함께 배포하세요.
@@ -50,6 +51,7 @@ export {
 
 // ---------------------------------------------- 플레이 기록·도전과제
 export {recordGameResult} from "./progress/record-game.js";
+export {recordGameUsage} from "./progress/game-usage.js";
 export {claimChallengeCharacter} from "./progress/challenges.js";
 
 // ---------------------------------------------- 인증
@@ -88,6 +90,19 @@ export {
 } from "./notifications/push-devices.js";
 export {pushGameStatus, pushGameTurn} from "./notifications/game-push.js";
 export {setGameReleaseNotice} from "./notifications/release-notices.js";
+
+// ---------------------------------------------- 게임 묶음 (싱가포르, 게임마다 하나)
+// 새 앱은 이 함수만 부릅니다. 아래 게임별 함수는 예전 앱을 위해 남겨 둡니다.
+export {
+  game_common_command,
+  game_eleven_command,
+  game_final_call_command,
+  game_holdem_command,
+  game_liars_poker_command,
+  game_mafia_command,
+  game_russian_roulette_command,
+  game_yut_command,
+} from "./game-commands.js";
 
 // ---------------------------------------------- 게임: Liar's Poker
 export {game_liars_poker_start_game} from "./liars-poker/start-game.js";

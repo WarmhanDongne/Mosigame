@@ -9,6 +9,7 @@
 /// 늦추지 않는다").
 library;
 
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 import 'dart:async';

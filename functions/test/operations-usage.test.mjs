@@ -60,6 +60,27 @@ test('aggregate uses actual start, result, replay and duration events',()=>{
  assert.equal(result.tutorials[0].completionRate,1);
  assert.equal(result.games.final_call.phoneRulebookRate,2/3);
 });
+test('games added after launch are counted and unknown games are not',()=>{
+ const reports=fixture();
+ const add=(event,game,reason,count,duration=0,players=0)=>{
+  reports[1].rows.push({dimensionValues:[event,game,'','',reason,''].map(value=>({value})),
+   metricValues:[count,duration,players].map(value=>({value:String(value)}))});
+  reports[1].rowCount++;
+ };
+ for(const game of ['mafia','yut']){
+  add('game_start',game,'',4,0,24);
+  add('game_finish',game,'natural',3,900);
+ }
+ add('game_start','not_a_game','',9,0,9);
+ const {games}=aggregateUsage(reports);
+ for(const game of ['mafia','yut']){
+  assert.equal(games[game].completed,3);
+  assert.equal(games[game].averagePlayers,6);
+  assert.equal(games[game].averageDuration,300);
+ }
+ assert.equal(games.not_a_game,undefined);
+ assert.equal(games.final_call.completed,1);
+});
 test('admin, project and input gates precede any query',async()=>{
  let called=0;
  const query=async()=>{called++;return [...fixture(),...blank()];};

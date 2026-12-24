@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_eleven/game_copy.dart';
@@ -1474,7 +1475,11 @@ class ElevenTabletBoardView extends StatelessWidget {
     return [
       _bleedFill(
         bleed,
-        const ElevenNoirStage(),
+        UsageTelemetryView.result(
+          gameId: 'eleven',
+          instance: pub.startedAt,
+          child: const ElevenNoirStage(),
+        ),
         key: const ValueKey('eleven-final-stage'),
       ),
       Positioned(

@@ -10,7 +10,7 @@ import {assertControllerSession} from "../room/controller-session.js";
 import {assertStartGameSnapshot, startGameFingerprint} from "../common/start-game-transaction.js";
 import {assertRestartPlayerCount, assertRoomCanRestart, compactSeatIndexes} from "../common/restart-players.js";
 import {leaveSessionRequest} from "../game-interruption/leave-request.js";
-import {replayGameCommand, runGameCommandTransaction} from "../game-interruption/game-command-transaction.js";
+import {replayGameCommandFromRoom, runGameCommandTransaction} from "../game-interruption/game-command-transaction.js";
 import {
   canRestartElevenGame, completeElevenPhase, createElevenGame, endElevenGameByController,
   normalizeElevenGame, pickElevenTile, submitElevenTile, timeoutElevenTurn,
@@ -26,9 +26,9 @@ export const game_eleven_start_game = onCall<Data>({region: REGION}, async (requ
   if (request.data?.role !== "controller") throw new HttpsError("permission-denied", "태블릿에서만 시작할 수 있습니다.");
   const roomCode = parseRoomCode(request.data?.roomCode);
   const ref = getDatabase().ref(`rooms/${roomCode}`);
-  const replay = await replayGameCommand(ref, request, "game_eleven_start_game");
-  if (replay) return replay;
   const snapshot = (await ref.get()).val() as ElevenRoom | null;
+  const replay = replayGameCommandFromRoom(snapshot, request, "game_eleven_start_game");
+  if (replay) return replay;
   if (!snapshot) throw new HttpsError("not-found", "방을 찾을 수 없습니다.");
   const fingerprint = startGameFingerprint(snapshot);
   assertControllerSession(snapshot, uid, request.data?.controllerSessionId);
@@ -113,8 +113,6 @@ async function mutate(request: CallableRequest<Data>, kind: string, controllerOn
   }
   const roomCode = parseRoomCode(request.data?.roomCode);
   const ref = getDatabase().ref(`rooms/${roomCode}`);
-  const replay = await replayGameCommand(ref, request, kind);
-  if (replay) return replay;
   let result;
   try {
     result = await runRoomGameMutation<ElevenRoom>(ref, request, kind, (room, now) => {

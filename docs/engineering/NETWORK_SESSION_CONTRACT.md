@@ -14,7 +14,7 @@
 | 접속 | connectionId, connectionSeq | join/resume CAS, presence, 준비 보고 |
 | 게임 데이터 | gameInstanceId, phaseSeq, turnSeq, dataSeq | 의미 변경과 공개/본인 private._context 대응 |
 | 준비 barrier | resumeEpoch | 최초 pause·중단 중 의미 상태/필수 집합 변경, ready 보고 대응 |
-| 요청 | operationId 또는 commandId, UID·종류·정규화 domain fingerprint | 서버 sessionOperations, 재전송과 결과 조회 |
+| 요청 | operationId 또는 commandId, UID·종류·정규화 domain fingerprint | 서버 sessionOperations, 재전송과 결과 조회. 게임 명령·중단 처리 기록은 gameInstanceId를 함께 적고, 새 판을 시작할 때 10분 지난 옛 판 기록만 지운다. 시작·끝내기·나가기·입장·방 닫기 기록은 남긴다 |
 
 B1-C 신규 방은 presenceProtocol=2다. 정상 10초 heartbeat는 현재 connection의 lastSeen만
 서버 timestamp로 덮어쓴다. connected=true와 현재 접속 seed/요약은 서버 CAS만 갱신한다.

@@ -63,7 +63,7 @@ Future<bool> runTabletTutorialIfNeeded({
   unawaited(
     MosigameAnalytics.instance.log(
       MosigameAnalyticsEvent.tutorialStart,
-      parameters: {'game_id': tutorial.progressId, 'source': 'automatic'},
+      parameters: {'game_id': tutorial.gameId, 'source': 'automatic'},
     ),
   );
 
@@ -98,7 +98,7 @@ Future<bool> runTabletTutorialIfNeeded({
     unawaited(
       MosigameAnalytics.instance.log(
         MosigameAnalyticsEvent.tutorialSkip,
-        parameters: {'game_id': tutorial.progressId, 'source': 'automatic'},
+        parameters: {'game_id': tutorial.gameId, 'source': 'automatic'},
       ),
     );
     unawaited(service.close().catchError((Object _) {}));
@@ -107,7 +107,7 @@ Future<bool> runTabletTutorialIfNeeded({
   unawaited(
     MosigameAnalytics.instance.log(
       MosigameAnalyticsEvent.tutorialComplete,
-      parameters: {'game_id': tutorial.progressId, 'source': 'automatic'},
+      parameters: {'game_id': tutorial.gameId, 'source': 'automatic'},
     ),
   );
   return true;

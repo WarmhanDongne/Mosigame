@@ -603,7 +603,9 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
           onPick: (slot) => unawaited(controller.pickDrawTile(slot)),
           onRules: _openRules,
           onSettings: () => unawaited(_openSettings()),
-          onRestart: () => unawaited(controller.restartGame()),
+          onRestart: () => unawaited(
+            UsageTelemetry.replay('eleven', controller.restartGame),
+          ),
           onHome: () => unawaited(_endAndExit()),
         ),
       ),

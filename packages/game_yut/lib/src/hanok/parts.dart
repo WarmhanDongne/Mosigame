@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_yut/src/hanok/theme.dart';
@@ -184,7 +185,7 @@ class _HanokFaceState extends State<HanokFace> {
 
   @override
   Widget build(BuildContext context) {
-    final left = widget.deadlineAt - DateTime.now().millisecondsSinceEpoch;
+    final left = widget.deadlineAt - ServerClock.nowMillis();
     final share = (left / YutTiming.turn.inMilliseconds).clamp(0.0, 1.0);
     return AnimatedContainer(
       duration: MosiMotion.state,
@@ -255,6 +256,8 @@ class HanokShakeCount extends StatefulWidget {
     required this.startedAt,
     required this.builder,
   });
+
+  /// 흔들기 시작한 서버 시각입니다.
   final int startedAt;
 
   /// 남은 초입니다. 0이면 `낙 주의!` 구간입니다.
@@ -284,7 +287,7 @@ class _HanokShakeCountState extends State<HanokShakeCount> {
 
   @override
   Widget build(BuildContext context) {
-    final elapsed = DateTime.now().millisecondsSinceEpoch - widget.startedAt;
+    final elapsed = ServerClock.nowMillis() - widget.startedAt;
     final left = YutTiming.countdown.inMilliseconds - elapsed;
     return widget.builder(context, (left / 1000).ceil().clamp(0, 5));
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game_holdem/game_copy.dart';
 import 'package:game_holdem/game_theme.dart';
 import 'package:game_holdem/shared/models/game_state.dart';
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/phone/widgets/game_top_bar.dart';
 import 'package:game_kit/phone/widgets/rulebook_dialog.dart';
 import 'package:game_kit/phone/widgets/ripple_dialog.dart';
@@ -53,9 +54,13 @@ void showHoldemRules(BuildContext context, [Offset? origin]) {
   showPhoneRippleDialog<void>(
     context: context,
     origin: origin ?? Offset(screenSize.width - 82, 28),
-    builder: (_) => PhoneGameRulebookDialog(
-      title: 'TEXAS HOLD’EM',
-      markdown: HoldemCopy.tabletRules,
+    builder: (_) => UsageTelemetryView.rulebook(
+      gameId: 'holdem',
+      device: 'phone',
+      child: PhoneGameRulebookDialog(
+        title: 'TEXAS HOLD’EM',
+        markdown: HoldemCopy.tabletRules,
+      ),
     ),
   );
 }

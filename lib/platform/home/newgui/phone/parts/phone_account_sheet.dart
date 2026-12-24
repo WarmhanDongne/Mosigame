@@ -7,12 +7,12 @@ import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
-import 'package:project00/platform/analytics/widgets/analytics_consent_ui.dart';
 import 'package:project00/platform/auth/models/nickname_policy.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
+import 'package:project00/platform/home/newgui/common/lobby_privacy_section.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/home/room/services/player_room_session_store.dart';
 import 'package:project00/platform/notifications/push_notification_host.dart';
@@ -68,8 +68,6 @@ class PhoneAccountSheet extends StatefulWidget {
 class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
   late final FirebaseAuthService _auth =
       widget.authService ?? FirebaseAuthService();
-  late final MosigameAnalytics _tracker =
-      widget.tracker ?? MosigameAnalytics.instance;
   final ProfileUpdateController _updates = ProfileUpdateController.instance;
   final TextEditingController _nickname = TextEditingController();
   final TextEditingController _email = TextEditingController();
@@ -85,8 +83,6 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
   _Provider? _linking;
   bool _emailOpen = false;
   String? _linkError;
-
-  bool _statsOn = true;
 
   User? get _user {
     if (widget.readUser != null) return widget.readUser!();
@@ -127,7 +123,6 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
     _character = _savedCharacter;
     _nickname.text = _savedNickname;
     unawaited(_loadCharacter(uid));
-    unawaited(_loadConsent());
   }
 
   /// 로비에서 캐릭터를 읽지 못했으면 다시 읽습니다. 그 사이 사용자가 직접 고른
@@ -140,14 +135,6 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
       if (_character == _savedCharacter) _character = loaded;
       _savedCharacter = loaded;
     });
-  }
-
-  Future<void> _loadConsent() async {
-    final consent = await (widget.consentStore ?? const AnalyticsConsentStore())
-        .read();
-    if (mounted) {
-      setState(() => _statsOn = consent != AnalyticsConsent.denied);
-    }
   }
 
   @override
@@ -258,13 +245,6 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
     }
   }
 
-  Future<void> _setStats(bool value) async {
-    setState(() => _statsOn = value);
-    await _tracker.setConsent(
-      value ? AnalyticsConsent.granted : AnalyticsConsent.denied,
-    );
-  }
-
   Future<void> _logout() async {
     final navigator = Navigator.of(context);
     await showPlatformConfirmDialog(
@@ -352,7 +332,12 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
                             _gap(m),
                             _accountSection(m),
                             _gap(m),
-                            _privacySection(m),
+                            LobbyPrivacySection(
+                              store: widget.consentStore,
+                              tracker: widget.tracker,
+                              statsKey: const ValueKey('phone-account-stats'),
+                              policyKey: const ValueKey('phone-account-policy'),
+                            ),
                             _gap(m),
                             Center(child: _withdrawButton(m)),
                           ],
@@ -688,7 +673,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
           ],
           if (!_isGuest) ...<Widget>[
             SizedBox(height: m.px(8)),
-            _RowButton(
+            LobbyRowButton(
               key: const ValueKey('phone-account-logout'),
               label: PhoneAccountText.logout,
               onTap: () => unawaited(_logout()),
@@ -736,67 +721,6 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
             height: LobbySheetSpec.providerHeight,
             radius: LobbySheetSpec.buttonRadius,
             fontSize: LobbySheetSpec.bodyText,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _privacySection(LobbyMetrics m) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: m.px(16), vertical: m.px(6)),
-      decoration: _section(m),
-      child: Column(
-        children: <Widget>[
-          MosiPressable(
-            onPressed: () => unawaited(_setStats(!_statsOn)),
-            semanticLabel: PhoneAccountText.stats,
-            builder: (context, pressed) => Semantics(
-              toggled: _statsOn,
-              child: ConstrainedBox(
-                key: const ValueKey('phone-account-stats'),
-                constraints: BoxConstraints(minHeight: m.px(68)),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(
-                            PhoneAccountText.stats,
-                            style: _text(
-                              m,
-                              LobbySheetSpec.rowTitle,
-                              weight: FontWeight.w900,
-                            ),
-                          ),
-                          SizedBox(height: m.px(3)),
-                          Text(
-                            _statsOn
-                                ? PhoneAccountText.statsOn
-                                : PhoneAccountText.statsOff,
-                            style: _text(
-                              m,
-                              LobbySheetSpec.labelText,
-                              color: LobbyProtoStyle.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: m.px(12)),
-                    _Switch(on: _statsOn),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Divider(height: 1, color: LobbyProtoStyle.primaryA(.1)),
-          _RowButton(
-            key: const ValueKey('phone-account-policy'),
-            label: PhoneAccountText.policy,
-            onTap: () => showAnalyticsPrivacyPolicy(context),
           ),
         ],
       ),
@@ -1036,95 +960,6 @@ class _ProviderRow extends StatelessWidget {
                 ),
               ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RowButton extends StatelessWidget {
-  const _RowButton({super.key, required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = LobbyMetrics.of(context);
-    return MosiPressable(
-      onPressed: onTap,
-      semanticLabel: label,
-      builder: (context, pressed) => SizedBox(
-        height: m.px(LobbySheetSpec.rowHeight),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                label,
-                style: LobbyProtoStyle.text(
-                  m.px(LobbySheetSpec.bodyText),
-                  weight: FontWeight.w700,
-                  locale: Localizations.maybeLocaleOf(context),
-                ),
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: m.px(22),
-              color: LobbyProtoStyle.inkA(.45),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 켜짐(초록)·꺼짐(회색) 스위치 모양입니다. 누름은 줄 전체가 받습니다.
-class _Switch extends StatelessWidget {
-  const _Switch({required this.on});
-
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = LobbyMetrics.of(context);
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final duration = reduce ? Duration.zero : const Duration(milliseconds: 250);
-    final width = m.px(LobbySheetSpec.switchWidth);
-    final height = m.px(LobbySheetSpec.switchHeight);
-    final knob = height - m.px(6);
-    return ExcludeSemantics(
-      child: AnimatedContainer(
-        duration: duration,
-        width: width,
-        height: height,
-        decoration: BoxDecoration(
-          color: on ? LobbyProtoStyle.success : LobbyProtoStyle.inkA(.18),
-          borderRadius: BorderRadius.circular(height / 2),
-        ),
-        child: AnimatedAlign(
-          duration: duration,
-          curve: Curves.easeOut,
-          alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-          child: Padding(
-            padding: EdgeInsets.all(m.px(3)),
-            child: Container(
-              width: knob,
-              height: knob,
-              decoration: BoxDecoration(
-                color: LobbyProtoStyle.surface,
-                shape: BoxShape.circle,
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: LobbyProtoStyle.inkA(.2),
-                    blurRadius: m.px(6),
-                    offset: Offset(0, m.px(2)),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );

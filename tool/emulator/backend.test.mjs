@@ -179,10 +179,10 @@ after(async () => {
 });
 
 scenario('V21: production export manifest and isolated emulator region adapter', async () => {
-  assert.equal(Object.keys(functions).length, 81);
+  assert.equal(Object.keys(functions).length, 130);
   assert.equal(typeof functions.completeGuestOnboarding, 'function');
   const triggers = Object.values(functions).filter(fn => fn.__endpoint?.eventTrigger?.eventType?.includes('database'));
-  assert.equal(triggers.length, 5);
+  assert.equal(triggers.length, 10);
   for (const fn of triggers) assert.deepEqual(fn.__endpoint.region, ['asia-southeast1']);
   const rulesResponse = await fetch(`http://127.0.0.1:9000/.settings/rules.json?ns=${project}-default-rtdb`, {
     headers: {Authorization: 'Bearer owner'}, signal: AbortSignal.timeout(10000)});

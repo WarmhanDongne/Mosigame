@@ -747,10 +747,7 @@ class _RemoveButton extends StatelessWidget {
                       BoxShadow(color: MosiColors.ink, offset: Offset(3, 3)),
                     ],
             ),
-            child: AnimatedSwitcher(
-              duration: MosiMotion.fade,
-              child: label,
-            ),
+            child: AnimatedSwitcher(duration: MosiMotion.fade, child: label),
           ),
         ),
       ),

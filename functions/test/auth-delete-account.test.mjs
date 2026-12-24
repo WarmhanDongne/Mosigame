@@ -18,6 +18,9 @@ function stubPorts(overrides = {}) {
       calls.push(`closeHostedRoom:${uid}`);
       return "ABCDE";
     },
+    async deleteTutorialProgress(uid) {
+      calls.push(`deleteTutorialProgress:${uid}`);
+    },
     async deleteUserDocuments(uid) {
       calls.push(`deleteUserDocuments:${uid}`);
     },
@@ -39,6 +42,7 @@ test("회원탈퇴는 데이터를 먼저 지우고 인증 계정을 마지막�
 
   assert.deepEqual(calls, [
     "closeHostedRoom:uid-1",
+    "deleteTutorialProgress:uid-1",
     "deleteUserDocuments:uid-1",
     "deleteProfileFiles:uid-1",
     "deleteAuthUser:uid-1",
@@ -68,6 +72,18 @@ test("문서 삭제가 실패하면 인증 계정은 남긴다", async () => {
 
   await assert.rejects(() => deleteAccountResources("uid-3", 1000, ports));
   assert.ok(!calls.includes("deleteAuthUser:uid-3"));
+});
+
+test("튜토리얼 기록 삭제가 실패하면 프로필과 인증 계정을 남긴다", async () => {
+  const {ports, calls} = stubPorts({
+    async deleteTutorialProgress() {
+      throw new Error("database down");
+    },
+  });
+
+  await assert.rejects(() => deleteAccountResources("uid-4", 1000, ports));
+  assert.ok(!calls.includes("deleteUserDocuments:uid-4"));
+  assert.ok(!calls.includes("deleteAuthUser:uid-4"));
 });
 
 const require = createRequire(import.meta.url);

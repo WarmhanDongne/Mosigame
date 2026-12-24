@@ -50,6 +50,7 @@ class TabletLobbyPrototype extends StatefulWidget {
     this.onLanguage,
     this.onRequestPayment,
     this.onCreateRoom,
+    this.onPrivacy,
     this.startFromBoot = true,
     this.starting = false,
     this.playerCount,
@@ -90,6 +91,9 @@ class TabletLobbyPrototype extends StatefulWidget {
 
   /// 방이 아직 없을 때 방을 만듭니다.
   final VoidCallback? onCreateRoom;
+
+  /// 위쪽 메뉴의 개인정보 단추를 눌렀을 때입니다. 없으면 단추가 없습니다.
+  final VoidCallback? onPrivacy;
 
   /// 첫 화면(로고 띄우기)부터 시작할지입니다.
   final bool startFromBoot;
@@ -416,6 +420,7 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
                       onStore: widget.storeGames.isEmpty ? null : _c.openStore,
                       onLanguage: _c.openLang,
                       onHowTo: _c.openHow,
+                      onPrivacy: widget.onPrivacy,
                       onRoom: _openJoin,
                     ),
                   ),

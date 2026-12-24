@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
@@ -23,7 +24,9 @@ import 'package:game_yut/src/hanok/theme.dart';
 import 'package:game_yut/src/hanok/yard.dart';
 import 'package:game_yut/src/session.dart';
 import 'package:game_yut/src/theme.dart';
+import 'package:game_yut/src/turn_timeout.dart';
 import 'package:game_yut/src/view.dart';
+import 'package:game_yut/src/widgets.dart' show yutResultTelemetry;
 
 /// 윷놀이·전략 윷놀이의 태블릿 화면입니다. 가운데 윷판을 두고 네 변에 사람이 앉습니다.
 class HanokTabletScreen extends ConsumerStatefulWidget {
@@ -52,8 +55,9 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
     onCue: _playCue,
     corners: widget.seatLayoutMode != SeatLayoutMode.sides,
   );
-  Timer? _timeoutTimer;
-  String? _timeoutKey;
+  late final _timeout = YutTurnTimeout(
+    () => _execute(() => _service.command.timeout(widget.roomCode)),
+  );
   Timer? _bannerTimer;
   String? _banner;
   String? _turnKey;
@@ -94,7 +98,7 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
   @override
   void dispose() {
     _music.dispose();
-    _timeoutTimer?.cancel();
+    _timeout.cancel();
     _bannerTimer?.cancel();
     _stage
       ..removeListener(_onStage)
@@ -155,29 +159,10 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
     });
   }
 
-  /// 마감 시각에 맞춰 한 번만 시간 초과 명령을 보냅니다(진행용 태블릿 전용).
-  void _scheduleTimeout(YutGameView game) {
-    final key = '${game.phase}:${game.round}:${game.deadlineAt}';
-    if (game.finished || game.paused || game.deadlineAt <= 0) {
-      _timeoutTimer?.cancel();
-      _timeoutKey = null;
-      return;
-    }
-    if (_timeoutKey == key) return;
-    _timeoutKey = key;
-    _timeoutTimer?.cancel();
-    final wait = game.deadlineAt - DateTime.now().millisecondsSinceEpoch + 400;
-    _timeoutTimer = Timer(Duration(milliseconds: math.max(0, wait)), () {
-      if (mounted) {
-        unawaited(_execute(() => _service.command.timeout(widget.roomCode)));
-      }
-    });
-  }
-
   Future<bool> _execute(Future<Object?> Function() command) =>
       ref.read(yutSessionProvider(_args).notifier).execute(command);
 
-  Future<void> _restart() => _execute(
+  Future<bool> _restart() => _execute(
     () => _service.command.startGame(
       widget.roomCode,
       widget.gameId,
@@ -212,7 +197,7 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
     } else {
       _music.stop();
     }
-    _scheduleTimeout(game);
+    _timeout.sync(game);
     final shown = _stage.shown;
     return Scaffold(
       backgroundColor: HanokColors.sand,
@@ -283,11 +268,15 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
     return [
       if (shown.finished && !_stage.playing)
         Positioned.fill(
-          child: _Result(
-            title: celebrating ? HanokCopy.victory : HanokCopy.gameOver,
-            unit: unit,
-            onRestart: _restart,
-            onHome: () => _endAndExit(shown),
+          child: yutResultTelemetry(
+            shown,
+            _Result(
+              title: celebrating ? HanokCopy.victory : HanokCopy.gameOver,
+              unit: unit,
+              onRestart: () =>
+                  unawaited(UsageTelemetry.replay(widget.gameId, _restart)),
+              onHome: () => _endAndExit(shown),
+            ),
           ),
         ),
       for (final player in shown.seated)

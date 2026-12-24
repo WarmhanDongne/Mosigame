@@ -56,7 +56,9 @@ class GameRequestNotice extends StatelessWidget {
               label: label,
               child: Material(
                 type: MaterialType.transparency,
-                child: MosiPressSink(child: InkWell(onTap: onRetry, child: band)),
+                child: MosiPressSink(
+                  child: InkWell(onTap: onRetry, child: band),
+                ),
               ),
             ),
     );

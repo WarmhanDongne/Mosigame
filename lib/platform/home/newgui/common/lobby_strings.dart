@@ -241,6 +241,18 @@ abstract final class TabletLobbyText {
     zhHant: "等候室",
   );
 
+  static String get privacyTitle => GameLocale.select(
+    ko: '개인정보 설정',
+    en: 'Privacy settings',
+    zhHans: '隐私设置',
+    zhHant: '隱私權設定',
+  );
+  static String get privacyNote => GameLocale.select(
+    ko: '이 태블릿에서 보내는 통계를 언제든지 바꿀 수 있어요',
+    en: 'You can change what this tablet sends at any time',
+    zhHans: '可随时更改此平板发送的统计',
+    zhHant: '可隨時變更此平板傳送的統計',
+  );
   static String get musicOn => GameLocale.select(
     ko: '배경음악 켜기',
     en: 'Turn music on',

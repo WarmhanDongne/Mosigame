@@ -6,6 +6,7 @@
 /// 실제 턴 제한시간·승패 규칙은 서버가 결정하며 연출 시간과 구분합니다.
 library;
 
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -334,20 +335,24 @@ class MafiaTabletStageView extends StatelessWidget {
       MafiaTabletStage.day => _buildDay(showBallotBox: false),
       MafiaTabletStage.voting => _buildDay(showBallotBox: true),
       MafiaTabletStage.voteResult => _buildVoteResult(),
-      MafiaTabletStage.finished => MafiaTabletResultView(
-        winner: controller.winnerFaction,
-        // 중립은 이긴 **역할**로 포스터가 갈립니다(광대/처형자/연쇄살인마/교단).
-        winnerRoleIds: controller.winnerRoleIds,
-        // 그림이 없는 승리에서만 쓰는 대비 문구입니다.
-        winnerLabel: controller.winnerLabel,
-        players: controller.players,
-        revealedRoles: {
-          for (final entry in controller.players.keys)
-            entry: controller.revealedRoleOf(entry),
-        },
-        winnerUids: controller.winnerUids,
-        onRestart: onRestart,
-        onHome: onHome,
+      MafiaTabletStage.finished => UsageTelemetryView.result(
+        gameId: 'mafia',
+        instance: controller.recoverySession.context?.gameInstanceId,
+        child: MafiaTabletResultView(
+          winner: controller.winnerFaction,
+          // 중립은 이긴 **역할**로 포스터가 갈립니다(광대/처형자/연쇄살인마/교단).
+          winnerRoleIds: controller.winnerRoleIds,
+          // 그림이 없는 승리에서만 쓰는 대비 문구입니다.
+          winnerLabel: controller.winnerLabel,
+          players: controller.players,
+          revealedRoles: {
+            for (final entry in controller.players.keys)
+              entry: controller.revealedRoleOf(entry),
+          },
+          winnerUids: controller.winnerUids,
+          onRestart: onRestart,
+          onHome: onHome,
+        ),
       ),
       MafiaTabletStage.connecting => const SizedBox.shrink(),
     };

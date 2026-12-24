@@ -14,7 +14,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:firebase_database/firebase_database.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:game_kit/firebase/firebase_backend.dart';
+import 'package:game_kit/tutorial/tutorial_progress_remote.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // ============================================================
@@ -278,10 +280,13 @@ class GameTutorialService {
 //==========[ 완료한 튜토리얼 기억 ]==========
 /// 같은 계정이 그 게임 튜토리얼을 어느 버전까지 끝냈는지 기억합니다.
 ///
-/// RTDB의 `tutorialProgress/{uid}/{gameId}`는 로그인한 사용자 본인만 읽고
-/// 씁니다. 기기 저장소는 오프라인·Rules 배포 전 폴백이며, 예전 bool 기록은
-/// 버전 1로 한 번 승계합니다.
+/// 서버 기록([TutorialProgressRemote])은 로그인한 사용자 본인만 읽고 씁니다.
+/// 기기 저장소는 오프라인·Rules 배포 전 폴백이며, 예전 bool 기록은 버전 1로 한 번
+/// 승계합니다. 예전 앱이 남긴 기록은 처음 읽을 때 새 위치로 옮깁니다.
 abstract final class TutorialSeenStore {
+  @visibleForTesting
+  static TutorialProgressRemote remote = const FirebaseTutorialProgressRemote();
+
   static String _legacyKey(String uid, String gameId) =>
       'mosigame.tutorialSeen.$uid.$gameId';
   static String _versionKey(String uid, String gameId) =>
@@ -304,26 +309,51 @@ abstract final class TutorialSeenStore {
     if (!syncRemote) return localVersion >= version;
 
     try {
-      final ref = _progressRef(uid, gameId);
-      final snapshot = await ref.get().timeout(const Duration(seconds: 2));
-      final remoteVersion = _progressVersion(snapshot.value);
-      final completedVersion = math.max(localVersion, remoteVersion);
+      final (:stored, :best) = await _remoteVersion(
+        uid,
+        gameId,
+        needed: version,
+      ).timeout(const Duration(seconds: 2));
+      final completedVersion = math.max(localVersion, best);
       if (completedVersion > localVersion) {
         await prefs.setInt(_versionKey(uid, gameId), completedVersion);
         await prefs.setBool(_legacyKey(uid, gameId), true);
-      } else if (localVersion > remoteVersion) {
+      }
+      if (completedVersion > stored) {
         unawaited(
-          _writeRemote(
-            ref,
-            version: localVersion,
-            source: 'migration',
-          ).catchError((Object _) {}),
+          remote
+              .writeVersion(
+                uid,
+                gameId,
+                version: completedVersion,
+                source: 'migration',
+              )
+              .catchError((Object _) {}),
         );
       }
       return completedVersion >= version;
     } on Object {
       return localVersion >= version;
     }
+  }
+
+  /// [stored]는 새 위치의 버전, [best]는 옛 위치까지 본 가장 높은 버전입니다.
+  ///
+  /// 새 위치에 [needed] 버전이 있으면 옛 위치는 읽지 않습니다. 한쪽을 읽지 못해도
+  /// 다른 쪽 기록으로 판단합니다.
+  static Future<({int stored, int best})> _remoteVersion(
+    String uid,
+    String gameId, {
+    required int needed,
+  }) async {
+    final stored = await remote
+        .readVersion(uid, gameId)
+        .catchError((Object _) => 0);
+    if (stored >= needed) return (stored: stored, best: stored);
+    final legacy = await remote
+        .readLegacyVersion(uid, gameId)
+        .catchError((Object _) => 0);
+    return (stored: stored, best: math.max(stored, legacy));
   }
 
   static Future<void> markSeen(
@@ -341,38 +371,18 @@ abstract final class TutorialSeenStore {
     await prefs.setBool(_legacyKey(uid, gameId), true);
     if (!syncRemote) return;
     unawaited(
-      _writeRemote(
-        _progressRef(uid, gameId),
-        version: math.max(current, version),
-        source: source,
-      ).catchError((Object _) {
-        // 로컬 완료 기록은 이미 저장했습니다. 연결이 복구되면 다음 조회에서
-        // 서버로 다시 올리므로 상세 화면과 게임 시작을 막지 않습니다.
-      }),
+      remote
+          .writeVersion(
+            uid,
+            gameId,
+            version: math.max(current, version),
+            source: source,
+          )
+          .catchError((Object _) {
+            // 로컬 완료 기록은 이미 저장했습니다. 연결이 복구되면 다음 조회에서
+            // 서버로 다시 올리므로 상세 화면과 게임 시작을 막지 않습니다.
+          }),
     );
-  }
-
-  static DatabaseReference _progressRef(String uid, String gameId) =>
-      FirebaseBackend.database.ref('tutorialProgress/$uid/$gameId');
-
-  static int _progressVersion(Object? value) {
-    if (value is! Map) return 0;
-    return _int(value['version']);
-  }
-
-  static Future<void> _writeRemote(
-    DatabaseReference ref, {
-    required int version,
-    required String source,
-  }) async {
-    await ref.runTransaction((current) {
-      if (_progressVersion(current) >= version) return Transaction.abort();
-      return Transaction.success({
-        'version': version,
-        'completedAt': ServerValue.timestamp,
-        'source': source,
-      });
-    });
   }
 }
 

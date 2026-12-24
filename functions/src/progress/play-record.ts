@@ -47,7 +47,7 @@ type FinishedRoom = {
 };
 
 /** 규칙대로 승부가 난 판만 기록합니다. 진행자 종료·인원 부족은 세지 않습니다. */
-const SETTLED_REASONS = new Set([
+export const SETTLED_REASONS = new Set([
   "winner", "draw", "citizenWin", "mafiaWin", "neutralWin",
 ]);
 const RECENT_GAMES = 40;

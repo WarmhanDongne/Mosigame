@@ -979,8 +979,9 @@ class _MosiButtonState extends State<MosiButton> {
         ? resolvedBackground
         : Colors.transparent;
     final foreground = lit ? resolvedForeground : theme.disabledText;
-    final buttonTextStyle = MosiTypography.of(context).button
-        .copyWith(fontSize: fontSize, color: foreground);
+    final buttonTextStyle = MosiTypography.of(
+      context,
+    ).button.copyWith(fontSize: fontSize, color: foreground);
     final borderWidth =
         widget.borderWidth ??
         (filled ? ui.buttonBorderWidth : ui.buttonBorderWidth - 1);

@@ -1,5 +1,69 @@
 # Cloud Functions 정리
 
+## 2026-12-25 — 게임마다 함수 하나·서버 판 수·튜토리얼 기록 이전 (배포 전)
+
+### 게임 명령을 싱가포르 함수 하나로
+
+- 새 앱은 게임마다 `game_<id>_command` 하나만 부르고, 하려는 동작을 `command`에 옛 함수 이름으로
+  적습니다. 공용 복구 명령은 `game_common_command`입니다. 목록은 `functions/src/game-commands.ts`의
+  `GAME_COMMANDS`가 소유합니다.
+- 묶음 함수는 데이터베이스와 같은 `asia-southeast1`에 둡니다. TEST에서 40KB 방을 60번씩 읽고 고친
+  중앙값은 서울 함수 342ms(DB 244ms), 싱가포르 함수 180ms(DB 48ms)였습니다. 맥에서 잰 값이라
+  휴대폰에서는 다를 수 있습니다.
+- 옛 함수(서울)는 이미 배포한 앱이 쓰므로 그대로 둡니다. 두 경로는 같은 코드와 같은 `commandId`
+  기록을 쓰므로 섞여도 한 번만 처리합니다.
+- 앱은 묶음 함수가 없으면(`not-found`·`unimplemented`) 옛 함수로 보냅니다. 함수를 늦게 배포해도
+  새 앱이 멈추지 않습니다(`packages/game_kit/lib/services/game_callable_router.dart`).
+- 방·인증 함수는 서울에 그대로 있습니다.
+
+### 서버가 세는 하루 판 수
+
+- 판을 시작·종료하는 transaction이 `rooms/{code}/gameUsage`를 함께 쓰고, `recordGameUsage`가
+  Firestore `gameStatsDaily/{한국 날짜}`에 게임별 시작·정상 종료·중도 종료·인원·시간을 더합니다.
+- 통계 동의와 상관없는 전체 판 수이며 사람·방 코드·닉네임은 남기지 않습니다. 운영자만 읽습니다.
+- 같은 이벤트가 다시 와도 `gameStatsRecent/events`의 최근 500개 판 번호로 한 번만 셉니다.
+- 진행 중에 방을 닫거나 새 판을 시작하면 중도 종료입니다.
+
+### 튜토리얼 기록
+
+- 앱은 Firestore `tutorialProgress/{uid}/games/{progressId}`를 먼저 읽습니다. 없으면 옛 Realtime
+  Database 기록을 읽어 한 번 옮깁니다. 옛 앱을 위해 옛 위치의 규칙은 남겨 둡니다.
+- 새 앱에서 끝낸 기록은 옛 위치에 쓰지 않으므로, 옛 앱을 함께 쓰는 사람은 거기서 튜토리얼을
+  한 번 더 볼 수 있습니다.
+- `deleteAccount`가 두 위치를 모두 지웁니다.
+
+### 배포 순서
+
+Realtime Database·Firestore 규칙 → 함수 → 운영페이지 → 앱 순서입니다. 로컬 Emulator 검사는
+`node tool/emulator/run.mjs game-commands.test.mjs`입니다.
+
+## 2026-12-25 — 통계 게임 9개·탈퇴 기록·끝난 판 명령 기록 (배포 전)
+
+- `getOperationsUsage`: 세 게임만 돌려주던 집계를 등록 게임 9개로 늘렸습니다. 응답 모양은 같고
+  `games`에 항목이 추가됩니다.
+- `deleteAccount`: `tutorialProgress/{uid}`도 지웁니다. 실패하면 프로필과 인증 계정을 남겨 다시
+  시도할 수 있습니다. 이 변경 전에 탈퇴한 계정의 기록은 서버에 남아 있어 별도 정리가 필요합니다.
+- 모든 `game_<id>_start_game`: 새 판을 시작할 때 10분 지난 옛 판의 명령 기록을 지웁니다. 규칙과
+  남기는 기록은 [`RTDB_RETENTION_REVIEW.md`](../operations/RTDB_RETENTION_REVIEW.md)에 있습니다.
+- callable 이름·입력·응답은 그대로이며 예전 앱도 그대로 동작합니다.
+- 서울·싱가포르 비교 도구는 `tool/region_probe/`에 있습니다. 앱 함수와 다른 codebase라 여기 함수
+  목록과 배포에 들어가지 않습니다. TEST에서 재고 나서 비교 함수 2개를 지웠습니다.
+
+## 2026-12-25 — 방 전체를 다시 읽던 세 곳 줄이기 (배포 전)
+
+방에는 명령 기록(`sessionOperations`)이 계속 쌓여, 방 전체를 읽는 함수는 오래 놀수록 받는
+양이 늘어납니다. 결과는 그대로 두고 읽는 범위만 줄였습니다.
+
+- `cleanupExpiredGameInterruptions`: 진행 중인 방 전부 → `game/public/recovery/paused`가
+  `true`인 방만. 중단 원인은 멈춘 게임에만 기록되므로 처리 대상은 같습니다.
+- `pushGameStatus`·`pushGameTurn`: 방 전체 → `status`·`players`·`game/public` 세 곳.
+- `game_eleven_start_game`: 방 두 번 읽기 → 한 번. 다른 게임의 시작 함수와 같은 방식입니다.
+- 배포 순서: **Realtime Database 규칙을 먼저, 함수를 나중에** 배포합니다. 새 색인
+  `rooms/.indexOn`의 `game/public/recovery/paused`가 없으면 만료 정리는 결과는 맞지만
+  1분마다 모든 방을 내려받아 지금보다 느려집니다.
+- callable 이름, 입력·응답, 저장 데이터는 그대로입니다. 회귀 테스트는
+  `functions/test/room-read-scope.test.mjs`입니다.
+
 ## 2026-12-25 — 로그인 없는 태블릿 (배포 전)
 
 - `createRealtimeRoom`은 가입 완료를 확인하지 않습니다. 태블릿은 익명 인증만 하고 방을
@@ -137,7 +201,8 @@ production 배포 상태를 조회한 수치가 아니다. 게임 규칙·승패
 ## 1. 이름과 리전
 
 게임은 game_<id>_<동작>, 공용은 game_common_<영역>_<동작>, 방·인증은 기존 camelCase다.
-callable/schedule은 asia-northeast3, RTDB 트리거는 asia-southeast1이다. HTTP 함수는 없다.
+callable/schedule은 asia-northeast3, RTDB 트리거와 게임 묶음 함수(`game_<id>_command`)는
+asia-southeast1이다. HTTP 함수는 없다.
 함수마다 최대 20개까지 늘어나고(`global-options.ts`), `getOperationsUsage`만 2개다.
 현재 후보의 기존 네트워크 투표/finish_now 제거와 소비자 변경은 채택한 기술안에 따른다.
 실제 반영·기존 데이터·함수 삭제/혼합 상태는 별도 승인된 배포 계획에서 확인한다.
@@ -170,7 +235,7 @@ completeGuestOnboarding, markGuestAccountLinked, updateUserProfile. `checkEmailD
 `joinRealtimeRoom`은 도전과제·상점 캐릭터일 때만 `users/{uid}`를 읽어 보유를 확인한다
 (`common/collectible-characters.ts`). 가지지 않았으면 입장은 허용하고 방에서 쓰던 캐릭터나 `cat`을 쓴다.
 `deleteAccount`는 `uid`가 같은 예약도 프로필과 함께 지운다. 이 처리 전에 탈퇴한 계정의 예약은
-남아 있으며 별도 정리가 필요하다(2026-12-25, 미배포).
+남아 있으며 별도 정리가 필요하다(2026-12-25, 미배포). RTDB와 Firestore의 `tutorialProgress/{uid}`도 함께 지운다.
 `markGuestAccountLinked`는 게스트 계정에 구글·애플·이메일을 연결한 뒤 온보딩의 로그인 방식만
 바꾼다. uid가 같아 프로필·구매·기록은 옮기지 않는다.
 추가로 `completeGuestOnboarding`은 Firebase 익명 토큰과 provider 없는 Auth 계정을
@@ -309,11 +374,12 @@ TEST 프로젝트에 맞춘 실기기에서 실제로 받는지는 아직 확인
 | pushGameStatus | game/public/status, 게임 시작·종료 푸시. 같은 판은 한 번만 |
 | pushGameTurn | game/public/turnDeadlineAt, 새 차례가 된 사람에게만 푸시 |
 | recordGameResult | rooms/{room}/lastResult, 판이 끝나면 플레이 기록 저장. 도전과제 캐릭터는 앱이 `claimChallengeCharacter` callable로 받는다 |
+| recordGameUsage | rooms/{room}/gameUsage, 시작·종료한 판을 `gameStatsDaily/{한국 날짜}`에 더함(retry, 판 번호로 중복 방지) |
 | syncRoomCleanupQueue | rooms/{room}/cleanupSignal, 소형 현재 signal만 재조회 후 세대·revision을 확인해 종료 due queue를 갱신. live deadline이 사라지면 이전 job 제거 |
 
 | schedule 함수 (서울·Asia/Seoul) | 주기·역할 |
 | --- | --- |
-| cleanupExpiredGameInterruptions | 1분, 만료를 결정 대기로 표시 |
+| cleanupExpiredGameInterruptions | 1분, 멈춘 방만 조회해 만료를 결정 대기로 표시 |
 | cleanupGhostRoomPlayers | 5분, 별도 cursor로 회당 500방 순회·최대 10개 transaction, finished/closed/terminal 또는 game finished가 확인된 방의 유령 참가자만 정리 |
 | cleanupStaleRealtimeRooms | 5분, due index + 지속 cursor, generation 조건부 종료 방/예약/매핑 정리. protocol 2의 현재 연결을 root CAS에서 재확인해 waiting은 전원 30분, seating은 controller 30분, playing은 전원 2시간 미접속일 때만 정리. finished는 전원 미접속 뒤 15분 보존. 연결 불명·재접속·새 세대는 보존 |
 | cleanupIncompleteAccounts | 매일 03:30, 현재 삭제 비활성·보고만 수행 |

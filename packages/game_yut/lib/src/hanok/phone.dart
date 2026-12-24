@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
@@ -1005,7 +1006,9 @@ class _ThrowStageState extends State<_ThrowStage> with WidgetsBindingObserver {
               if (started != null)
                 IgnorePointer(
                   child: HanokShakeCount(
-                    startedAt: started.millisecondsSinceEpoch,
+                    startedAt:
+                        started.millisecondsSinceEpoch +
+                        ServerClock.offsetMillis,
                     builder: (context, seconds) => _Countdown(
                       seconds: seconds,
                       hint: seconds == 0

@@ -1,3 +1,4 @@
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_holdem/game_assets.dart';
 import 'dart:async';
@@ -246,19 +247,28 @@ class _HoldemTabletGameState extends ConsumerState<HoldemTabletGame> {
                 child: CircularProgressIndicator(color: HoldemColors.ivory),
               ),
             if (game.isFinished && game.isNaturalResult)
-              _TournamentResult(
-                game: game,
-                onRestart: controller.restartGame,
-                onHome: () => _endAndExit(controller),
+              UsageTelemetryView.result(
+                gameId: 'holdem',
+                instance: controller.recoverySession.context?.gameInstanceId,
+                child: _TournamentResult(
+                  game: game,
+                  onRestart: () =>
+                      UsageTelemetry.replay('holdem', controller.restartGame),
+                  onHome: () => _endAndExit(controller),
+                ),
               ),
             TabletGameMenuOverlay(
               visible: !game.loading && !game.isFinished,
               roleIcon: const _MenuGlyph(Icons.menu_book_rounded),
               settingIcon: const _MenuGlyph(Icons.settings_rounded),
-              roleDialogBuilder: (_) => TabletGameRulebookDialog(
-                title: 'TEXAS HOLD’EM',
-                markdown: HoldemCopy.tabletRules,
-                cardImages: [],
+              roleDialogBuilder: (_) => UsageTelemetryView.rulebook(
+                gameId: 'holdem',
+                device: 'tablet',
+                child: TabletGameRulebookDialog(
+                  title: 'TEXAS HOLD’EM',
+                  markdown: HoldemCopy.tabletRules,
+                  cardImages: [],
+                ),
               ),
               settingDialogBuilder: (_) => TabletGameSettingsDialog(
                 provider: widget.provider,
@@ -303,7 +313,7 @@ class _TournamentResult extends StatelessWidget {
     required this.onHome,
   });
   final HoldemGameState game;
-  final Future<bool> Function() onRestart;
+  final Future<void> Function() onRestart;
   final VoidCallback onHome;
 
   @override

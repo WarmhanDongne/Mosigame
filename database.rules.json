@@ -35,7 +35,8 @@
       ".indexOn": [
         "controllerPresence/lastSeen",
         "cleanupAt",
-        "status"
+        "status",
+        "game/public/recovery/paused"
       ],
       "$roomCode": {
         ".write": false,
@@ -218,6 +219,10 @@
           }
         },
         "lastResult": {
+          ".read": false,
+          ".write": false
+        },
+        "gameUsage": {
           ".read": false,
           ".write": false
         }

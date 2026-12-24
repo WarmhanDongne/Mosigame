@@ -8,6 +8,7 @@
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
 import 'package:game_mafia/game_copy.dart';
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/phone/widgets/rulebook_dialog.dart';
 import 'package:game_kit/phone/widgets/ripple_dialog.dart';
 import 'package:game_mafia/shared/models/player.dart';
@@ -216,9 +217,13 @@ void showMafiaRules(BuildContext context, [Offset? origin, String? rules]) {
   showPhoneRippleDialog<void>(
     context: context,
     origin: origin ?? Offset(screenSize.width - 82, 28),
-    builder: (_) => PhoneGameRulebookDialog(
-      title: '마피아'.localized,
-      markdown: rules ?? MafiaCopy.tabletRulebook,
+    builder: (_) => UsageTelemetryView.rulebook(
+      gameId: 'mafia',
+      device: 'phone',
+      child: PhoneGameRulebookDialog(
+        title: '마피아'.localized,
+        markdown: rules ?? MafiaCopy.tabletRulebook,
+      ),
     ),
   );
 }

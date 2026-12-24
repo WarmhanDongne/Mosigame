@@ -126,7 +126,8 @@ Mosigame 정식 앱 바이너리
 - 구현 전 [`게임 스켈레톤`](../../packages/game_template/lib/game_template.dart),
   [`패키지·다운로드 기준`](PACKAGE_MIGRATION.md)과 가장 가까운
   기존 게임을 확인한다.
-- 쓰기는 `<game>_command_service.dart`에서 callable Function으로 요청하고, 읽기는
+- 쓰기는 `<game>_command_service.dart`에서 callable Function으로 요청한다. 게임 명령은
+  `GameCallableRouter`가 싱가포르의 게임 묶음 함수로 보내고, 없으면 옛 서울 함수로 보낸다. 읽기는
   `<game>_query_service.dart`의 RTDB stream으로 받는다.
 - 서버 상태를 미러링하는 구독과 불변 상태는 게임 세션 controller/provider 한곳이
   소유한다. 위젯마다 별도 RTDB 구독을 만들지 않는다.

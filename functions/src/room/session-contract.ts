@@ -28,7 +28,12 @@ interface RoomOperation {
   fingerprint: string;
   result: Record<string, unknown>;
   appliedAt: number;
+  /** 이 판에서만 뜻이 있는 요청입니다. 없으면 방이 닫힐 때까지 남깁니다. */
+  gameInstanceId?: string;
 }
+
+/** 옛 판의 기록도 늦게 도착한 재전송이 답을 받을 수 있게 이만큼은 남깁니다. */
+export const FINISHED_GAME_OPERATION_RETENTION_MS = 10 * 60 * 1000;
 
 export interface SessionRoom {
   presenceProtocol?: number;
@@ -94,12 +99,33 @@ export function roomOperationResult(
 export function recordRoomOperation(
   room: SessionRoom, uid: string, operationId: string, kind: string,
   payload: unknown, result: Record<string, unknown>, now: number,
+  gameInstanceId?: unknown,
 ): void {
   roomOperationResult(room, uid, operationId, kind, payload);
   room.sessionOperations ??= {};
   room.sessionOperations[operationId] = {
     uid, kind, fingerprint: operationFingerprint(payload), result, appliedAt: now,
+    ...(typeof gameInstanceId === "string" && gameInstanceId ? {gameInstanceId} : {}),
   };
+}
+
+/**
+ * 새 판을 시작할 때 끝난 판의 요청 기록을 지웁니다.
+ *
+ * 방 전체를 읽는 함수가 많아, 한 방에서 오래 놀수록 기록이 읽기 크기를 키웁니다.
+ * 판 번호가 적힌 기록만 지웁니다. 그 요청은 다시 와도 판 번호가 달라 거절되므로 두 번
+ * 실행되지 않습니다. 시작·입장·퇴장·방 닫기처럼 판 번호로 막을 수 없는 기록은 남깁니다.
+ */
+export function pruneFinishedGameOperations(
+  room: SessionRoom, currentGameInstanceId: unknown, now: number,
+): void {
+  if (typeof currentGameInstanceId !== "string" || !currentGameInstanceId) return;
+  for (const [operationId, operation] of Object.entries(room.sessionOperations ?? {})) {
+    if (operation.gameInstanceId && operation.gameInstanceId !== currentGameInstanceId &&
+        now - operation.appliedAt >= FINISHED_GAME_OPERATION_RETENTION_MS) {
+      delete room.sessionOperations?.[operationId];
+    }
+  }
 }
 
 export interface AllocateConnectionInput {

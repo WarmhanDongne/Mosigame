@@ -4,6 +4,19 @@
 이번 검토에서는 운영 RTDB 조회·삭제·배포를 하지 않았다. 최근 운영 로그 조회는
 별도 범위·권한 확인을 요청한 상태이며, 실제 누적량과 현재 실행 성공 여부는 미확인이다.
 
+## 2026-12-25 갱신 — 끝난 판의 명령 기록 정리 (배포 전)
+
+아래 후보 4번 중 `sessionOperations`의 게임 명령만 구현했다. 나이만 보는 TTL이 아니다.
+
+- 게임 명령과 중단 처리(준비 보고·만료·제외 등) 기록에 서버가 아는 `gameInstanceId`를 적는다.
+- **새 판을 시작하는 transaction 안에서** 판 번호가 지금 판과 다르고 10분이 지난 기록만 지운다
+  (`pruneFinishedGameOperations`, `functions/src/room/session-contract.ts`).
+- 지운 요청이 다시 와도 판 번호가 달라 `staleContext`로 거절되므로 두 번 실행되지 않는다.
+- 판 번호로 막을 수 없는 기록은 계속 남긴다: `*_start_game`·`*_end_game`·`*_leave_game`·
+  `*_clear_game`, 입장·접속·퇴장·방 닫기·방 생성, 판 번호가 없는 옛 기록.
+- `processedCommands`, 옛 `connections`, 종료 방 기록은 바꾸지 않았다.
+- 회귀 테스트: `functions/test/session-operation-retention.test.mjs`. 실제 용량 감소는 배포 뒤 확인한다.
+
 ## 평가
 
 현재 구현은 종료된 방의 큰 데이터를 제거하고, 지연 요청이 새 방을 훼손하지 않도록

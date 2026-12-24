@@ -525,7 +525,9 @@ class _MafiaTabletGameState extends ConsumerState<MafiaTabletGame> {
                   onSettingsPressed: () => _openSettings(game),
                   onRestart: game.commandInFlight
                       ? null
-                      : () => unawaited(game.restartGame()),
+                      : () => unawaited(
+                          UsageTelemetry.replay('mafia', game.restartGame),
+                        ),
                   onHome: game.commandInFlight
                       ? null
                       : () => unawaited(_endGameAndLeave(game)),
@@ -591,16 +593,20 @@ class _MafiaTabletGameState extends ConsumerState<MafiaTabletGame> {
   void _openRulebook() {
     showDialog<void>(
       context: context,
-      builder: (_) => TabletGameRulebookDialog(
-        title: '마피아'.localized,
-        markdown: _controller == null
-            ? MafiaCopy.tabletRulebook
-            : MafiaCopy.rulesFor(_controller!.ruleState),
-        // 역할 카드를 함께 보여 줍니다. 규칙을 읽으며 카드를 대조할 수 있습니다.
-        cardImages: [
-          for (final role in MafiaRoles.implemented)
-            if (role.card != null) role.card!,
-        ],
+      builder: (_) => UsageTelemetryView.rulebook(
+        gameId: 'mafia',
+        device: 'tablet',
+        child: TabletGameRulebookDialog(
+          title: '마피아'.localized,
+          markdown: _controller == null
+              ? MafiaCopy.tabletRulebook
+              : MafiaCopy.rulesFor(_controller!.ruleState),
+          // 역할 카드를 함께 보여 줍니다. 규칙을 읽으며 카드를 대조할 수 있습니다.
+          cardImages: [
+            for (final role in MafiaRoles.implemented)
+              if (role.card != null) role.card!,
+          ],
+        ),
       ),
     );
   }

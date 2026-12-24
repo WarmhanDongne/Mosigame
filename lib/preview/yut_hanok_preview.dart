@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/recovery/models/game_recovery_context.dart';
@@ -14,7 +15,12 @@ import 'package:project00/preview/support/yut_preview_server.dart';
 /// ```bash
 /// flutter run -t lib/preview/yut_hanok_preview.dart
 /// ```
-void main() => runApp(const YutHanokPreview());
+void main() {
+  // 가짜 서버는 이 기기의 시계를 씁니다. 보정이 끝난 것으로 두어야 마감이 지났을 때
+  // 실제 앱처럼 시간 초과가 돕니다.
+  ServerClock.debugSetOffset(0);
+  runApp(const YutHanokPreview());
+}
 
 class YutHanokPreview extends StatefulWidget {
   const YutHanokPreview({super.key});

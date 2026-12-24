@@ -20,4 +20,11 @@ abstract final class YutTiming {
 
   /// 낙이 나서 윷이 판 밖으로 나갈 때까지입니다.
   static const fallReveal = Duration(milliseconds: 3200);
+
+  /// 마감이 지난 뒤 태블릿이 시간 초과를 보내기까지 두는 여유입니다.
+  static const timeoutGrace = Duration(milliseconds: 400);
+
+  /// 시간 초과를 보냈는데 차례가 그대로일 때 다시 보내는 간격과 횟수입니다.
+  static const timeoutRetry = Duration(seconds: 1);
+  static const timeoutAttempts = 4;
 }

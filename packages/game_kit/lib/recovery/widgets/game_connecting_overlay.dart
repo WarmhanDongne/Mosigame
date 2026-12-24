@@ -133,23 +133,27 @@ class _GameConnectingOverlayState extends State<GameConnectingOverlay> {
                           const SizedBox(height: 12),
                         ],
                         if (_showExit && widget.onRetry != null)
-                          MosiPressSink(child: TextButton(
-                            onPressed: widget.onRetry,
-                            child: Text('다시 연결하기'.localized),
-                          )),
-                        if (widget.onExit != null)
-                          MosiPressSink(child: OutlinedButton(
-                            onPressed: widget.onExit,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: const BorderSide(color: Colors.white54),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 10,
-                              ),
+                          MosiPressSink(
+                            child: TextButton(
+                              onPressed: widget.onRetry,
+                              child: Text('다시 연결하기'.localized),
                             ),
-                            child: Text(GameFlowCopy.leaveGame.localized),
-                          )),
+                          ),
+                        if (widget.onExit != null)
+                          MosiPressSink(
+                            child: OutlinedButton(
+                              onPressed: widget.onExit,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: const BorderSide(color: Colors.white54),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 10,
+                                ),
+                              ),
+                              child: Text(GameFlowCopy.leaveGame.localized),
+                            ),
+                          ),
                       ],
                     ),
                   ),

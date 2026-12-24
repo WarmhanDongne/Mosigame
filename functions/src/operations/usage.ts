@@ -4,7 +4,9 @@ import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {requireOperationsAdmin} from "./announcements.js";
 
 const projects = ["ban-pick-simulator", "project0000-ec01e"];
-const games = ["final_call", "liars_poker", "russian_roulette"];
+/** 앱 `UsageTelemetry.games`, 운영페이지 `gameNames`와 같은 목록입니다. */
+const games = ["final_call", "liars_poker", "russian_roulette", "eleven",
+  "holdem", "mafia", "yut", "strategy_yut", "strategy_yut_edition"];
 const dimensions = ["deviceCategory", "operatingSystem",
   "operatingSystemVersion", "appVersion", "mobileDeviceModel"];
 const timeZone = "Asia/Seoul";

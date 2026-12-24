@@ -9,16 +9,24 @@ import {expireRecoveryCauses, RecoveryRoom} from "./recovery-state.js";
 import {isRoomShowingResult, returnFinishedRoomIfInsufficient} from "../room/finished-room-return.js";
 const REGION = "asia-northeast3";
 
-/** Reuse the existing scan; never exclude players or manufacture game progress. */
+/**
+ * Reuse the existing scan; never exclude players or manufacture game progress.
+ *
+ * 중단 원인은 멈춘 게임에만 있으므로 멈춘 방만 내려받습니다. 진행 중인 방을 모두 읽으면
+ * 쌓인 명령 기록까지 1분마다 전부 받게 됩니다. 색인 규칙이 아직 없으면 `get()`은 실패하고
+ * `once("value")`는 모든 방을 받아 걸러 냅니다. 만료 처리가 멈추지 않도록 뒤쪽을 쓰되,
+ * 읽는 양이 줄어들려면 `rooms/.indexOn` 규칙을 이 함수보다 먼저 배포해야 합니다.
+ */
 export const cleanupExpiredGameInterruptions = onSchedule({region: REGION,
   schedule: "every 1 minutes", timeZone: "Asia/Seoul"}, async () => {
   const database = getDatabase();
   const now = Date.now();
-  const snapshot = await database.ref("rooms").orderByChild("status")
-    .equalTo("playing").get();
+  const snapshot = await database.ref("rooms").orderByChild("game/public/recovery/paused")
+    .equalTo(true).once("value");
   const jobs: Array<() => Promise<unknown>> = [];
   snapshot.forEach((child) => {
     const preview = child.val() as RecoveryRoom;
+    if (preview.status !== "playing") return;
     if (!Object.values(preview.game?.public.recovery?.causes ?? {}).some((c) =>
       c.deadlineAt !== undefined && c.deadlineAt <= now && !c.awaitingDecision)) return;
     jobs.push(async () => {

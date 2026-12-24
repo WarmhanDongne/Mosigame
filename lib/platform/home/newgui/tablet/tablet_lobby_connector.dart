@@ -8,6 +8,7 @@ import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere.dart';
+import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_privacy_dialog.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_prototype.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
@@ -120,6 +121,7 @@ class NewGuiTabletLobby extends StatelessWidget {
             payerUid: payer.id,
           ),
           onCreateRoom: () => unawaited(roomProvider.createRoom()),
+          onPrivacy: () => unawaited(showTabletLobbyPrivacy(context)),
           onRemovePlayer: (player) =>
               unawaited(roomProvider.removePlayer(player.id)),
           onLanguage: (option) => unawaited(

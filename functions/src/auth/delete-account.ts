@@ -1,4 +1,5 @@
 import {getAuth} from "firebase-admin/auth";
+import {getDatabase} from "firebase-admin/database";
 import {Firestore, getFirestore} from "firebase-admin/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {logger} from "firebase-functions";
@@ -19,6 +20,8 @@ export type AccountDeletionResult = {
  */
 export type AccountDeletionPorts = {
   closeHostedRoom(uid: string, now: number): Promise<string | null>;
+  /** 앱이 쓰는 튜토리얼 완료 기록입니다. 예전 앱의 기록까지 지웁니다. */
+  deleteTutorialProgress(uid: string): Promise<void>;
   deleteUserDocuments(uid: string): Promise<void>;
   deleteProfileFiles(uid: string): Promise<void>;
   deleteAuthUser(uid: string): Promise<void>;
@@ -42,6 +45,7 @@ export async function deleteAccountResources(
   ports: AccountDeletionPorts,
 ): Promise<AccountDeletionResult> {
   const roomCode = await ports.closeHostedRoom(uid, now);
+  await ports.deleteTutorialProgress(uid);
   await ports.deleteUserDocuments(uid);
 
   let profileFilesDeleted = true;
@@ -92,6 +96,14 @@ export async function deleteUserDocuments(
 function adminPorts(): AccountDeletionPorts {
   return {
     closeHostedRoom: closeAccountHostedRoom,
+
+    async deleteTutorialProgress(uid) {
+      const db = getFirestore();
+      await Promise.all([
+        db.recursiveDelete(db.collection("tutorialProgress").doc(uid)),
+        getDatabase().ref(`tutorialProgress/${uid}`).remove(),
+      ]);
+    },
 
     deleteUserDocuments: (uid) => deleteUserDocuments(getFirestore(), uid),
 
