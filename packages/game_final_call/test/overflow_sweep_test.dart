@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_final_call/phone/screens/game_screen.dart';
 import 'package:game_final_call/phone/widgets/top_bar.dart';
-import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/models/game_state.dart';
 import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/shared/services/command_service.dart';
@@ -14,7 +13,6 @@ import 'package:game_final_call/shared/services/game_service.dart';
 import 'package:game_final_call/shared/services/query_service.dart';
 import 'package:game_final_call/tablet/providers/game_stage.dart';
 import 'package:game_final_call/tablet/tablet_board.dart';
-import 'package:game_final_call/tablet/widgets/result_overlay.dart';
 import 'package:game_kit/game_flow/game_flow_config.dart';
 import 'package:game_kit/recovery/services/game_interruption_command_service.dart';
 
@@ -212,7 +210,6 @@ void main() {
                       child: FinalCallPhoneTopBar(
                         controller: game,
                         onExitRoom: () {},
-                        onRulesPressed: (_) {},
                         visibleCallerUid: data.$1['callerUid'] as String?,
                       ),
                     ),
@@ -277,36 +274,6 @@ void main() {
         container.dispose();
         await query.close();
       }
-      // 최종 우승 화면(이름이 긴 두 사람).
-      sweep.where = '태블릿 $device 우승';
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: sweepTheme(),
-          home: FinalCallResultOverlay(
-            winners: [
-              for (final (i, name) in _names.take(2).indexed)
-                FinalCallPlayer(
-                  uid: 'w$i',
-                  nickname: name,
-                  characterId: 'frog',
-                  seatIndex: i,
-                  team: FinalCallTeam.green,
-                  status: 'alive',
-                  lives: 3,
-                ),
-            ],
-            winningTeam: FinalCallTeam.green,
-            onRestart: () {},
-            onHome: () {},
-          ),
-        ),
-      );
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(const Duration(milliseconds: 250));
-      }
-      sweep.scanText(tester);
-      await sweep.shot(tester, sweep.where);
-      await tester.pumpWidget(const SizedBox.shrink());
     }
     sweep.stop();
     expect(sweep.problems.toList()..sort(), isEmpty);

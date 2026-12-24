@@ -37,9 +37,16 @@ abstract final class FinalCallPhoneLayout {
   /// 시안 카드 폭(104)보다 조금 큰 상한입니다.
   static const maxCardWidth = 112.0;
 
+  /// 왼쪽 내 얼굴·짝꿍 칸의 폭(시안 104)입니다.
+  static const meWidth = 104.0;
+
+  /// 손패 아래 점수 칸의 높이(시안 106)와 손패 사이 간격입니다.
+  static const scoreHeight = 100.0;
+  static const scoreGap = 8.0;
+
   static Size handArea(Size screen) => Size(
-    math.max(1.0, screen.width - edge * 2 - gap - panelWidth),
-    math.max(1.0, screen.height - topBarHeight - edge),
+    math.max(1.0, screen.width - edge * 2 - gap * 2 - meWidth - panelWidth),
+    math.max(1.0, screen.height - topBarHeight - edge - scoreHeight - scoreGap),
   );
 
   static double cardWidth(Size screen) => math.min(
@@ -51,8 +58,10 @@ abstract final class FinalCallPhoneLayout {
   );
 
   /// 화면 중심에서 손패 영역 중심까지의 거리입니다.
-  static Offset handCenterOffset(Size screen) =>
-      Offset(-(gap + panelWidth) / 2, (topBarHeight - edge) / 2);
+  static Offset handCenterOffset(Size screen) => Offset(
+    (meWidth - panelWidth) / 2,
+    (topBarHeight - edge - scoreHeight - scoreGap) / 2,
+  );
 }
 
 /// 라운드마다 처음에는 한 덱으로 들어오고, 탭한 뒤 펼쳐진 손패를 유지합니다.
@@ -263,7 +272,7 @@ class FinalCallPhoneHandCardStack extends StatelessWidget {
     );
     final maxByHeight = math.max(
       1.0,
-      (constraints.maxHeight - 78) / finalCallCardHeightRatio,
+      (constraints.maxHeight - 34) / finalCallCardHeightRatio,
     );
     return math.min(
       isLandscape ? 138.0 : 92.0,

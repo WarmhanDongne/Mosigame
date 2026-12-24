@@ -1694,7 +1694,13 @@ class _YutParts extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           for (final (t, team) in teams.indexed)
-            for (final (k, dx) in [10.0, 12.0, 6.0, 16.0].indexed)
+            // 일반판은 한 사람에 2개, 전략판은 한 팀에 4개입니다.
+            for (final (k, dx) in [
+              10.0,
+              12.0,
+              6.0,
+              16.0,
+            ].take(strategy ? 4 : 2).indexed)
               Positioned(
                 left: (strategy ? 98.0 : 52.0) * t + dx * (strategy ? 1 : .6),
                 bottom: k * (strategy ? 14.0 : 11.0),
@@ -1709,7 +1715,14 @@ class _YutParts extends StatelessWidget {
         ],
       ),
     );
-    final piecesCount = strategy
+    final piecesCount = strategy && !edition
+        ? GameLocale.select(
+            ko: '청 4 · 홍 4',
+            en: 'Blue 4 · Red 4',
+            zhHans: '青 4 · 红 4',
+            zhHant: '青 4 · 紅 4',
+          )
+        : strategy
         ? GameLocale.select(
             ko: '청 4 · 백 4',
             en: 'Blue 4 · White 4',
@@ -1717,10 +1730,10 @@ class _YutParts extends StatelessWidget {
             zhHant: '青 4 · 白 4',
           )
         : GameLocale.select(
-            ko: '4색 · 4개씩',
-            en: '4 colors · 4 each',
-            zhHans: '4色 · 各4枚',
-            zhHant: '4色 · 各4枚',
+            ko: '4색 · 2개씩',
+            en: '4 colors · 2 each',
+            zhHans: '4色 · 各2枚',
+            zhHant: '4色 · 各2枚',
           );
     return _PartsLayout(
       parts: [
@@ -1829,10 +1842,10 @@ class _YutParts extends StatelessWidget {
                   zhHant: '搖動投擲',
                 ),
                 GameLocale.select(
-                  ko: '내 차례에 휴대폰을 흔들면 윷 네 개가 태블릿으로 던져져요.',
-                  en: 'Shake your phone to throw four sticks onto the tablet.',
-                  zhHans: '轮到自己时摇动手机，四根柶会掷到平板上。',
-                  zhHant: '輪到自己時搖動手機，四根柶會擲到平板上。',
+                  ko: '휴대폰을 흔들거나 버튼을 꾹 눌러 윷을 던져요. 6초가 넘으면 낙!',
+                  en: 'Shake the phone or press and hold to throw. Past 6 seconds it is out!',
+                  zhHans: '摇动手机或长按按钮来掷柶。超过6秒就算落！',
+                  zhHant: '搖動手機或長按按鈕來擲柶。超過6秒就算落！',
                 ),
               ),
               _Rule(
@@ -1857,10 +1870,10 @@ class _YutParts extends StatelessWidget {
                   zhHant: '2子到家',
                 ),
                 GameLocale.select(
-                  ko: '내 말 중 2개를 먼저 내보내면 이겨요.',
-                  en: 'Bring two of your pieces home first to win.',
-                  zhHans: '先让自己的2枚棋子回家即获胜。',
-                  zhHant: '先讓自己的2枚棋子回家即獲勝。',
+                  ko: '내 말 2개를 먼저 내보내면 1등! 들어온 순서대로 등수가 정해져요.',
+                  en: 'Bring both pieces home first to win. Others are ranked in order.',
+                  zhHans: '先让2枚棋子都到家就是第一名，其余按到家顺序排名。',
+                  zhHant: '先讓2枚棋子都到家就是第一名，其餘按到家順序排名。',
                 ),
               ),
             ],

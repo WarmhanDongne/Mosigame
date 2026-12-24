@@ -2100,7 +2100,7 @@ class MosiSeatTheme {
     buttonFg: Color(0xFF121110),
     selected: Color(0xFFB3201F),
     ring: Color(0x99ECE3D0),
-    // 원탁 그림(layout_table.png)의 테두리 지름이 그림 폭의 92%이고 가운데에 있습니다.
+    // 원탁 그림(layout_table.webp)의 테두리 지름이 그림 폭의 92%이고 가운데에 있습니다.
     tableFit: 0.92,
     tableDy: 0,
   );
@@ -2163,12 +2163,59 @@ class MosiSeatTheme {
     ),
   );
 
+  /// 전략 윷놀이(한옥 마당): 마주 앉은 두 사람이 한 팀입니다. 짝수 자리가
+  /// 청팀, 홀수 자리가 홍팀입니다.
+  static const hanokYut = MosiSeatTheme(
+    ground: Color(0xFFE0C28C),
+    deep: Color(0xFF2A2A31),
+    table: Color(0xFFE0C28C),
+    dots: Color(0x142A2A31),
+    pill: Color(0xFFFFFBF0),
+    pillLine: Color(0x992A2A31),
+    button: Color(0xFFB9301F),
+    buttonFg: MosiColors.white,
+    selected: Color(0xFFB9301F),
+    ring: Color(0x99B9301F),
+    teams: MosiSeatTeams(
+      left: MosiSeatTeamSide(
+        nameKo: '청팀',
+        nameEn: 'Blue Team',
+        nameZhHans: '青队',
+        nameZhHant: '青隊',
+        markKo: '청',
+        markEn: 'B',
+        markZhHans: '青',
+        markZhHant: '青',
+        accent: Color(0xFF1F5FAE),
+        zone: Color(0x321F5FAE),
+        badge: Color(0xFF1F5FAE),
+        badgeFg: MosiColors.white,
+      ),
+      right: MosiSeatTeamSide(
+        nameKo: '홍팀',
+        nameEn: 'Red Team',
+        nameZhHans: '红队',
+        nameZhHant: '紅隊',
+        markKo: '홍',
+        markEn: 'R',
+        markZhHans: '红',
+        markZhHant: '紅',
+        accent: Color(0xFFCB382C),
+        zone: Color(0x32CB382C),
+        badge: Color(0xFFCB382C),
+        badgeFg: MosiColors.white,
+      ),
+      divider: Color(0xFFFFF6E2),
+    ),
+  );
+
   static MosiSeatTheme of(String? gameId) => switch (gameId) {
     'liars_poker' => liarsPoker,
     'final_call' => finalCall,
     'mafia' => mafia,
     'holdem' => holdem,
-    'strategy_yut' || 'strategy_yut_edition' => strategyYut,
+    'strategy_yut' => hanokYut,
+    'strategy_yut_edition' => strategyYut,
     'russian_roulette' => russianRoulette,
     'eleven' => eleven,
     _ => fallback,

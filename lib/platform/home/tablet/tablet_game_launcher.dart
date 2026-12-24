@@ -25,11 +25,13 @@ import 'package:project00/platform/home/tablet/book_open_route.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/service/game_compatibility.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
-import 'package:project00/platform/home/room/services/room_common.dart';
 import 'package:project00/platform/home/room/services/room_restore_to_waiting.dart';
 import 'package:project00/platform/home/tablet/tablet_game_start.dart';
+import 'package:project00/platform/home/tablet/tablet_player_limits.dart';
+import 'package:project00/platform/home/tablet/tablet_seat_signals.dart';
 import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
-import 'package:project00/platform/home/tablet/widgets/seasonal_seat_layout.dart';
+import 'package:project00/platform/home/newgui/common/lobby_models.dart';
+import 'package:project00/platform/home/newgui/tablet/tablet_lobby_seat_skin.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:project00/platform/sound/lobby_music.dart';
@@ -134,16 +136,9 @@ class _TabletGameLauncher {
         .where((player) => player.isActive && player.isPlayer)
         .toList(growable: false);
     final currentPlayerCount = players.length;
-    final minPlayers = game.id == 'yut'
-        ? 2
-        : game.minPlayers > 0
-        ? game.minPlayers
-        : 2;
-    final maxPlayers = game.id == 'yut'
-        ? 4
-        : game.maxPlayers > 0
-        ? game.maxPlayers
-        : RoomLimits.defaultMaxPlayers;
+    final limits = tabletPlayerLimits(game, provider.gameCatalog);
+    final minPlayers = limits.min;
+    final maxPlayers = limits.max;
 
     if (game.id.isEmpty) {
       _showMessage(
@@ -165,11 +160,8 @@ class _TabletGameLauncher {
       _showMessage(context, gameRequiresUpdateMessage);
       return;
     }
-    // Classic Yut has a range, even if an older package build still advertises
-    // a fixed count. The strategy variants keep their exact four-player rule.
-    final supportedCounts = game.id == 'yut'
-        ? null
-        : templateGame.supportedPlayerCounts;
+    // 기본 윷놀이는 범위를, 전략 변형은 정해진 인원을 씁니다(tabletPlayerLimits).
+    final supportedCounts = limits.counts;
     if (supportedCounts != null &&
         !supportedCounts.contains(currentPlayerCount)) {
       final message = GameLocale.select(
@@ -337,7 +329,8 @@ class _TabletGameLauncher {
       roomCode: roomCode,
     );
     final PageRoute<void> setupRoute = origin == null
-        ? MosiPageRoute<void>(builder: buildSetup)
+        // 새 로비에서는 고른 게임이 가운데로 굴러 오며 자리 배치로 이어집니다.
+        ? LobbySeatRoute(builder: buildSetup)
         : BookOpenRoute(
             origin: origin,
             coverColor: MosiGameArt.of(
@@ -646,9 +639,13 @@ class _TabletGameLauncher {
             onComplete: complete,
             onCancel: cancel,
           ) ??
-          SeasonalSeatLayout(
-            seatTheme: MosiSeatTheme.of(templateGame.id),
-            builder: (seatTheme) => PlayerLayoutEditor(
+          TabletSeatSignals(
+            signals: provider.watchSeatSignals(roomCode),
+            builder: (_, waving) => PlayerLayoutEditor(
+              skin: LobbySeatSkin(
+                game: _gameView(layoutContext),
+                waving: waving,
+              ),
               initialLayout: initialLayout,
               previousLayout: previousLayout,
               tableColor: context.mosiColor(templateGame.tableColor),
@@ -660,7 +657,7 @@ class _TabletGameLauncher {
               slotPositionsBuilder: templateGame.layoutSeatPositionsBuilder,
               showShuffleButton: templateGame.showSeatShuffleButton,
               showSeatLayoutModeButton: templateGame.showSeatLayoutModeButton,
-              seatTheme: seatTheme,
+              seatTheme: MosiSeatTheme.of(templateGame.id),
               zoomHandoff: !templateGame.usesDoorEntrance,
               tabletMarkerQuarterTurns:
                   templateGame.layoutTabletMarkerQuarterTurns,
@@ -674,6 +671,17 @@ class _TabletGameLauncher {
           ),
     );
   }
+
+  /// 자리 배치 가운데에 놓을 표지입니다.
+  LobbyGameView _gameView(BuildContext context) => LobbyGameView(
+    id: game.id,
+    name: game.localizedName(
+      Localizations.maybeLocaleOf(context) ?? const Locale('ko'),
+    ),
+    players: '${game.minPlayers}–${game.maxPlayers}',
+    playTime: game.playTime,
+    imageUrl: game.imageUrl,
+  );
 
   Future<void> _clearSelectionAfterReturn(String roomCode) async {
     final cleared = await provider.clearSelectedGame();

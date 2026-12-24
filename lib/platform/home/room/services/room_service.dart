@@ -1097,6 +1097,23 @@ class RoomService {
     );
   }
 
+  /// 자리를 맞추는 태블릿에서 내 캐릭터를 흔들어 달라고 알립니다.
+  Future<void> showSeat(String roomCode) async {
+    final identity = await _sessionIdentity(roomCode, 'player');
+    await _call('showRealtimeRoomSeat', identity.envelope);
+  }
+
+  /// 사람마다 '내 자리 보기'를 마지막으로 누른 서버 시각입니다(태블릿 전용).
+  Stream<Map<String, int>> watchSeatSignals(String roomCode) =>
+      realtime.ref('rooms/$roomCode/seatSignals').onValue.map((event) {
+        final value = event.snapshot.value;
+        return <String, int>{
+          if (value is Map)
+            for (final MapEntry(:key, :value) in value.entries)
+              if (value is num) '$key': value.toInt(),
+        };
+      });
+
   /// 태블릿이 발견한 stale 후보를 서버가 최신 heartbeat와 함께 재검증합니다.
   /// 정상 heartbeat에서는 호출하지 않으며, 실제 후보 한 건에만 호출합니다.
   Future<void> reportStalePlayer({

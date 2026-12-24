@@ -41,6 +41,17 @@ export {
   syncRealtimeRoomJoinPreview,
 } from "./room/session-functions.js";
 
+export {
+  cancelRealtimeRoomPayment,
+  requestRealtimeRoomPayment,
+  respondRealtimeRoomPayment,
+  showRealtimeRoomSeat,
+} from "./room/room-signals.js";
+
+// ---------------------------------------------- 플레이 기록·도전과제
+export {recordGameResult} from "./progress/record-game.js";
+export {claimChallengeCharacter} from "./progress/challenges.js";
+
 // ---------------------------------------------- 인증
 export {deleteAccount} from "./auth/delete-account.js";
 export {syncGoogleUserProfile} from "./auth/sync-google-profile.js";
@@ -76,6 +87,7 @@ export {
   unregisterPushDevice,
 } from "./notifications/push-devices.js";
 export {pushGameStatus, pushGameTurn} from "./notifications/game-push.js";
+export {setGameReleaseNotice} from "./notifications/release-notices.js";
 
 // ---------------------------------------------- 게임: Liar's Poker
 export {game_liars_poker_start_game} from "./liars-poker/start-game.js";
@@ -149,9 +161,11 @@ export {game_mafia_end_game, game_mafia_leave_game} from "./mafia/end-game.js";
 // ---------------------------------------------- 게임: 윷놀이
 export {
   game_yut_start_game,
+  game_yut_begin_throw,
   game_yut_roll,
   game_yut_submit_choice,
   game_yut_move_piece,
+  game_yut_preview_move,
   game_yut_timeout_turn,
   game_yut_end_game,
   game_yut_leave_game,

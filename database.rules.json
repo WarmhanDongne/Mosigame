@@ -163,7 +163,7 @@
             },
             "characterId": {
               ".write": false,
-              ".validate": "newData.isString() && newData.val().matches(/^(burger|cone|popcorn|bucket|pot|parcel|watermelon|capmask|hood|scarf|astronaut|welder|catcher|goggles|disguise|bandage|tissue|milk|cupnoodle|lampshade|bear|bee|cat|crab|deer|elephant|frog|giraffe|hedgehog|kindbear|octopus|owl|penguin|rabbit|shark|snake|whale)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(burger|cone|popcorn|bucket|pot|parcel|watermelon|capmask|hood|scarf|astronaut|welder|catcher|goggles|disguise|bandage|tissue|milk|cupnoodle|lampshade|bear|bee|cat|crab|deer|elephant|frog|giraffe|hedgehog|kindbear|octopus|owl|penguin|rabbit|shark|snake|whale|dubaicookie|bubbletea|tteokbokki|pudding|donut|onigiri|icepop|macaron|eiffel|pyramid|pisa|moai|bigben|liberty|windmill|cheomseongdae)$/)"
             },
             "isConnected": {
               ".write": false,
@@ -203,6 +203,21 @@
           ".write": false
         },
         "cleanupSignal": {
+          ".read": false,
+          ".write": false
+        },
+        "seatSignals": {
+          ".read": "auth != null && root.child('rooms').child($roomCode).child('controllerUid').val() == auth.uid",
+          ".write": false
+        },
+        "payRequests": {
+          ".read": "auth != null && root.child('rooms').child($roomCode).child('controllerUid').val() == auth.uid",
+          ".write": false,
+          "$payerUid": {
+            ".read": "auth != null && auth.uid == $payerUid"
+          }
+        },
+        "lastResult": {
           ".read": false,
           ".write": false
         }

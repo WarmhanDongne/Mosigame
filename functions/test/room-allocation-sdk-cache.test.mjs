@@ -137,90 +137,49 @@ test('pending tablet close resolves before and after terminal cleanup without ch
   assert.deepEqual(database.values.get(path), replacement);
 });
 
-test('creation starts onboarding and mapping reads together and waits for both before writing', async t => {
+test('a tablet without sign-up creates a room, and nothing is written before its mapping is read', async t => {
   const database = setup(t);
-  const onboardingReady = deferred();
+  // 태블릿은 가입하지 않으므로 가입 확인을 부르면 안 됩니다.
+  t.mock.method(onboarding, 'assertOnboardingComplete', async () => assert.fail('tablets have no sign-up'));
   const mappingReady = deferred();
-  let onboardingStarted = false;
-  t.mock.method(onboarding, 'assertOnboardingComplete', () => {
-    onboardingStarted = true;
-    return onboardingReady.promise;
-  });
   database.beforeGet = path => path === 'controllerRooms/test-controller' ? mappingReady.promise : undefined;
-  const creating = createRealtimeRoom.run({auth: {uid: 'test-controller'},
+  const creating = createRealtimeRoom.run({
+    auth: {uid: 'test-controller', token: {firebase: {sign_in_provider: 'anonymous'}}},
     data: {presenceProtocol: 2, operationId: 'create-operation'}});
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(onboardingStarted, true);
   assert.deepEqual(database.reads, ['controllerRooms/test-controller']);
   assert.equal(database.values.size, 0);
-  assert.deepEqual(database.transactions, []);
-  onboardingReady.resolve();
-  await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(database.transactions, [], 'mapping must settle before creation writes');
   mappingReady.resolve();
-  assert.equal((await creating).success, true);
+  const created = await creating;
+  assert.equal(created.success, true);
+  assert.equal(database.values.get(`rooms/${created.roomCode}`).controllerUid, 'test-controller');
   assert.equal(database.activeListeners, 0);
 });
 
-for (const failingPrerequisite of ['onboarding', 'operation', 'mapping']) {
-  test('creation preserves prerequisite error priority for ' + failingPrerequisite, async t => {
-    const database = setup(t);
-    const onboardingError = new Error('onboarding unavailable');
-    const mappingError = new Error('mapping unavailable');
-    t.mock.method(onboarding, 'assertOnboardingComplete', async () => {
-      if (failingPrerequisite === 'onboarding') throw onboardingError;
-    });
-    database.beforeGet = async () => { throw mappingError; };
-    await assert.rejects(createRealtimeRoom.run({auth: {uid: 'test-controller'},
-      data: {presenceProtocol: 2, operationId: failingPrerequisite === 'mapping' ? 'create-operation' : 'bad'}}),
-    error => failingPrerequisite === 'onboarding' ? error === onboardingError :
-      failingPrerequisite === 'operation' ? error.code === 'invalid-argument' : error === mappingError);
-    assert.deepEqual(database.transactions, []);
-    assert.equal(database.values.size, 0);
-    assert.equal(database.activeListeners, 0);
-  });
-}
+test('creation still needs an authenticated device', async t => {
+  const database = setup(t);
+  await assert.rejects(createRealtimeRoom.run({data: {presenceProtocol: 2, operationId: 'create-operation'}}),
+    {code: 'unauthenticated'});
+  assert.deepEqual(database.reads, []);
+  assert.deepEqual(database.transactions, []);
+});
 
-for (const failingPrerequisite of ['onboarding', 'operation', 'mapping']) {
-  test('synchronous database initialization failure preserves ' + failingPrerequisite + ' error priority', async t => {
-    const database = setup(t);
-    const onboardingReady = deferred();
-    const onboardingError = new Error('onboarding denied');
-    const databaseError = new Error('database initialization unavailable');
-    const unhandled = [];
-    const captureUnhandled = error => unhandled.push(error);
-    process.on('unhandledRejection', captureUnhandled);
-    t.after(() => process.off('unhandledRejection', captureUnhandled));
-    t.after(() => onboardingReady.resolve());
-    let onboardingStarted = false;
-    let initializationCalls = 0;
-    t.mock.method(onboarding, 'assertOnboardingComplete', async () => {
-      onboardingStarted = true;
-      await onboardingReady.promise;
-      if (failingPrerequisite === 'onboarding') throw onboardingError;
+for (const failingPrerequisite of ['operation', 'mapping']) {
+  for (const initialization of [false, true]) {
+    test(`creation writes nothing when ${failingPrerequisite} fails (database initialization: ${initialization})`, async t => {
+      const database = setup(t);
+      const mappingError = new Error('mapping unavailable');
+      database.beforeGet = async () => { throw mappingError; };
+      if (initialization) t.mock.method(adminDatabase, 'getDatabase', () => { throw mappingError; });
+      await assert.rejects(createRealtimeRoom.run({auth: {uid: 'test-controller'},
+        data: {presenceProtocol: 2, operationId: failingPrerequisite === 'mapping' ? 'create-operation' : 'bad'}}),
+      error => failingPrerequisite === 'operation' ? error.code === 'invalid-argument' : error === mappingError);
+      assert.deepEqual(database.transactions, []);
+      assert.equal(database.values.size, 0);
+      assert.equal(database.activeListeners, 0);
     });
-    t.mock.method(adminDatabase, 'getDatabase', () => {
-      initializationCalls++;
-      throw databaseError;
-    });
-    const creating = createRealtimeRoom.run({auth: {uid: 'test-controller'},
-      data: {presenceProtocol: 2, operationId: failingPrerequisite === 'mapping' ? 'create-operation' : 'bad'}});
-    const outcome = assert.rejects(creating, error =>
-      failingPrerequisite === 'onboarding' ? error === onboardingError :
-        failingPrerequisite === 'operation' ? error.code === 'invalid-argument' : error === databaseError);
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(onboardingStarted, true);
-    assert.equal(initializationCalls, 1);
-    await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(unhandled, [], 'SDK initialization rejection must be handled while onboarding is pending');
-    onboardingReady.resolve();
-    await outcome;
-    await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(unhandled, []);
-    assert.deepEqual(database.transactions, []);
-    assert.deepEqual(database.reads, []);
-    assert.equal(database.values.size, 0);
-  });
+  }
 }
 
 for (const [name, command] of [['close', closeRoom], ['kick', removeRealtimeRoomPlayer]]) {

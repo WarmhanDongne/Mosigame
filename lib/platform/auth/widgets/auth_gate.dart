@@ -18,6 +18,7 @@ import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
 import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
+import 'package:project00/platform/auth/widgets/guest_sign_in_error_view.dart';
 import 'package:project00/platform/home/home.dart';
 import 'package:project00/platform/notifications/push_notification_host.dart';
 import 'package:project00/platform/analytics/widgets/analytics_consent_ui.dart';
@@ -209,15 +210,9 @@ class _AuthGateState extends State<AuthGate> {
       );
     }
     final user = authSnapshot.data;
+    if (isTabletLayout(context)) return _buildTabletView(user);
     if (user == null) {
-      if (_wasSignedIn) {
-        _wasSignedIn = false;
-        _automaticGuestFlowActive = false;
-        _guestSignInStarted = false;
-        _guestSignInError = null;
-      }
-      unawaited(PushDeviceRegistration.clearSignedOutToken());
-      _clearOnboardingWatch();
+      _markSignedOut();
       final link = _emailLink;
       if (link != null) {
         return RegisterScreen(
@@ -247,17 +242,11 @@ class _AuthGateState extends State<AuthGate> {
       }
       _activateFirstLaunchGuideIfNeeded();
       if (_firstLaunchGuideActive) {
-        if (!isTabletLayout(context)) {
-          // 휴대폰은 안내를 보는 동안 게스트 로그인을 미리 해 둡니다.
-          // '시작하기'를 누르면 기다림 없이 다음 화면으로 넘어갑니다.
-          _automaticGuestFlowActive = true;
-          _ensureGuestSignIn();
-        }
+        // 안내를 보는 동안 게스트 로그인을 미리 해 둡니다. '시작하기'를 누르면
+        // 기다림 없이 다음 화면으로 넘어갑니다.
+        _automaticGuestFlowActive = true;
+        _ensureGuestSignIn();
         return _buildFirstLaunchGuide(context);
-      }
-      if (isTabletLayout(context)) {
-        unawaited(_consumeAutomaticGuestLaunch());
-        return LoginScreen(authService: _resolvedAuthService);
       }
       if (!_automaticGuestFlowActive) {
         if (_automaticGuestLaunchConsumed) {
@@ -271,7 +260,7 @@ class _AuthGateState extends State<AuthGate> {
       }
       final guestError = _guestSignInError;
       if (guestError != null) {
-        return _AutomaticGuestSignInErrorView(
+        return GuestSignInErrorView(
           message: guestError,
           onRetry: _retryGuestSignIn,
           onUseExistingAccount: () {
@@ -286,14 +275,7 @@ class _AuthGateState extends State<AuthGate> {
         onTimeout: _handleGuestSignInTimeout,
       );
     }
-    if (!_wasSignedIn) {
-      _wasSignedIn = true;
-      _automaticGuestFlowActive = false;
-      _guestSignInGeneration++;
-      _guestSignInStarted = false;
-      _guestSignInError = null;
-      _showManualLogin = false;
-    }
+    _markSignedIn();
     if (_emailLink != null) {
       return const _AppInitializingView(step: '이메일 링크 처리');
     }
@@ -374,15 +356,77 @@ class _AuthGateState extends State<AuthGate> {
       OnboardingStatus.settingProfile => ProfileSetupScreen(
         passwordFirst: onboarding.provider == OnboardingProvider.legacyPassword,
       ),
-      OnboardingStatus.complete => AnalyticsConsentGate(
-        enabled: widget.showAnalyticsConsent,
-        child: Home(
-          gameCatalog: widget.gameCatalog,
-          pushUid: user.uid,
-          onInitialViewReady: widget.onInitialViewReady,
-        ),
-      ),
+      OnboardingStatus.complete => _buildHome(user),
     };
+  }
+
+  /// 태블릿에는 로그인이 없습니다. 서버가 방을 진행하는 태블릿을 알아보도록
+  /// 보이지 않는 익명 인증만 하고 곧바로 로비를 엽니다.
+  ///
+  /// 이미 로그인된 기기는 로그아웃시키지 않고 그 인증을 그대로 씁니다. 펼친
+  /// 폴더블도 태블릿 배치라, 로그아웃하면 휴대폰 게스트 계정을 잃습니다.
+  Widget _buildTabletView(User? user) {
+    // 가입하던 흔적이 남으면 접었을 때 끝나지 않는 이메일 처리 화면에 갇힙니다.
+    _emailLink = null;
+    _emailLinkError = null;
+    _reauthenticationEmail = null;
+    if (user == null) {
+      _markSignedOut();
+    } else {
+      _markSignedIn();
+      // 로비를 막지는 않습니다. 접어서 휴대폰 배치가 될 때 바로 쓰려고 듣습니다.
+      _ensureOnboardingWatch(user.uid);
+    }
+    if (!_automaticGuestLaunchLoaded) {
+      return const _AppInitializingView(step: '앱 시작 준비');
+    }
+    _activateFirstLaunchGuideIfNeeded();
+    if (user == null) {
+      _automaticGuestFlowActive = true;
+      _showManualLogin = false;
+      _ensureGuestSignIn();
+    }
+    if (_firstLaunchGuideActive) return _buildFirstLaunchGuide(context);
+    unawaited(_consumeAutomaticGuestLaunch());
+    if (user != null) return _buildHome(user);
+    if (_guestSignInError != null) {
+      return GuestSignInErrorView.tablet(onRetry: _retryGuestSignIn);
+    }
+    return _AppInitializingView(
+      key: const ValueKey('automatic-guest-sign-in'),
+      step: '서버 연결',
+      onTimeout: _handleGuestSignInTimeout,
+    );
+  }
+
+  Widget _buildHome(User user) => AnalyticsConsentGate(
+    enabled: widget.showAnalyticsConsent,
+    child: Home(
+      gameCatalog: widget.gameCatalog,
+      pushUid: user.uid,
+      onInitialViewReady: widget.onInitialViewReady,
+    ),
+  );
+
+  void _markSignedOut() {
+    if (_wasSignedIn) {
+      _wasSignedIn = false;
+      _automaticGuestFlowActive = false;
+      _guestSignInStarted = false;
+      _guestSignInError = null;
+    }
+    unawaited(PushDeviceRegistration.clearSignedOutToken());
+    _clearOnboardingWatch();
+  }
+
+  void _markSignedIn() {
+    if (_wasSignedIn) return;
+    _wasSignedIn = true;
+    _automaticGuestFlowActive = false;
+    _guestSignInGeneration++;
+    _guestSignInStarted = false;
+    _guestSignInError = null;
+    _showManualLogin = false;
   }
 
   Widget _buildFirstLaunchGuide(BuildContext context) => FirstLaunchGuide(
@@ -590,6 +634,8 @@ class _AuthGateState extends State<AuthGate> {
       return;
     }
     if (_emailLink?.toString() == value) return;
+    // 태블릿에는 로그인이 없으므로 하던 게임을 닫지 않고 링크를 무시합니다.
+    if (isTabletLayout(context)) return;
 
     // 가입 중단 확인 등 열린 모달을 닫고, 같은 인증 shell의 내용만 갱신합니다.
     Navigator.of(context).popUntil((route) => route.isFirst);
@@ -611,70 +657,6 @@ class _AuthGateState extends State<AuthGate> {
       if (error == null) _reauthenticationEmail = null;
     });
   }
-}
-
-class _AutomaticGuestSignInErrorView extends StatelessWidget {
-  const _AutomaticGuestSignInErrorView({
-    required this.message,
-    required this.onRetry,
-    required this.onUseExistingAccount,
-  });
-
-  final String message;
-  final VoidCallback onRetry;
-  final VoidCallback onUseExistingAccount;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      MosiAuthHeader(
-        title: GameLocale.select(
-          ko: '게스트로 시작하기',
-          en: 'Continue as guest',
-          zhHans: '以访客身份开始',
-          zhHant: '以訪客身分開始',
-        ),
-      ),
-      const SizedBox(height: 20),
-      MosiNotice(message: message),
-      const SizedBox(height: 20),
-      MosiButton(
-        key: const ValueKey('automatic-guest-retry'),
-        label: '다시 시도'.localized,
-        expand: true,
-        background: PlatformPaints.resolve(
-          MosiColorTheme.of(context),
-          MosiColors.lime,
-        ),
-        foreground: PlatformPaints.resolve(
-          MosiColorTheme.of(context),
-          MosiColors.ink,
-        ),
-        onPressed: onRetry,
-      ),
-      const SizedBox(height: 12),
-      MosiButton(
-        key: const ValueKey('automatic-guest-existing-login'),
-        label: GameLocale.select(
-          ko: '기존 계정으로 로그인',
-          en: 'Sign in to an existing account',
-          zhHans: '登录现有账号',
-          zhHant: '登入現有帳號',
-        ),
-        expand: true,
-        background: PlatformPaints.resolve(
-          MosiColorTheme.of(context),
-          MosiColors.white,
-        ),
-        foreground: PlatformPaints.resolve(
-          MosiColorTheme.of(context),
-          MosiColors.navy,
-        ),
-        onPressed: onUseExistingAccount,
-      ),
-    ],
-  );
 }
 
 /// 홈 전체가 빠져나간 뒤 인증 화면이 들어옵니다. 인증 내부의 카드 교체는

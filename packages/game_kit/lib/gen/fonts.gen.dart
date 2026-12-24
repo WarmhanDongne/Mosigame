@@ -9,6 +9,9 @@
 // ignore_for_file: deprecated_member_use,directives_ordering,implicit_dynamic_list_literal,unnecessary_import
 
 abstract final class FontFamily {
+  /// Font family: DoHyeon
+  static const String doHyeon = 'DoHyeon';
+
   /// Font family: IBMPlexSansKR
   static const String iBMPlexSansKR = 'IBMPlexSansKR';
 

@@ -7,7 +7,6 @@ abstract final class PlatformUiDimensions {
   // 아래 역할명을 사용해 같은 역할의 크기를 함께 조절합니다.
   static const double primaryActionHeight = buttonHeight52;
   static const double compactActionHeight = buttonHeight48;
-  static const double modalActionHeight = buttonHeight54;
   static const double sectionTitleSize = text17;
   static const double modalTitleSize = text21;
   static const double bodySize = text14;
@@ -60,6 +59,30 @@ abstract final class PlatformUiDimensions {
   static const double profileSetupFieldHeight = 64;
   static const double lobbyPopoverMaxAnchorHeight = 160;
 
+  /// ZIP 기반 새 로비의 공용 레이아웃 치수입니다.
+  static const double newLobbyHeaderHeight = 48;
+  static const double newLobbyHeaderInset = 20;
+  static const double newLobbyPillHeight = 44;
+  static const double newLobbyPillRadius = 999;
+  static const double newLobbyCardRadius = 18;
+  static const double newLobbyScannerRadius = 30;
+  static const double newLobbyScannerMaxSize = 300;
+  static const double newLobbyCodeBoxHeight = 68;
+  static const double newLobbyCodeBoxRadius = 18;
+  static const double newLobbyActionHeight = 58;
+
+  // 태블릿 신규 로비(구체 갤러리) 공통 치수입니다. 화면 위젯이 임의의
+  // 숫자를 반복하지 않고, 시안의 비율을 모든 태블릿 크기에 맞춰 줄여 씁니다.
+  static const double newLobbyTabletHeaderHeight = 64;
+  static const double newLobbyTabletHeaderInset = 40;
+  static const double newLobbyTabletCardSize = 280;
+  static const double newLobbyTabletCardRadius = 28;
+  static const double newLobbyTabletOrbitRadius = 270;
+  static const double newLobbyTabletSummaryHeight = 136;
+  static const double newLobbyTabletSummaryRadius = 32;
+  static const double newLobbyTabletStartHeight = 80;
+  static const double newLobbyTabletMenuRadius = 24;
+
   /// 휴대폰 홈 헤더의 도움말·언어·프로필 원형 버튼 지름입니다.
   /// 세 컨트롤은 같은 행에서 같은 시각적 무게로 보여야 하므로 이 토큰을
   /// 함께 사용합니다.
@@ -83,7 +106,6 @@ abstract final class PlatformUiDimensions {
   static const double buttonHeight46 = 46;
   static const double buttonHeight48 = 48;
   static const double buttonHeight50 = 50;
-  static const double buttonHeight51 = 51;
   static const double buttonHeight52 = 52;
   static const double buttonHeight54 = 54;
   static const double buttonHeight56 = 56;

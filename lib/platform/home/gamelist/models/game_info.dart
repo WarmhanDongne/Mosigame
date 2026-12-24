@@ -93,6 +93,7 @@ class GameInfo implements GameRoomMetadata {
     );
   }
 
+  @override
   final String id;
   @override
   final String name;

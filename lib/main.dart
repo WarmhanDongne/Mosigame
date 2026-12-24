@@ -10,6 +10,7 @@ import 'package:game_kit/core/sound/providers/sound_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:project00/app.dart';
 import 'package:project00/platform/startup/startup_boot.dart';
+import 'package:project00/platform/startup/startup_intro_store.dart';
 import 'package:project00/platform/startup/startup_splash.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:provider/provider.dart';
@@ -141,7 +142,7 @@ class _StartupShellState extends State<StartupShell>
               failure: boot.failure,
               onRetry: boot.retry,
               showPendingRetry: !boot.ready,
-              theme: boot.specialDayTheme,
+              loadSeen: StartupIntroStore.readAndMark,
               exiting: boot.ready && (boot.updateRequired || _appReady),
               onExitDone: () => setState(() => _splashGone = true),
             ),

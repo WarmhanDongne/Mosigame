@@ -192,7 +192,16 @@ class MosiGameModalTheme {
     deep: MosiColors.violet,
   );
 
-  /// 게임 이름(한글·영문)으로 고릅니다. 모달이 게임 id를 모르기 때문입니다.
+  /// 게임 ID로 고릅니다. ID를 아는 화면은 이름 대신 이것을 씁니다.
+  static MosiGameModalTheme forGame(String? gameId) => switch (gameId) {
+    'liars_poker' => liarsPoker,
+    'final_call' => finalCall,
+    'mafia' => mafia,
+    'eleven' => eleven,
+    _ => fallback,
+  };
+
+  /// 게임 이름(한글·영문)으로 고릅니다. 제목만 받는 룰북이 씁니다.
   static MosiGameModalTheme fromName(String? name) {
     final lower = (name ?? '').toLowerCase();
     if (lower.contains('liar') || lower.contains('라이어')) return liarsPoker;

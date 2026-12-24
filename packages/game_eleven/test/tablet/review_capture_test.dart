@@ -52,6 +52,8 @@ Future<void> _loadModalFonts() async {
 
 class _ReviewGame implements GameRoomMetadata {
   @override
+  String get id => 'eleven';
+  @override
   String get name => 'ELEVEN';
   @override
   String get imageUrl => '';

@@ -5,8 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/preview/shared_buttons_preview.dart' as buttons;
-import 'package:project00/preview/final_call_result_palette_preview.dart'
-    as result;
 import 'package:project00/preview/russian_roulette_palette_preview.dart'
     as roulette;
 import 'package:project00/preview/eleven_palette_preview.dart' as eleven;
@@ -38,7 +36,6 @@ void main() {
   });
   final entries = <String, Widget Function()>{
     'buttons': buttons.buildPreview,
-    'result': result.buildPreview,
     'roulette': roulette.buildPreview,
     'eleven': eleven.buildPreview,
     'liars': liars.buildPreview,

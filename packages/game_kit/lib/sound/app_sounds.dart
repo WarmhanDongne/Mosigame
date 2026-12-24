@@ -5,6 +5,8 @@
 //
 // 즉, 각 게임이 같은 소리 설정과 재생 규칙을 공유하기 위해 필요한 파일이다.
 
+import 'package:flutter/widgets.dart';
+
 /// 여러 게임이 함께 쓰는 공용 효과음 경로입니다.
 ///
 /// 게임 전용 사운드는 `lib/games/<game>/sound/`에 따로 둡니다. 여기에는
@@ -59,4 +61,74 @@ abstract final class AppSounds {
   /// 파일이 룰렛 회전(4초)보다 길어서, 재생만 하고 두면 연출이 끝난 뒤에도
   /// 소리가 남습니다. 반드시 정지 가능한 채널로 재생하세요.
   static const roulette = 'packages/game_kit/assets/sounds/roulette.mp3';
+
+  // --- 새 디자인의 화면 소리 ---------------------------------------------------
+  // 모두 직접 합성한 소리입니다(파일 이름 show_*.mp3).
+
+  static const _show = 'packages/game_kit/assets/sounds/show_';
+
+  static const tap = '${_show}tap.mp3';
+  static const pick = '${_show}pick.mp3';
+  static const swap = '${_show}swap.mp3';
+  static const select = '${_show}select.mp3';
+  static const page = '${_show}page.mp3';
+  static const open = '${_show}open.mp3';
+  static const close = '${_show}close.mp3';
+  static const start = '${_show}start.mp3';
+  static const enter = '${_show}enter.mp3';
+  static const leave = '${_show}leave.mp3';
+  static const deny = '${_show}deny.mp3';
+  static const statUp = '${_show}stat_up.mp3';
+  static const count = '${_show}count.mp3';
+  static const unlock = '${_show}unlock.mp3';
+  static const win = '${_show}win.mp3';
+  static const lose = '${_show}lose.mp3';
+  static const draw = '${_show}draw.mp3';
+
+  static const turn = '${_show}turn.mp3';
+  static const drum = '${_show}drum.mp3';
+  static const whoosh = '${_show}whoosh.mp3';
+  static const flip = '${_show}flip.mp3';
+  static const shuffle = '${_show}shuffle.mp3';
+  static const place = '${_show}place.mp3';
+  static const call = '${_show}call.mp3';
+  static const score = '${_show}score.mp3';
+  static const low = '${_show}low.mp3';
+  static const balloon = '${_show}balloon.mp3';
+  static const slam = '${_show}slam.mp3';
+  static const heart = '${_show}heart.mp3';
+  static const cock = '${_show}cock.mp3';
+  static const aim = '${_show}aim.mp3';
+  static const lock = '${_show}lock.mp3';
+
+  static const yut = <String>[
+    '${_show}yut0.mp3',
+    '${_show}yut1.mp3',
+    '${_show}yut2.mp3',
+    '${_show}yut3.mp3',
+  ];
+  static const step = '${_show}step.mp3';
+  static const stack = '${_show}stack.mp3';
+  static const catchPiece = '${_show}catch.mp3';
+  static const goal = '${_show}goal.mp3';
+  static const gong = '${_show}gong.mp3';
+}
+
+/// 이 아래에서 누르는 버튼(`MosiPressable`)에 짧은 소리를 붙입니다.
+///
+/// 새 로비처럼 소리가 정해진 화면만 감쌉니다. 감싸지 않은 화면은 조용합니다.
+class MosiTapSound extends InheritedWidget {
+  const MosiTapSound({
+    super.key,
+    this.asset = AppSounds.tap,
+    required super.child,
+  });
+
+  final String? asset;
+
+  static String? of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<MosiTapSound>()?.asset;
+
+  @override
+  bool updateShouldNotify(MosiTapSound oldWidget) => false;
 }

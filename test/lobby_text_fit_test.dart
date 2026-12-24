@@ -16,7 +16,6 @@ import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_service.dart';
-import 'package:project00/platform/home/store/screens/tablet_store_screen.dart';
 import 'package:project00/platform/home/tablet/screens/tablet_game_detail.dart';
 import 'package:project00/platform/home/tablet/widgets/detail/game_cinematic.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_game_shelf.dart';
@@ -260,7 +259,7 @@ void main() {
     (Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'), 1.3),
     (Locale('ko'), 1.3),
   ]) {
-    testWidgets('${locale.languageCode} ×$textScale 상점·선반·게임 상세의 글자가 태블릿 크기에서 '
+    testWidgets('${locale.languageCode} ×$textScale 선반·게임 상세의 글자가 태블릿 크기에서 '
         '잘리거나 스크롤 없이 보인다', (tester) async {
       await tester.runAsync(_loadFonts);
       tester.view.devicePixelRatio = 1;
@@ -276,35 +275,6 @@ void main() {
       addTearDown(games.dispose);
       for (final size in _sizes) {
         tester.view.physicalSize = size;
-
-        await tester.pumpWidget(
-          _app(locale, TabletStoreScreen(gameProvider: games)),
-        );
-        await _settle(tester);
-        final bookIds = [..._games.map((game) => game.id), 'soon'];
-        for (var index = 0; index < bookIds.length; index++) {
-          final name = bookIds[index];
-          final book = find.byKey(ValueKey('store-book-$name'));
-          // Four books per page: the fifth placeholder is on the next page.
-          // A resized store may still be on page two from the previous size.
-          if (book.evaluate().isEmpty) {
-            final arrow = find.byKey(
-              ValueKey(index < 4 ? 'store-page-previous' : 'store-page-next'),
-            );
-            expect(arrow, findsOneWidget);
-            await tester.tap(arrow);
-            await _settle(tester);
-          }
-          expect(book, findsOneWidget);
-          await tester.tap(book);
-          await _settle(tester);
-          for (final text in _clippedTexts(tester)) {
-            problems.add('상점 $size $name: $text');
-          }
-          if (tester.takeException() case final Object error) {
-            problems.add('상점 $size $name: $error');
-          }
-        }
 
         for (final game in _games) {
           final room = _room();

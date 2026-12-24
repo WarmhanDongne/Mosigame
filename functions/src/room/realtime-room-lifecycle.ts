@@ -123,8 +123,9 @@ function parseGameId(value: unknown): string | null {
   return gameId;
 }
 
-function activeGroupUids(room: RealtimeRoom, controllerUid: string): string[] {
-  const uids = new Set([controllerUid]);
+/** 방에 들어와 있는 참가자입니다. 로그인하지 않는 태블릿은 넣지 않습니다. */
+export function activeGroupUids(room: Pick<RealtimeRoom, "players">): string[] {
+  const uids = new Set<string>();
   for (const [playerUid, rawPlayer] of Object.entries(room.players ?? {})) {
     if (!rawPlayer || typeof rawPlayer !== "object") continue;
     const player = rawPlayer as RealtimeRoomPlayer;
@@ -183,7 +184,7 @@ export const fetchRealtimeRoomGroupEntitlements = onCall(
     const room = await requireRoom(roomCode) as RealtimeRoom & RoomAllocation;
     assertRoomGroupMember(room, uid, roomInstanceId);
     const revision = room.membershipRevision ?? 0;
-    const users = await Promise.all(activeGroupUids(room, room.controllerUid!).map(
+    const users = await Promise.all(activeGroupUids(room).map(
       (groupUid) => getFirestore().collection("users").doc(groupUid).get()));
     const latest = await requireRoom(roomCode) as RealtimeRoom & RoomAllocation;
     assertRoomGroupMember(latest, uid, roomInstanceId);
@@ -194,7 +195,6 @@ export const fetchRealtimeRoomGroupEntitlements = onCall(
 );
 async function assertGameAccessible(
   room: RealtimeRoom,
-  controllerUid: string,
   gameId: string,
 ): Promise<void> {
   const firestore = getFirestore();
@@ -206,7 +206,7 @@ async function assertGameAccessible(
   if (isGameAccessibleToGroup(accessType, gameId, [])) return;
 
   const users = await Promise.all(
-    activeGroupUids(room, controllerUid).map((groupUid) =>
+    activeGroupUids(room).map((groupUid) =>
       firestore.collection("users").doc(groupUid).get()),
   );
   const owned = isGameAccessibleToGroup(
@@ -364,7 +364,7 @@ export const selectRealtimeRoomGame = onCall<SelectGameData>(
         );
       }
       const membershipRevision = room.membershipRevision ?? 0;
-      if (gameId !== null) await assertGameAccessible(room, uid, gameId);
+      if (gameId !== null) await assertGameAccessible(room, gameId);
       // 접근 권한 확인 뒤에도 게임 시작과 경합할 수 있으므로, 최종 선택 변경은
       // controller session과 진행 상태를 다시 확인하는 트랜잭션으로 처리합니다.
       const result = await runPrimedTransaction(roomRef, (raw) => {

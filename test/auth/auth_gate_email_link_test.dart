@@ -11,11 +11,14 @@ import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/phone_view.dart';
+
 void main() {
   for (final coldStart in [true, false]) {
     testWidgets('이메일 링크 coldStart=$coldStart: 인증 중 로그인 이벤트가 와도 비밀번호로 진행한다', (
       tester,
     ) async {
+      usePhoneView(tester);
       SharedPreferences.setMockInitialValues({
         'auth.firstLaunchGuideSeen': true,
         'auth.pendingEmail': 'tester@example.com',
@@ -65,6 +68,7 @@ void main() {
   }
 
   testWidgets('실행 중 이메일 링크는 push된 화면을 닫고 인증 로딩을 보여준다', (tester) async {
+    usePhoneView(tester);
     SharedPreferences.setMockInitialValues({
       'auth.firstLaunchGuideSeen': true,
       'auth.pendingEmail': 'tester@example.com',

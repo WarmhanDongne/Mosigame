@@ -1,11 +1,14 @@
-import 'package:project00/platform/theme/platform_theme.dart';
-import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
+import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
+import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
+import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
+import 'package:project00/platform/theme/lobby_modal_tokens.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
 
 /// 모으는 정보를 묶음별로 보여 줍니다(동의 팝업 A안).
 const _analyticsGroups = <(String, List<String>)>[
@@ -45,7 +48,12 @@ const _privacySections = <(String, String)>[
   ),
 ];
 
-/// 최초 선택을 받는 시안 모달입니다(디자인 캔버스 '통계 동의 팝업 · A안').
+/// 개인정보처리방침만 따로 엽니다(내 정보 시트·프로필 메뉴).
+void showAnalyticsPrivacyPolicy(BuildContext context) =>
+    AnalyticsConsentDialog._showPrivacy(context);
+
+/// 최초 선택을 받는 동의 팝업입니다(디자인 캔버스 '모달 새 디자인' · 익명 사용
+/// 통계 동의).
 ///
 /// 개인정보처리방침을 누르면 같은 카드 안에서 화면 안 전환으로 방침이
 /// 열리고, 돌아가기로 다시 동의 화면이 됩니다.
@@ -55,18 +63,16 @@ class AnalyticsConsentDialog extends StatefulWidget {
   @override
   State<AnalyticsConsentDialog> createState() => _AnalyticsConsentDialogState();
 
+  /// 프로필의 안내 버튼에서 방침만 따로 엽니다.
   static void _showPrivacy(BuildContext context) {
-    final phone = MediaQuery.sizeOf(context).shortestSide < 600;
-    showMosiDialog<void>(
+    showLobbyModal<void>(
       context: context,
-      builder: (dialogContext) => MosiDialogFrame(
-        width: phone ? 340 : 560,
-        padding: EdgeInsets.all(phone ? 20 : 26),
-        radius: 22,
-        shadowOffset: 8,
+      builder: (dialogContext) => LobbyModalCard(
+        key: const Key('analytics-policy-card'),
         semanticLabel: '개인정보처리방침',
+        wide: true,
+        crossAxisAlignment: CrossAxisAlignment.start,
         child: _PrivacyPolicyView(
-          phone: phone,
           onClose: () => Navigator.of(dialogContext).pop(),
         ),
       ),
@@ -79,13 +85,11 @@ class _AnalyticsConsentDialogState extends State<AnalyticsConsentDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final phone = MediaQuery.sizeOf(context).shortestSide < 600;
-    return MosiDialogFrame(
-      width: phone ? 340 : 560,
-      padding: EdgeInsets.fromLTRB(phone ? 20 : 32, 26, phone ? 20 : 32, 26),
-      radius: 22,
-      shadowOffset: 8,
+    return LobbyModalCard(
+      key: const Key('analytics-consent-card'),
       semanticLabel: '익명 사용 통계 동의',
+      wide: true,
+      crossAxisAlignment: CrossAxisAlignment.start,
       child: AnimatedSize(
         duration: MosiMotion.of(context, MosiTransitions.swap),
         curve: MosiMotion.curve,
@@ -95,12 +99,10 @@ class _AnalyticsConsentDialogState extends State<AnalyticsConsentDialog> {
           child: _policy
               ? _PrivacyPolicyView(
                   key: const ValueKey('analytics-policy'),
-                  phone: phone,
                   onBack: () => setState(() => _policy = false),
                 )
               : _ConsentView(
                   key: const ValueKey('analytics-consent'),
-                  phone: phone,
                   onOpenPolicy: () => setState(() => _policy = true),
                 ),
         ),
@@ -110,27 +112,15 @@ class _AnalyticsConsentDialogState extends State<AnalyticsConsentDialog> {
 }
 
 class _ConsentView extends StatelessWidget {
-  const _ConsentView({
-    super.key,
-    required this.phone,
-    required this.onOpenPolicy,
-  });
+  const _ConsentView({super.key, required this.onOpenPolicy});
 
-  final bool phone;
   final VoidCallback onOpenPolicy;
 
   @override
   Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    final spec = lobbyModalSpecOf(context);
     final locale = Localizations.maybeLocaleOf(context);
-    final navy = context.mosiColor(MosiColors.navy);
-    final ink = context.mosiColor(MosiColors.ink);
-    final muted = context.mosiColor(MosiColors.muted);
-    final violet = context.mosiColor(MosiColors.violet);
-    final white = context.mosiColor(MosiColors.white);
-    final lime = context.mosiColor(MosiColors.lime);
-    final colors = context.platformColors;
-    final lilacLine = colors.border;
-    final listGround = colors.primarySoft;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -138,86 +128,98 @@ class _ConsentView extends StatelessWidget {
         Row(
           children: [
             Container(
-              width: phone ? 44 : 52,
-              height: phone ? 44 : 52,
+              width: m.px(spec.headerIcon),
+              height: m.px(spec.headerIcon),
               decoration: BoxDecoration(
-                color: lime,
-                shape: BoxShape.circle,
-                border: Border.all(color: ink, width: 3),
+                color: LobbyProtoStyle.primarySoft,
+                borderRadius: BorderRadius.circular(
+                  m.px(spec.headerIconRadius),
+                ),
               ),
               child: Icon(
                 Icons.bar_chart_rounded,
-                size: phone ? 22 : 26,
-                color: ink,
+                size: m.px(spec.badgeIcon * spec.headerIcon / spec.badge),
+                color: LobbyProtoStyle.primary,
               ),
             ),
-            SizedBox(width: phone ? 12 : 14),
+            SizedBox(width: m.px(spec.buttonGap)),
             Expanded(
-              child: Text(
-                '모시겜을 함께 개선해 주세요',
-                maxLines: 2,
-                style: MosiFonts.sans(
-                  locale: locale,
-                  size: phone ? 20 : 25,
-                  weight: FontWeight.w700,
-                  color: navy,
-                  height: 1.3,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '모시겜을 함께 개선해 주세요',
+                    maxLines: 2,
+                    style: LobbyProtoStyle.text(
+                      m.px(spec.headerTitle),
+                      weight: FontWeight.w900,
+                      height: LobbyModalSpec.titleHeight,
+                      letterSpacing: m.px(LobbyModalSpec.titleLetterSpacing),
+                      locale: locale,
+                    ),
+                  ),
+                  SizedBox(height: m.px(LobbyModalSpec.inlineGap)),
+                  Text(
+                    mosiKeepWords(
+                      '익명 사용 통계만 모아요. 닉네임·UID·방 코드·카드 내용은 포함하지 않아요.',
+                    ),
+                    style: LobbyProtoStyle.text(
+                      m.px(spec.compactText),
+                      height: LobbyModalSpec.listHeight,
+                      color: LobbyProtoStyle.textMuted,
+                      locale: locale,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: listGround,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: ink, width: 2.5),
-          ),
+        LobbyModalPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final (index, (group, items)) in _analyticsGroups.indexed)
                 Container(
                   padding: EdgeInsets.symmetric(
-                    horizontal: phone ? 12 : 16,
-                    vertical: phone ? 9 : 11,
+                    vertical: m.px(spec.listRowPadding),
                   ),
-                  decoration: index == _analyticsGroups.length - 1
+                  decoration: index == 0
                       ? null
                       : BoxDecoration(
                           border: Border(
-                            bottom: BorderSide(color: lilacLine, width: 2),
+                            top: BorderSide(
+                              color: LobbyProtoStyle.primaryA(.1),
+                            ),
                           ),
                         ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
-                        width: phone ? 48 : 56,
+                        width: m.px(spec.listLabelWidth),
                         child: Text(
                           group,
                           maxLines: 1,
                           softWrap: false,
-                          style: MosiFonts.sans(
+                          style: LobbyProtoStyle.text(
+                            m.px(spec.labelText),
+                            weight: FontWeight.w900,
+                            height: LobbyModalSpec.listHeight,
+                            color: LobbyProtoStyle.primaryDeep,
                             locale: locale,
-                            size: phone ? 12 : 14,
-                            weight: FontWeight.w700,
-                            color: violet,
-                            height: phone ? 1.7 : 1.72,
                           ),
                         ),
                       ),
-                      SizedBox(width: phone ? 10 : 16),
+                      SizedBox(width: m.px(spec.buttonGap)),
                       Expanded(
                         child: Text(
-                          mosiKeepWords(items.join('\n')),
-                          style: MosiFonts.sans(
+                          mosiKeepWords(items.join(', ')),
+                          style: LobbyProtoStyle.text(
+                            m.px(spec.compactText),
+                            height: LobbyModalSpec.listHeight,
+                            color: LobbyProtoStyle.textBody,
                             locale: locale,
-                            size: phone ? 14 : 16,
-                            weight: FontWeight.w600,
-                            color: navy,
-                            height: 1.5,
                           ),
                         ),
                       ),
@@ -227,68 +229,57 @@ class _ConsentView extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 4,
+        SizedBox(height: m.px(spec.messageGap)),
+        Row(
           children: [
-            Text(
-              '개별 이벤트 데이터는 최대 14개월 보관돼요',
-              style: MosiFonts.sans(
-                locale: locale,
-                size: phone ? 12 : 13,
-                color: muted,
+            Expanded(
+              child: Text(
+                mosiKeepWords('동의하지 않아도 모든 게임을 똑같이 쓸 수 있어요 · 최대 14개월 보관'),
+                style: LobbyProtoStyle.text(
+                  m.px(spec.smallText),
+                  height: LobbyModalSpec.listHeight,
+                  color: LobbyProtoStyle.textSubtle,
+                  locale: locale,
+                ),
               ),
             ),
-            Text(
-              '·',
-              style: MosiFonts.sans(locale: locale, size: 13, color: muted),
-            ),
+            SizedBox(width: m.px(spec.buttonGap)),
             MosiPressSink(
               child: GestureDetector(
                 key: const ValueKey('analytics-open-policy'),
                 behavior: HitTestBehavior.opaque,
                 onTap: onOpenPolicy,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Text(
-                    '개인정보처리방침',
-                    style: MosiFonts.sans(
-                      locale: locale,
-                      size: phone ? 12 : 13,
-                      weight: FontWeight.w700,
-                      color: violet,
-                    ).copyWith(decoration: TextDecoration.underline),
+                child: Semantics(
+                  button: true,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: m.px(LobbyModalSpec.touchTarget),
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(
+                        '개인정보처리방침',
+                        style: LobbyProtoStyle.text(
+                          m.px(spec.labelText),
+                          weight: FontWeight.w700,
+                          color: LobbyProtoStyle.primaryDeep,
+                          locale: locale,
+                        ).copyWith(decoration: TextDecoration.underline),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: MosiButton(
-                label: '동의하지 않기',
-                background: white,
-                height: phone ? 50 : 58,
-                fontSize: phone ? 15 : 17,
-                expand: true,
-                onPressed: () => Navigator.of(context).pop(false),
-              ),
-            ),
-            SizedBox(width: phone ? 10 : 14),
-            Expanded(
-              child: MosiButton(
-                label: '동의',
-                height: phone ? 50 : 58,
-                fontSize: phone ? 15 : 17,
-                expand: true,
-                onPressed: () => Navigator.of(context).pop(true),
-              ),
-            ),
-          ],
+        LobbyModalActions(
+          secondaryKey: const Key('analytics-consent-deny'),
+          secondaryLabel: '동의하지 않기',
+          onSecondary: () => Navigator.of(context).pop(false),
+          primaryKey: const Key('analytics-consent-agree'),
+          primaryLabel: '동의',
+          onPrimary: () => Navigator.of(context).pop(true),
         ),
       ],
     );
@@ -298,25 +289,19 @@ class _ConsentView extends StatelessWidget {
 /// 개인정보처리방침 본문입니다. 동의 팝업 안([onBack])과 프로필의 안내
 /// 버튼([onClose]) 두 곳에서 씁니다.
 class _PrivacyPolicyView extends StatelessWidget {
-  const _PrivacyPolicyView({
-    super.key,
-    required this.phone,
-    this.onBack,
-    this.onClose,
-  });
+  const _PrivacyPolicyView({super.key, this.onBack, this.onClose});
 
-  final bool phone;
   final VoidCallback? onBack;
   final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    final spec = lobbyModalSpecOf(context);
     final locale = Localizations.maybeLocaleOf(context);
-    final navy = context.mosiColor(MosiColors.navy);
-    final ink2 = context.mosiColor(MosiColors.ink2);
-    final violet = context.mosiColor(MosiColors.violet);
-    final white = context.mosiColor(MosiColors.white);
-    final maxBody = MediaQuery.sizeOf(context).height * (phone ? .5 : .46);
+    final onBack = this.onBack;
+    final onClose = this.onClose;
+    final maxBody = MediaQuery.sizeOf(context).height * .46;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -324,14 +309,16 @@ class _PrivacyPolicyView extends StatelessWidget {
         Row(
           children: [
             if (onBack != null) ...[
-              MosiButton(
+              LobbyGhostButton(
                 label: '← 돌아가기',
-                background: white,
-                height: 44,
-                fontSize: phone ? 13 : 15,
                 onPressed: onBack,
+                height: LobbyModalSpec.touchTarget,
+                radius: spec.buttonRadius,
+                fontSize: spec.compactText,
+                foreground: LobbyProtoStyle.ink,
+                fontWeight: FontWeight.w500,
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: m.px(spec.buttonGap)),
             ],
             Expanded(
               child: Text(
@@ -339,64 +326,64 @@ class _PrivacyPolicyView extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.ellipsis,
-                style: MosiFonts.sans(
+                style: LobbyProtoStyle.text(
+                  m.px(spec.headerTitle),
+                  weight: FontWeight.w900,
                   locale: locale,
-                  size: phone ? 18 : 22,
-                  weight: FontWeight.w700,
-                  color: navy,
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 14),
-        ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: maxBody),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, (title, body)) in _privacySections.indexed)
-                  Padding(
-                    padding: EdgeInsets.only(top: index == 0 ? 0 : 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: MosiFonts.sans(
-                            locale: locale,
-                            size: phone ? 13 : 14,
-                            weight: FontWeight.w700,
-                            color: violet,
+        LobbyModalPanel(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxBody),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(vertical: m.px(spec.messageGap)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, (title, body)) in _privacySections.indexed)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: index == 0 ? 0 : m.px(spec.buttonGap),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: LobbyProtoStyle.text(
+                              m.px(spec.labelText),
+                              weight: FontWeight.w900,
+                              color: LobbyProtoStyle.primaryDeep,
+                              locale: locale,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          mosiKeepWords(body),
-                          style: MosiFonts.sans(
-                            locale: locale,
-                            size: phone ? 13 : 14,
-                            color: ink2,
-                            height: 1.5,
+                          SizedBox(height: m.px(LobbyModalSpec.inlineGap)),
+                          Text(
+                            mosiKeepWords(body),
+                            style: LobbyProtoStyle.text(
+                              m.px(spec.compactText),
+                              height: LobbyModalSpec.listHeight,
+                              color: LobbyProtoStyle.textBody,
+                              locale: locale,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-        if (onClose != null) ...[
-          const SizedBox(height: 16),
-          MosiButton(
-            label: context.l10n.close,
-            height: PlatformUiDimensions.buttonHeight46,
-            expand: true,
-            onPressed: onClose,
+        if (onClose != null)
+          LobbyModalActions(
+            primaryKey: const Key('analytics-policy-close'),
+            primaryLabel: context.l10n.close,
+            onPrimary: onClose,
           ),
-        ],
       ],
     );
   }
@@ -452,7 +439,7 @@ class _AnalyticsConsentGateState extends State<AnalyticsConsentGate> {
   Future<void> _openDialog() async {
     if (_dialogOpen || !mounted) return;
     _dialogOpen = true;
-    final agreed = await showMosiDialog<bool>(
+    final agreed = await showLobbyModal<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => const AnalyticsConsentDialog(),

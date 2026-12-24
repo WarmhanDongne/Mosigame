@@ -30,6 +30,67 @@ enum PlatformPaintRole {
 
 /// 기존 플랫폼 시안의 원본 색상. 화면은 resolve로 역할 팔레트를 받습니다.
 abstract final class PlatformPaints {
+  /// ZIP 프로토타입 로비에서 공유하는 시각 토큰입니다.
+  static const lobbyCanvas = Color(0xFFF7F5FF);
+  static const lobbySurface = Color(0xFFFFFFFF);
+  static const lobbyText = Color(0xFF1E1B2E);
+  static const lobbyTextMuted = Color(0xA81E1B2E);
+  static const lobbyPrimary = Color(0xFF5B47E0);
+  static const lobbyPrimarySoft = Color(0xFFEEEAFE);
+  static const lobbyBorder = Color(0x1F5B47E0);
+  static const lobbyShadow = Color(0x1F5B47E0);
+  static const lobbyDarkSurface = Color(0xFF1E1B2E);
+  static const lobbyCameraSurface = Color(0xFF4A5470);
+
+  /// 자리 비움(연결 끊김) 표시와 새로 들어온 사람 배지입니다. 시안 고정색입니다.
+  static const lobbyAway = Color(0xFFF2A93B);
+  static const lobbyAwayText = Color(0xFF8A5200);
+  static const lobbyFresh = Color(0xFFC81E33);
+
+  /// 고른 게임 요약의 인원·시간 글자색입니다.
+  static const lobbyMetaText = Color(0xFF4A4660);
+
+  // 새 로비 팝업(디자인 캔버스 '모달 새 디자인')의 알림 색입니다.
+  static const lobbyNoticeWarm = Color(0xFFFFF1D6);
+  static const lobbyNoticeRose = Color(0xFFFDE8EF);
+  static const lobbyMaintenanceText = Color(0xFF9A5B00);
+  static const lobbyPrimaryDeep = Color(0xFF4B37C9);
+
+  // '내 정보' 시트: 연결됨·통계 켜짐 표시와 Google 표시 색입니다.
+  static const lobbySuccess = Color(0xFF1F9D61);
+  static const lobbySuccessText = Color(0xFF1F7A50);
+  static const lobbySuccessSoft = Color(0xFFE7F6EE);
+  static const lobbyGoogle = Color(0xFF4285F4);
+
+  /// 해금·상점 캐릭터의 바탕색입니다. 얼굴 그림의 동그라미와 같은 색이라 함께
+  /// 바꿔야 합니다. 아직 풀지 않은 캐릭터는 [lobbyLockedTint]를 씁니다.
+  static const lobbyLockedTint = Color(0xFFE9E7F2);
+  static const lobbyCharacterTints = <String, Color>{
+    'dubaicookie': Color(0xFFE4F0CC),
+    'bubbletea': Color(0xFFF3E6DA),
+    'tteokbokki': Color(0xFFFFDCCB),
+    'pudding': Color(0xFFFFF3BF),
+    'donut': Color(0xFFFFE1EE),
+    'onigiri': Color(0xFFE9ECEF),
+    'icepop': Color(0xFFD8F7F0),
+    'macaron': Color(0xFFE8E2FF),
+    'eiffel': Color(0xFFFFE0E6),
+    'pyramid': Color(0xFFFFF0BE),
+    'pisa': Color(0xFFD9EBFF),
+    'moai': Color(0xFFDDE3EA),
+    'bigben': Color(0xFFFBE3CC),
+    'liberty': Color(0xFFD3F5E8),
+    'windmill': Color(0xFFDDF1C9),
+    'cheomseongdae': Color(0xFFE4DEFF),
+  };
+
+  /// 이용 설명 카드의 고정 일러스트 색입니다. 키 컬러로 바꾸지 않습니다.
+  static const lobbyGuideTable = Color(0xFFE8D7BC);
+  static const lobbyGuideScreen = Color(0xFFF4F6FF);
+  static const lobbyGuideBoard = Color(0xFF2F6FD0);
+  static const lobbyGuideCard = Color(0xFF2E8B57);
+  static const lobbyGuideCardEdge = Color(0xFFF2EADB);
+  static const lobbyGuideTurn = Color(0xFFE0243A);
   static const authDanger = Color(0xFFA82E40);
   static const authDangerSoft = Color(0xFFFDE7EA);
   static const authSuccess = Color(0xFF4C8A1E);

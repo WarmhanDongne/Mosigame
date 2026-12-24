@@ -117,11 +117,16 @@ class SeasonalScene extends StatelessWidget {
     required this.scene,
     required this.child,
     this.phone = false,
+    this.showStringLights = true,
   });
 
   final String scene;
   final Widget child;
   final bool phone;
+
+  /// 새 로비처럼 자체 상단 장식을 가진 화면은 계절 배경만 사용하고 전구 줄은
+  /// 숨길 수 있습니다. 기존 시즌 화면은 기본값으로 전구를 그대로 유지합니다.
+  final bool showStringLights;
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +183,8 @@ class SeasonalScene extends StatelessWidget {
             ),
           Positioned.fill(child: _SeasonalMotion(themeId: theme.id)),
           child,
-          if (scene == 'lobby' || scene == 'detail' || scene == 'waiting')
+          if (showStringLights &&
+              (scene == 'lobby' || scene == 'detail' || scene == 'waiting'))
             Positioned.fill(
               child: SeasonalStringLights.production(themeId: theme.id),
             ),
@@ -224,188 +230,9 @@ class SeasonalStringLights extends StatelessWidget {
   );
 }
 
-/// 상점 시안에 포함된 매대 자체를 배경으로 사용합니다. 할로윈·새해의
-/// 불이 켜지는 구간은 공용 상점 타임라인의 5~45%를 따릅니다.
-class SeasonalStoreCanvas extends StatelessWidget {
-  const SeasonalStoreCanvas({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final aspect = constraints.maxWidth / constraints.maxHeight;
-      return ClipRect(
-        child: FittedBox(
-          fit: aspect < SeasonalThemeArt.storeNarrowAspectRatio
-              ? BoxFit.contain
-              : BoxFit.cover,
-          child: SizedBox.fromSize(
-            size: SeasonalThemeArt.storeCanvasSize,
-            child: child,
-          ),
-        ),
-      );
-    },
-  );
-}
-
-class SeasonalStoreBackdrop extends StatefulWidget {
-  const SeasonalStoreBackdrop({super.key});
-
-  @override
-  State<SeasonalStoreBackdrop> createState() => _SeasonalStoreBackdropState();
-}
-
-class _SeasonalStoreBackdropState extends State<SeasonalStoreBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: SeasonalThemeArt.storeIntroDuration,
-  )..forward();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final id = SpecialDayThemeScope.of(context).id;
-    final layout = SeasonalThemeArt.storeLayouts[id];
-    final onImage = SeasonalThemeArt.asset(id, 'store');
-    if (onImage == null || layout == null) return const SizedBox.expand();
-    final offImage = SeasonalThemeArt.storeOffImages[id];
-    return LayoutBuilder(
-      builder: (context, _) {
-        Widget stage(String path) => Stack(
-          fit: StackFit.expand,
-          children: [
-            ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(
-                sigmaX: SeasonalThemeArt.storeNarrowBackdropBlur,
-                sigmaY: SeasonalThemeArt.storeNarrowBackdropBlur,
-              ),
-              child: Image.asset(path, fit: BoxFit.cover),
-            ),
-            SeasonalStoreCanvas(
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (bounds) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.white,
-                    Colors.white,
-                    Colors.transparent,
-                  ],
-                  stops: [
-                    0,
-                    SeasonalThemeArt.storeEdgeFadeFraction,
-                    1 - SeasonalThemeArt.storeEdgeFadeFraction,
-                    1,
-                  ],
-                ).createShader(bounds),
-                child: Stack(
-                  children: [
-                    Positioned.fromRect(
-                      rect: layout.backgroundRect,
-                      child: Image.asset(path, fit: BoxFit.fill),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        );
-        final background =
-            offImage == null || MediaQuery.disableAnimationsOf(context)
-            ? stage(onImage)
-            : AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) {
-                  final visible = const Interval(
-                    SeasonalThemeArt.storeImageFadeStart,
-                    SeasonalThemeArt.storeImageFadeEnd,
-                    curve: Curves.easeInOut,
-                  ).transform(_controller.value);
-                  return Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      stage(offImage),
-                      Opacity(opacity: visible, child: stage(onImage)),
-                    ],
-                  );
-                },
-              );
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            background,
-            if (id == 'christmas' || id == 'halloween')
-              Positioned.fill(
-                child: _SeasonalMotion(
-                  key: const ValueKey('seasonal-store-motion'),
-                  themeId: id,
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// 상품·버튼은 매대가 켜지는 동안 35~85% 구간에 빠르게 나타납니다.
-class SeasonalStoreReveal extends StatefulWidget {
-  const SeasonalStoreReveal({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  State<SeasonalStoreReveal> createState() => _SeasonalStoreRevealState();
-}
-
-class _SeasonalStoreRevealState extends State<SeasonalStoreReveal>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: SeasonalThemeArt.storeIntroDuration,
-  )..forward();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
-    return AnimatedBuilder(
-      animation: _controller,
-      child: widget.child,
-      builder: (context, child) => IgnorePointer(
-        ignoring: _controller.value < SeasonalThemeArt.storeUiFadeEnd,
-        child: Opacity(
-          opacity: const Interval(
-            SeasonalThemeArt.storeUiFadeStart,
-            SeasonalThemeArt.storeUiFadeEnd,
-            curve: Curves.easeInOut,
-          ).transform(_controller.value),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-
 /// 원본 시안의 눈·박쥐·불꽃 움직임을 배경과 분리한 입력 무시 레이어입니다.
 class _SeasonalMotion extends StatefulWidget {
   const _SeasonalMotion({
-    super.key,
     required this.themeId,
     this.showLights = false,
     this.onlyLights = false,

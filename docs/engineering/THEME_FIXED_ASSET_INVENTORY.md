@@ -17,7 +17,6 @@
 | --- | --- |
 | `packages/game_russian_roulette/lib/src/gun_art.dart` | 원본 SVG를 옮긴 금속·손잡이·하이라이트 재질. 원본/아트 팔레트 변경으로 다루어야 하며 브랜드 RGB 치환으로 바꾸지 않습니다. |
 | `packages/game_final_call/lib/game_theme.dart` | 카드/팀 식별색과 브랜드 UI 색상 분리. |
-| `packages/game_final_call/lib/tablet/widgets/result_overlay.dart` | 결과의 빨강·파랑·초록 팀 식별색. |
 | `packages/game_liars_poker/lib/shared/widgets/card_face_view.dart` | 진실/거짓 및 카드 심볼의 의미. |
 | `packages/game_kit/lib/mosi_ui/mosi_game_art.dart` | 게임 표지 아트·로고 고유색. UI 배경/버튼과 별도. |
 | `packages/game_kit/lib/mosi_ui/mosi_game_art_yut_covers.dart` | 윷놀이 에디션 일러스트. 사용자 요청으로 개별 수정 보류. |
@@ -360,8 +359,8 @@
 - `packages/game_eleven/test/shared/goldens/phone_parts.png`
 - `packages/game_eleven/test/shared/goldens/tablet_parts.png`
 - `packages/game_eleven/test/shared/goldens/tablet_tiles.png`
-- `packages/game_final_call/assets/games/final_call/images/layout/chair.png`
-- `packages/game_final_call/assets/games/final_call/images/layout/table.png`
+- `packages/game_final_call/assets/games/final_call/images/layout/chair.webp`
+- `packages/game_final_call/assets/games/final_call/images/layout/table.webp`
 - `packages/game_final_call/assets/games/final_call/images/modal/modal_image_door.webp`
 - `packages/game_holdem/assets/images/background/phone.webp`
 - `packages/game_holdem/assets/images/background/tablet.webp`
@@ -389,12 +388,11 @@
 - `packages/game_kit/assets/images/character/watermelon.webp`
 - `packages/game_kit/assets/images/character/welder.webp`
 - `packages/game_kit/assets/images/covers/holdem_cardbox.webp`
-- `packages/game_kit/assets/images/covers/poker_cardbox.png`
 - `packages/game_kit/assets/images/covers/strategy_yut_cover.png`
 - `packages/game_kit/assets/images/covers/strategy_yut_cover.svg`
-- `packages/game_kit/assets/images/covers/strategy_yut_edition_cover.png`
+- `packages/game_kit/assets/images/covers/strategy_yut_edition_cover.webp`
 - `packages/game_kit/assets/images/covers/strategy_yut_edition_cover.svg`
-- `packages/game_kit/assets/images/covers/yut_cover.png`
+- `packages/game_kit/assets/images/covers/yut_cover.webp`
 - `packages/game_kit/assets/images/covers/yut_cover.svg`
 - `packages/game_kit/assets/images/others/network_unavailable.webp`
 - `packages/game_kit/assets/images/patch/game_update.webp`
@@ -504,11 +502,11 @@
 - `packages/game_mafia/assets/games/mafia/images/cards/role_watcher.webp`
 - `packages/game_mafia/assets/games/mafia/images/cards/role_witness.webp`
 - `packages/game_mafia/assets/games/mafia/images/cards/role_yakuza.webp`
-- `packages/game_mafia/assets/games/mafia/images/cards/white_a.png`
-- `packages/game_mafia/assets/games/mafia/images/cards/white_back.png`
-- `packages/game_mafia/assets/games/mafia/images/cards/white_joker.png`
-- `packages/game_mafia/assets/games/mafia/images/cards/white_k.png`
-- `packages/game_mafia/assets/games/mafia/images/cards/white_q.png`
+- `packages/game_mafia/assets/games/mafia/images/cards/white_a.webp`
+- `packages/game_mafia/assets/games/mafia/images/cards/white_back.webp`
+- `packages/game_mafia/assets/games/mafia/images/cards/white_joker.webp`
+- `packages/game_mafia/assets/games/mafia/images/cards/white_k.webp`
+- `packages/game_mafia/assets/games/mafia/images/cards/white_q.webp`
 - `packages/game_mafia/assets/games/mafia/images/icons/icon_out.png`
 - `packages/game_mafia/assets/games/mafia/images/icons/icon_role.webp`
 - `packages/game_mafia/assets/games/mafia/images/icons/icon_setting.webp`
@@ -546,8 +544,8 @@
 - `packages/game_mafia/assets/games/mafia/images/roles/role_icon_spy.webp`
 - `packages/game_mafia/assets/games/mafia/images/roles/role_icon_thief.webp`
 - `packages/game_mafia/assets/games/mafia/images/roles/role_icon_vigilante.webp`
-- `packages/game_russian_roulette/assets/games/russian_roulette/images/layout_chair.png`
-- `packages/game_russian_roulette/assets/games/russian_roulette/images/layout_table.png`
+- `packages/game_russian_roulette/assets/games/russian_roulette/images/layout_chair.webp`
+- `packages/game_russian_roulette/assets/games/russian_roulette/images/layout_table.webp`
 - `packages/game_yut/assets/images/bg_holo_phone.webp`
 - `packages/game_yut/assets/images/bg_holo_tablet.webp`
 - `packages/game_yut/assets/images/board_holo.webp`
@@ -565,7 +563,7 @@
 
 ## 원본 색상 리터럴이 존재하는 코드 파일 인덱스
 
-아래 130개는 `Color(0x...)` 검색 결과입니다. 토큰 정의, 의미/재질 색상, 비활성 테마 폴백, `pick(role, original)`의 원본 인자도 포함하므로 모두 미적용 UI나 변경 불가능 색상이라는 뜻은 아닙니다. Preview·테스트·생성 파일은 제외합니다. 실제 색상 적용 여부는 호출부의 역할/팔레트 경계로 판단합니다.
+아래 122개는 `Color(0x...)` 검색 결과입니다. 토큰 정의, 의미/재질 색상, 비활성 테마 폴백, `pick(role, original)`의 원본 인자도 포함하므로 모두 미적용 UI나 변경 불가능 색상이라는 뜻은 아닙니다. Preview·테스트·생성 파일은 제외합니다. 실제 색상 적용 여부는 호출부의 역할/팔레트 경계로 판단합니다.
 
 | 파일 | 리터럴 수 |
 | --- | ---: |
@@ -573,23 +571,17 @@
 | `lib/platform/auth/widgets/auth_design.dart` | 12 |
 | `lib/platform/auth/widgets/auth_gate.dart` | 1 |
 | `lib/platform/auth/widgets/first_launch_guide.dart` | 2 |
-| `lib/platform/home/howtoplay/widgets/how_to_play_pieces.dart` | 1 |
-| `lib/platform/home/phone/screens/phone_room_join.dart` | 8 |
-| `lib/platform/home/phone/screens/phone_room_nickname.dart` | 14 |
 | `lib/platform/home/phone/screens/phone_room_waiting.dart` | 5 |
 | `lib/platform/home/phone/widgets/phone_game_kick_notice.dart` | 16 |
 | `lib/platform/home/phone/widgets/phone_join_scanner.dart` | 4 |
 | `lib/platform/home/phone/widgets/phone_room_leave_transition.dart` | 2 |
 | `lib/platform/home/phone/widgets/room_code_entry.dart` | 5 |
-| `lib/platform/home/store/screens/tablet_store_game_detail.dart` | 1 |
-| `lib/platform/home/store/screens/tablet_store_screen.dart` | 78 |
 | `lib/platform/home/tablet/screens/tablet_game_detail.dart` | 2 |
 | `lib/platform/home/tablet/widgets/detail/game_cinematic.dart` | 66 |
 | `lib/platform/home/tablet/widgets/detail/game_detail_parts.dart` | 22 |
 | `lib/platform/home/tablet/widgets/detail/game_detail_previews.dart` | 27 |
 | `lib/platform/home/tablet/widgets/tablet_book_carousel.dart` | 1 |
 | `lib/platform/home/tablet/widgets/tablet_room_panel.dart` | 5 |
-| `lib/platform/profile/widgets/phone_profile_menu.dart` | 18 |
 | `lib/platform/startup/startup_splash.dart` | 3 |
 | `lib/platform/theme/platform_theme.dart` | 28 |
 | `packages/game_eleven/lib/game_theme.dart` | 7 |
@@ -603,7 +595,6 @@
 | `packages/game_final_call/lib/phone/widgets/game_actions.dart` | 5 |
 | `packages/game_final_call/lib/phone/widgets/top_bar.dart` | 2 |
 | `packages/game_final_call/lib/shared/widgets/party_pop.dart` | 1 |
-| `packages/game_final_call/lib/tablet/widgets/result_overlay.dart` | 21 |
 | `packages/game_final_call/lib/tutorial/final_call_tutorial.dart` | 10 |
 | `packages/game_holdem/lib/game_theme.dart` | 16 |
 | `packages/game_holdem/lib/phone/phone_board.dart` | 6 |
@@ -662,7 +653,6 @@
 | `packages/game_liars_poker/lib/tablet/animations/round_start_reveal.dart` | 8 |
 | `packages/game_liars_poker/lib/tablet/animations/truth_lie_shuffle_animation.dart` | 1 |
 | `packages/game_liars_poker/lib/tablet/src/board_state.dart` | 2 |
-| `packages/game_liars_poker/lib/tablet/widgets/penalty_skipped_notice.dart` | 6 |
 | `packages/game_liars_poker/lib/tablet/widgets/result.dart` | 5 |
 | `packages/game_liars_poker/lib/tutorial/liars_quick_tutorial.dart` | 11 |
 | `packages/game_liars_poker/lib/tutorial/liars_tutorial.dart` | 18 |

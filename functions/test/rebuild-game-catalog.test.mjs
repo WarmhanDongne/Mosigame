@@ -54,7 +54,7 @@ test("dry-run reports the replacement without changing Firestore", async () => {
   for (const id of ["yut", "strategy_yut", "strategy_yut_edition"]) {
     assert.deepEqual(result.availability[id], {
       enabled: false,
-      accessType: "paid",
+      accessType: id === "strategy_yut_edition" ? "paid" : "free",
       storeVisible: true,
     });
   }
@@ -101,7 +101,7 @@ test("apply backs up, removes old documents, and writes only the minimal schema"
   for (const id of ["yut", "strategy_yut", "strategy_yut_edition"]) {
     assert.deepEqual(db.records.get(`games/${id}`), minimalGameCatalog[id]);
     assert.equal(db.records.get(`games/${id}`).enabled, false);
-    assert.equal(db.records.get(`games/${id}`).accessType, "paid");
+    assert.equal(db.records.get(`games/${id}`).accessType, id === "strategy_yut_edition" ? "paid" : "free");
   }
   assert.deepEqual(db.records.get("games/liars"), minimalGameCatalog.liars);
   assert.equal(db.records.get("games/mafia").enabled, false);

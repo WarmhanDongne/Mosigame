@@ -7,6 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart';
 // ignore: depend_on_referenced_packages
 import 'package:firebase_core_platform_interface/test.dart';
+import 'package:game_kit/recovery/models/room_session_identity.dart';
+import 'package:project00/generated/l10n/app_localizations.dart';
+import 'package:project00/platform/home/newgui/tablet/tablet_lobby_connector.dart';
+import 'package:project00/platform/home/newgui/tablet/tablet_lobby_prototype.dart';
+import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_selection_bar.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/template_game.dart';
@@ -15,6 +20,8 @@ import 'package:game_kit/player_layouts/player_layout_model.dart';
 import 'package:game_kit/player_layouts/player_layout_editor.dart';
 import 'package:project00/games/game_registry.dart';
 import 'package:project00/platform/home/tablet/tablet_game_launcher.dart';
+import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
+import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/home/tablet/book_open_route.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
@@ -107,6 +114,242 @@ void main() {
         ],
       },
     );
+  });
+
+  testWidgets('참가자가 나가면 게임 재조회 중에도 태블릿 표지와 선택 패널을 유지한다', (tester) async {
+    final service = _PendingGroupGames();
+    final room =
+        RoomProvider(
+            service: _RoomService(),
+            gameService: service,
+            currentUidReader: () => 'controller',
+          )
+          ..roomCode = 'ABCDE'
+          ..players = _players
+          ..groupGames = [_game, _other]
+          ..groupGamesLoadStatus = RoomDataLoadStatus.loaded;
+    final games = GameProvider(service: service);
+    addTearDown(room.dispose);
+    addTearDown(games.dispose);
+    final started = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: PlatformTheme.light(),
+        home: Scaffold(
+          body: NewGuiTabletLobby(
+            gameProvider: games,
+            roomProvider: room,
+            selectedGameId: _game.id,
+            onSelect: (_) {},
+            onStart: (game) => started.add(game.id),
+          ),
+        ),
+      ),
+    );
+    TabletLobbyPrototype lobby() =>
+        tester.widget<TabletLobbyPrototype>(find.byType(TabletLobbyPrototype));
+    final panel = find.byType(TabletLobbySelectionBar);
+    final previousPanel = tester.element(panel);
+    expect(lobby().playerCount, 2);
+
+    room.players = [_players.first];
+    final refresh = room.retryGroupGames();
+    await tester.pump();
+    expect(lobby().playerCount, 1);
+    expect(lobby().games.map((g) => g.id), [_game.id, _other.id]);
+    expect(tester.element(panel), same(previousPanel));
+    lobby().onStartGame!(lobby().games.last);
+    expect(started, isEmpty);
+
+    service.result.complete([_game]);
+    await refresh;
+    await tester.pump();
+    expect(lobby().games.map((g) => g.id), [_game.id]);
+    expect(tester.element(panel), same(previousPanel));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('태블릿 상점은 참가자 중 누군가 가진 게임을 보유 중으로 보인다', (tester) async {
+    GameInfo paid(String id) => GameInfo.fromJson({
+      'id': id,
+      'name': id,
+      'accessType': 'paid',
+      'storeVisible': true,
+      'isOwned': false,
+    });
+    final room = _RoomProvider(_RoomService())
+      ..roomCode = 'ABCDE'
+      ..players = _players
+      ..groupGames = [_game, _other]
+      ..groupGamesLoadStatus = RoomDataLoadStatus.loaded;
+    final games = GameProvider(service: _GameService());
+    final store = GameProvider(
+      service: _GameService(),
+      scope: GameListScope.store,
+    )..games = [paid(_other.id), paid('eleven')];
+    addTearDown(room.dispose);
+    addTearDown(games.dispose);
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: PlatformTheme.light(),
+        home: Scaffold(
+          body: NewGuiTabletLobby(
+            gameProvider: games,
+            storeProvider: store,
+            roomProvider: room,
+            selectedGameId: _game.id,
+            onSelect: (_) {},
+            onStart: (_) {},
+          ),
+        ),
+      ),
+    );
+    Map<String, bool> owned() => {
+      for (final game
+          in tester
+              .widget<TabletLobbyPrototype>(find.byType(TabletLobbyPrototype))
+              .storeGames)
+        game.id: game.owned,
+    };
+    // 아직 없는 게임을 먼저 진열합니다.
+    expect(owned().keys, ['eleven', _other.id]);
+    expect(owned(), {'eleven': false, _other.id: true});
+    // 가진 사람이 나가면 보유 표시도 사라집니다.
+    room.groupGames = [_game];
+    room.notifyListeners();
+    await tester.pump();
+    expect(owned(), {'eleven': false, _other.id: false});
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('로비는 튜토리얼이 있는 게임만 전체 설명을 열고 그 게임을 넘긴다', (tester) async {
+    final provider =
+        _RoomProvider(_RoomService(), gameCatalog: const GameRegistry())
+          ..roomCode = 'GUIDE'
+          ..players = _players
+          ..groupGames = [_game, _russianRoulette, _classicYut]
+          ..groupGamesLoadStatus = RoomDataLoadStatus.loaded;
+    final games = GameProvider(service: _GameService());
+    addTearDown(provider.dispose);
+    addTearDown(games.dispose);
+    final opened = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: PlatformTheme.light(),
+        home: Scaffold(
+          body: NewGuiTabletLobby(
+            gameProvider: games,
+            roomProvider: provider,
+            selectedGameId: _game.id,
+            onSelect: (_) {},
+            onStart: (_) {},
+            onOpenTutorial: (game) => opened.add(game.id),
+          ),
+        ),
+      ),
+    );
+    final lobby = tester.widget<TabletLobbyPrototype>(
+      find.byType(TabletLobbyPrototype),
+    );
+    expect(
+      {for (final game in lobby.games) game.id: game.hasTutorial},
+      {'liars_poker': true, 'russian_roulette': true, 'yut': false},
+    );
+    lobby.onOpenTutorial!(lobby.games.first);
+    expect(opened, ['liars_poker']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  group('로비에서 전체 설명 열기', () {
+    // 휴대폰은 방에 선택된 게임의 튜토리얼만 따라오므로 순서가 중요합니다.
+    Future<(String?, List<String>)> run(
+      WidgetTester tester, {
+      List<RoomPlayer> players = _players,
+      String? roomCode = 'GUIDE',
+      bool selects = true,
+      bool opens = true,
+      bool connected = true,
+    }) async {
+      final log = <String>[];
+      final provider =
+          _RoomProvider(_RoomService(), gameCatalog: const GameRegistry())
+            ..connected = connected
+            ..roomCode = roomCode
+            ..players = players;
+      addTearDown(provider.dispose);
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      final notice = await openLobbyTutorial(
+        context: tester.element(find.byType(SizedBox)),
+        provider: provider,
+        game: _game,
+        ensureSelection: () async {
+          log.add('select');
+          return selects;
+        },
+        open:
+            ({
+              required context,
+              required roomCode,
+              required tutorial,
+              required players,
+            }) async {
+              log.add(
+                'open:$roomCode:${tutorial.progressId}:'
+                '${players.map((p) => p.uid).join(',')}',
+              );
+              return opens;
+            },
+      );
+      return (notice, log);
+    }
+
+    testWidgets('방에 게임을 먼저 선택한 뒤 참가자 모두와 연다', (tester) async {
+      final (notice, log) = await run(tester);
+      expect(notice, isNull);
+      expect(log, hasLength(2));
+      expect(log.first, 'select');
+      expect(log.last, startsWith('open:GUIDE:'));
+      expect(log.last, endsWith(':one,two'));
+    });
+
+    testWidgets('참가자나 방이 없으면 아무것도 바꾸지 않고 안내한다', (tester) async {
+      for (final (players, code) in [
+        (const <RoomPlayer>[], 'GUIDE'),
+        (_players, null),
+      ]) {
+        final (notice, log) = await run(
+          tester,
+          players: players,
+          roomCode: code,
+        );
+        expect(notice, TabletLobbyText.guideNeedsPlayers);
+        expect(log, isEmpty);
+      }
+    });
+
+    testWidgets('서버 연결이 끊겨 있으면 기다리지 않고 안내한다', (tester) async {
+      final (notice, log) = await run(tester, connected: false);
+      expect(notice, TabletLobbyText.guideFailed);
+      expect(log, isEmpty);
+    });
+
+    testWidgets('게임 선택이나 열기에 실패하면 이유를 안내한다', (tester) async {
+      final (unselected, selectLog) = await run(tester, selects: false);
+      expect(unselected, TabletLobbyText.guideFailed);
+      expect(selectLog, ['select']);
+      final (unopened, _) = await run(tester, opens: false);
+      expect(unopened, TabletLobbyText.guideFailed);
+    });
   });
 
   group('게임 선택과 방 수명', () {
@@ -272,7 +515,10 @@ void main() {
     );
 
     await tester.tap(find.text('일반 윷놀이 시작'));
-    await tester.pumpAndSettle();
+    // 자리 배치 캐릭터는 계속 움직이므로 화면 전환 시간만큼만 흘립니다.
+    for (var frame = 0; frame < 40; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
 
     expect(service.commands, ['YUT2:seating']);
     final editor = tester.widget<PlayerLayoutEditor>(
@@ -932,6 +1178,17 @@ class _RoomProvider extends RoomProvider {
 }
 
 class _RoomService implements RoomService {
+  @override
+  Future<RoomSessionIdentity> roomIdentity(String code) async =>
+      RoomSessionIdentity(
+        uid: 'controller',
+        role: 'controller',
+        roomCode: code,
+        roomInstanceId: 'instance',
+        connectionId: 'connection',
+        connectionSeq: 1,
+      );
+
   final commands = <String>[];
   Completer<void>? selectionWait;
   Completer<void>? clearWait;
@@ -952,6 +1209,10 @@ class _RoomService implements RoomService {
   }
 
   @override
+  Stream<Map<String, int>> watchSeatSignals(String roomCode) =>
+      const Stream.empty();
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -960,6 +1221,17 @@ class _GameService implements GameService {
   Future<List<GameInfo>> fetchGames() async => [_game, _other];
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _PendingGroupGames extends _GameService {
+  final result = Completer<List<GameInfo>>();
+
+  @override
+  Future<List<GameInfo>> fetchGroupGames(
+    List<String> uids, {
+    required String roomCode,
+    required String roomInstanceId,
+  }) => result.future;
 }
 
 class _Catalog implements GameCatalog {

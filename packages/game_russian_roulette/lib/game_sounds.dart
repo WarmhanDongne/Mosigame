@@ -7,7 +7,7 @@ abstract final class RussianRouletteSounds {
       'packages/game_russian_roulette/assets/games/russian_roulette/sounds';
 
   /// 게임 진행 동안 반복 재생하는 긴장감 있는 배경음입니다.
-  static const background = '$_root/background.mp3';
+  static const background = '$_root/background.m4a';
 
   /// 총이 생존자 사이를 이동하는 회전 단계에서 재생합니다.
   static const revolverSpin = '$_root/revolver_spin.mp3';

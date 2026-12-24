@@ -133,6 +133,31 @@ void main() {
       SeasonalLightMotion.current,
     );
   });
+
+  testWidgets('new lobby can keep the seasonal background without lights', (
+    tester,
+  ) async {
+    final season = SpecialDayThemeData.fromMap({
+      'id': 'christmas',
+      'enabled': true,
+      'colors': SeasonalThemeSchedule.palette['christmas'],
+    });
+    await tester.pumpWidget(
+      SpecialDayThemeScope(
+        data: season,
+        child: const MaterialApp(
+          home: SeasonalScene(
+            scene: 'lobby',
+            showStringLights: false,
+            child: SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(SeasonalScene), findsOneWidget);
+    expect(find.byType(SeasonalStringLights), findsNothing);
+  });
 }
 
 Future<Uint8List> _capture(GlobalKey key) async {

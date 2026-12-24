@@ -2,53 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
-import 'package:project00/platform/auth/widgets/first_launch_guide_button.dart';
 import 'package:project00/platform/sound/lobby_music.dart';
 import 'package:project00/platform/theme/special_day_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('로비 물음표 안내를 열고 닫아도 같은 곡을 계속 재생한다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final sound = _Sound();
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      ChangeNotifierProvider<SoundProvider>.value(
-        value: sound,
-        child: MaterialApp(
-          navigatorKey: navigator,
-          home: const LobbyMusic(
-            track: LobbyTracks.lobby,
-            child: Scaffold(
-              body: FirstLaunchGuideButton(
-                forTablet: false,
-                foreground: Colors.white,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    expect(sound.calls, ['play ${LobbyTracks.lobby}']);
-    await tester.tap(
-      find.byKey(const ValueKey('phone-first-launch-guide-button')),
-    );
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 300));
-    }
-    expect(find.byKey(const ValueKey('first-launch-guide')), findsOneWidget);
-    expect(sound.calls, ['play ${LobbyTracks.lobby}']);
-    navigator.currentState!.pop();
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 300));
-    }
-    expect(sound.calls, ['play ${LobbyTracks.lobby}']);
-  });
-
   testWidgets('안내와 자리 배치 route 동안 로비 곡이 끊기지 않고 게임 진입 때 멈춘다', (tester) async {
     final sound = _Sound();
     final navigator = GlobalKey<NavigatorState>();

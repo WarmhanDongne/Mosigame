@@ -1,13 +1,18 @@
-import 'package:project00/platform/theme/platform_ui_effects.dart';
-import 'package:project00/platform/theme/platform_ui_dimensions.dart';
-import 'package:project00/platform/theme/seasonal_theme_art.dart';
-import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/announcements/models/platform_announcement.dart';
+import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
+import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
+import 'package:project00/platform/theme/lobby_modal_tokens.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/seasonal_theme_art.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
+
+//=======================공지·점검 팝업==============================
+// 디자인 캔버스 '모달 새 디자인'의 공지(시즌·기본)와 서버 점검 카드입니다.
+// 점검은 버튼이 없고 바깥 누름·뒤로 가기로 닫히지 않습니다. 상점 버튼은
+// 태블릿에서, 상점 버튼을 켠 공지에만 보입니다.
 
 Future<void> showPlatformAnnouncementDialog({
   required BuildContext context,
@@ -15,7 +20,7 @@ Future<void> showPlatformAnnouncementDialog({
   VoidCallback? onOpenStore,
 }) {
   final maintenance = announcement.kind == PlatformAnnouncementKind.maintenance;
-  return showDialog<void>(
+  return showLobbyModal<void>(
     context: context,
     barrierDismissible: !maintenance,
     builder: (dialogContext) => PopScope(
@@ -46,209 +51,130 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
         announcement.kind == PlatformAnnouncementKind.maintenance;
     final copy = announcement.copyFor(Localizations.localeOf(context));
     final title = copy.title.isEmpty
-        ? (maintenance
-              ? GameLocale.select(
-                  ko: '서버 점검 안내',
-                  en: 'Maintenance notice',
-                  zhHans: '服务器维护通知',
-                  zhHant: '伺服器維護通知',
-                )
-              : GameLocale.select(
-                  ko: '새 소식',
-                  en: 'What’s new',
-                  zhHans: '最新消息',
-                  zhHant: '最新消息',
-                ))
+        ? (maintenance ? _Text.maintenanceTitle : _Text.noticeTitle)
         : copy.title;
-    final body = copy.body;
     final period = announcement.maintenancePeriod;
-    final white = MosiColors.resolve(context, MosiColors.white);
-    final navy = MosiColors.resolve(context, MosiColors.navy);
-    final ink = MosiColors.resolve(context, MosiColors.ink);
-    final muted = MosiColors.resolve(context, MosiColors.muted);
-    final sun = MosiColors.resolve(context, MosiColors.sun);
-    final coral = MosiColors.resolve(context, MosiColors.coral);
     final seasonalTheme = SpecialDayThemeScope.of(context);
     final seasonalIcon = SeasonalThemeArt.noticeIconAssets[seasonalTheme.id];
     final seasonal =
         !maintenance && seasonalTheme.enabled && seasonalIcon != null;
-    return Dialog(
-      shape: PlatformUiEffects.unframedDialogShape,
-      elevation: PlatformUiEffects.unframedDialogElevation,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-      backgroundColor: Colors.transparent,
-      clipBehavior: Clip.none,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: seasonal && MediaQuery.sizeOf(context).width < 600
-              ? SeasonalThemeArt.noticePhoneMaxWidth
-              : 460,
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              key: const Key('platform-announcement-frame'),
-              decoration: BoxDecoration(
-                color: white,
-                borderRadius: BorderRadius.circular(25),
-                boxShadow: [
-                  BoxShadow(color: navy, offset: PlatformUiEffects.shadow8x8),
-                ],
-              ),
-              child: CustomPaint(
-                key: const Key('platform-announcement-open-top-border-v2'),
-                foregroundPainter: _OpenTopBorderPainter(color: ink),
-                child: Padding(
-                  padding: seasonal
-                      ? SeasonalThemeArt.noticeCardPadding
-                      : const EdgeInsets.fromLTRB(28, 58, 28, 25),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: maintenance
-                              ? sun
-                              : seasonal
-                              ? MosiColors.resolve(context, MosiColors.violet)
-                              : coral,
-                          border: Border.all(color: ink, width: 1.5),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          maintenance
-                              ? 'MAINTENANCE'
-                              : seasonal
-                              ? SeasonalThemeArt.noticeLabels[seasonalTheme.id]!
-                              : 'NOTICE',
-                          style: MosiFonts.sans(
-                            size: PlatformUiDimensions.text11,
-                            weight: FontWeight.w900,
-                            letterSpacing: 1.1,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 11),
-                      MosiBalancedText(
-                        title,
-                        textAlign: TextAlign.center,
-                        maxLines: 3,
-                        style: MosiFonts.sans(
-                          size: seasonal
-                              ? SeasonalThemeArt.noticeTitleSize
-                              : PlatformUiDimensions.text23,
-                          weight: FontWeight.w900,
-                        ),
-                      ),
-                      if (body.isNotEmpty) ...[
-                        const SizedBox(height: 9),
-                        MosiBalancedText(
-                          body,
-                          textAlign: TextAlign.center,
-                          maxLines: 8,
-                          style: MosiFonts.sans(
-                            size: seasonal
-                                ? SeasonalThemeArt.noticeBodySize
-                                : PlatformUiDimensions.text15,
-                            color: muted,
-                            height: 1.55,
-                          ),
-                        ),
-                      ],
-                      if (maintenance &&
-                          period != null &&
-                          period.isNotEmpty) ...[
-                        const SizedBox(height: 18),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(15),
-                          decoration: BoxDecoration(
-                            color: navy,
-                            border: Border.all(color: ink, width: 2),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Column(
-                            children: [
-                              Text(
-                                GameLocale.select(
-                                  ko: '점검 시간',
-                                  en: 'Maintenance window',
-                                  zhHans: '维护时间',
-                                  zhHant: '維護時間',
-                                ),
-                                style: MosiFonts.sans(
-                                  size: PlatformUiDimensions.text12,
-                                  color: white.withValues(alpha: .76),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              MosiBalancedText(
-                                period,
-                                textAlign: TextAlign.center,
-                                maxLines: 3,
-                                style: MosiFonts.sans(
-                                  size: PlatformUiDimensions.text18,
-                                  weight: FontWeight.w900,
-                                  color: sun,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      if (!maintenance) ...[
-                        const SizedBox(height: 21),
-                        _buildNoticeActions(
-                          seasonal: seasonal,
-                          tablet:
-                              MediaQuery.sizeOf(context).shortestSide >=
-                              DeviceLayout.tabletBreakpoint,
-                        ),
-                      ],
-                    ],
+    final showStore =
+        LobbyModalScope.isTablet(context) &&
+        onOpenStore != null &&
+        announcement.showStoreButton;
+    return LobbyModalCard(
+      key: const Key('platform-announcement-frame'),
+      semanticLabel: title,
+      status: maintenance,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LobbyModalHeading(
+            title: title,
+            message: copy.body,
+            badge: maintenance
+                ? const LobbyModalBadge(
+                    key: Key('platform-announcement-badge-maintenance'),
+                    tone: LobbyModalTone.maintenance,
+                    icon: Icons.build_outlined,
+                  )
+                : seasonal
+                ? LobbyModalBadge(
+                    key: const Key('platform-announcement-badge-season'),
+                    tone: LobbyModalTone.season,
+                    child: _SeasonIcon(asset: seasonalIcon),
+                  )
+                : const LobbyModalBadge(
+                    key: Key('platform-announcement-badge-notice'),
+                    tone: LobbyModalTone.primary,
+                    icon: Icons.campaign_outlined,
                   ),
-                ),
+          ),
+          if (maintenance && period != null && period.isNotEmpty)
+            _MaintenancePeriod(period: period),
+          if (!maintenance)
+            LobbyModalActions(
+              secondaryKey: showStore
+                  ? const Key('platform-announcement-close')
+                  : null,
+              secondaryLabel: showStore ? _Text.close : null,
+              onSecondary: showStore ? onDismiss : null,
+              primaryKey: showStore
+                  ? const Key('platform-announcement-store')
+                  : const Key('platform-announcement-close'),
+              primaryLabel: showStore ? _Text.store : _Text.close,
+              primaryIcon: showStore ? Icons.storefront_outlined : null,
+              onPrimary: showStore
+                  ? () {
+                      onDismiss();
+                      onOpenStore?.call();
+                    }
+                  : onDismiss,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 시즌 공지 아이콘(크리스마스·핼러윈·새해)입니다.
+class _SeasonIcon extends StatelessWidget {
+  const _SeasonIcon({required this.asset});
+
+  final String asset;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    final side = m.px(lobbyModalSpecOf(context).badgeIcon);
+    return Center(
+      child: SvgPicture.asset(asset, width: side, height: side),
+    );
+  }
+}
+
+/// 점검 시간 줄입니다. 왼쪽에 시계와 '점검 시간', 오른쪽에 시간을 둡니다.
+class _MaintenancePeriod extends StatelessWidget {
+  const _MaintenancePeriod({required this.period});
+
+  final String period;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    final spec = lobbyModalSpecOf(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    return LobbyModalPanel(
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: m.px(spec.messageGap)),
+        child: Row(
+          children: [
+            Icon(
+              Icons.schedule_rounded,
+              size: m.px(spec.messageSize),
+              color: LobbyProtoStyle.textBody,
+            ),
+            SizedBox(width: m.px(spec.messageGap)),
+            Text(
+              _Text.period,
+              style: LobbyProtoStyle.text(
+                m.px(spec.messageSize),
+                weight: FontWeight.w700,
+                color: LobbyProtoStyle.textBody,
+                locale: locale,
               ),
             ),
-            Positioned(
-              top: seasonal ? SeasonalThemeArt.noticeIconTop : -44,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  width: seasonal ? SeasonalThemeArt.noticeIconDiameter : 88,
-                  height: seasonal ? SeasonalThemeArt.noticeIconDiameter : 88,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: maintenance ? coral : sun,
-                    border: Border.all(color: ink, width: 3),
-                    boxShadow: [
-                      BoxShadow(
-                        color: navy,
-                        offset: PlatformUiEffects.shadow4x4,
-                      ),
-                    ],
-                  ),
-                  child: seasonal
-                      ? Center(
-                          child: SvgPicture.asset(
-                            seasonalIcon,
-                            width: SeasonalThemeArt.noticeIconSize,
-                            height: SeasonalThemeArt.noticeIconSize,
-                          ),
-                        )
-                      : Icon(
-                          maintenance
-                              ? Icons.construction_rounded
-                              : Icons.notifications_rounded,
-                          color: ink,
-                          size: 38,
-                        ),
+            SizedBox(width: m.px(spec.buttonGap)),
+            Expanded(
+              child: Text(
+                period,
+                key: const Key('platform-announcement-period'),
+                textAlign: TextAlign.end,
+                maxLines: 2,
+                style: LobbyProtoStyle.text(
+                  m.px(spec.messageSize),
+                  weight: FontWeight.w900,
+                  locale: locale,
                 ),
               ),
             ),
@@ -257,93 +183,37 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
       ),
     );
   }
-
-  Widget _buildNoticeActions({required bool seasonal, required bool tablet}) {
-    final close = GameLocale.select(
-      ko: '닫기',
-      en: 'Close',
-      zhHans: '关闭',
-      zhHant: '關閉',
-    );
-    if (!tablet || onOpenStore == null || !announcement.showStoreButton) {
-      return MosiButton(
-        label: close,
-        height: seasonal
-            ? SeasonalThemeArt.noticeButtonHeight
-            : PlatformUiDimensions.buttonHeight51,
-        expand: true,
-        onPressed: onDismiss,
-      );
-    }
-    return Row(
-      children: [
-        Expanded(
-          child: MosiButton(
-            label: close,
-            variant: MosiButtonVariant.outline,
-            height: seasonal
-                ? SeasonalThemeArt.noticeButtonHeight
-                : PlatformUiDimensions.buttonHeight51,
-            onPressed: onDismiss,
-          ),
-        ),
-        SizedBox(width: seasonal ? SeasonalThemeArt.noticeActionGap : 12),
-        Expanded(
-          child: MosiButton(
-            label: GameLocale.select(
-              ko: '상점으로',
-              en: 'Go to store',
-              zhHans: '前往商店',
-              zhHant: '前往商店',
-            ),
-            height: seasonal
-                ? SeasonalThemeArt.noticeButtonHeight
-                : PlatformUiDimensions.buttonHeight51,
-            onPressed: () {
-              onDismiss();
-              onOpenStore?.call();
-            },
-          ),
-        ),
-      ],
-    );
-  }
 }
 
-/// 아이콘 뒤로 선이 비치지 않도록 상단 중앙선 자체를 그리지 않는 카드 테두리입니다.
-class _OpenTopBorderPainter extends CustomPainter {
-  const _OpenTopBorderPainter({required this.color});
+abstract final class _Text {
+  static String get maintenanceTitle => GameLocale.select(
+    ko: '서버 점검 안내',
+    en: 'Maintenance notice',
+    zhHans: '服务器维护通知',
+    zhHant: '伺服器維護通知',
+  );
 
-  final Color color;
+  static String get noticeTitle => GameLocale.select(
+    ko: '새 소식',
+    en: 'What’s new',
+    zhHans: '最新消息',
+    zhHant: '最新消息',
+  );
 
-  static const _strokeWidth = 3.0;
-  static const _radius = 25.0;
+  static String get period => GameLocale.select(
+    ko: '점검 시간',
+    en: 'Maintenance window',
+    zhHans: '维护时间',
+    zhHant: '維護時間',
+  );
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final inset = _strokeWidth / 2;
-    final left = inset;
-    final top = inset;
-    final right = size.width - inset;
-    final bottom = size.height - inset;
-    final radius = (_radius - inset).clamp(0.0, size.shortestSide / 2);
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _strokeWidth;
-    final path = Path()
-      ..moveTo(left + radius, top)
-      ..quadraticBezierTo(left, top, left, top + radius)
-      ..lineTo(left, bottom - radius)
-      ..quadraticBezierTo(left, bottom, left + radius, bottom)
-      ..lineTo(right - radius, bottom)
-      ..quadraticBezierTo(right, bottom, right, bottom - radius)
-      ..lineTo(right, top + radius)
-      ..quadraticBezierTo(right, top, right - radius, top);
-    canvas.drawPath(path, paint);
-  }
+  static String get close =>
+      GameLocale.select(ko: '닫기', en: 'Close', zhHans: '关闭', zhHant: '關閉');
 
-  @override
-  bool shouldRepaint(covariant _OpenTopBorderPainter oldDelegate) =>
-      oldDelegate.color != color;
+  static String get store => GameLocale.select(
+    ko: '상점으로',
+    en: 'Go to store',
+    zhHans: '前往商店',
+    zhHant: '前往商店',
+  );
 }

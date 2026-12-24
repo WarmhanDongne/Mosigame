@@ -14,7 +14,6 @@ import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
 import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
-import 'package:project00/platform/auth/widgets/first_launch_guide_button.dart';
 import 'package:project00/platform/home/home.dart';
 import 'package:project00/platform/theme/platform_paints.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
@@ -41,66 +40,7 @@ void main() {
     }
   }
 
-  testWidgets('태블릿 로비 도움말은 4단계 첫 실행 안내를 다시 열고 로비로 돌아온다', (tester) async {
-    tester.view.physicalSize = const Size(1194, 834);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: FirstLaunchGuideButton(
-            forTablet: true,
-            foreground: Colors.white,
-          ),
-        ),
-      ),
-    );
-
-    final help = find.byKey(const ValueKey('tablet-first-launch-guide-button'));
-    expect(help, findsOneWidget);
-    await tester.tap(help);
-    await settle(tester);
-    expect(find.byKey(_guideKey), findsOneWidget);
-    expect(find.text('STEP 1'), findsOneWidget);
-    expect(find.text('1 / 4'), findsOneWidget);
-
-    for (var step = 2; step <= 4; step++) {
-      await tester.tap(find.byKey(_nextKey));
-      await settle(tester);
-      expect(find.text('STEP $step'), findsOneWidget);
-    }
-    await tester.tap(find.byKey(_nextKey));
-    await settle(tester);
-    expect(find.byKey(_guideKey), findsNothing);
-    expect(help, findsOneWidget);
-    final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getBool('auth.firstLaunchGuideSeen'), isNull);
-  });
-
-  testWidgets('휴대폰 로비 도움말은 기존 3단계 안내를 다시 연다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: FirstLaunchGuideButton(
-            forTablet: false,
-            foreground: Colors.white,
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(
-      find.byKey(const ValueKey('phone-first-launch-guide-button')),
-    );
-    await settle(tester);
-    expect(find.byKey(_guideKey), findsOneWidget);
-    expect(find.text('1 / 3'), findsOneWidget);
-  });
-
-  testWidgets('태블릿 첫 실행은 4단계 안내 뒤 로그인 화면으로 넘어가고 다시 보이지 않는다', (tester) async {
+  testWidgets('태블릿 첫 실행은 4단계 안내 뒤 로그인 없이 로비로 가고 다시 보이지 않는다', (tester) async {
     tester.view.physicalSize = const Size(1194, 834);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -144,14 +84,17 @@ void main() {
     await tester.tap(find.byKey(_nextKey));
     await settle(tester);
     expect(find.byKey(_guideKey), findsNothing);
-    expect(find.byType(LoginScreen), findsOneWidget);
-    expect(auth.calls, 0, reason: '태블릿은 게스트로 자동 로그인하지 않습니다.');
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(auth.calls, 1, reason: '안내를 보는 동안 보이지 않는 인증을 미리 합니다.');
+    users.add(_Guest());
+    await settle(tester);
+    expect(find.byType(Home), findsOneWidget);
 
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool('auth.firstLaunchGuideSeen'), isTrue);
     expect(tester.takeException(), isNull);
 
-    // 다시 실행하면 바로 로그인 화면입니다.
+    // 다시 실행하면 안내 없이 바로 로비입니다.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(
       MaterialApp(
@@ -162,12 +105,12 @@ void main() {
         ),
       ),
     );
-    users.add(null);
+    users.add(_Guest());
     await tester.pump();
     await tester.pump();
     await settle(tester);
     expect(find.byKey(_guideKey), findsNothing);
-    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(Home), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     unawaited(users.close());
@@ -283,7 +226,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'auth.automaticGuestFirstLaunchConsumed': true,
     });
-    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final users = StreamController<User?>();

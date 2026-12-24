@@ -3,7 +3,6 @@ import {traceRoomAction} from "./room-action-timing.js";
 import {randomInt, randomUUID} from "node:crypto";
 import {getDatabase} from "firebase-admin/database";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
-import {assertOnboardingComplete} from "../auth/require-complete-onboarding.js";
 import {allocateRoom, RoomAllocation, RoomReservation, TerminalRoomReservation, terminalRoom} from "./room-allocation.js";
 import {allocateRoomConnection, operationFingerprint, parseSessionId, roomOperationResult, SessionRoom} from "./session-contract.js";
 import {reconcileTerminal, sameCleanupTarget} from "./room-cleanup.js";
@@ -100,22 +99,14 @@ export const createRealtimeRoom = onCall({region: "asia-northeast3"}, async (req
   if (request.data?.presenceProtocol !== 2) {
     throw new HttpsError("failed-precondition", "앱 업데이트가 필요합니다.", {reason: "upgradeRequired"});
   }
-  // Overlap the mapping read with onboarding (including legacy backfill).
-  // Settle both results to retain error priority before any room creation writes.
-  const [onboarding, mapping] = await Promise.allSettled([
-    timing.measure("onboarding", () => assertOnboardingComplete(uid)),
-    timing.measure("previous_mapping", async () => {
-      // SDK initialization can throw synchronously. Keep it inside the settled
-      // mapping result so it cannot take precedence over authorization/input.
-      const database = getDatabase();
-      const snapshot = await database.ref(`controllerRooms/${uid}`).get();
-      return {database, snapshot};
-    }),
-  ]);
-  if (onboarding.status === "rejected") throw onboarding.reason;
+  // 태블릿은 로그인 없이 익명 인증만 하므로 가입 여부를 묻지 않습니다. 계정 기록이
+  // 필요한 방 확인과 입장(validate·join)은 계속 가입을 마쳐야 합니다.
   const operationId = parseSessionId(request.data?.operationId, "생성 작업 ID");
-  if (mapping.status === "rejected") throw mapping.reason;
-  const {database, snapshot: previousMappingSnapshot} = mapping.value;
+  const {database, snapshot: previousMappingSnapshot} = await timing.measure("previous_mapping", async () => {
+    const database = getDatabase();
+    const snapshot = await database.ref(`controllerRooms/${uid}`).get();
+    return {database, snapshot};
+  });
   const now = Date.now();
   let closedAllocation: RoomAllocation | null = null;
   let previousMapping = previousMappingSnapshot.val() as ControllerMapping | null;

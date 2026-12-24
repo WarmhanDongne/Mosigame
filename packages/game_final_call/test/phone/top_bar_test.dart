@@ -48,7 +48,6 @@ void main() {
           body: FinalCallPhoneTopBar(
             controller: _Revealing(),
             onExitRoom: () {},
-            onRulesPressed: (_) {},
           ),
         ),
       ),

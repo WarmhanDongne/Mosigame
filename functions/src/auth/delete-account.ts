@@ -1,5 +1,5 @@
 import {getAuth} from "firebase-admin/auth";
-import {getFirestore} from "firebase-admin/firestore";
+import {Firestore, getFirestore} from "firebase-admin/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {logger} from "firebase-functions";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
@@ -60,6 +60,32 @@ export async function deleteAccountResources(
 }
 
 /**
+ * 탈퇴하는 사용자의 Firestore 문서를 지웁니다.
+ *
+ * 닉네임 예약(`nicknameIndex`)은 문서 ID가 닉네임이라 uid로 찾습니다. 남겨 두면
+ * 그 닉네임을 아무도 다시 쓸 수 없으므로 프로필과 한 번에 지웁니다.
+ * @param {Firestore} db Firestore 인스턴스
+ * @param {string} uid 탈퇴하는 사용자 uid
+ */
+export async function deleteUserDocuments(
+  db: Pick<Firestore, "collection" | "batch">, uid: string,
+): Promise<void> {
+  const ownedBy = (name: string) =>
+    db.collection(name).where("uid", "==", uid).get();
+  const pushDevices = await ownedBy("pushDevices");
+  await Promise.all(pushDevices.docs.map((device) => device.ref.delete()));
+  const notices = await ownedBy("gameReleaseNotices");
+  await Promise.all(notices.docs.map((notice) => notice.ref.delete()));
+  const nicknames = await ownedBy("nicknameIndex");
+  const batch = db.batch();
+  nicknames.docs.forEach((nickname) => batch.delete(nickname.ref));
+  batch.delete(db.collection("playHistory").doc(uid));
+  batch.delete(db.collection("users").doc(uid));
+  batch.delete(db.collection("userOnboarding").doc(uid));
+  await batch.commit();
+}
+
+/**
  * 실제 Firebase 자원을 사용하는 기본 구현입니다.
  * @return {AccountDeletionPorts} admin SDK로 동작하는 저장소 작업 모음
  */
@@ -67,16 +93,7 @@ function adminPorts(): AccountDeletionPorts {
   return {
     closeHostedRoom: closeAccountHostedRoom,
 
-    async deleteUserDocuments(uid) {
-      const db = getFirestore();
-      const pushDevices = await db.collection("pushDevices")
-        .where("uid", "==", uid).get();
-      await Promise.all(pushDevices.docs.map((device) => device.ref.delete()));
-      const batch = db.batch();
-      batch.delete(db.collection("users").doc(uid));
-      batch.delete(db.collection("userOnboarding").doc(uid));
-      await batch.commit();
-    },
+    deleteUserDocuments: (uid) => deleteUserDocuments(getFirestore(), uid),
 
     async deleteProfileFiles(uid) {
       await getStorage().bucket().deleteFiles({prefix: `users/${uid}/`});

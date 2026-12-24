@@ -14,9 +14,9 @@ import 'package:project00/platform/theme/special_day_theme.dart';
 
 /// 로비·상점 배경음악 경로입니다.
 abstract final class LobbyTracks {
-  static const lobby = 'assets/sounds/lobby.m4a';
-  static const christmasLobby = 'assets/sounds/lobby_christmas.mp3';
-  static const newYearLobby = 'assets/sounds/lobby_new_year.mp3';
+  static const lobby = 'assets/sounds/lobby_mosigame.m4a';
+  static const christmasLobby = 'assets/sounds/lobby_christmas.m4a';
+  static const newYearLobby = 'assets/sounds/lobby_new_year.m4a';
   static const newYearFireworks = 'assets/sounds/fireworks_new_year.mp3';
   static const store = 'assets/sounds/store.m4a';
   static const christmasStore = 'assets/sounds/store_christmas.mp3';

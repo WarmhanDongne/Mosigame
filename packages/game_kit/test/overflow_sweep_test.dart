@@ -18,7 +18,14 @@ final _rules = [
         '남은 시간이 지나면 자동으로 넘어가며, 벌칙 룰렛은 갈수록 불리해져요.',
 ].join('\n\n');
 
-const _games = ['라이어스 포커', '마피아', '파이널콜', '텍사스 홀덤', '일레븐'];
+const _games = {
+  'liars_poker': '라이어스 포커',
+  'mafia': '마피아',
+  'final_call': '파이널콜',
+  'holdem': '텍사스 홀덤',
+  'eleven': '일레븐',
+  'strategy_yut': '전략 윷놀이',
+};
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 12; i++) {
@@ -34,7 +41,7 @@ void main() {
     addTearDown(sweep.stop);
     for (final device in [...sweepPhones, ...sweepPhonesLandscape]) {
       applySweepDevice(tester, device);
-      for (final game in _games) {
+      for (final game in _games.values) {
         sweep.where = '휴대폰 $device 룰북 $game';
         await tester.pumpWidget(
           MaterialApp(
@@ -73,7 +80,7 @@ void main() {
     final sound = SoundProvider(preferences: _Preferences());
     for (final device in sweepTablets) {
       applySweepDevice(tester, device);
-      for (final game in _games) {
+      for (final MapEntry(key: id, value: game) in _games.entries) {
         sweep.where = '태블릿 $device 설정 $game';
         await tester.pumpWidget(
           ChangeNotifierProvider<SoundProvider>.value(
@@ -83,7 +90,7 @@ void main() {
               home: Scaffold(
                 body: Center(
                   child: TabletGameSettingsDialog(
-                    provider: _Room(game),
+                    provider: _Room(id, game),
                     onRestartGame: () {},
                     onEndGame: () {},
                   ),
@@ -115,7 +122,9 @@ void main() {
 }
 
 class _Game implements GameRoomMetadata {
-  const _Game(this.name);
+  const _Game(this.id, this.name);
+  @override
+  final String id;
   @override
   final String name;
   @override
@@ -125,12 +134,13 @@ class _Game implements GameRoomMetadata {
 }
 
 class _Room extends GameRoomContext {
-  _Room(this.game);
+  _Room(this.id, this.game);
+  final String id;
   final String game;
   @override
   String? get roomCode => 'ABCDE';
   @override
-  GameRoomMetadata? get selectedGame => _Game(game);
+  GameRoomMetadata? get selectedGame => _Game(id, game);
   @override
   List<GameRoomPlayer> get players => const [];
   @override

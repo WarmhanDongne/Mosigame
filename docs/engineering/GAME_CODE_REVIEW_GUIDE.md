@@ -299,7 +299,7 @@ Shorebird 코드 패치와 에셋 다운로드의 차이.
 4. [`game_reconnect_screen.dart`](../../packages/game_kit/lib/widgets/game_reconnect_screen.dart)
 5. [`critical_network_guard.dart`](../../packages/game_kit/lib/widgets/critical_network_guard.dart)
 6. `functions/src/game-interruption/types.ts`
-7. `state.ts`, `functions.ts`, `finish-now.ts`
+7. `state.ts`, `functions.ts`, `finish-now-resolution.ts`
 8. `expire-resolution.ts`, `expire-scheduler.ts`, `controller-presence.ts`
 
 각 게임 controller가 공통 중단 상태를 제멋대로 다시 구현하지 않는지, controller 연결이

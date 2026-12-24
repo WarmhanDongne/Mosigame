@@ -6,14 +6,18 @@ import 'package:firebase_database/firebase_database.dart';
 // ignore: depend_on_referenced_packages
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/recovery/services/controller_room_session_store.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:project00/firebase_bootstrap.dart';
+import 'package:project00/games/game_registry.dart';
+import 'package:project00/generated/l10n/app_localizations.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
+import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/controller_presence.dart';
@@ -126,8 +130,8 @@ void main() {
     expect(find.text('기존 방 종료'), findsNothing);
     expect(find.byType(AppStartupSurface), findsNothing);
     expect(find.byType(TabletLobbyLayout), findsOneWidget);
-    // 게임 방법(첫 실행 안내)은 왼쪽 위 로고 메뉴 안에 있습니다.
-    expect(find.byKey(const ValueKey('tablet-logo-menu')), findsOneWidget);
+    // 복구가 끝나면 로비 상단의 이용 설명 버튼을 볼 수 있습니다.
+    expect(find.byKey(const ValueKey('lobby-menu-how')), findsOneWidget);
   });
 
   testWidgets('새 태블릿 방은 로비 진입 전에 자동으로 만든다', (tester) async {
@@ -166,6 +170,111 @@ void main() {
     expect(find.byType(TabletLobbyLayout), findsOneWidget);
     expect(find.text('NEW12'), findsWidgets);
     expect(readyCalls, 1);
+  });
+
+  testWidgets('설명 보기의 전체 설명은 참가자가 있을 때 방에 그 게임을 선택하고 연다', (tester) async {
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // 로비의 공지 구독은 이 테스트와 무관하므로 응답을 기다리는 상태로 둡니다.
+    const announcements =
+        'dev.flutter.pigeon.cloud_firestore_platform_interface.'
+        'FirebaseFirestoreHostApi.querySnapshot';
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMessageHandler(
+      announcements,
+      (_) => Completer<ByteData?>().future,
+    );
+    addTearDown(() => messenger.setMockMessageHandler(announcements, null));
+    await tester.runAsync(ControllerRoomSessionStore.instance.clear);
+    service
+      ..failRestore = false
+      ..restoreNull = true;
+    provider.dispose();
+    provider = RoomProvider(
+      service: service,
+      gameService: _Games(),
+      gameCatalog: const GameRegistry(),
+      currentUidReader: () => 'tablet',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: TabletHome(
+            gameCatalog: const GameRegistry(),
+            roomProvider: provider,
+            gameProvider: _GameProvider(),
+            storeProvider: _GameProvider(scope: GameListScope.store),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    });
+    Future<void> settle() async {
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await settle();
+    provider
+      ..groupGames = [
+        GameInfo.fromJson({'id': 'liars_poker', 'name': '라이어스 포커'}),
+      ]
+      ..groupGamesLoadStatus = RoomDataLoadStatus.loaded
+      ..notifyListeners();
+    await settle();
+    await tester.tap(find.byKey(const ValueKey('lobby-see-info')));
+    await settle();
+
+    final button = find.byKey(const ValueKey('lobby-detail-tutorial'));
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(service.selectedGames, isEmpty);
+    expect(find.text(TabletLobbyText.guideNeedsPlayers), findsOneWidget);
+
+    provider
+      ..players = const [
+        RoomPlayer(
+          uid: 'one',
+          nickname: '친구1',
+          characterId: 'burger',
+          seatIndex: 0,
+          isConnected: true,
+          role: 'player',
+          status: 'active',
+          penaltyAttemptCount: 0,
+        ),
+      ]
+      ..notifyListeners();
+    service.connection.add(true);
+    await settle();
+    // Firebase 채널 응답은 실제 event loop에서 돌아옵니다.
+    Future<void> tapGuide() async {
+      await tester.tap(button);
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    await tapGuide();
+    expect(service.selectedGames, ['NEW12:liars_poker']);
+    // 테스트에는 실시간 DB가 없어 열기는 실패합니다. 멈추지 않고 이유를 알린 뒤
+    // 다시 누를 수 있어야 합니다.
+    expect(find.text(TabletLobbyText.guideFailed), findsOneWidget);
+    await tapGuide();
+    expect(service.selectedGames, hasLength(2));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('기존 방 종료는 새 방을 만든 뒤 새 초대 코드를 바로 보여 준다', (tester) async {
@@ -445,6 +554,12 @@ class _Service implements RoomService {
   Completer<String?>? gate;
   Completer<void>? createGate;
   final closedCodes = <String>[];
+  final selectedGames = <String>[];
+  @override
+  Future<void> selectGame({required String roomCode, String? gameId}) async {
+    selectedGames.add('$roomCode:$gameId');
+  }
+
   @override
   Future<String?> restoreControllerRoom() async {
     restores++;

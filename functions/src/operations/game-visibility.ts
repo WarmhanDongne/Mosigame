@@ -1,6 +1,9 @@
 /* eslint-disable require-jsdoc, valid-jsdoc */
 import {Firestore, getFirestore} from "firebase-admin/firestore";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
+import {
+  notifyOpenedGames, openedGameIds,
+} from "../notifications/release-notices.js";
 import {requireOperationsAdmin} from "./announcements.js";
 
 type Visibility = {enabled: boolean; storeVisible: boolean};
@@ -75,8 +78,14 @@ export async function saveOperationsGameVisibility(
 
 export const updateOperationsGameVisibility = onCall(
   {region: "asia-northeast3"},
-  (request) => saveOperationsGameVisibility(
-    request, getFirestore(),
-    process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT,
-  ),
+  async (request) => {
+    const result = await saveOperationsGameVisibility(
+      request, getFirestore(),
+      process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT,
+    );
+    await notifyOpenedGames(
+      openedGameIds(parseGameVisibilityChanges(request.data)),
+    );
+    return result;
+  },
 );

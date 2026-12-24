@@ -21,7 +21,7 @@ import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 // '시작하기'를 누르면 화면이 위로 살짝 떠오르며 사라집니다.
 //
 // - 태블릿: 방 만들기 → 휴대폰에 설치 → 휴대폰으로 참가 → 둘러앉아 시작(4단계),
-//   끝나면 로그인 화면이 이어서 들어옵니다.
+//   끝나면 로그인 없이 로비로 들어갑니다.
 // - 휴대폰: 태블릿에서 방 열기 → QR 비춰 참가 → 둘러앉아 시작(3단계),
 //   끝나면 게스트 자동 로그인으로 이어집니다.
 //
@@ -236,10 +236,10 @@ List<_GuideStep> _tabletSteps() => [
       '用平板\n建立房間',
     ),
     body: _t(
-      '로그인하면 태블릿에 바로 방이 생겨요.\n화면에 뜬 QR과 방 코드로 친구들이 들어옵니다.',
-      'Sign in and a room opens on the tablet.\nFriends join with the QR and room code on screen.',
-      '登录后平板上会立刻创建房间。\n朋友们用屏幕上的二维码和房间码加入。',
-      '登入後平板上會立刻建立房間。\n朋友們用畫面上的 QR 碼和房間碼加入。',
+      '로그인 없이 태블릿에 바로 방이 생겨요.\n화면에 뜬 QR과 방 코드로 친구들이 들어옵니다.',
+      'A room opens on the tablet, no sign-in needed.\nFriends join with the QR and room code on screen.',
+      '无需登录，平板上会立刻创建房间。\n朋友们用屏幕上的二维码和房间码加入。',
+      '無需登入，平板上會立刻建立房間。\n朋友們用畫面上的 QR 碼和房間碼加入。',
     ),
     artSize: _wideArt,
     art: const _TabletRoomArt(),

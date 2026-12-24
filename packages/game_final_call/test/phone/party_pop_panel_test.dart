@@ -6,6 +6,8 @@ import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/shared/widgets/card_view.dart';
 
+import '../support/overflow_sweep.dart';
+
 FinalCallCard _card(String color, int value) =>
     FinalCallCard(id: '${color}_$value', color: color, value: value);
 
@@ -61,6 +63,10 @@ class _Game extends Fake implements FinalCallController {
   };
   @override
   FinalCallTeam? get myTeam => FinalCallTeam.red;
+  @override
+  String? get callerUid => null;
+  @override
+  FinalCallPlayer? get turnPlayer => players[turnUid];
 }
 
 class _FourCardGame extends _Game {
@@ -117,6 +123,8 @@ void main() {
   });
 
   testWidgets('턴 시작 패널은 덱·공개 카드를 바로 가져오고 CALL은 꾹 눌러야 선언된다', (tester) async {
+    // 테스트 기본 글꼴은 실제보다 줄 높이가 커서 패널이 넘친 것으로 잡힙니다.
+    await loadSweepFonts(tester);
     final sources = <String>[];
     var calls = 0;
     await tester.pumpWidget(
@@ -222,14 +230,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('다른 사람 차례에는 내 점수와 좌석 순서대로 차례를 보여 준다', (tester) async {
+  testWidgets('다른 사람 차례에는 그 사람의 얼굴과 짝꿍인지를 보여 준다', (tester) async {
     final game = _Game()..turnUid = 'b';
     await tester.pumpWidget(_panel(FinalCallWaitingPanel(controller: game)));
-    expect(find.text('14'), findsOneWidget);
-    expect(find.text(FinalCallCopy.now), findsOneWidget);
-    expect(find.text(FinalCallCopy.partner), findsOneWidget);
-    // b(지금) → partner → d → 나: 내 줄에는 몇 번째 뒤인지 적지 않습니다.
-    expect(find.textContaining('번째 뒤'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.text(FinalCallCopy.turnOf(game.players['b']!.nickname)),
+      findsOneWidget,
+    );
+    expect(find.text('내 짝꿍이에요'), findsNothing);
+    game.turnUid = 'partner';
+    await tester.pumpWidget(
+      _panel(FinalCallWaitingPanel(key: UniqueKey(), controller: game)),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('내 짝꿍이에요'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

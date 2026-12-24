@@ -472,25 +472,25 @@ class $AssetsGamesMafiaImagesCardsGen {
   AssetGenImage get roleYakuza =>
       const AssetGenImage('assets/games/mafia/images/cards/role_yakuza.webp');
 
-  /// File path: assets/games/mafia/images/cards/white_a.png
+  /// File path: assets/games/mafia/images/cards/white_a.webp
   AssetGenImage get whiteA =>
-      const AssetGenImage('assets/games/mafia/images/cards/white_a.png');
+      const AssetGenImage('assets/games/mafia/images/cards/white_a.webp');
 
-  /// File path: assets/games/mafia/images/cards/white_back.png
+  /// File path: assets/games/mafia/images/cards/white_back.webp
   AssetGenImage get whiteBack =>
-      const AssetGenImage('assets/games/mafia/images/cards/white_back.png');
+      const AssetGenImage('assets/games/mafia/images/cards/white_back.webp');
 
-  /// File path: assets/games/mafia/images/cards/white_joker.png
+  /// File path: assets/games/mafia/images/cards/white_joker.webp
   AssetGenImage get whiteJoker =>
-      const AssetGenImage('assets/games/mafia/images/cards/white_joker.png');
+      const AssetGenImage('assets/games/mafia/images/cards/white_joker.webp');
 
-  /// File path: assets/games/mafia/images/cards/white_k.png
+  /// File path: assets/games/mafia/images/cards/white_k.webp
   AssetGenImage get whiteK =>
-      const AssetGenImage('assets/games/mafia/images/cards/white_k.png');
+      const AssetGenImage('assets/games/mafia/images/cards/white_k.webp');
 
-  /// File path: assets/games/mafia/images/cards/white_q.png
+  /// File path: assets/games/mafia/images/cards/white_q.webp
   AssetGenImage get whiteQ =>
-      const AssetGenImage('assets/games/mafia/images/cards/white_q.png');
+      const AssetGenImage('assets/games/mafia/images/cards/white_q.webp');
 
   /// List of all assets
   List<AssetGenImage> get values => [

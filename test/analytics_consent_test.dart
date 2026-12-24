@@ -38,7 +38,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('모시겜을 함께 개선해 주세요'), findsOneWidget);
-    expect(find.text('개별 이벤트 데이터는 최대 14개월 보관돼요'), findsOneWidget);
+    expect(find.byKey(const Key('analytics-consent-card')), findsOneWidget);
+    expect(
+      // 단어가 줄 중간에서 끊기지 않게 처리한 문구라 같은 함수를 거쳐 찾습니다.
+      find.text(mosiKeepWords('동의하지 않아도 모든 게임을 똑같이 쓸 수 있어요 · 최대 14개월 보관')),
+      findsOneWidget,
+    );
     expect(find.text('동의하지 않기'), findsOneWidget);
 
     // 개인정보처리방침은 같은 카드 안에서 열리고 돌아가기로 닫힌다.
@@ -105,7 +110,7 @@ void main() {
     expect(toggle.activeTrackColor, MosiColorTheme.base.success);
   });
 
-  testWidgets('개인정보 안내는 휴대폰 폭과 가운데 정렬 닫기 버튼을 사용한다', (tester) async {
+  testWidgets('개인정보 안내는 휴대폰 폭 안에 들어가고 긴 닫기 버튼을 쓴다', (tester) async {
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -126,13 +131,15 @@ void main() {
     await tester.tap(find.byIcon(Icons.info_outline_rounded));
     await tester.pumpAndSettle();
 
-    final frame = tester.widget<MosiDialogFrame>(find.byType(MosiDialogFrame));
-    expect(frame.width, 340);
-    final close = tester.widget<MosiButton>(
-      find.widgetWithText(MosiButton, '닫기'),
+    final card = tester.getRect(find.byKey(const Key('lobby-modal-card')));
+    expect(card.width, lessThanOrEqualTo(320));
+    final close = tester.getRect(
+      find.byKey(const Key('analytics-policy-close')),
     );
-    expect(close.expand, isTrue);
+    // 닫기는 카드 안쪽 폭을 모두 씁니다.
+    expect(close.width, greaterThan(card.width * .8));
     expect(find.text('4. 동의를 거부할 권리'), findsOneWidget);
     expect(find.text('5. 동의 철회'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

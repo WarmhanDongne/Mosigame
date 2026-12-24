@@ -6,6 +6,7 @@ import {
 } from "firebase-admin/firestore";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 
+import {nicknameIndexId, nicknameKey} from "./nickname-index.js";
 import {
   INCOMPLETE_ACCOUNT_TTL_MS,
   ONBOARDING_SCHEMA_VERSION,
@@ -28,15 +29,6 @@ type ProfileData = {
 const PROFILE_CHARACTER_IDS = new Set([
   "cat", "bear", "bee", "kindbear", "hedgehog", "elephant", "shark", "owl",
 ]);
-
-/**
- * Returns the normalized key used by the nickname index.
- * @param {string} value Nickname to normalize.
- * @return {string} Normalized nickname key.
- */
-function nicknameKey(value: string): string {
-  return value.trim().toLocaleLowerCase("ko-KR");
-}
 
 /**
  * Requires an authenticated callable request.
@@ -181,7 +173,7 @@ export const completeOnboardingProfile = onCall<ProfileData>(
     const userRef = db.collection("users").doc(uid);
     const nicknameIndexRef = db
       .collection("nicknameIndex")
-      .doc(nicknameKey(nickname));
+      .doc(nicknameIndexId(nicknameKey(nickname)));
     const authUser = await getAuth().getUser(uid);
 
     await db.runTransaction(async (transaction) => {

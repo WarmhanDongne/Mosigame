@@ -20,6 +20,26 @@ class _SubmitGame extends Fake implements FinalCallController {
   ];
   List<String>? submittedIds;
 
+  // 왼쪽 내 얼굴·하트 칸이 읽는 값입니다.
+  @override
+  String get uid => 'me';
+  @override
+  FinalCallTeam? get myTeam => FinalCallTeam.red;
+  @override
+  final Map<String, FinalCallPlayer> players = {
+    'me': const FinalCallPlayer(
+      uid: 'me',
+      nickname: '나',
+      characterId: 'frog',
+      seatIndex: 0,
+      team: FinalCallTeam.red,
+      status: 'alive',
+      lives: 3,
+    ),
+  };
+  @override
+  FinalCallPlayer? displayedPlayer(String uid) => players[uid];
+
   @override
   List<FinalCallCard> get hand => cards;
   @override
@@ -97,7 +117,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('red_3')));
     await tester.pump();
     expect(selected, {'red_7', 'red_3'});
-    expect(find.text('10'), findsOneWidget);
+    expect(find.text('10점'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel(FinalCallCopy.submit));
     await tester.pump();
     expect(game.submittedIds, unorderedEquals(['red_7', 'red_3']));

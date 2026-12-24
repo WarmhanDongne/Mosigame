@@ -9,9 +9,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:game_kit/sound/app_sounds.dart';
+import 'package:game_kit/sound/sound_effects.dart';
 import 'package:game_kit/core/layout/app_system_ui.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
+import 'package:game_kit/player_layouts/widgets/player_layout_skin.dart';
 import 'package:game_kit/tablet/widgets/game_setup_back_button.dart';
 import 'package:game_kit/phone/widgets/game_action_tour.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
@@ -34,6 +37,26 @@ String _seatCardNickname(String nickname) {
   if (characters.length <= 3) return trimmed;
   return '${String.fromCharCodes(characters.take(3))}…';
 }
+
+/// 화면 낭독기가 읽는 자리 카드 이름입니다.
+String _seatCardLabel(
+  PlayerLayoutPlayer player,
+  int seatNumber,
+  MosiSeatTeamSide? team,
+  int teamSeatNumber,
+) => team == null
+    ? GameLocale.select(
+        ko: '$seatNumber번 자리 ${player.nickname}',
+        en: 'Seat $seatNumber, ${player.nickname}',
+        zhHans: '$seatNumber 号座位，${player.nickname}',
+        zhHant: '$seatNumber 號座位，${player.nickname}',
+      )
+    : GameLocale.select(
+        ko: '${team.name} $teamSeatNumber번 자리 ${player.nickname}',
+        en: '${team.name}, seat $teamSeatNumber, ${player.nickname}',
+        zhHans: '${team.name} $teamSeatNumber 号座位，${player.nickname}',
+        zhHant: '${team.name} $teamSeatNumber 號座位，${player.nickname}',
+      );
 
 /// 자리 배치 완료 연출에서 의자가 좌석 순서대로 진입하도록 만든 진행률입니다.
 ///
@@ -82,6 +105,7 @@ class PlayerLayoutEditor extends StatefulWidget {
     this.tourViewerUid,
     this.showShuffleButton = true,
     this.showSeatLayoutModeButton = true,
+    this.skin,
   }) : assert(
          initialLayout.playerCount >= 2 && initialLayout.playerCount <= 12,
          '지원하는 플레이어 수는 2~12명입니다.',
@@ -163,6 +187,9 @@ class PlayerLayoutEditor extends StatefulWidget {
   /// 시안(SeatSync)의 게임별 색입니다. 플랫폼이 게임 id로 골라 넘깁니다.
   final MosiSeatTheme seatTheme;
 
+  /// 플랫폼이 자기 디자인으로 화면을 그릴 때 넘깁니다. 없으면 기존 모습입니다.
+  final PlayerLayoutSkin? skin;
+
   @override
   State<PlayerLayoutEditor> createState() => _PlayerLayoutEditorState();
 }
@@ -206,6 +233,12 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
 
   /// 인원에 따라 카드가 세 단계로 작아집니다(디자인 4·6인 / 9인 / 12인).
   _SeatCardMetrics _metricsFor(Size boardSize) {
+    final skin = widget.skin;
+    if (skin != null) {
+      return _SeatCardMetrics.large.resized(
+        skin.cardSize(boardSize, _playerCount),
+      );
+    }
     final base = switch (_playerCount) {
       <= 6 => _SeatCardMetrics.large,
       <= 9 => _SeatCardMetrics.medium,
@@ -413,6 +446,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
   }
 
   void _startDragging(int playerIndex) {
+    _play(AppSounds.pick);
     _stopSeatTour();
     final currentSlotIndex = _playerSlotIndexes[playerIndex];
 
@@ -432,6 +466,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     final slot = _playerSlotIndexes[playerIndex];
     final selected = _selectedSlotIndex;
     if (selected == null) {
+      _play(AppSounds.pick);
       setState(() => _selectedSlotIndex = slot);
       return;
     }
@@ -439,6 +474,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       setState(() => _selectedSlotIndex = null);
       return;
     }
+    _play(AppSounds.swap);
     final selectedPlayer = _playerSlotIndexes.indexOf(selected);
     setState(() {
       if (selectedPlayer != -1) _playerSlotIndexes[selectedPlayer] = slot;
@@ -580,10 +616,16 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     _hoveredSlotIndex = nearbySlotIndex;
   }
 
+  /// 새 디자인(skin)을 입힌 화면에서만 소리를 냅니다.
+  void _play(String sound) {
+    if (widget.skin != null) SoundEffects.play(context, sound);
+  }
+
   void _swapPlayerSlots({
     required int playerIndex,
     required int targetSlotIndex,
   }) {
+    _play(AppSounds.swap);
     final currentSlotIndex = _playerSlotIndexes[playerIndex];
     if (currentSlotIndex == targetSlotIndex) return;
 
@@ -707,90 +749,139 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
         if (!didPop) unawaited(_cancel());
       },
       child: Scaffold(
-        backgroundColor: theme.ground,
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final viewport = constraints.biggest;
-            final safe = MediaQuery.paddingOf(context);
-            final boardTop =
-                safe.top +
-                GameSetupBackButton.rowPadding.vertical +
-                GameSetupBackButton.rowHeight +
-                12;
-            final boardRect = Rect.fromLTWH(
+        backgroundColor: widget.skin?.baseColor ?? theme.ground,
+        body:
+            widget.skin?.buildCanvas(context, _buildStage(theme)) ??
+            _buildStage(theme),
+      ),
+    );
+  }
+
+  Widget _buildStage(MosiSeatTheme theme) {
+    final skin = widget.skin;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final viewport = constraints.biggest;
+        final safe = MediaQuery.paddingOf(context);
+        final boardTop =
+            safe.top +
+            GameSetupBackButton.rowPadding.vertical +
+            GameSetupBackButton.rowHeight +
+            12;
+        final boardRect =
+            skin?.boardRect(viewport, safe) ??
+            Rect.fromLTWH(
               safe.left,
               boardTop,
               viewport.width - safe.horizontal,
               math.max(0, viewport.height - boardTop - safe.bottom),
             );
-            return AnimatedBuilder(
-              animation: _transitionAnimation,
-              builder: (context, _) {
-                final t = _entranceController.value;
-                final uiOpacity = _isCompleting
-                    ? 1 - _phase(t, 0, 0.3, Curves.easeIn)
-                    : 1.0;
-                // 배경은 상단 안내줄·안전 여백까지 화면 전체에 그립니다.
-                // 버튼과 좌석은 기존 안전 영역과 위치를 유지합니다.
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Positioned.fromRect(
-                      rect: boardRect,
-                      child: Transform.scale(
-                        scale: _zoomScaleFor(boardRect.size),
-                        child: IgnorePointer(
-                          ignoring: true,
-                          child: CustomPaint(
-                            painter: _DotGridPainter(theme.dots),
-                          ),
+        return AnimatedBuilder(
+          animation: _transitionAnimation,
+          builder: (context, _) {
+            final t = _entranceController.value;
+            final uiOpacity = _isCompleting
+                ? 1 - _phase(t, 0, 0.3, Curves.easeIn)
+                : 1.0;
+            // 배경은 상단 안내줄·안전 여백까지 화면 전체에 그립니다.
+            // 버튼과 좌석은 기존 안전 영역과 위치를 유지합니다.
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                if (skin == null)
+                  Positioned.fromRect(
+                    rect: boardRect,
+                    child: Transform.scale(
+                      scale: _zoomScaleFor(boardRect.size),
+                      child: IgnorePointer(
+                        ignoring: true,
+                        child: CustomPaint(
+                          painter: _DotGridPainter(theme.dots),
                         ),
                       ),
                     ),
-                    if (theme.teams != null && _playerCount == 4)
-                      _buildTeamBackground(boardRect, theme.teams!),
-                    _buildWorldBackground(viewport, boardRect, t),
-                    SafeArea(
-                      child: Column(
-                        children: [
-                          Opacity(
-                            opacity: uiOpacity,
-                            child: IgnorePointer(
-                              ignoring: _isCompleting,
-                              child: _buildTopBar(theme),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Expanded(
-                            child: _buildBoard(boardRect.size, t, uiOpacity),
-                          ),
-                        ],
+                  ),
+                if (skin == null && theme.teams != null && _playerCount == 4)
+                  _buildTeamBackground(boardRect, theme.teams!),
+                _buildWorldBackground(viewport, boardRect, t),
+                if (skin != null) ...[
+                  Positioned.fromRect(
+                    rect: boardRect,
+                    child: _buildBoard(boardRect.size, t, uiOpacity),
+                  ),
+                  Positioned.fill(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Opacity(
+                        opacity: uiOpacity,
+                        child: IgnorePointer(
+                          ignoring: _isCompleting,
+                          child: skin.buildTopBar(context, _topBarData),
+                        ),
                       ),
                     ),
-                  ],
-                );
-              },
+                  ),
+                ] else
+                  SafeArea(
+                    child: Column(
+                      children: [
+                        Opacity(
+                          opacity: uiOpacity,
+                          child: IgnorePointer(
+                            ignoring: _isCompleting,
+                            child: _buildTopBar(theme),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Expanded(
+                          child: _buildBoard(boardRect.size, t, uiOpacity),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             );
           },
-        ),
-      ),
+        );
+      },
     );
   }
 
+  PlayerLayoutTopBarData get _topBarData {
+    final tools = widget.showSeatLayoutTools;
+    final locked = _layoutModeController.isAnimating;
+    return PlayerLayoutTopBarData(
+      hint: _hint,
+      playerCount: _playerCount,
+      mode: _seatLayoutMode,
+      showShuffle: tools && widget.showShuffleButton,
+      showModes: tools && widget.showSeatLayoutModeButton,
+      onBack: _isCancelling ? null : () => unawaited(_cancel()),
+      onShuffle: locked ? null : _shuffle,
+      onMode: locked
+          ? null
+          : (mode) {
+              if (mode != _seatLayoutMode) _toggleSeatLayoutMode();
+            },
+    );
+  }
+
+  String get _hint => _selectedSlotIndex != null
+      ? GameLocale.select(
+          ko: '바꿀 상대 자리를 눌러 주세요.',
+          en: 'Tap the seat to swap with.',
+          zhHans: '请选择要交换的座位。',
+          zhHant: '請選擇要交換的座位。',
+        )
+      : GameLocale.select(
+          ko: '실제로 앉은 자리에 맞게 캐릭터를 옮겨 주세요.',
+          en: 'Move each character to the matching real seat.',
+          zhHans: '请将角色移到实际座位。',
+          zhHant: '請將角色移到實際座位。',
+        );
+
   Widget _buildTopBar(MosiSeatTheme theme) {
-    final hint = _selectedSlotIndex != null
-        ? GameLocale.select(
-            ko: '바꿀 상대 자리를 눌러 주세요.',
-            en: 'Tap the seat to swap with.',
-            zhHans: '请选择要交换的座位。',
-            zhHant: '請選擇要交換的座位。',
-          )
-        : GameLocale.select(
-            ko: '실제로 앉은 자리에 맞게 이름 카드를 옮겨 주세요.',
-            en: 'Move each name card to the matching real seat.',
-            zhHans: '请将姓名卡移到实际座位。',
-            zhHant: '請將姓名卡移到實際座位。',
-          );
+    final hint = _hint;
     final tools = widget.showSeatLayoutTools;
     final pillText = Text(
       hint,
@@ -983,7 +1074,8 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
   Widget _buildBoard(Size boardSize, double t, double uiOpacity) {
     final theme = widget.seatTheme;
     final metrics = _metricsFor(boardSize);
-    final positions = switch (_seatLayoutMode) {
+    final skin = widget.skin;
+    final base = switch (_seatLayoutMode) {
       SeatLayoutMode.corners => seatingCardTopLeftPositions(
         playerCount: _playerCount,
         boardSize: boardSize,
@@ -996,9 +1088,25 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
           cardSize: metrics.size,
         ),
     };
+    // 게임이 직접 정한 면 좌표는 규칙이므로 스킨이 다듬지 않습니다.
+    final ownSlots =
+        _seatLayoutMode == SeatLayoutMode.sides &&
+        widget.slotPositionsBuilder != null;
+    final positions = skin == null || ownSlots
+        ? base
+        : skin.arrangeSlots(
+            positions: base,
+            mode: _seatLayoutMode,
+            boardSize: boardSize,
+            cardSize: metrics.size,
+          );
     // 서버의 전략 윷 팀 규칙은 짝수 좌석=청군, 홀수 좌석=백군입니다.
     // 일반 4인 원형 자리의 아래 두 위치만 바꿔 각 팀을 좌우에 모읍니다.
-    _slotPositions = theme.teams != null && _playerCount == 4
+    // 면 자리는 짝수·홀수가 이미 마주 앉아 있어 그대로 둡니다.
+    _slotPositions =
+        theme.teams != null &&
+            _playerCount == 4 &&
+            _seatLayoutMode == SeatLayoutMode.corners
         ? [positions[0], positions[1], positions[3], positions[2]]
         : positions;
     final chairSize = _chairSizeFor(boardSize);
@@ -1009,19 +1117,23 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
         animation: _tour,
         builder: (context, _) => Stack(
           children: [
-            if (theme.teams != null && _playerCount == 4)
+            // 마주 앉는 면 자리에서는 카드마다 팀 이름이 있어 묶음 제목을 뺍니다.
+            if (theme.teams != null &&
+                _playerCount == 4 &&
+                _seatLayoutMode == SeatLayoutMode.corners)
               ..._buildTeamHeadings(
                 boardSize,
                 metrics,
                 theme.teams!,
                 uiOpacity,
               ),
-            _buildFlatTable(boardSize: boardSize, t: t),
+            if (skin == null) _buildFlatTable(boardSize: boardSize, t: t),
             _buildTable(boardSize: boardSize, t: t),
-            _buildTabletMarker(boardSize: boardSize, metrics: metrics, t: t),
+            if (skin == null)
+              _buildTabletMarker(boardSize: boardSize, metrics: metrics, t: t),
             // 자리 바꾸기 안내의 어둠입니다. 카드보다 아래에 깔아, 카드와
             // 불빛이 그 위에서 함께 움직이고 떠난 자리에는 빛이 남지 않습니다.
-            if (_tourShade > 0)
+            if (skin == null && _tourShade > 0)
               Positioned(
                 key: const Key('seat-layout-tour-shade'),
                 left: 0,
@@ -1039,7 +1151,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
             _buildSeatTourArrow(
               boardSize: boardSize,
               cardSize: metrics.size,
-              color: theme.button,
+              color: skin?.tourColor ?? theme.button,
             ),
             for (var seatIndex = 0; seatIndex < _playerCount; seatIndex++)
               _buildChair(
@@ -1056,35 +1168,56 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                 metrics: metrics,
                 t: t,
               ),
-            Positioned(
-              // 시안: 208x64, radius 12, 오른쪽·아래 28. 가장자리 여백을 받으면
-              // 판(SafeArea 안쪽) 기준이 아니라 화면 가장자리 기준으로 맞춥니다.
-              right: _doneButtonInset.dx,
-              bottom: _doneButtonInset.dy,
-              child: IgnorePointer(
-                ignoring: _isCompleting,
-                child: Opacity(
-                  opacity: uiOpacity,
-                  child: SizedBox(
-                    key: const Key('seat-layout-done'),
-                    width: 208,
-                    child: MosiButton(
-                      label: '설정 완료'.localized,
-                      background: theme.button,
-                      foreground: theme.buttonFg,
-                      shadowOffset: 5,
-                      height: 64,
-                      fontSize: 21,
-                      radius: 12,
-                      expand: true,
-                      onPressed: _layoutModeController.isAnimating
-                          ? null
-                          : _completeSetting,
+            if (skin != null)
+              Positioned(
+                right: skin.doneInset(boardSize).dx,
+                bottom: skin.doneInset(boardSize).dy,
+                child: IgnorePointer(
+                  ignoring: _isCompleting,
+                  child: Opacity(
+                    opacity: uiOpacity,
+                    child: Builder(
+                      key: const Key('seat-layout-done'),
+                      builder: (context) => skin.buildDoneButton(
+                        context,
+                        _layoutModeController.isAnimating
+                            ? null
+                            : _completeSetting,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              Positioned(
+                // 시안: 208x64, radius 12, 오른쪽·아래 28. 가장자리 여백을 받으면
+                // 판(SafeArea 안쪽) 기준이 아니라 화면 가장자리 기준으로 맞춥니다.
+                right: _doneButtonInset.dx,
+                bottom: _doneButtonInset.dy,
+                child: IgnorePointer(
+                  ignoring: _isCompleting,
+                  child: Opacity(
+                    opacity: uiOpacity,
+                    child: SizedBox(
+                      key: const Key('seat-layout-done'),
+                      width: 208,
+                      child: MosiButton(
+                        label: '설정 완료'.localized,
+                        background: theme.button,
+                        foreground: theme.buttonFg,
+                        shadowOffset: 5,
+                        height: 64,
+                        fontSize: 21,
+                        radius: 12,
+                        expand: true,
+                        onPressed: _layoutModeController.isAnimating
+                            ? null
+                            : _completeSetting,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -1216,6 +1349,23 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     );
     Widget heading(int slotIndex, MosiSeatTeamSide side) {
       final center = _slotCenterPixel(slotIndex, boardSize, metrics.size);
+      final skin = widget.skin;
+      if (skin != null) {
+        // 새 디자인은 위쪽 줄이 판 위에 떠 있어 팀 이름을 카드 바로 위에 둡니다.
+        return Positioned(
+          left: center.dx - width / 2,
+          width: width,
+          bottom: boardSize.height - center.dy + metrics.size.height * .72,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: opacity,
+              child: Builder(
+                builder: (context) => skin.buildTeamHeading(context, side),
+              ),
+            ),
+          ),
+        );
+      }
       return Positioned(
         left: center.dx - width / 2,
         top: 12,
@@ -1305,6 +1455,54 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     );
   }
 
+  Widget _card({
+    required PlayerLayoutPlayer player,
+    required int seatNumber,
+    required MosiSeatTeamSide? teamSide,
+    required int teamSeatNumber,
+    required _SeatCardMetrics metrics,
+    required bool isDragging,
+    required bool isSelected,
+  }) {
+    final skin = widget.skin;
+    if (skin == null) {
+      return _SeatCard(
+        player: player,
+        seatNumber: seatNumber,
+        teamSide: teamSide,
+        teamSeatNumber: teamSeatNumber,
+        metrics: metrics,
+        theme: widget.seatTheme,
+        isDragging: isDragging,
+        isSelected: isSelected,
+      );
+    }
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: _seatCardLabel(player, seatNumber, teamSide, teamSeatNumber),
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: Builder(
+          key: ValueKey('seat-card-${player.uid}'),
+          builder: (context) => skin.buildCard(
+            context,
+            PlayerLayoutCardData(
+              player: player,
+              seatNumber: seatNumber,
+              size: metrics.size,
+              selected: isSelected,
+              dragging: isDragging,
+              team: teamSide,
+              teamSeatNumber: teamSeatNumber,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPlayer({
     required int playerIndex,
     required Size boardSize,
@@ -1335,13 +1533,12 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
             ),
       onPanEnd: inputLocked ? null : (_) => _finishDragging(playerIndex),
       onPanCancel: inputLocked ? null : () => _finishDragging(playerIndex),
-      child: _SeatCard(
+      child: _card(
         player: player,
         seatNumber: slotIndex + 1,
         teamSide: teamSide,
         teamSeatNumber: slotIndex ~/ 2 + 1,
         metrics: metrics,
-        theme: widget.seatTheme,
         isDragging: isDragging,
         isSelected: _selectedSlotIndex == slotIndex,
       ),
@@ -1770,6 +1967,16 @@ class _SeatCardMetrics {
 
   double get avatarRadius => avatar * 0.25;
 
+  /// 스킨이 정한 카드 크기만 바꿉니다. 안쪽 모양은 스킨이 그립니다.
+  _SeatCardMetrics resized(Size value) => _SeatCardMetrics(
+    size: value,
+    avatar: avatar,
+    radius: radius,
+    nicknameSize: nicknameSize,
+    padding: padding,
+    gap: gap,
+  );
+
   _SeatCardMetrics scaled(double scale) => _SeatCardMetrics(
     size: Size(size.width * scale, size.height * scale),
     avatar: avatar * scale,
@@ -1849,21 +2056,12 @@ class _SeatCardState extends State<_SeatCard> with TickerProviderStateMixin {
     return Semantics(
       button: true,
       selected: widget.isSelected,
-      label: teamSide == null
-          ? GameLocale.select(
-              ko: '${widget.seatNumber}번 자리 ${widget.player.nickname}',
-              en: 'Seat ${widget.seatNumber}, ${widget.player.nickname}',
-              zhHans: '${widget.seatNumber} 号座位，${widget.player.nickname}',
-              zhHant: '${widget.seatNumber} 號座位，${widget.player.nickname}',
-            )
-          : GameLocale.select(
-              ko: '${teamSide.name} ${widget.teamSeatNumber}번 자리 ${widget.player.nickname}',
-              en: '${teamSide.name}, seat ${widget.teamSeatNumber}, ${widget.player.nickname}',
-              zhHans:
-                  '${teamSide.name} ${widget.teamSeatNumber} 号座位，${widget.player.nickname}',
-              zhHant:
-                  '${teamSide.name} ${widget.teamSeatNumber} 號座位，${widget.player.nickname}',
-            ),
+      label: _seatCardLabel(
+        widget.player,
+        widget.seatNumber,
+        teamSide,
+        widget.teamSeatNumber,
+      ),
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,

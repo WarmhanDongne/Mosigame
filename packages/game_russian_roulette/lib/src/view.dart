@@ -115,6 +115,26 @@ class RussianRouletteView {
   /// 게임이 시작된 서버 시각(ms)입니다. 다시 시작한 게임을 이전 게임과 구분합니다.
   final int startedAt;
 
+  /// 게임을 끝낸 마지막 한 발을 발포 결과 단계처럼 다시 보여 줄 때 씁니다.
+  RussianRouletteView asLastShot() => RussianRouletteView(
+    loaded: loaded,
+    status: 'playing',
+    phase: 'outcome',
+    round: round,
+    targetUid: targetUid,
+    deadlineAt: deadlineAt,
+    choiceCount: choiceCount,
+    spinCount: spinCount,
+    players: players,
+    actions: actions,
+    winnerUid: winnerUid,
+    shotBlocked: shotBlocked,
+    eliminatedUid: eliminatedUid,
+    paused: paused,
+    phaseStartedAt: phaseStartedAt,
+    startedAt: startedAt,
+  );
+
   bool get finished => status == 'finished';
   List<RoulettePlayerView> get orderedPlayers =>
       players.values.toList()

@@ -2,30 +2,6 @@ import 'package:flutter/material.dart';
 
 /// 두 시즌 시안 ZIP에서 추출한 배경과 배치. 게임 패키지는 이 맵을 참조하지 않습니다.
 abstract final class SeasonalThemeArt {
-  static const storeCanvasSize = Size(1280, 800);
-  static const storeNarrowAspectRatio = 1.2;
-  static const storeNarrowBackdropBlur = 24.0;
-  static const storeEdgeFadeFraction = .09;
-  static const storeLayouts = <String, SeasonalStoreLayout>{
-    'christmas': SeasonalStoreLayout(
-      backgroundRect: Rect.fromLTWH(-11, 26, 1303, 734),
-      bookCenters: [363, 544, 726, 908],
-      bookTop: 334,
-      bookScale: .65,
-    ),
-    'halloween': SeasonalStoreLayout(
-      backgroundRect: Rect.fromLTWH(0, 0, 1280, 800),
-      bookCenters: [307, 534, 762, 989],
-      bookTop: 341,
-      bookScale: .82,
-    ),
-    'new-year': SeasonalStoreLayout(
-      backgroundRect: Rect.fromLTWH(0, 0, 1280, 800),
-      bookCenters: [270, 518, 765, 1013],
-      bookTop: 336,
-      bookScale: .82,
-    ),
-  };
   static const backgrounds = <String, Map<String, String>>{
     'christmas': {
       'auth': 'winter_lobby_bg_b54233cc.jpg',
@@ -110,39 +86,11 @@ abstract final class SeasonalThemeArt {
   static const lobbyFooterScrimStartOpacity = 0.0;
   static const lobbyFooterScrimEndOpacity = .95;
   static const lobbyFooterGradientStops = <double>[0, .3];
-  static const storeIntroDuration = Duration(milliseconds: 800);
-  static const storeImageFadeStart = .05;
-  static const storeImageFadeEnd = .45;
-  static const storeUiFadeStart = .35;
-  static const storeUiFadeEnd = .85;
-  static const storeOffImages = <String, String>{
-    'halloween': 'assets/images/seasonal/halloween_store_off.jpg',
-    'new-year': 'assets/images/seasonal/newyear_store_off.jpg',
-  };
-
-  static const storeSignSubtitles = <String, String>{
-    'christmas': 'CHRISTMAS SLEIGH',
-    'new-year': 'NEW YEAR EVE',
-  };
   static const noticeIconAssets = <String, String>{
     'christmas': 'assets/images/seasonal/christmas_notice_icon.svg',
     'halloween': 'assets/images/seasonal/halloween_notice_icon.svg',
     'new-year': 'assets/images/seasonal/newyear_notice_icon.svg',
   };
-  static const noticeLabels = <String, String>{
-    'christmas': 'CHRISTMAS',
-    'halloween': 'HALLOWEEN',
-    'new-year': 'NEW YEAR',
-  };
-  static const noticePhoneMaxWidth = 300.0;
-  static const noticeIconDiameter = 76.0;
-  static const noticeIconSize = 42.0;
-  static const noticeIconTop = -38.0;
-  static const noticeButtonHeight = 40.0;
-  static const noticeTitleSize = 19.0;
-  static const noticeBodySize = 13.0;
-  static const noticeActionGap = 9.0;
-  static const noticeCardPadding = EdgeInsets.fromLTRB(20, 48, 20, 20);
   static const fireworkColors = <Color>[
     Color(0xFFFFD36B),
     Color(0xFFFC8BC5),
@@ -176,20 +124,4 @@ abstract final class SeasonalThemeArt {
         images[scene] ?? (scene == 'generic' ? images['detail'] : null);
     return file == null ? null : 'assets/images/seasonal/$file';
   }
-}
-
-/// ZIP의 1280×800 상점 시안에서 측정한 배경과 네 책칸 좌표입니다.
-/// 같은 좌표계로 함께 변환하므로 화면 비율이 달라도 커버와 매대가 어긋나지 않습니다.
-class SeasonalStoreLayout {
-  const SeasonalStoreLayout({
-    required this.backgroundRect,
-    required this.bookCenters,
-    required this.bookTop,
-    required this.bookScale,
-  });
-
-  final Rect backgroundRect;
-  final List<double> bookCenters;
-  final double bookTop;
-  final double bookScale;
 }

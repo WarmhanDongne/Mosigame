@@ -304,6 +304,22 @@ void main() {
     },
   );
 
+  test('로그인하지 않는 태블릿은 기기 계정의 게임을 읽거나 섞지 않는다', () async {
+    final db = _Database();
+    final auth = _Auth();
+    final service = GameService(
+      firestore: db,
+      auth: auth,
+      functions: _Functions(),
+      usesAccountOwnership: false,
+    );
+    final games = service.fetchGames();
+    auth.currentUser = _User('other');
+    db.catalog.complete(_Catalog());
+    expect((await games).map((game) => game.id), ['free']);
+    expect(db.reads, ['games']);
+  });
+
   test('an old account response is rejected', () async {
     final db = _Database();
     final auth = _Auth();

@@ -2,7 +2,7 @@
 // 인원 부족 중단의 즉시 종료 (C-11)
 //
 // `game_common_interruption_finish_now`의 본체인 순수 함수를 검증합니다.
-// onCall 래퍼(finish-now.js)는 import하지 않으므로 Firebase 초기화가 필요
+// onCall 래퍼는 import하지 않으므로 Firebase 초기화가 필요
 // 없습니다. 중단 상태는 직접 만들지 않고 beginGameInterruption으로 만들어
 // 서버와 같은 방식으로 canContinue·eligibleVoterUids가 계산되게 합니다.
 // =========================================================================

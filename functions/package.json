@@ -48,7 +48,10 @@
     "typescript": "^5.9.3"
   },
   "overrides": {
-    "brace-expansion": "2.1.7"
+    "brace-expansion": "2.1.7",
+    "jwks-rsa": {
+      "jose": "5.10.0"
+    }
   },
   "private": true
 }

@@ -6,6 +6,7 @@ import {
   createControllerSessionId,
 } from "../lib/room/controller-session.js";
 import {
+  activeGroupUids,
   collectGroupOwnedGameIds,
   deletedRoomReservationPath,
   isGameAccessibleToGroup,
@@ -228,6 +229,19 @@ test("무료 게임은 항상 허용하고 유료 게임은 그룹 보유자에�
     isGameAccessibleToGroup("paid", "paid_game", [["another_game"]]),
     false,
   );
+});
+
+test("그룹에는 들어와 있는 참가자만 있고 태블릿은 없다", () => {
+  assert.deepEqual(activeGroupUids({
+    controllerUid: "tablet",
+    players: {
+      one: {role: "player", status: "active"}, two: {},
+      left: {role: "player", status: "left"}, watcher: {role: "spectator", status: "active"},
+    },
+  }), ["one", "two"]);
+  assert.deepEqual(activeGroupUids({controllerUid: "tablet"}), []);
+  // 한 계정으로 태블릿을 열고 휴대폰으로 참가했으면 참가자로 셉니다.
+  assert.deepEqual(activeGroupUids({controllerUid: "one", players: {one: {}}}), ["one"]);
 });
 
 test("그룹 보유 게임 ID는 문자열만 중복 없이 합친다", () => {

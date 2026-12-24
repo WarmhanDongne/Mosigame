@@ -10,7 +10,6 @@ import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/store/services/game_bundle_service.dart';
-import 'package:project00/platform/home/phone/widgets/phone_game_card.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_service.dart';
@@ -211,40 +210,6 @@ void main() {
     expect(selected, 0);
     expect(opened, 0);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('휴대폰 카드 소개는 현재 언어의 Firestore 값을 사용한다', (tester) async {
-    final game = GameInfo.fromJson({
-      'id': 'liars',
-      'name': '라이어스',
-      'localizedNames': {'en': 'Liars', 'zh-Hant': '騙子'},
-      'description': '한국어 소개',
-      'localizedDescriptions': {'en': 'English description', 'zh-Hant': '繁體介紹'},
-    });
-
-    Future<void> pump(Locale locale) => tester.pumpWidget(
-      MaterialApp(
-        locale: locale,
-        supportedLocales: const [
-          Locale('ko'),
-          Locale('en'),
-          Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
-          Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-        ],
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: Scaffold(body: PhoneGameCard(gameInfo: game)),
-      ),
-    );
-
-    await pump(const Locale('en'));
-    expect(find.text('English description'), findsOneWidget);
-    expect(find.text('한국어 소개'), findsNothing);
-
-    await pump(
-      const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-    );
-    expect(find.text('繁體介紹'), findsOneWidget);
-    expect(find.text('English description'), findsNothing);
   });
 
   testWidgets('책 이름은 현재 언어의 Firestore 이름을 사용한다', (tester) async {
