@@ -1,6 +1,6 @@
 # Cloud Functions 정리
 
-## 2026-12-25 — 게임마다 함수 하나·서버 판 수·튜토리얼 기록 이전 (배포 전)
+## 2026-12-25 — 게임마다 함수 하나·서버 판 수·튜토리얼 기록 이전 (TEST 배포, 운영 배포 전)
 
 ### 게임 명령을 싱가포르 함수 하나로
 
@@ -37,7 +37,19 @@
 Realtime Database·Firestore 규칙 → 함수 → 운영페이지 → 앱 순서입니다. 로컬 Emulator 검사는
 `node tool/emulator/run.mjs game-commands.test.mjs`입니다.
 
-## 2026-12-25 — 통계 게임 9개·탈퇴 기록·끝난 판 명령 기록 (배포 전)
+`recordGameUsage`는 실패하면 다시 실행되는 새 트리거라, 처음 만들 때만 Firebase CLI가 `--force`를
+요구합니다. 전체 배포에 붙이지 말고 이 함수 하나만 `--only functions:<codebase>:recordGameUsage --force`로
+먼저 만든 뒤, 나머지는 원래 명령으로 배포합니다.
+
+### TEST 배포 기록 (2026-12-25 04:19 KST)
+
+- `ban-pick-simulator`에 커밋 `b66cdbe7`의 Realtime Database·Firestore 규칙과 함수 130개를 올렸습니다.
+  규칙은 저장소와 같고, 함수 130개가 모두 ACTIVE이며 같은 source hash입니다.
+- 로그인 없이 부른 묶음 함수 8개는 `UNAUTHENTICATED`, 없는 `command`는 `UNIMPLEMENTED`로 거절합니다.
+- TEST 운영페이지 Hosting과 운영 `project0000-ec01e`에는 올리지 않았습니다. 실기기에서 한 판을
+  끝까지 하고 `gameStatsDaily`에 쌓이는지는 아직 확인하지 않았습니다.
+
+## 2026-12-25 — 통계 게임 9개·탈퇴 기록·끝난 판 명령 기록 (TEST 배포, 운영 배포 전)
 
 - `getOperationsUsage`: 세 게임만 돌려주던 집계를 등록 게임 9개로 늘렸습니다. 응답 모양은 같고
   `games`에 항목이 추가됩니다.
@@ -49,7 +61,7 @@ Realtime Database·Firestore 규칙 → 함수 → 운영페이지 → 앱 순�
 - 서울·싱가포르 비교 도구는 `tool/region_probe/`에 있습니다. 앱 함수와 다른 codebase라 여기 함수
   목록과 배포에 들어가지 않습니다. TEST에서 재고 나서 비교 함수 2개를 지웠습니다.
 
-## 2026-12-25 — 방 전체를 다시 읽던 세 곳 줄이기 (배포 전)
+## 2026-12-25 — 방 전체를 다시 읽던 세 곳 줄이기 (TEST 배포, 운영 배포 전)
 
 방에는 명령 기록(`sessionOperations`)이 계속 쌓여, 방 전체를 읽는 함수는 오래 놀수록 받는
 양이 늘어납니다. 결과는 그대로 두고 읽는 범위만 줄였습니다.
@@ -64,7 +76,7 @@ Realtime Database·Firestore 규칙 → 함수 → 운영페이지 → 앱 순�
 - callable 이름, 입력·응답, 저장 데이터는 그대로입니다. 회귀 테스트는
   `functions/test/room-read-scope.test.mjs`입니다.
 
-## 2026-12-25 — 로그인 없는 태블릿 (배포 전)
+## 2026-12-25 — 로그인 없는 태블릿 (TEST 배포, 운영 배포 전)
 
 - `createRealtimeRoom`은 가입 완료를 확인하지 않습니다. 태블릿은 익명 인증만 하고 방을
   만듭니다. 인증 자체는 여전히 필요하고, `validateRealtimeRoom`·`joinRealtimeRoom`은
@@ -123,27 +135,27 @@ TEST와 운영의 위 두 함수만 선택 배포했습니다. 실기기에서 �
 하는 일은 [`cloud-functions.tsv`](cloud-functions.tsv)에 있다. 아래 과거 배포 기록의 함수 수는
 그때의 수치이므로 지금 수로 쓰지 않는다.
 
-지금 source는 **121개**다: callable 108, RTDB 트리거 9, 주기 작업 4. HTTP 함수는 없다.
+지금 source는 **130개**다: callable 116, RTDB 트리거 10, 주기 작업 4. HTTP 함수는 없다.
 
 | 영역 | callable | 트리거 | 주기 | 합계 |
 | --- | ---: | ---: | ---: | ---: |
 | 방·세션 | 16 | 4 | 1 | 21 |
 | 인증 | 10 | 0 | 1 | 11 |
-| 플레이 기록·도전과제 | 1 | 1 | 0 | 2 |
+| 플레이 기록·도전과제·판 수 | 1 | 2 | 0 | 3 |
 | 알림 | 3 | 2 | 0 | 5 |
 | 운영 화면 | 5 | 0 | 0 | 5 |
-| 게임 공용(중단·준비·결과 확인) | 7 | 2 | 2 | 11 |
-| Liar's Poker | 11 | 0 | 0 | 11 |
-| Final Call | 12 | 0 | 0 | 12 |
-| Mafia | 13 | 0 | 0 | 13 |
-| Holdem | 7 | 0 | 0 | 7 |
-| Yut 계열 | 9 | 0 | 0 | 9 |
-| Russian Roulette | 7 | 0 | 0 | 7 |
-| ELEVEN | 7 | 0 | 0 | 7 |
+| 게임 공용(중단·준비·결과 확인) | 8 | 2 | 2 | 12 |
+| Liar's Poker | 12 | 0 | 0 | 12 |
+| Final Call | 13 | 0 | 0 | 13 |
+| Mafia | 14 | 0 | 0 | 14 |
+| Holdem | 8 | 0 | 0 | 8 |
+| Yut 계열 | 10 | 0 | 0 | 10 |
+| Russian Roulette | 8 | 0 | 0 | 8 |
+| ELEVEN | 8 | 0 | 0 | 8 |
 
 | 환경 | 확인한 상태 |
 | --- | --- |
-| TEST `ban-pick-simulator` | 2026-12-24 22:41 KST 배포본에 121개가 모두 있고 이름이 source와 같다. 그 뒤 고친 가입·닉네임·캐릭터 보유·로그인 없는 태블릿 서버 코드는 아직 없다 |
+| TEST `ban-pick-simulator` | 2026-12-25 04:19 KST 배포본에 130개가 모두 있고 이름·리전이 source와 같다 |
 | 운영 `project0000-ec01e` | 이번에 조회하지 않았다. 운영 함수 수와 버전은 이 문서로 판단하지 않는다 |
 
 앱이 아직 부르지 않는 callable은 `requestRealtimeRoomPayment`, `cancelRealtimeRoomPayment`,
@@ -235,7 +247,7 @@ completeGuestOnboarding, markGuestAccountLinked, updateUserProfile. `checkEmailD
 `joinRealtimeRoom`은 도전과제·상점 캐릭터일 때만 `users/{uid}`를 읽어 보유를 확인한다
 (`common/collectible-characters.ts`). 가지지 않았으면 입장은 허용하고 방에서 쓰던 캐릭터나 `cat`을 쓴다.
 `deleteAccount`는 `uid`가 같은 예약도 프로필과 함께 지운다. 이 처리 전에 탈퇴한 계정의 예약은
-남아 있으며 별도 정리가 필요하다(2026-12-25, 미배포). RTDB와 Firestore의 `tutorialProgress/{uid}`도 함께 지운다.
+남아 있으며 별도 정리가 필요하다(2026-12-25 TEST 배포, 운영 미배포). RTDB와 Firestore의 `tutorialProgress/{uid}`도 함께 지운다.
 `markGuestAccountLinked`는 게스트 계정에 구글·애플·이메일을 연결한 뒤 온보딩의 로그인 방식만
 바꾼다. uid가 같아 프로필·구매·기록은 옮기지 않는다.
 추가로 `completeGuestOnboarding`은 Firebase 익명 토큰과 provider 없는 Auth 계정을

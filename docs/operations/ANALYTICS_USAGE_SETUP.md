@@ -2,7 +2,7 @@
 
 2026-12-18 기준. `jinsung`의 앱 이벤트와 관리자 전용 `getOperationsUsage`는 TEST 및 운영에서 별도 Analytics 속성을 사용하도록 구현했고, 운영 콘솔은 두 환경의 callable을 실제로 호출합니다. `ban-pick-simulator`의 `mosigame-test:getOperationsUsage`와 `project0000-ec01e`의 `getOperationsUsage`를 각각 선택 배포했습니다. TEST GA4 속성 ID는 557234502로 확인했고, TEST 전용 조회 계정을 생성했으며 Data API와 Admin API를 활성화했습니다. GA 속성 Viewer 권한, 14개월 보관 설정과 실기기 전송은 아직 확인되지 않았습니다.
 
-## 세는 게임과 동의 설정 (2026-12-25, 배포 전)
+## 세는 게임과 동의 설정 (2026-12-25, 함수 TEST 배포, 운영 배포 전)
 
 - 등록한 게임 9개(파이널콜, 라이어스포커, 러시안룰렛, 일레븐, 텍사스 홀덤, 마피아, 윷놀이, 전략 윷놀이, 전략 윷놀이 에디션)를 모두 셉니다. 그전에는 앞의 세 게임만 셌고 나머지는 앱과 서버 양쪽에서 버려졌으므로 과거 값은 채울 수 없습니다.
 - 게임을 추가하면 앱 `UsageTelemetry.games`, 서버 `functions/src/operations/usage.ts`, 운영페이지 `public/operations/usage.js`, 미리보기 `preview-fixtures.js`를 함께 고칩니다. `functions/test/usage-game-parity.test.mjs`가 앱 등록 게임과 네 목록을 비교합니다.
@@ -12,7 +12,7 @@
 - 윷놀이·전략 윷놀이 휴대폰에는 규칙 버튼이 없어 휴대폰 룰북 열람 값이 나오지 않습니다.
 - 동의는 휴대폰의 내 정보와 태블릿 로비 위쪽의 방패 버튼(개인정보 설정)에서 켜고 끕니다. 게임 시작·종료는 태블릿만 세므로 **태블릿에서 동의한 판만** 통계에 들어갑니다. 전체 판 수가 아닙니다.
 
-## 서버가 센 전체 판 수 (2026-12-25, 배포 전)
+## 서버가 센 전체 판 수 (2026-12-25, 규칙·함수 TEST 배포, 운영 배포 전)
 
 - 이용 현황 맨 위의 '전체 게임 수 · 서버 집계'는 Firestore `gameStatsDaily`를 직접 읽습니다. 동의와
   상관없이 모든 판을 세므로 전체 규모는 이 표로 보고, 아래 Analytics는 동의한 태블릿의 행동을 볼 때 씁니다.
