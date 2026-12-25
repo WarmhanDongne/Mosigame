@@ -34,7 +34,7 @@ import 'package:game_kit/services/game_callable_router.dart';
 /// - 멱등 재전송용 `commandId` 생성
 /// - 콜드스타트 예열 호출
 ///
-/// **오류는 감싸지 않고 그대로 올려보냅니다.** `userErrorMessage`와 마피아
+/// **오류는 감싸지 않고 그대로 올려보냅니다.** `userErrorMessage`와 게임
 /// 컨트롤러가 `FirebaseFunctionsException`의 `code`와 서버가 내려준 한국어
 /// `message`를 직접 읽기 때문입니다. 자체 예외로 포장하면 그 두 값이 가려져
 /// 사용자에게 일반 문구만 보이게 됩니다.
@@ -450,10 +450,6 @@ String _commandLabel(String functionName) => switch (functionName) {
   'game_final_call_complete_turn' => '파이널콜 카드 교체',
   'game_final_call_declare' => '파이널콜 CALL 선언',
   'game_final_call_submit_hand' => '파이널콜 최종 카드 제출',
-  'game_holdem_act' => '홀덤 행동',
-  'game_holdem_complete_dealing' => '홀덤 카드 배분 완료',
-  'game_holdem_timeout_turn' => '홀덤 턴 시간 초과',
-  'game_holdem_complete_result' => '홀덤 핸드 결과 완료',
   'game_eleven_pick_draw_tile' => '일레븐 공용 타일 뽑기',
   'game_eleven_submit_tile' => '일레븐 타일 제출',
   'game_eleven_timeout_turn' => '일레븐 제출 시간 초과',

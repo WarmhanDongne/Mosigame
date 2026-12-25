@@ -47,9 +47,7 @@ type FinishedRoom = {
 };
 
 /** 규칙대로 승부가 난 판만 기록합니다. 진행자 종료·인원 부족은 세지 않습니다. */
-export const SETTLED_REASONS = new Set([
-  "winner", "draw", "citizenWin", "mafiaWin", "neutralWin",
-]);
+export const SETTLED_REASONS = new Set(["winner", "draw"]);
 const RECENT_GAMES = 40;
 /** 도전과제 목표(30명)보다 넉넉한 상한입니다. 문서가 끝없이 커지지 않게 합니다. */
 const MAX_CO_PLAYERS = 500;

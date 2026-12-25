@@ -20,9 +20,7 @@ final _rules = [
 
 const _games = {
   'liars_poker': '라이어스 포커',
-  'mafia': '마피아',
   'final_call': '파이널콜',
-  'holdem': '텍사스 홀덤',
   'eleven': '일레븐',
   'strategy_yut': '전략 윷놀이',
 };

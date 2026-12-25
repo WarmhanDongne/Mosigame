@@ -103,10 +103,10 @@ test('다시 시작 가능 인원 표가 이슈의 게임별 인원과 같다', 
   assert.deepEqual(allowed('russian_roulette'), [2, 3, 4, 5, 6, 7, 8]);
   assert.deepEqual(allowed('eleven'), [2]);
   assert.deepEqual(allowed('final_call'), [4, 6]);
-  for (const id of ['yut', 'strategy_yut', 'mafia', 'holdem', undefined]) {
+  for (const id of ['yut', 'strategy_yut', 'strategy_yut_edition', undefined]) {
     assert.equal(hasRestartPlayerPolicy(id), false, `${id}는 이번 범위가 아닙니다.`);
   }
-  assert.throws(() => canRestartWithPlayerCount('mafia', 4));
+  assert.throws(() => canRestartWithPlayerCount('yut', 4));
 });
 
 test('자리 번호 재매김은 앉은 순서를 유지하고 입력을 바꾸지 않는다', () => {

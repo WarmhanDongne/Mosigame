@@ -9,10 +9,11 @@ AI는 루트 [`AGENTS.md`](../AGENTS.md) 하나에서 시작합니다. 모든 �
 | --- | --- |
 | [`CURRENT_PROJECT.md`](CURRENT_PROJECT.md) | 현재 버전, 게임 공개 계획, 패키지·Functions 기준 |
 | [`ENGINEERING_CONTRACT.md`](engineering/ENGINEERING_CONTRACT.md) | 완료 조건, 작업 트리 보호, 승인 경계 |
+| [`CODE_STRUCTURE_GUIDE.md`](engineering/CODE_STRUCTURE_GUIDE.md) | 새 파일을 어디에 어떤 이름으로 둘지 정한 코드 구조 기준 (새 파일·코드 이동 전 필수) |
 | [`AI_UI_DESIGN_GUIDE.md`](engineering/AI_UI_DESIGN_GUIDE.md) | AI·개발자가 새 UI를 재사용 구조와 테마 토큰에 맞춰 구현하는 규칙 |
 | [`ARCHITECTURE.md`](engineering/ARCHITECTURE.md) | 앱·게임·서버·데이터 책임과 패키지 구조 |
 | [`PROJECT_CLI.md`](engineering/PROJECT_CLI.md) | 검증 명령, 플랫폼 실행 경로, exit code |
-| [`CLOUD_FUNCTIONS.md`](engineering/CLOUD_FUNCTIONS.md) | 현재 Functions source inventory와 배포 경계 |
+| [`CLOUD_FUNCTIONS.md`](engineering/CLOUD_FUNCTIONS.md) | 현재 Functions source inventory와 배포 경계. 함수별 목록은 [`cloud-functions.tsv`](engineering/cloud-functions.tsv) |
 | [`NEW_GAME_GUIDE.md`](engineering/NEW_GAME_GUIDE.md) | 새 게임의 패키지·서버·카탈로그·검증 순서 |
 | [`GAME_RULEBOOK_GUIDE.md`](design/GAME_RULEBOOK_GUIDE.md) | 게임 안 룰북·조작 안내 디자인 규칙과 Claude용 프롬프트 |
 | [`DEVELOPMENT_GUIDE.md`](development/DEVELOPMENT_GUIDE.md) | 개발환경, TEST·local 실행, dependency 준비 |
@@ -46,7 +47,6 @@ AI는 루트 [`AGENTS.md`](../AGENTS.md) 하나에서 시작합니다. 모든 �
 ## 더 이상 현재 기준으로 사용하지 않는 자료
 
 - `GAME_PACKAGE_FILE_REFERENCE.md`: 2026-09 시점 자동 추출본으로 현재 패키지와 링크가 다름
-- `cloud-functions.tsv`: 과거 67개 목록으로 현재 `functions/src/index.ts`와 다름
 - `GAME_CODE_REVIEW_GUIDE.md`: 과거 세 게임 중심 리뷰 순서. 현재 구조는 Architecture 우선
 - `STORE_RELEASE_CHECKLIST.md`: 1.0.0 출시 준비 기록. 현재 절차는 Test and release guide 우선
 - `DEVELOPMENT_ENVIRONMENT_PLAN.md`: 환경 구축 과정 기록. 현재 절차는 Development guide 우선

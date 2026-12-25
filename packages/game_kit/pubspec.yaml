@@ -36,8 +36,6 @@ flutter:
     - assets/images/phone_result/
     - assets/sounds/
     - assets/images/reconnect/
-    - assets/images/patch/
-    - assets/images/others/
     - assets/images/character/
     - assets/images/character/christmas/
     - assets/images/character_float/

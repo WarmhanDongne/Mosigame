@@ -78,26 +78,6 @@ game_final_call_start_next_round	onCall	파이널콜	asia-northeast3		final-call
 game_final_call_end_game	onCall	파이널콜	asia-northeast3		final-call/end-game.ts	게임 종료. finished 상태를 먼저 전달해 전 기기가 인식
 game_final_call_clear_game	onCall	파이널콜	asia-northeast3		final-call/clear-game.ts	방·참가자는 유지하고 rooms/{code}/game 만 삭제
 game_final_call_leave_game	onCall	파이널콜	asia-northeast3		final-call/leave-game.ts	게임 도중 퇴장
-game_mafia_start_game	onCall	마피아	asia-northeast3		mafia/start-game.ts	역할 배분하고 게임 시작. 역할 구성은 태블릿이 고른 값
-game_mafia_confirm_role	onCall	마피아	asia-northeast3		mafia/role-reveal.ts	내 역할 카드를 확인했다고 알림. 전원 확인하면 곧바로 밤으로
-game_mafia_complete_role_reveal	onCall	마피아	asia-northeast3		mafia/role-reveal.ts	태블릿 배분 연출 종료. 미확인자가 있어도 넘어감 — 한 명 때문에 판이 멈추지 않게
-game_mafia_submit_night_action	onCall	마피아	asia-northeast3		mafia/night.ts	밤 행동 대상 제출. 마감 전엔 여러 번 바꿀 수 있음
-game_mafia_timeout_night	onCall	마피아	asia-northeast3		mafia/night.ts	밤 마감. 안 고른 사람은 아무 일도 안 한 것으로 처리
-game_mafia_complete_morning	onCall	마피아	asia-northeast3		mafia/morning.ts	아침 발표 연출 종료. 여기서 첫 번째 승패 판정
-game_mafia_end_discussion	onCall	마피아	asia-northeast3		mafia/day.ts	토론 조기 종료에 한 표. 생존자 과반수가 누르면 투표로
-game_mafia_timeout_day	onCall	마피아	asia-northeast3		mafia/day.ts	토론 시간 종료 → 투표
-game_mafia_submit_vote	onCall	마피아	asia-northeast3		mafia/vote.ts	비밀 투표. 누가 누굴 찍었는지는 server 에만, public 엔 제출 인원수만
-game_mafia_timeout_vote	onCall	마피아	asia-northeast3		mafia/vote.ts	투표 마감. 미제출은 기권
-game_mafia_complete_vote_result	onCall	마피아	asia-northeast3		mafia/vote.ts	개표·처형 연출 종료. 여기서 두 번째 승패 판정
-game_mafia_end_game	onCall	마피아	asia-northeast3		mafia/end-game.ts	게임 종료
-game_mafia_leave_game	onCall	마피아	asia-northeast3		mafia/end-game.ts	참가자가 스스로 나감. 자기 참가 자격만 제거하고 남은 인원으로 진행 여부를 판정
-game_holdem_start_game	onCall	홀덤	asia-northeast3		holdem/start-game.ts	태블릿이 토너먼트 시작 · 다시하기
-game_holdem_complete_dealing	onCall	홀덤	asia-northeast3		holdem/complete-dealing.ts	카드 분배 연출 종료
-game_holdem_act	onCall	홀덤	asia-northeast3		holdem/act.ts	내 차례 행동(폴드·체크·콜·벳·레이즈·올인) 제출. 화면이 옛 상태면 거절
-game_holdem_timeout_turn	onCall	홀덤	asia-northeast3		holdem/timeout-turn.ts	시간이 지난 차례를 서버가 대신 처리
-game_holdem_complete_result	onCall	홀덤	asia-northeast3		holdem/complete-result.ts	핸드 결과 연출 종료 → 다음 핸드 또는 토너먼트 종료
-game_holdem_end_game	onCall	홀덤	asia-northeast3		holdem/end-game.ts	게임 종료
-game_holdem_leave_game	onCall	홀덤	asia-northeast3		holdem/leave-game.ts	게임 도중 퇴장
 game_yut_start_game	onCall	윷놀이	asia-northeast3		yut/callables.ts	태블릿이 새 판 시작 · 다시하기. 전략 윷놀이도 같은 함수를 씀
 game_yut_begin_throw	onCall	윷놀이	asia-northeast3		yut/callables.ts	윷을 흔들기 시작했음을 알려 태블릿에 표시
 game_yut_roll	onCall	윷놀이	asia-northeast3		yut/callables.ts	윷 던지기. 6초 넘게 흔들면 낙
@@ -124,8 +104,6 @@ game_eleven_leave_game	onCall	일레븐	asia-northeast3		eleven/callables.ts	게
 game_common_command	onCall	게임 공용	asia-southeast1		game-commands.ts	공용 복구 명령을 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
 game_eleven_command	onCall	일레븐	asia-southeast1		game-commands.ts	일레븐 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
 game_final_call_command	onCall	파이널콜	asia-southeast1		game-commands.ts	파이널콜 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
-game_holdem_command	onCall	홀덤	asia-southeast1		game-commands.ts	홀덤 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
 game_liars_poker_command	onCall	라이어스포커	asia-southeast1		game-commands.ts	라이어스포커 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
-game_mafia_command	onCall	마피아	asia-southeast1		game-commands.ts	마피아 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
 game_russian_roulette_command	onCall	러시안 룰렛	asia-southeast1		game-commands.ts	러시안 룰렛 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
 game_yut_command	onCall	윷놀이	asia-southeast1		game-commands.ts	윷놀이 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀

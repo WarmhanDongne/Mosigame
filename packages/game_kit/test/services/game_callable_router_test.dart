@@ -16,15 +16,15 @@ void main() {
   });
 
   test('게임 명령은 싱가포르 묶음 함수로 가고 원래 이름을 함께 보낸다', () async {
-    await router.call('game_holdem_act', {
+    await router.call('game_eleven_submit_tile', {
       'roomCode': 'ABCDE',
       'commandId': 'c1',
     });
     await router.call('game_common_operation_status', {'roomCode': 'ABCDE'});
     expect(server.calls, [
       (
-        'singapore/game_holdem_command',
-        'roomCode=ABCDE commandId=c1 command=game_holdem_act',
+        'singapore/game_eleven_command',
+        'roomCode=ABCDE commandId=c1 command=game_eleven_submit_tile',
       ),
       (
         'singapore/game_common_command',
@@ -49,7 +49,7 @@ void main() {
       'seoul/game_yut_roll',
     ]);
     // 다른 게임의 묶음 함수는 그대로 씁니다.
-    expect(router.targetOf('game_holdem_act'), 'game_holdem_command');
+    expect(router.targetOf('game_eleven_submit_tile'), 'game_eleven_command');
   });
 
   test('방이 없다는 답이면 묶음 함수를 계속 쓴다', () async {

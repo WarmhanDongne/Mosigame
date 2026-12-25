@@ -18,23 +18,23 @@ test("a seat signal needs an active player while seating and has a short cooldow
 
 test("a pay request moves forward only, and a new one replaces an unanswered one", () => {
   const waiting = room("waiting");
-  openPayRequest(waiting, {id: "1", gameId: "mafia", payerUid: "a", now: 0});
-  openPayRequest(waiting, {id: "2", gameId: "mafia", payerUid: "b", now: 10});
+  openPayRequest(waiting, {id: "1", gameId: "strategy_yut_edition", payerUid: "a", now: 0});
+  openPayRequest(waiting, {id: "2", gameId: "strategy_yut_edition", payerUid: "b", now: 10});
   assert.equal(waiting.payRequests.a.status, "canceled");
   assert.throws(() => updatePayRequest(waiting, {id: "1", payerUid: "a", status: "paying", now: 11}), {code: "failed-precondition"});
   updatePayRequest(waiting, {id: "2", payerUid: "b", status: "paying", now: 12});
-  assert.throws(() => openPayRequest(waiting, {id: "3", gameId: "mafia", payerUid: "a", now: 13}), {code: "failed-precondition"});
+  assert.throws(() => openPayRequest(waiting, {id: "3", gameId: "strategy_yut_edition", payerUid: "a", now: 13}), {code: "failed-precondition"});
   updatePayRequest(waiting, {id: "2", payerUid: "b", status: "declined", now: 14});
   assert.throws(() => updatePayRequest(waiting, {id: "2", payerUid: "b", status: "done", now: 15}), {code: "failed-precondition"});
   assert.throws(() => updatePayRequest(waiting, {id: "x", payerUid: "b", status: "done", now: 15}), {code: "not-found"});
-  assert.throws(() => openPayRequest(waiting, {id: "4", gameId: "mafia", payerUid: "left", now: 16}), {code: "permission-denied"});
-  openPayRequest(waiting, {id: "5", gameId: "mafia", payerUid: "a", now: 20});
+  assert.throws(() => openPayRequest(waiting, {id: "4", gameId: "strategy_yut_edition", payerUid: "left", now: 16}), {code: "permission-denied"});
+  openPayRequest(waiting, {id: "5", gameId: "strategy_yut_edition", payerUid: "a", now: 20});
   assert.throws(() => updatePayRequest(waiting, {id: "5", payerUid: "a", status: "paying", now: 20 + 180_000}), {code: "failed-precondition"});
 });
 
 test("release notices go out only when a closed game opens", () => {
   const change = (id, was, enabled) => ({id, enabled, expected: {enabled: was}});
-  assert.deepEqual(openedGameIds([change("yut", false, true), change("mafia", true, true), change("holdem", true, false)]), ["yut"]);
+  assert.deepEqual(openedGameIds([change("yut", false, true), change("strategy_yut_edition", true, true), change("eleven", true, false)]), ["yut"]);
   const game = {name: "윷놀이", localizedNames: {en: "Yut"}};
   assert.match(releaseNoticeText(game, "korean").body, /윷놀이/);
   assert.match(releaseNoticeText(game, "english").body, /^Yut /);

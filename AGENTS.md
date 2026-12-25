@@ -129,6 +129,9 @@ production RTDB 조회·서버 로그는 각각
 - 배포된 callable 이름, public API, persistent data와 state machine을 바꾸기 전에는 하위
   호환성과 모든 소비자를 확인하고 사용자 승인을 받는다.
 - 생성 파일을 직접 수정하지 않는다.
+- **새 파일을 만들거나 코드를 옮기기 전에
+  [`CODE_STRUCTURE_GUIDE.md`](docs/engineering/CODE_STRUCTURE_GUIDE.md)를 반드시 읽고 정해진 위치에
+  넣는다.** 맞는 자리가 없으면 새 폴더·계층·상태관리 방식을 임의로 만들지 말고 사용자에게 묻는다.
 - 새 dependency, production 접근, deploy/migration, 중요한 제품·architecture 결정,
   기존 사용자 변경과의 충돌, 범위 밖 수정은 중단하고 승인받는다.
 
@@ -223,6 +226,8 @@ dart run :mosigame validate --full
 | --- | --- |
 | 현재 제품·공개 계획 | [`CURRENT_PROJECT.md`](docs/CURRENT_PROJECT.md) |
 | 공통 완료·승인 계약 | [`ENGINEERING_CONTRACT.md`](docs/engineering/ENGINEERING_CONTRACT.md) |
+| 새 파일·폴더, 코드 이동 (필수) | [`CODE_STRUCTURE_GUIDE.md`](docs/engineering/CODE_STRUCTURE_GUIDE.md) |
+| 홈페이지·운영페이지 (다른 저장소) | [`CODE_STRUCTURE_GUIDE.md` 8절](docs/engineering/CODE_STRUCTURE_GUIDE.md#8-웹-페이지는-다른-저장소에-있다) |
 | 구조·패키지·게임 경계 | [`ARCHITECTURE.md`](docs/engineering/ARCHITECTURE.md)와 관련 코드·테스트 |
 | 공용 UI·버튼·모달·테마·폰트 | [`AI_UI_DESIGN_GUIDE.md`](docs/engineering/AI_UI_DESIGN_GUIDE.md)와 관련 코드·Preview |
 | 개발환경·TEST/local 실행 | [`DEVELOPMENT_GUIDE.md`](docs/development/DEVELOPMENT_GUIDE.md) |

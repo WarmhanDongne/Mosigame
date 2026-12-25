@@ -11,7 +11,7 @@ void main() {
   late GameAssetCache cache;
   late _Source source;
   final manifest = GameAssetManifest(
-    gameId: 'holdem',
+    gameId: 'sample_game',
     assetVersion: 2,
     requiredPatchNumber: 0,
     files: [
@@ -41,12 +41,12 @@ void main() {
       await source.firstBatch.future;
       expect(source.started, 3);
       expect(source.active, 3);
-      expect(cache.isInstalled('holdem', 2), isFalse);
+      expect(cache.isInstalled('sample_game', 2), isFalse);
       for (var i = 0; i < 3; i++) {
         source.gates[i].complete();
       }
       await source.lastBatch.future;
-      expect(cache.isInstalled('holdem', 2), isFalse);
+      expect(cache.isInstalled('sample_game', 2), isFalse);
       source.gates[3].complete();
       await Future.wait([first, duplicate]);
       expect(source.started, 4);
@@ -68,7 +68,7 @@ void main() {
       source.gates[0].complete();
       await source.firstFailure.future;
       expect(finished, isFalse);
-      expect(cache.isInstalled('holdem', 2), isFalse);
+      expect(cache.isInstalled('sample_game', 2), isFalse);
       source.gates[1].complete();
       source.gates[2].complete();
       await result;

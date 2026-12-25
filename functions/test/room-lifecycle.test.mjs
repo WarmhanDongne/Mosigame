@@ -213,14 +213,14 @@ test("중복 Scheduler 평가는 이미 삭제된 방을 다시 변경하지 않
 });
 
 test("무료 게임은 항상 허용하고 유료 게임은 그룹 보유자에게만 허용한다", () => {
-  assert.equal(isGameAccessibleToGroup(undefined, "mafia", []), true);
+  assert.equal(isGameAccessibleToGroup(undefined, "yut", []), true);
   assert.equal(isGameAccessibleToGroup("free", "final_call", []), true);
   for (const gameId of ["liars_poker", "final_call"]) {
     assert.equal(isGameAccessibleToGroup("paid", gameId, []), true);
   }
-  // 홀덤은 기본 무료 게임 목록에서 빠졌으므로 카탈로그 accessType을 따릅니다.
-  assert.equal(isGameAccessibleToGroup("paid", "holdem", []), false);
-  assert.equal(isGameAccessibleToGroup("free", "holdem", []), true);
+  // 기본 무료 게임이 아니면 카탈로그 accessType을 따릅니다.
+  assert.equal(isGameAccessibleToGroup("paid", "eleven", []), false);
+  assert.equal(isGameAccessibleToGroup("free", "eleven", []), true);
   assert.equal(
     isGameAccessibleToGroup("paid", "paid_game", [[], ["paid_game"]]),
     true,
@@ -247,11 +247,11 @@ test("그룹에는 들어와 있는 참가자만 있고 태블릿은 없다", ()
 test("그룹 보유 게임 ID는 문자열만 중복 없이 합친다", () => {
   assert.deepEqual(
     collectGroupOwnedGameIds([
-      ["mafia", "paid_game", "mafia"],
+      ["yut", "paid_game", "yut"],
       null,
       ["final_call", 3, ""],
     ]),
-    ["mafia", "paid_game", "final_call"],
+    ["yut", "paid_game", "final_call"],
   );
 });
 
@@ -335,8 +335,8 @@ test("게임 선택 변경은 이전 종료 게임 데이터를 제거하고 wai
     retainUntil: 200,
   };
 
-  applyWaitingGameSelection(room, "mafia");
-  assert.deepEqual(room, {status: "waiting", selectedGame: "mafia"});
+  applyWaitingGameSelection(room, "yut");
+  assert.deepEqual(room, {status: "waiting", selectedGame: "yut"});
 
   applyWaitingGameSelection(room, null);
   assert.deepEqual(room, {status: "waiting"});
@@ -345,8 +345,8 @@ test("게임 선택 변경은 이전 종료 게임 데이터를 제거하고 wai
 test("waiting 방의 선택 게임과 인원이 유효할 때만 seating을 시작한다", () => {
   const validState = {
     roomStatus: "waiting",
-    selectedGame: "mafia",
-    expectedGame: "mafia",
+    selectedGame: "yut",
+    expectedGame: "yut",
     activePlayerCount: 4,
     minPlayers: 4,
     maxPlayers: 8,
@@ -366,8 +366,8 @@ test("waiting 방의 선택 게임과 인원이 유효할 때만 seating을 시�
 test("자리 배치 시작과 경합한 상태·게임 변경을 거부한다", () => {
   const validState = {
     roomStatus: "waiting",
-    selectedGame: "mafia",
-    expectedGame: "mafia",
+    selectedGame: "yut",
+    expectedGame: "yut",
     activePlayerCount: 4,
     minPlayers: 4,
     maxPlayers: 8,
@@ -453,7 +453,7 @@ test("일반 윷놀이는 오래된 카탈로그 값이 4명이어도 2~4명으�
 
 test("오래된 12명 카탈로그도 현재 방 상한 8명으로 자리 배치한다", () => {
   assert.deepEqual(
-    resolveRoomPlayerRange("mafia", 4, 12),
+    resolveRoomPlayerRange("final_call", 4, 12),
     {minPlayers: 4, maxPlayers: 8},
   );
 });

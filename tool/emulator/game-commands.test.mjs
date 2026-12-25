@@ -43,7 +43,7 @@ async function callable(person, name, data, region = 'asia-northeast3') {
 }
 /** 새 앱이 보내는 모양입니다. */
 const grouped = (person, command, data) => callable(person,
-  command.startsWith('game_common_') ? 'game_common_command' : 'game_holdem_command', {...data, command}, 'asia-southeast1');
+  command.startsWith('game_common_') ? 'game_common_command' : 'game_liars_poker_command', {...data, command}, 'asia-southeast1');
 
 async function account(uid, claims) {
   const email = `${uid}@example.invalid`, password = 'LocalE13SyntheticOnly123!';
@@ -65,7 +65,7 @@ async function until(read, label) {
 }
 
 test('묶음 함수로 한 판을 끝까지 하고 옛 함수의 재전송과 한 번만 처리한다', {timeout: 60000}, async () => {
-  await firestore.collection('games').doc('holdem').set({enabled: true, accessType: 'free', minPlayers: 2, maxPlayers: 8});
+  await firestore.collection('games').doc('liars_poker').set({enabled: true, accessType: 'free', minPlayers: 2, maxPlayers: 6});
   const tablet = await account('grouped-tablet');
   const created = await callable(tablet, 'createRealtimeRoom', {operationId: id()});
   const controller = {roomCode: created.roomCode, roomInstanceId: created.roomInstanceId, ...created, role: 'controller'};
@@ -79,16 +79,16 @@ test('묶음 함수로 한 판을 끝까지 하고 옛 함수의 재전송과 �
       {...target, nickname: `P${index}`, characterId, operationId: id(), expectedConnectionSeq: 0})};
     phones.push(phone);
   }
-  await callable(tablet, 'selectRealtimeRoomGame', {...controller, gameId: 'holdem'});
+  await callable(tablet, 'selectRealtimeRoomGame', {...controller, gameId: 'liars_poker'});
   await callable(tablet, 'beginRealtimeRoomSeating', controller);
   await callable(tablet, 'saveRealtimePlayerSeatIndexes', {...controller,
     seatIndexesByUid: Object.fromEntries(phones.map((phone, index) => [phone.uid, index]))});
 
   const start = {...controller, commandId: id()};
-  await grouped(tablet, 'game_holdem_start_game', start);
+  await grouped(tablet, 'game_liars_poker_start_game', start);
   const gameInstanceId = await read('game/public/gameInstanceId');
   // 같은 요청이 옛 앱의 경로로 다시 와도 새 판을 시작하지 않습니다.
-  await callable(tablet, 'game_holdem_start_game', start);
+  await callable(tablet, 'game_liars_poker_start_game', start);
   assert.equal(await read('game/public/gameInstanceId'), gameInstanceId);
   assert.equal((await grouped(tablet, 'game_common_operation_status', {...controller, operationId: start.commandId})).status, 'applied');
 
@@ -98,14 +98,14 @@ test('묶음 함수로 한 판을 끝까지 하고 옛 함수의 재전송과 �
   }
   assert.equal(await read('game/public/recovery/paused'), false);
   const dealing = {...controller, ...contextOf(await read('game/public')), commandId: id()};
-  assert.equal((await grouped(tablet, 'game_holdem_complete_dealing', dealing)).success, true);
-  await assert.rejects(grouped(tablet, 'game_holdem_nope', controller), {code: 'UNIMPLEMENTED'});
-  await grouped(tablet, 'game_holdem_end_game', {...controller, ...contextOf(await read('game/public')), commandId: id()});
+  assert.equal((await grouped(tablet, 'game_liars_poker_complete_dealing', dealing)).success, true);
+  await assert.rejects(grouped(tablet, 'game_liars_poker_nope', controller), {code: 'UNIMPLEMENTED'});
+  await grouped(tablet, 'game_liars_poker_end_game', {...controller, ...contextOf(await read('game/public')), commandId: id()});
   assert.equal(await read('game/public/status'), 'finished');
 
   const day = await until(async () => {
     const days = await firestore.collection('gameStatsDaily').get();
-    const games = days.docs.map(doc => doc.data().games?.holdem ?? {});
+    const games = days.docs.map(doc => doc.data().games?.liars_poker ?? {});
     return games.some(game => game.abandoned) && Object.assign({}, ...games);
   }, 'server game count');
   assert.equal(day.starts, 1);

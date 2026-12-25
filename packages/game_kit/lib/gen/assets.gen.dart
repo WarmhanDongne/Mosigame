@@ -32,12 +32,6 @@ class $AssetsImagesGen {
   /// Directory path: assets/images/covers
   $AssetsImagesCoversGen get covers => const $AssetsImagesCoversGen();
 
-  /// Directory path: assets/images/others
-  $AssetsImagesOthersGen get others => const $AssetsImagesOthersGen();
-
-  /// Directory path: assets/images/patch
-  $AssetsImagesPatchGen get patch => const $AssetsImagesPatchGen();
-
   /// Directory path: assets/images/phone_result
   $AssetsImagesPhoneResultGen get phoneResult =>
       const $AssetsImagesPhoneResultGen();
@@ -52,31 +46,11 @@ class $AssetsSoundsGen {
   /// File path: assets/sounds/background.m4a
   String get background => 'packages/game_kit/assets/sounds/background.m4a';
 
-  /// File path: assets/sounds/card_table.mp3
-  String get cardTable => 'packages/game_kit/assets/sounds/card_table.mp3';
-
   /// File path: assets/sounds/dealing.mp3
   String get dealing => 'packages/game_kit/assets/sounds/dealing.mp3';
 
-  /// File path: assets/sounds/holdem_all_in.mp3
-  String get holdemAllIn => 'packages/game_kit/assets/sounds/holdem_all_in.mp3';
-
-  /// File path: assets/sounds/holdem_background.m4a
-  String get holdemBackground =>
-      'packages/game_kit/assets/sounds/holdem_background.m4a';
-
-  /// File path: assets/sounds/holdem_check.wav
-  String get holdemCheck => 'packages/game_kit/assets/sounds/holdem_check.wav';
-
-  /// File path: assets/sounds/holdem_pot_award.mp3
-  String get holdemPotAward =>
-      'packages/game_kit/assets/sounds/holdem_pot_award.mp3';
-
   /// File path: assets/sounds/lever.mp3
   String get lever => 'packages/game_kit/assets/sounds/lever.mp3';
-
-  /// File path: assets/sounds/poker_chips.mp3
-  String get pokerChips => 'packages/game_kit/assets/sounds/poker_chips.mp3';
 
   /// File path: assets/sounds/roulette.mp3
   String get roulette => 'packages/game_kit/assets/sounds/roulette.mp3';
@@ -232,14 +206,8 @@ class $AssetsSoundsGen {
   /// List of all assets
   List<String> get values => [
     background,
-    cardTable,
     dealing,
-    holdemAllIn,
-    holdemBackground,
-    holdemCheck,
-    holdemPotAward,
     lever,
-    pokerChips,
     roulette,
     showAim,
     showBalloon,
@@ -892,10 +860,6 @@ class $AssetsImagesCharacterTopGen {
 class $AssetsImagesCoversGen {
   const $AssetsImagesCoversGen();
 
-  /// File path: assets/images/covers/holdem_cardbox.webp
-  AssetGenImage get holdemCardbox =>
-      const AssetGenImage('assets/images/covers/holdem_cardbox.webp');
-
   /// File path: assets/images/covers/strategy_yut_cover.png
   AssetGenImage get strategyYutCoverPng =>
       const AssetGenImage('assets/images/covers/strategy_yut_cover.png');
@@ -923,7 +887,6 @@ class $AssetsImagesCoversGen {
 
   /// List of all assets
   List<dynamic> get values => [
-    holdemCardbox,
     strategyYutCoverPng,
     strategyYutCoverSvg,
     strategyYutEditionCoverSvg,
@@ -931,31 +894,6 @@ class $AssetsImagesCoversGen {
     yutCoverSvg,
     yutCoverWebp,
   ];
-}
-
-class $AssetsImagesOthersGen {
-  const $AssetsImagesOthersGen();
-
-  /// File path: assets/images/others/network_unavailable.webp
-  AssetGenImage get networkUnavailable =>
-      const AssetGenImage('assets/images/others/network_unavailable.webp');
-
-  /// List of all assets
-  List<AssetGenImage> get values => [networkUnavailable];
-}
-
-class $AssetsImagesPatchGen {
-  const $AssetsImagesPatchGen();
-
-  /// File path: assets/images/patch/.gitkeep
-  String get aGitkeep => 'packages/game_kit/assets/images/patch/.gitkeep';
-
-  /// File path: assets/images/patch/game_update.webp
-  AssetGenImage get gameUpdate =>
-      const AssetGenImage('assets/images/patch/game_update.webp');
-
-  /// List of all assets
-  List<dynamic> get values => [aGitkeep, gameUpdate];
 }
 
 class $AssetsImagesPhoneResultGen {

@@ -33,9 +33,9 @@ const _readyConfirmationFailureMessage = '서버에서 게임 준비 완료를 �
 //=======================게임 세션 공통 뼈대==============================
 /// 게임 컨트롤러가 **게임 규칙과 무관하게** 똑같이 해야 하는 일을 모았습니다.
 ///
-/// 마피아와 파이널콜 컨트롤러는 주석을 걷어내면 33%(153줄)가 글자 단위로 같았고,
+/// 예전에는 두 게임의 컨트롤러가 주석을 걷어내면 33%(153줄)가 글자 단위로 같았고,
 /// 그 안에는 **한쪽에만 들어간 수정**이 섞여 있었습니다. 방이 사라졌을 때
-/// 화면이 마지막 상태에 굳던 문제를 마피아만 고쳐 두었던 것이 그 예입니다.
+/// 화면이 마지막 상태에 굳던 문제를 한 게임만 고쳐 두었던 것이 그 예입니다.
 /// 같은 코드를 두 벌 두면 고침도 두 벌 해야 하고, 실제로 한쪽이 빠집니다.
 ///
 /// ## 여기서 하는 일
@@ -68,7 +68,7 @@ abstract class GameSessionController<TState extends GameSessionState<TState>>
   /// 지금 진행 중인 중단입니다. 게임 상태에서 꺼내 돌려주세요.
   GameInterruption? get interruption;
 
-  /// Crashlytics에 남길 이름입니다(예: `'마피아 서버 명령'`).
+  /// Crashlytics에 남길 이름입니다(예: `'파이널콜 서버 명령'`).
   String get commandCrashReason;
 
   /// 공개 상태 스냅샷을 해석해 [state]에 반영합니다.
@@ -775,7 +775,7 @@ abstract class GameSessionController<TState extends GameSessionState<TState>>
   /// [build] 안에서 한 번 부르세요. 구독을 열고 폐기 처리를 등록합니다.
   ///
   /// [watchPrivate]가 false면 개인 구독을 열지 않습니다. 태블릿 화면에 개인
-  /// 정보(마피아의 역할 등)가 흘러들면 옆에서 보는 사람에게 다 드러납니다.
+  /// 정보(손패 등)가 흘러들면 옆에서 보는 사람에게 다 드러납니다.
   @protected
   void startSession({required bool watchPrivate}) {
     _sessionZone = Zone.current;

@@ -27,9 +27,7 @@ class GameCallableRouter {
     'game_common',
     'game_eleven',
     'game_final_call',
-    'game_holdem',
     'game_liars_poker',
-    'game_mafia',
     'game_russian_roulette',
     'game_yut',
   };

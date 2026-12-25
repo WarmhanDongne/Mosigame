@@ -21,7 +21,7 @@ import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 final _books = [
   GameInfo.fromJson({'id': 'liars_poker', 'name': '라이어스 포커'}),
   GameInfo.fromJson({'id': 'final_call', 'name': '파이널콜'}),
-  GameInfo.fromJson({'id': 'mafia', 'name': '마피아'}),
+  GameInfo.fromJson({'id': 'yut', 'name': '윷놀이'}),
 ];
 
 void main() {
@@ -411,7 +411,7 @@ void main() {
     expect(nextRect.width, 46);
     expect(nextRect.height, 288);
     expect(
-      tester.getRect(find.byKey(const ValueKey('shelf-spine-mafia'))).left,
+      tester.getRect(find.byKey(const ValueKey('shelf-spine-yut'))).left,
       greaterThan(nextRect.left),
     );
 
@@ -435,9 +435,9 @@ void main() {
     await slowlySwipe(-80);
     expect(selected.id, 'final_call');
     await slowlySwipe(-80);
-    expect(selected.id, 'mafia');
+    expect(selected.id, 'yut');
     await slowlySwipe(-80);
-    expect(selected.id, 'mafia');
+    expect(selected.id, 'yut');
     await tester.tap(find.byKey(const ValueKey('shelf-spine-final_call')));
     await tester.pumpAndSettle();
     expect(selected.id, 'final_call');
@@ -474,14 +474,14 @@ void main() {
 
     void expectFixedOrder() {
       expect(leftOf('liars_poker', 0), lessThan(leftOf('final_call', 1)));
-      expect(leftOf('final_call', 1), lessThan(leftOf('mafia', 2)));
+      expect(leftOf('final_call', 1), lessThan(leftOf('yut', 2)));
     }
 
     expectFixedOrder();
     await tester.tap(find.byKey(const ValueKey('shelf-spine-final_call')));
     await tester.pumpAndSettle();
     expectFixedOrder();
-    await tester.tap(find.byKey(const ValueKey('shelf-spine-mafia')));
+    await tester.tap(find.byKey(const ValueKey('shelf-spine-yut')));
     await tester.pumpAndSettle();
     expectFixedOrder();
     expect(tester.takeException(), isNull);
@@ -539,47 +539,6 @@ void main() {
           .entry(0, 0),
       closeTo(1, 0.001),
     );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('홀덤은 전용 카드 박스 표지를 쓰고 일반 책보다 작게 표시한다', (tester) async {
-    final holdem = GameInfo.fromJson({'id': 'holdem', 'name': '홀덤'});
-    final books = [_books.first, holdem];
-    var selected = books.first;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: StatefulBuilder(
-            builder: (context, setState) => Center(
-              child: SizedBox(
-                width: 620,
-                child: TabletBookCarousel(
-                  games: books,
-                  selected: selected,
-                  coverWidth: 200,
-                  deep: Colors.black,
-                  onSelect: (game) => setState(() => selected = game),
-                  onOpenDetail: (_) {},
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    final regular = tester.getRect(
-      find.byKey(const Key('shelf-selected-cover')),
-    );
-    await tester.tap(find.byKey(const ValueKey('shelf-spine-holdem')));
-    await tester.pumpAndSettle();
-    await tester.pump();
-
-    final smaller = tester.getRect(
-      find.byKey(const Key('shelf-selected-cover')),
-    );
-    expect(smaller.width, closeTo(regular.width * 0.88, 0.01));
-    expect(smaller.height, closeTo(regular.height * 0.88, 0.01));
-    expect(find.byKey(const Key('holdem-cardbox-cover')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -861,11 +820,11 @@ void main() {
                 as BoxDecoration)
             .color;
 
-    await pump(MosiGameArt.mafia.shelfTheme);
-    expect(trackColor(), MosiGameArt.mafia.shelfTheme.btnBg);
-    await pump(MosiGameArt.holdem.shelfTheme);
+    await pump(MosiGameArt.finalCall.shelfTheme);
+    expect(trackColor(), MosiGameArt.finalCall.shelfTheme.btnBg);
+    await pump(MosiGameArt.russianRoulette.shelfTheme);
     await tester.pump(const Duration(milliseconds: 180));
-    expect(trackColor(), MosiGameArt.holdem.shelfTheme.btnBg);
+    expect(trackColor(), MosiGameArt.russianRoulette.shelfTheme.btnBg);
   });
 }
 

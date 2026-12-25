@@ -44,21 +44,13 @@ abstract final class UsageTelemetry {
     'liars_poker',
     'russian_roulette',
     'eleven',
-    'holdem',
-    'mafia',
     'yut',
     'strategy_yut',
     'strategy_yut_edition',
   };
 
   /// 끝까지 한 판의 종료 사유입니다. 서버 `SETTLED_REASONS`와 같습니다.
-  static const naturalReasons = {
-    'winner',
-    'draw',
-    'citizenWin',
-    'mafiaWin',
-    'neutralWin',
-  };
+  static const naturalReasons = {'winner', 'draw'};
   static final _replaying = <String>{};
 
   static void emit(

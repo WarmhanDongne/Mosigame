@@ -202,7 +202,7 @@ void main() {
     );
     db.catalog.complete(
       _Catalog([
-        _Document('mafia', {'enabled': true, 'order': 1}),
+        _Document('yut', {'enabled': true, 'order': 1}),
         _Document('final_call', {'enabled': true, 'order': 1}),
         _Document('liars', {'enabled': true, 'order': 0}),
       ]),
@@ -212,7 +212,7 @@ void main() {
     expect((await service.fetchGames()).map((game) => game.id), [
       'liars_poker',
       'final_call',
-      'mafia',
+      'yut',
     ]);
   });
 

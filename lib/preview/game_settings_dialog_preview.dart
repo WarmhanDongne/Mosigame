@@ -51,7 +51,7 @@ class _GameSettingsDialogPreviewState
                     setState(() => _game = value.single),
               ),
               const SizedBox(width: 12),
-              // ELEVEN·마피아처럼 Align 없이 showDialog로 여는 실제 경로를 확인합니다.
+              // ELEVEN처럼 Align 없이 showDialog로 여는 실제 경로를 확인합니다.
               FilledButton(
                 onPressed: _openAsDialog,
                 child: const Text('showDialog로 열기'),

@@ -46,7 +46,11 @@ Realtime Database·Firestore 규칙 → 함수 → 운영페이지 → 앱 순�
 - `ban-pick-simulator`에 커밋 `b66cdbe7`의 Realtime Database·Firestore 규칙과 함수 130개를 올렸습니다.
   규칙은 저장소와 같고, 함수 130개가 모두 ACTIVE이며 같은 source hash입니다.
 - 로그인 없이 부른 묶음 함수 8개는 `UNAUTHENTICATED`, 없는 `command`는 `UNIMPLEMENTED`로 거절합니다.
-- TEST 운영페이지 Hosting과 운영 `project0000-ec01e`에는 올리지 않았습니다. 실기기에서 한 판을
+- 같은 날 `getOperationsUsage`만 다시 올렸습니다. Analytics에 등록하지 않은 맞춤 정의의 이름을 오류
+  문구에 알려 줍니다. TEST 운영페이지 배포와 연결 점검 결과는
+  [`ANALYTICS_USAGE_SETUP.md`](../operations/ANALYTICS_USAGE_SETUP.md)에 있습니다.
+- 운영 `project0000-ec01e`에는 올리지 않았습니다. 2026-12-25에 조회한 운영은 함수 112개로, 이 문서의
+  새 함수 18개와 새 Firestore 규칙이 없습니다. TEST 실기기에서 한 판을
   끝까지 하고 `gameStatsDaily`에 쌓이는지는 아직 확인하지 않았습니다.
 
 ## 2026-12-25 — 통계 게임 9개·탈퇴 기록·끝난 판 명령 기록 (TEST 배포, 운영 배포 전)
@@ -129,13 +133,14 @@ TEST와 운영의 위 두 함수만 선택 배포했습니다. 실기기에서 �
 - 운영 계정 생성·데이터 변경을 동반한 시험과 스토어 앱 실기기 조작은 미실행.
   기존 운영 페이지 작업은 보존했으며 커밋·푸시·브랜치 병합은 하지 않았습니다.
 
-## 현재 source 기준 — 2026-12-25
+## 현재 source 기준 — 2026-12-26
 
 정확한 export 목록의 source of truth는 `functions/src/index.ts`이고, 함수별 종류·경로·파일·
 하는 일은 [`cloud-functions.tsv`](cloud-functions.tsv)에 있다. 아래 과거 배포 기록의 함수 수는
 그때의 수치이므로 지금 수로 쓰지 않는다.
 
-지금 source는 **130개**다: callable 116, RTDB 트리거 10, 주기 작업 4. HTTP 함수는 없다.
+지금 source는 **108개**다: callable 94, RTDB 트리거 10, 주기 작업 4. HTTP 함수는 없다.
+2026-12-26에 마피아 14개와 홀덤 8개를 지웠다.
 
 | 영역 | callable | 트리거 | 주기 | 합계 |
 | --- | ---: | ---: | ---: | ---: |
@@ -147,16 +152,17 @@ TEST와 운영의 위 두 함수만 선택 배포했습니다. 실기기에서 �
 | 게임 공용(중단·준비·결과 확인) | 8 | 2 | 2 | 12 |
 | Liar's Poker | 12 | 0 | 0 | 12 |
 | Final Call | 13 | 0 | 0 | 13 |
-| Mafia | 14 | 0 | 0 | 14 |
-| Holdem | 8 | 0 | 0 | 8 |
 | Yut 계열 | 10 | 0 | 0 | 10 |
 | Russian Roulette | 8 | 0 | 0 | 8 |
 | ELEVEN | 8 | 0 | 0 | 8 |
 
 | 환경 | 확인한 상태 |
 | --- | --- |
-| TEST `ban-pick-simulator` | 2026-12-25 04:19 KST 배포본에 130개가 모두 있고 이름·리전이 source와 같다 |
-| 운영 `project0000-ec01e` | 이번에 조회하지 않았다. 운영 함수 수와 버전은 이 문서로 판단하지 않는다 |
+| TEST `ban-pick-simulator` | 2026-12-26 마피아 14개·홀덤 8개를 지운 뒤 108개. 이름이 source와 같다 |
+| 운영 `project0000-ec01e` | 2026-12-26 마피아 13개·홀덤 7개를 지운 뒤 92개. 2026-12-22 배포본이며 새 함수 16개는 아직 없다 |
+
+2026-12-26에 사용자 승인으로 두 환경의 Firestore `games/mafia`·`games/holdem` 문서와 운영 Storage의
+`game-assets/holdem/`·`games/mafia/` 114개도 함께 지웠다. 나머지 함수·문서·파일은 바꾸지 않았다.
 
 앱이 아직 부르지 않는 callable은 `requestRealtimeRoomPayment`, `cancelRealtimeRoomPayment`,
 `respondRealtimeRoomPayment`, `setGameReleaseNotice` 네 개다. 결제와 출시 알림 화면이 정해지면 연결한다.
@@ -279,18 +285,16 @@ Firebase `emailVerified`가 true가 될 때까지 앱은 인증 대기 화면을
 | --- | --- |
 | Liar's Poker (11) | start_game, complete_dealing, ready_turn, submit_cards, call_liar, pass_challenge, prepare_penalty, resolve_penalty, force_timeout, end_game, leave_game |
 | Final Call (12) | start_game, complete_dealing, draw_card, complete_turn, timeout_turn, declare, submit_hand, complete_result_reveal, start_next_round, end_game, clear_game, leave_game |
-| Mafia (13) | start_game, confirm_role, complete_role_reveal, submit_night_action, timeout_night, complete_morning, end_discussion, timeout_day, submit_vote, timeout_vote, complete_vote_result, end_game, leave_game |
-| Holdem (7) | start_game, complete_dealing, act, timeout_turn, complete_result, end_game, leave_game |
 | Yut 계열 (9) | start_game, begin_throw, roll, submit_choice, preview_move, move_piece, timeout_turn, end_game, leave_game |
 | Russian Roulette (7) | start_game, complete_intro, submit_action, timeout_turn, complete_phase, end_game, leave_game |
 | ELEVEN (7) | start_game, pick_draw_tile, submit_tile, timeout_turn, complete_phase, end_game, leave_game |
 
-각 이름 앞에 `game_liars_poker_`, `game_final_call_`, `game_mafia_`, `game_holdem_`,
+각 이름 앞에 `game_liars_poker_`, `game_final_call_`,
 `game_yut_`, `game_russian_roulette_`, `game_eleven_`를 붙인다. `yut`, `strategy_yut`,
 `strategy_yut_edition`은 같은 `game_yut` Functions를 사용한다.
 complete_*는 연출 완료, timeout_*는 서버 deadline 확인을 요청한다.
 모든 현재 명령은 공용 transaction/context/ledger 검증을 사용한다.
-Mafia 고유 투표는 유지하지만 네트워크 제외 투표는 없다. 자기 퇴장은 원래 membership만 제거한다.
+네트워크 제외 투표는 없다. 자기 퇴장은 원래 membership만 제거한다.
 
 ## 4. 게임 공용 — 중단·준비·결과 확인
 
@@ -345,8 +349,8 @@ FCM 토큰을 해시한 ID로 `pushDevices`에 UID·토큰·언어·갱신 시�
 `pushGameStatus`는 게임의 `public/status`가 `playing` 또는 `finished`로
 바뀌었을 때, `pushGameTurn`은 유효한 `turnDeadlineAt`이 시작됐을 때 방의 활성
 휴대폰 참가자에게만 일반 문구를 발송한다. 방 코드·게임 비공개 정보는 FCM 본문에
-포함하지 않는다. 방 내부 `pushDispatch` 표식은 중복 발송을 억제한다. 마피아와
-러시안 룰렛처럼 개인 `turnUid`가 없는 게임에는 내 차례 알림을 보내지 않는다.
+포함하지 않는다. 방 내부 `pushDispatch` 표식은 중복 발송을 억제한다. 러시안 룰렛처럼
+개인 `turnUid`가 없는 게임에는 내 차례 알림을 보내지 않는다.
 함수는 2026-12-24 TEST 배포본에 들어 있다. 서버 함수와 앱, 모바일 Firebase 설정을 같은
 TEST 프로젝트에 맞춘 실기기에서 실제로 받는지는 아직 확인하지 않았다.
 
@@ -419,8 +423,8 @@ TEST 프로젝트에 맞춘 실기기에서 실제로 받는지는 아직 확인
 
 ### C3. 게임당 callable 7~13개 — 게임 수만큼 곱해진다
 
-마피아 13 · 파이널콜 12 · 라이어스 11 · 윷 9 · 홀덤·러시안 룰렛·일레븐 각 7. 일곱 게임에
-callable 66개로 전체 함수의 절반이 넘고, `index.ts` 는 손으로 관리하는 export 목록이다. 실제로 머지 충돌을 줄이려고 export
+파이널콜 12 · 라이어스 11 · 윷 9 · 러시안 룰렛·일레븐 각 7. 다섯 게임에
+callable 46개로 전체 함수의 40%가 넘고, `index.ts` 는 손으로 관리하는 export 목록이다. 실제로 머지 충돌을 줄이려고 export
 블록을 일부러 분리해 둔 흔적이 있다.
 
 → 신규 게임부터 단일 엔드포인트로. `game_command({game, room, command, commandId, payload})`
@@ -436,15 +440,6 @@ callable 66개로 전체 함수의 절반이 넘고, `index.ts` 는 손으로 �
 → 배포된 이름은 그대로 둔다. 새 함수도 snake로 쓰자는 제안이 있었지만, 이후 추가한 방·알림·
 운영 함수는 모두 camel이고 `index.ts`의 이름 규칙도 방·인증은 camel이라고 적혀 있다. 지금 기준은
 **게임은 `game_`, 나머지는 camel**이며, 바꾸려면 `index.ts` 주석과 이 문서를 함께 고친다.
-
-### C5. `mafia/game.ts` 1,351줄 — 규칙 파일 하나가 너무 크다
-
-DB 호출은 이미 각 callable 파일로 빠져 있고, 이 파일에는 게임 규칙만 있다. 다만 밤·낮·투표·
-승패 규칙이 한 파일에 모여 있어 고칠 곳을 찾기 어렵다.
-
-→ 규칙을 `reduce(state, command) → {state, events}` 순수 함수로 분리. 트랜잭션·멱등·
-권한은 런타임(Functions/Spring)이 담당. 기존 서버 테스트 22개를 그대로 재사용할 수
-있고 Java 이식이 기계적이 된다.
 
 ## 8. 배포
 

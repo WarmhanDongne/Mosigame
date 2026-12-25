@@ -153,10 +153,10 @@ RoomProvider _provider({GameCatalog gameCatalog = const EmptyGameCatalog()}) =>
       )
       ..roomCode = 'ABCDE'
       ..roomStatus = 'waiting'
-      ..selectedGameId = 'holdem'
+      ..selectedGameId = 'yut'
       ..selectedGame = GameInfo.fromJson({
-        'id': 'holdem',
-        'name': '홀덤',
+        'id': 'yut',
+        'name': '윷놀이',
         'description': '게임 설명',
         'rules': '게임 규칙',
       })
@@ -225,7 +225,7 @@ void main() {
             title: '게임 고르는 중…',
             message: '고르면 시작 화면으로 바뀌어요',
             games: [
-              GameInfo.fromJson({'id': 'holdem', 'name': '홀덤'}),
+              GameInfo.fromJson({'id': 'yut', 'name': '윷놀이'}),
             ],
           ),
         ),
@@ -301,8 +301,8 @@ void main() {
           _ForegroundProvider(service: rooms, gameService: _Games())
             ..roomCode = 'ABCDE'
             ..roomStatus = 'waiting'
-            ..selectedGameId = 'holdem'
-            ..selectedGame = GameInfo.fromJson({'id': 'holdem', 'name': '홀덤'})
+            ..selectedGameId = 'yut'
+            ..selectedGame = GameInfo.fromJson({'id': 'yut', 'name': '윷놀이'})
             ..selectedGameLoadStatus = RoomDataLoadStatus.loaded;
       addTearDown(provider.dispose);
 
@@ -332,10 +332,10 @@ void main() {
     final provider = RoomProvider(service: roomService, gameService: _Games())
       ..roomCode = 'ABCDE'
       ..roomStatus = 'waiting'
-      ..selectedGameId = 'holdem'
+      ..selectedGameId = 'yut'
       ..selectedGame = GameInfo.fromJson({
-        'id': 'holdem',
-        'name': '홀덤',
+        'id': 'yut',
+        'name': '윷놀이',
         'description': '게임 설명',
         'rules': '게임 규칙',
       })
@@ -594,7 +594,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final gameId in ['liars_poker', 'final_call', 'mafia', 'holdem']) {
+  for (final gameId in ['liars_poker', 'final_call', 'eleven', 'yut']) {
     testWidgets('$gameId 자리 배치 대기는 새 로비 화면으로 게임·참여자를 보여 준다', (tester) async {
       tester.view.physicalSize = const Size(320, 700);
       tester.view.devicePixelRatio = 1;
@@ -788,14 +788,14 @@ void main() {
     await tester.pumpWidget(_app(provider));
     await tester.pump();
     expect(
-      find.byKey(const ValueKey('phone-game-loading-holdem')),
+      find.byKey(const ValueKey('phone-game-loading-yut')),
       findsOneWidget,
     );
 
     provider
       ..selectedGame = GameInfo.fromJson({
-        'id': 'holdem',
-        'name': '홀덤',
+        'id': 'yut',
+        'name': '윷놀이',
         'rules': '규칙',
       })
       ..selectedGameLoadStatus = RoomDataLoadStatus.loaded;
@@ -803,26 +803,23 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(
-      find.byKey(const ValueKey('phone-game-details-holdem')),
+      find.byKey(const ValueKey('phone-game-details-yut')),
       findsOneWidget,
     );
     // 표지에 그린 제목과 그 아래 게임 이름입니다.
-    expect(find.text('홀덤'), findsNWidgets(2));
+    expect(find.text('윷놀이'), findsNWidgets(2));
 
     provider
-      ..selectedGameId = 'mafia'
-      ..selectedGame = GameInfo.fromJson({'id': 'mafia', 'name': '마피아'});
+      ..selectedGameId = 'eleven'
+      ..selectedGame = GameInfo.fromJson({'id': 'eleven', 'name': '일레븐'});
     provider.notifyListeners();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(
-      find.byKey(const ValueKey('phone-game-details-mafia')),
+      find.byKey(const ValueKey('phone-game-details-eleven')),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const ValueKey('phone-game-details-holdem')),
-      findsNothing,
-    );
+    expect(find.byKey(const ValueKey('phone-game-details-yut')), findsNothing);
 
     provider
       ..selectedGameId = null
@@ -833,7 +830,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byKey(const ValueKey('phone-group-waiting')), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('phone-game-details-mafia')),
+      find.byKey(const ValueKey('phone-game-details-eleven')),
       findsNothing,
     );
     expect(tester.takeException(), isNull);
@@ -859,9 +856,9 @@ void main() {
         GameLocale.current = locale;
         final provider = _provider()
           ..selectedGame = GameInfo.fromJson({
-            'id': 'holdem',
-            'name': '텍사스 홀덤',
-            'localizedNames': {'en': "Texas Hold'em", 'zh-Hans': '德州扑克'},
+            'id': 'yut',
+            'name': '윷놀이',
+            'localizedNames': {'en': 'Yut Nori', 'zh-Hans': '掷柶游戏'},
             'minPlayers': 2,
             'maxPlayers': 8,
             'playTime': 20,
@@ -879,7 +876,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         expect(
-          find.byKey(const ValueKey('phone-game-details-holdem')),
+          find.byKey(const ValueKey('phone-game-details-yut')),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
@@ -909,14 +906,14 @@ void main() {
     );
     await tester.pump();
     provider
-      ..selectedGameId = 'holdem'
+      ..selectedGameId = 'yut'
       ..selectedGame = game;
     provider.notifyListeners();
     await tester.pump();
     await tester.pump();
     expect(find.byKey(const ValueKey('phone-group-waiting')), findsNothing);
     expect(
-      find.byKey(const ValueKey('phone-game-details-holdem')),
+      find.byKey(const ValueKey('phone-game-details-yut')),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

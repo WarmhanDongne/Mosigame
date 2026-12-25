@@ -24,7 +24,7 @@ import 'package:project00/platform/home/room/services/controller_presence.dart';
 import 'package:project00/platform/home/room/services/room_service.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_room_panel.dart';
 import 'package:project00/platform/home/tablet/screens/tablet_home.dart';
-import 'package:project00/platform/home/tablet/widgets/tablet_lobby_layout.dart';
+import 'package:project00/platform/home/newgui/tablet/tablet_lobby_connector.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -129,7 +129,7 @@ void main() {
     expect(find.text('게임으로 돌아가기'), findsNothing);
     expect(find.text('기존 방 종료'), findsNothing);
     expect(find.byType(AppStartupSurface), findsNothing);
-    expect(find.byType(TabletLobbyLayout), findsOneWidget);
+    expect(find.byType(NewGuiTabletLobby), findsOneWidget);
     // 복구가 끝나면 로비 상단의 이용 설명 버튼을 볼 수 있습니다.
     expect(find.byKey(const ValueKey('lobby-menu-how')), findsOneWidget);
   });
@@ -167,7 +167,7 @@ void main() {
     expect(service.creates, 1);
     expect(provider.roomCode, 'NEW12');
     expect(find.byType(AppStartupSurface), findsNothing);
-    expect(find.byType(TabletLobbyLayout), findsOneWidget);
+    expect(find.byType(NewGuiTabletLobby), findsOneWidget);
     expect(find.text('NEW12'), findsWidgets);
     expect(readyCalls, 1);
   });

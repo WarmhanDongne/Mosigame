@@ -89,7 +89,7 @@ void main() {
       expect(testSuiteByName('session'), same(sessionTestSuite));
       expect(testSuiteByName('auth'), same(authTestSuite));
       expect(testSuiteByName('Session'), isNull);
-      expect(testSuiteByName('mafia'), isNull);
+      expect(testSuiteByName('eleven'), isNull);
     });
   });
 

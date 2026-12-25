@@ -48,7 +48,7 @@ class GameConnectionLedStyle {
 
   final Color background;
 
-  /// 위쪽 가는 선 색입니다(홀덤: 금색 빛 한 줄). 없으면 그리지 않습니다.
+  /// 위쪽 가는 선 색입니다(예: 금색 빛 한 줄). 없으면 그리지 않습니다.
   final Color? topLineColor;
 
   /// 끊김(`oFF`) 숫자 색입니다.

@@ -35,6 +35,8 @@ Firebase Auth와 `completeOnboardingProfile`은 저장된 프로필의 source of
 
 ## Repository map
 
+파일을 놓을 위치와 이름의 기준은 [코드 구조 기준](CODE_STRUCTURE_GUIDE.md)이 소유한다. 아래는 큰 지도다.
+
 새 게임을 실제로 추가하는 순서는 [새 게임 제작·연결 가이드](NEW_GAME_GUIDE.md)를 따른다.
 
 ```text
@@ -46,8 +48,9 @@ packages/game_<game>/      게임별 Flutter 구현과 자체 번들 assets
 functions/src/auth/        인증·온보딩 서버 작업
 functions/src/room/        방 lifecycle과 접속 상태 서버 작업
 functions/src/<game>/      게임별 타입, 검증과 상태 전이
-functions/src/notifications/ TEST 후보의 push 기기·게임 알림
-functions/src/operations/  TEST 후보의 운영 공지 관리
+functions/src/progress/    플레이 기록·판 수·도전과제
+functions/src/notifications/ push 기기·게임 알림
+functions/src/operations/  운영페이지 전용 함수
 test/                      Flutter/Project CLI 테스트
 functions/test/            Functions 테스트
 tool/mosigame_cli/         Mosigame Project CLI 구현
@@ -67,16 +70,15 @@ Mosigame 정식 앱 바이너리
 ├─ 기본 번들 게임
 │  ├─ game_liars_poker
 │  ├─ game_final_call
-│  ├─ game_mafia
-│  ├─ game_holdem
 │  ├─ game_yut
-│  └─ game_russian_roulette
+│  ├─ game_russian_roulette
+│  └─ game_eleven
 └─ 복사용 스켈레톤
    └─ game_template (앱 dependency 아님)
 ```
 
 - 플랫폼과 `game_kit`은 앱이 실행되기 전에 이미 바이너리에 포함된다.
-- workspace는 `game_kit`, `game_template`과 번들 게임 6종의 8개 패키지다.
+- workspace는 `game_kit`, `game_template`과 번들 게임 5종의 7개 패키지다.
   `game_template`은 앱 의존성에 없으며 복사용으로만 관리한다.
 - 게임 패키지는 내부 패키지 중 `game_kit`에만 의존하고 앱이나 다른 게임을
   참조하지 않는다. `game_kit`도 앱·게임 패키지를 참조하지 않는다.
@@ -211,7 +213,7 @@ Firestore `games/{catalogId}` 문서는 이전 앱용 한국어 `name`, `descrip
 홈의 책 표지·책등, 게임 목록·상세·대기 화면과 상점은 `GameInfo`의 locale-aware
 이름·소개·규칙·장르 선택기를 사용한다. 관리 스크립트
 `functions/scripts/update-game-localized-names.mjs`는 기본 dry-run이고 `--apply`에서
-초기 네 게임(라이어스·파이널콜·마피아·홀덤)의 표시 정보를 한 batch로 갱신한다.
+라이어스와 파이널콜의 표시 정보를 한 batch로 갱신한다.
 라이어스는 canonical `games/liars`를 우선하고, ID 이전 전에는
 `games/liars_poker`를 갱신한다. 윷놀이 계열과 러시안 룰렛의 다국어 정보는 아래의
 전체 카탈로그 재구축 입력에 포함되어 있다.

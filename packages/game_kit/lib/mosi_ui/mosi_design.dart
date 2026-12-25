@@ -74,7 +74,7 @@ extension MosiColorContext on BuildContext {
   Color mosiColor(Color color) => MosiColors.resolve(this, color);
 }
 
-/// 출시 보류된 윷놀이/홀덤의 이전 호출부만 위한 호환 브리지입니다.
+/// 출시 보류된 윷놀이의 이전 호출부만 위한 호환 브리지입니다.
 /// 신규/수정 UI는 MosiColorTheme.of(context)를 읽고 Painter에 전달합니다.
 abstract final class MosiRuntimeColors {
   static MosiColorTheme _theme = MosiColorTheme.base;

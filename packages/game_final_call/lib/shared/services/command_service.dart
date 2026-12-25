@@ -21,7 +21,7 @@ class FinalCallCommandService extends GameCommandService {
   ///
   /// 서버는 `warmup: true`를 받으면 아무 일도 하지 않고 즉시 돌아옵니다. 이걸
   /// 하지 않으면 그 판의 **첫 카드 뽑기와 첫 CALL**이 콜드스타트를 그대로
-  /// 맞습니다(라이어스 포커·마피아와 같은 방식).
+  /// 맞습니다(라이어스 포커와 같은 방식).
   Future<void> warmUpGameplayCommands() => warmUpCommands(const [
     'game_final_call_draw_card',
     'game_final_call_declare',

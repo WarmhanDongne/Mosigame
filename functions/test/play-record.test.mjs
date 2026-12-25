@@ -40,7 +40,7 @@ test("winners follow each game's own result fields", () => {
   // 일반 윷놀이의 team은 말 색이라 두 사람이 같을 수 있습니다.
   assert.deepEqual(wins({gameType: "yut", players: four(["blue", "white", "blue", "white"]), winnerUid: "a", winningTeam: "blue"}), {a: true, b: false, c: false, d: false});
   assert.deepEqual(wins({gameType: "final_call", players: four(["blue", "red", "blue", "red"]), winnerUid: "a", winnerUids: ["a", "c"], winningTeam: "blue"}), {a: true, b: false, c: true, d: false});
-  assert.deepEqual(wins({gameType: "mafia", finishReason: "neutralWin", players: four([]), winnerUids: ["d"]}), {a: false, b: false, c: false, d: true});
+  assert.deepEqual(wins({gameType: "sample_game", players: four([]), winnerUids: ["d"]}), {a: false, b: false, c: false, d: true});
 });
 
 test("only settled games and current members count", () => {

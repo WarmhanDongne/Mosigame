@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "docs/operations/PRE_DEVELOPMENT_AUTH_NETWORK_SESSION_TEST.md",
-  "note": "Rebuild planning catalog only. The 2026-10-04 executable lab and product wiring were removed by user request. All 62 product scenarios remain NOT_RUN. Historical Android UI 45 / local fixture or fault 14 / iOS 1 / separate validation 2 are method classifications, not current executable coverage. Re-establish isolated routing, backend, multi-device capacity, fault control and assertions before execution.",
+  "note": "Rebuild planning catalog only. The 2026-10-04 executable lab and product wiring were removed by user request. All 59 product scenarios remain NOT_RUN (3 Mafia scenarios were dropped on 2026-12-26 when the game was retired). Historical Android UI 45 / local fixture or fault 14 / iOS 1 / separate validation 2 are method classifications, not current executable coverage. Re-establish isolated routing, backend, multi-device capacity, fault control and assertions before execution.",
   "cases": [
     {
       "id": "AUTH-01",
@@ -138,7 +138,7 @@
       "result": "NOT_RUN",
       "blocker": "AI_TEST_LAB_REMOVED",
       "limitations": [
-        "현재 seed는 A 전용 Final Call·Mafia와 무료 LP를 제공하지만 T 전용 소유 게임 변형은 없음"
+        "현재 seed는 A 전용 Final Call과 무료 LP를 제공하지만 T 전용 소유 게임 변형은 없음"
       ],
       "task": "신규 task 후보 / TEST-REGRESSION-01",
       "historicalBlocker": "CONTROLLER_ONLY_ENTITLEMENT_FIXTURE_REQUIRED"
@@ -544,38 +544,6 @@
       "blocker": "AI_TEST_LAB_REMOVED",
       "limitations": [],
       "task": "SESSION-RECONNECT-02",
-      "historicalBlocker": "SCENARIO_NOT_EXECUTED"
-    },
-    {
-      "id": "GAME-04",
-      "title": "Mafia 역할 확인·배치 실패",
-      "mode": "local_fixture_or_fault",
-      "result": "NOT_RUN",
-      "blocker": "AI_TEST_LAB_REMOVED",
-      "limitations": [
-        "정상 역할 확인과 역할 배치 실패·취소는 독립 변형이며 배치 callable 실패 제어가 필요함"
-      ],
-      "task": "GAME-DEVICE-BOARD-01 / SESSION-RECONNECT-02",
-      "historicalBlocker": "ROLE_ALLOCATION_FAULT_CONTROL_NOT_IMPLEMENTED"
-    },
-    {
-      "id": "GAME-05",
-      "title": "Mafia 밤 행동·조사·시간초과",
-      "mode": "android_ui",
-      "result": "NOT_RUN",
-      "blocker": "AI_TEST_LAB_REMOVED",
-      "limitations": [],
-      "task": "SESSION-RECONNECT-02 / SECURITY-01",
-      "historicalBlocker": "SCENARIO_NOT_EXECUTED"
-    },
-    {
-      "id": "GAME-06",
-      "title": "Mafia 발표·투표·결과·관전",
-      "mode": "android_ui",
-      "result": "NOT_RUN",
-      "blocker": "AI_TEST_LAB_REMOVED",
-      "limitations": [],
-      "task": "GAME-DEVICE-BOARD-01 / SESSION-RECONNECT-02",
       "historicalBlocker": "SCENARIO_NOT_EXECUTED"
     },
     {

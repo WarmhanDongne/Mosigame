@@ -12,8 +12,8 @@ initializeApp({projectId: "demo-room-payment"});
 const roomInstanceId = "room-instance-1";
 const controllerSessionId = "123e4567-e89b-42d3-a456-426614174000";
 
-/** 대기 중인 방 하나와, 마피아를 이미 산 사용자를 만듭니다. 보유 확인 횟수를 셉니다. */
-function stub(t, ownedGames = ["mafia"]) {
+/** 대기 중인 방 하나와, 전략 윷놀이 에디션을 이미 산 사용자를 만듭니다. 보유 확인 횟수를 셉니다. */
+function stub(t, ownedGames = ["strategy_yut_edition"]) {
   const database = new CleanupDatabase();
   t.mock.method(adminDatabase, "getDatabase", () => database);
   database.put("rooms/ABCDE", {
@@ -32,7 +32,7 @@ function stub(t, ownedGames = ["mafia"]) {
 }
 
 const ask = (uid, data = {}) => requestRealtimeRoomPayment.run({auth: {uid, token: {}}, data: {
-  roomCode: "ABCDE", roomInstanceId, presenceProtocol: 2, controllerSessionId, gameId: "mafia", payerUid: "friend", ...data,
+  roomCode: "ABCDE", roomInstanceId, presenceProtocol: 2, controllerSessionId, gameId: "strategy_yut_edition", payerUid: "friend", ...data,
 }});
 
 test("방을 진행하는 태블릿이 아니면 남이 가진 게임을 알 수 없다", async (t) => {

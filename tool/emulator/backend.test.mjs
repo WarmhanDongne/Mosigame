@@ -164,9 +164,9 @@ async function report(f, person, state = 'ready', reportSeq = 1) {
 }
 
 before(async () => {
-  for (const game of ['liars_poker', 'final_call', 'mafia', 'holdem']) {
+  for (const game of ['liars_poker', 'final_call']) {
     await firestore.collection('games').doc(game).set({enabled: true, accessType: 'free',
-      minPlayers: game === 'mafia' || game === 'final_call' ? 4 : 2, maxPlayers: 8});
+      minPlayers: game === 'final_call' ? 4 : 2, maxPlayers: 8});
   }
 });
 
@@ -291,7 +291,7 @@ scenario('B1: real leaf heartbeat forces room CAS retry and missed false is repa
     assert.equal(callbacks>=2,true,'actual server hash mismatch must rerun the room callback');
     assert.equal((await db.ref(leaf).get()).val(),fresh,'root mutation must retain newer leaf heartbeat');
   } finally {server.put=original;}
-  await start(f,'holdem');
+  await start(f,'liars_poker');
   const lastSeen=(await db.ref(leaf).get()).val();
   const disabled=await fetch('http://127.0.0.1:4400/functions/disableBackgroundTriggers',{method:'PUT'});
   assert.equal(disabled.ok,true);
@@ -363,15 +363,15 @@ scenario('V11: SDK subscription/onDisconnect and stale connection CAS protection
   await client.stop();
 });
 
-for (const game of ['liars_poker', 'final_call', 'mafia', 'holdem']) {
+for (const game of ['liars_poker', 'final_call']) {
   scenario(`V03/V04/V08/V09/V18/V21: ${game} callable, private rules, pause/barrier and replay`, async () => {
-    const f = await fixture(game === 'final_call' || game === 'mafia' ? 4 : 2);
+    const f = await fixture(game === 'final_call' ? 4 : 2);
     const startRequest = await start(f, game);
     const initial = (await f.ref.get()).val();
     await callable(f.controller, `game_${game}_start_game`, startRequest);
     assert.equal((await f.ref.child('game/public/gameInstanceId').get()).val() === initial.game.public.gameInstanceId, true);
     await denied(() => callable(f.controller, `game_${game}_start_game`, {...startRequest, restart: true}));
-    const progression = `game_${game}_${game === 'mafia' ? 'complete_role_reveal' : 'complete_dealing'}`;
+    const progression = `game_${game}_complete_dealing`;
     const progressRequest = {...f.controllerContext, ...context(initial.game.public), commandId: id()};
     const response = await callable(f.controller, progression, progressRequest);
     assert.equal(response.success, true);
@@ -424,7 +424,7 @@ for (const game of ['liars_poker', 'final_call', 'mafia', 'holdem']) {
 
 scenario('V06/V07/V21: actual disconnect triggers, scheduler expiration and one extension', async () => {
   const f = await fixture(3);
-  await start(f, 'holdem');
+  await start(f, 'liars_poker');
   const player = f.players[0];
   const client = await sdk(player);
   const path = `rooms/${f.target.roomCode}/connections/${player.uid}/${player.session.connectionId}/connected`;
@@ -459,7 +459,7 @@ scenario('V06/V07/V21: actual disconnect triggers, scheduler expiration and one 
 });
 
 scenario('B1: canonical stale CAS, last-normal timer, reconnect and simultaneous exclusion/heartbeat', async () => {
-  const f=await fixture(3);await start(f,'holdem');
+  const f=await fixture(3);await start(f,'liars_poker');
   const player=f.players[0],phone=await sdk(player);
   const controllerLeaf=`connections/${f.controller.uid}/${f.controllerContext.connectionId}`;
   const observed=Date.now()-21001;
@@ -506,12 +506,12 @@ scenario('B1: canonical stale CAS, last-normal timer, reconnect and simultaneous
 scenario('V10/V19: leave result replay, rejoin protection and membership entitlements', async () => {
   const f = await fixture();
   const player = f.players[0];
-  await firestore.collection('users').doc(player.uid).update({ownedGames: ['holdem']});
+  await firestore.collection('users').doc(player.uid).update({ownedGames: ['eleven']});
   const outsider = await account('e13-outsider', 'Outside');
   const query = f.target;
   const group = await callable(player, 'fetchRealtimeRoomGroupEntitlements', query);
   assert.equal(group.status, 'current');
-  assert.deepEqual(group.ownedGameIds, ['holdem']);
+  assert.deepEqual(group.ownedGameIds, ['eleven']);
   await denied(() => callable(outsider, 'fetchRealtimeRoomGroupEntitlements', query));
   const leave = {...player.session, operationId: id()};
   await callable(player, 'leaveRealtimeRoom', leave); // Discard the response as if transport lost it.

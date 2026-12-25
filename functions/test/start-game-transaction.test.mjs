@@ -7,7 +7,7 @@ import {
 } from "../lib/common/start-game-transaction.js";
 
 const room = () => ({
-  selectedGame: "mafia",
+  selectedGame: "yut",
   status: "seating",
   players: {
     u2: {role: "player", status: "active", seatIndex: 1},
@@ -56,7 +56,7 @@ test("참가 자격·명단·표시 정보·게임 선택의 실제 변경은 �
     value => { value.players.u1.nickname = 'new-name'; },
     value => { value.players.u1.characterId = 'new-character'; },
     value => { value.players.u1.profileImageUrl = 'new-image'; },
-    value => { value.selectedGame = 'holdem'; },
+    value => { value.selectedGame = 'eleven'; },
     value => { value.status = 'waiting'; },
   ]) {
     const changed = room();

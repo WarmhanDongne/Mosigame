@@ -17,6 +17,7 @@ AI는 비어 있는 값을 임의로 최종 확정하지 않고 `미확정`으�
 Mosigame에 신규 게임을 추가해줘.
 
 반드시 저장소의 AGENTS.md, ENGINEERING_CONTRACT.md,
+docs/engineering/CODE_STRUCTURE_GUIDE.md,
 docs/engineering/NEW_GAME_GUIDE.md,
 docs/engineering/NEW_GAME_PROMPT.md와 현재 game_template 및 기존 게임 구현을 먼저 확인해.
 

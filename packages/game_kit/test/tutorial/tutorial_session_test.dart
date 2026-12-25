@@ -186,23 +186,23 @@ void main() {
       });
 
       test('기록이 어디에도 없으면 보여 주고, 완료하면 새 위치에만 쓴다', () async {
-        expect(await TutorialSeenStore.isSeen('a', 'mafia'), isFalse);
-        await TutorialSeenStore.markSeen('a', 'mafia', source: 'detail');
+        expect(await TutorialSeenStore.isSeen('a', 'yut'), isFalse);
+        await TutorialSeenStore.markSeen('a', 'yut', source: 'detail');
         await pumpEventQueue();
-        expect(remote.writes, ['a/mafia v1 detail']);
+        expect(remote.writes, ['a/yut v1 detail']);
         expect(remote.legacy, isEmpty);
       });
 
       test('연결이 없으면 기기 기록으로 판단하고 복구되면 올린다', () async {
         remote.offline = true;
-        await TutorialSeenStore.markSeen('a', 'holdem');
+        await TutorialSeenStore.markSeen('a', 'eleven');
         await pumpEventQueue();
-        expect(await TutorialSeenStore.isSeen('a', 'holdem'), isTrue);
+        expect(await TutorialSeenStore.isSeen('a', 'eleven'), isTrue);
         expect(await TutorialSeenStore.isSeen('a', 'final_call'), isFalse);
         remote.offline = false;
-        expect(await TutorialSeenStore.isSeen('a', 'holdem'), isTrue);
+        expect(await TutorialSeenStore.isSeen('a', 'eleven'), isTrue);
         await pumpEventQueue();
-        expect(remote.stored['a/holdem'], 1);
+        expect(remote.stored['a/eleven'], 1);
       });
     });
 

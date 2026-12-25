@@ -50,8 +50,6 @@ test("최초 게임 준비는 모든 기기 ready까지 입력을 막고 initial
 for (const gameType of [
   'liars_poker',
   'final_call',
-  'mafia',
-  'holdem',
   'yut',
   'strategy_yut',
   'strategy_yut_edition',
@@ -191,9 +189,9 @@ for (const [gameType, phase, limit] of [
   });
 }
 
-test("다른 게임의 긴 단계 시간과 이미 지난 마감은 그대로 보존한다", () => {
+test("턴 제한이 정해지지 않은 게임의 긴 단계 시간과 이미 지난 마감은 그대로 보존한다", () => {
   const longPhase = fixture(92000);
-  Object.assign(longPhase.game.public, {gameType: "mafia", phase: "discussion"});
+  Object.assign(longPhase.game.public, {gameType: "sample_game", phase: "discussion"});
   beginRecoveryPause(longPhase, 5000, 2000);
   assert.equal(longPhase.game.server.recovery.timer.remainingMs, 90000);
   const expired = fixture(1000);

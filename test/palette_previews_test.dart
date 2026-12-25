@@ -11,8 +11,6 @@ import 'package:project00/preview/eleven_palette_preview.dart' as eleven;
 import 'package:project00/preview/liars_palette_preview.dart' as liars;
 import 'package:project00/preview/final_call_palette_preview.dart'
     as final_call;
-import 'package:project00/preview/game_presentation_preview.dart'
-    as presentation;
 import 'package:project00/preview/penalty_palette_preview.dart' as penalty;
 import 'package:project00/preview/tutorial_end_palette_preview.dart' as end;
 
@@ -40,7 +38,6 @@ void main() {
     'eleven': eleven.buildPreview,
     'liars': liars.buildPreview,
     'finalCall': final_call.buildPreview,
-    'presentation': presentation.buildPreview,
     'penalty': penalty.buildPreview,
     'end': end.buildPreview,
   };

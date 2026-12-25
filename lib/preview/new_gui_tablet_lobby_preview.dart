@@ -129,21 +129,6 @@ final List<LobbyGameView> previewLobbyGames = <LobbyGameView>[
     hasTutorial: true,
   ),
   const LobbyGameView(
-    id: 'holdem',
-    name: '텍사스 홀덤',
-    coverTitle: '텍사스\n홀덤',
-    players: '2–8',
-    playTime: 20,
-    description: '두 장의 손패로 판을 읽는 고전 포커.',
-  ),
-  const LobbyGameView(
-    id: 'mafia',
-    name: '마피아',
-    players: '5–11',
-    playTime: 20,
-    description: '밤과 낮을 오가며 거짓말쟁이를 찾습니다.',
-  ),
-  const LobbyGameView(
     id: 'yut',
     name: '윷놀이',
     players: '2–4',
@@ -154,21 +139,6 @@ final List<LobbyGameView> previewLobbyGames = <LobbyGameView>[
 
 /// 미리보기용 상점 목록입니다.
 final List<LobbyGameView> previewStoreGames = <LobbyGameView>[
-  const LobbyGameView(
-    id: 'holdem',
-    name: '텍사스 홀덤',
-    coverTitle: '텍사스\n홀덤',
-    players: '2–8',
-    playTime: 20,
-    price: '₩5,900',
-  ),
-  const LobbyGameView(
-    id: 'mafia',
-    name: '마피아',
-    players: '5–11',
-    playTime: 20,
-    price: '₩4,900',
-  ),
   const LobbyGameView(
     id: 'yut',
     name: '윷놀이',

@@ -33,7 +33,7 @@ Map<String, dynamic> public(
   'revision': seq,
   'status': 'playing',
   'phase': 'night',
-  'gameType': 'mafia',
+  'gameType': 'final_call',
   'players': {
     'readiness-user': {'status': status},
   },

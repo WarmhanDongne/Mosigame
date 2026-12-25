@@ -69,10 +69,10 @@ test('command만 떼고 요청을 그대로 넘겨 옛 앱의 재전송과 같�
 });
 
 test('모르는 명령은 실행하지 않는다', async () => {
-  const run = data => runGameCommand(GAME_COMMANDS.game_holdem_command, {data});
-  for (const data of [undefined, {}, {command: 'toString'}, {command: 'game_mafia_start_game'}, {command: 3}]) {
+  const run = data => runGameCommand(GAME_COMMANDS.game_final_call_command, {data});
+  for (const data of [undefined, {}, {command: 'toString'}, {command: 'game_eleven_start_game'}, {command: 3}]) {
     await assert.rejects(run(data), {code: 'unimplemented'});
   }
   // 로그인 검사는 옛 함수가 그대로 합니다.
-  await assert.rejects(run({command: 'game_holdem_act', roomCode: 'ABCDE'}), {code: 'unauthenticated'});
+  await assert.rejects(run({command: 'game_final_call_draw_card', roomCode: 'ABCDE'}), {code: 'unauthenticated'});
 });

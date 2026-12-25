@@ -57,8 +57,8 @@ const _storeGames = <LobbyGameView>[
     price: '₩2,000',
   ),
   LobbyGameView(
-    id: 'mafia',
-    name: '마피아',
+    id: 'russian_roulette',
+    name: '러시안 룰렛',
     players: '5–11',
     playTime: 20,
     description: '설명',
@@ -548,8 +548,8 @@ void main() {
     WidgetTester tester, {
     required int playerCount,
     LobbyGameView game = const LobbyGameView(
-      id: 'mafia',
-      name: '마피아',
+      id: 'russian_roulette',
+      name: '러시안 룰렛',
       players: '5–11',
       playTime: 20,
       minPlayers: 5,
@@ -612,7 +612,7 @@ void main() {
     expect(find.text('시작'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('lobby-start')));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(started.single.id, 'mafia');
+    expect(started.single.id, 'russian_roulette');
     expect(tester.takeException(), isNull);
   });
 }

@@ -17,7 +17,7 @@ selector.onchange=()=>{const url=new URL(location.href);url.searchParams.set('st
 const localized=(title,body)=>Object.fromEntries(['ko','en','zh-Hans','zh-Hant'].map(locale=>[locale,{title,body}]));
 const timestamp={toDate:()=>new Date('2026-12-06T01:30:00Z')};
 const auths=new Map(), observers=new Set();
-const catalog=[['liars_poker','라이어스'],['final_call','파이널 콜'],['holdem','텍사스 홀덤'],['mafia','마피아'],['russian_roulette','러시안 룰렛'],['eleven','일레븐'],['yut','윷놀이'],['strategy_yut','전략 윷놀이'],['strategy_yut_edition','전략 윷놀이 에디션']].map(([id,name],order)=>({id,name,order,enabled:order<6,storeVisible:order>2&&order!==6,accessType:order<3?'free':'paid',minAppVersion:order<3?'':'1.3.0'}));
+const catalog=[['liars_poker','라이어스'],['final_call','파이널 콜'],['russian_roulette','러시안 룰렛'],['eleven','일레븐'],['yut','윷놀이'],['strategy_yut','전략 윷놀이'],['strategy_yut_edition','전략 윷놀이 에디션']].map(([id,name],order)=>({id,name,order,enabled:order<6,storeVisible:order>2&&order!==6,accessType:order<3?'free':'paid',minAppVersion:order<3?'':'1.3.0'}));
 function seed(){return {
  'appConfig/seasonalThemes':fixtureState==='empty'?null:{revision:4,themes:{christmas:{enabled:true,override:null},halloween:{enabled:false,override:null},'new-year':{enabled:true,override:{year:2026,startDate:'2026-12-29',endDate:'2027-01-03'}}}},
  'games':fixtureState==='empty'?[]:structuredClone(catalog),

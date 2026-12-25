@@ -16,7 +16,7 @@ function room() {
     controllerCurrentConnectionId: 'connection-current', controllerConnectionSeq: 1,
     connections: {tablet: {'connection-current': {roomInstanceId: 'room-current', connectionSeq: 1,
       connected: true, lastSeen: 1}}}, players: {},
-    game: {public: {gameType: 'holdem', gameInstanceId: 'game-first', phaseSeq: 1, turnSeq: 1, dataSeq: 1,
+    game: {public: {gameType: 'eleven', gameInstanceId: 'game-first', phaseSeq: 1, turnSeq: 1, dataSeq: 1,
       resumeEpoch: 0, phase: 'playing', startedAt: 1, status: 'playing', revision: 1, updatedAt: 1,
       turnDeadlineAt: 10000, players: {}}, private: {}, server: {}}};
 }
@@ -44,23 +44,23 @@ const age = (ref, ms) => Object.values(ref.value.sessionOperations).forEach((ent
 test('새 판을 시작하면 끝난 판의 게임 요청만 지우고 다시 보내도 실행하지 않는다', async () => {
   const ref = new Ref(room());
   const first = structuredClone(ref.value.game.public);
-  await runGameCommandTransaction(ref, request('command-first-act', first), 'game_holdem_act', act);
+  await runGameCommandTransaction(ref, request('command-first-act', first), 'game_eleven_act', act);
   const played = structuredClone(ref.value.game.public);
-  await runGameCommandTransaction(ref, request('command-first-end', played), 'game_holdem_end_game', act);
+  await runGameCommandTransaction(ref, request('command-first-end', played), 'game_eleven_end_game', act);
   assert.equal(ref.value.sessionOperations['command-first-act'].gameInstanceId, 'game-first');
   assert.equal(ref.value.sessionOperations['command-first-end'].gameInstanceId, undefined);
   // 이 기능 전에 남은 기록에는 판 번호가 없습니다.
-  ref.value.sessionOperations['command-legacy'] = {uid: 'tablet', kind: 'game_holdem_act', fingerprint: 'x',
+  ref.value.sessionOperations['command-legacy'] = {uid: 'tablet', kind: 'game_eleven_act', fingerprint: 'x',
     result: {status: 'applied'}, appliedAt: Date.now()};
   age(ref, HOUR);
 
   const restart = request('command-restart-1', first);
-  await runGameCommandTransaction(ref, restart, 'game_holdem_start_game', start);
+  await runGameCommandTransaction(ref, restart, 'game_eleven_start_game', start);
   assert.deepEqual(Object.keys(ref.value.sessionOperations).sort(),
     ['command-first-end', 'command-legacy', 'command-restart-1']);
 
   const before = structuredClone(ref.value);
-  await assert.rejects(runGameCommandTransaction(ref, request('command-first-act', first), 'game_holdem_act',
+  await assert.rejects(runGameCommandTransaction(ref, request('command-first-act', first), 'game_eleven_act',
     () => assert.fail('끝난 판의 요청을 실행했습니다')), {code: 'failed-precondition'});
   assert.deepEqual(ref.value, before);
 });
@@ -69,12 +69,12 @@ test('지난 시작 요청은 몇 판 뒤에 다시 와도 판을 새로 시작�
   const ref = new Ref(room());
   const first = structuredClone(ref.value.game.public);
   const restart = request('command-restart-1', first);
-  await runGameCommandTransaction(ref, restart, 'game_holdem_start_game', start);
+  await runGameCommandTransaction(ref, restart, 'game_eleven_start_game', start);
   age(ref, HOUR);
   await runGameCommandTransaction(ref, request('command-restart-2', ref.value.game.public),
-    'game_holdem_start_game', start);
+    'game_eleven_start_game', start);
   const current = ref.value.game.public.gameInstanceId;
-  const replay = await runGameCommandTransaction(ref, restart, 'game_holdem_start_game',
+  const replay = await runGameCommandTransaction(ref, restart, 'game_eleven_start_game',
     () => assert.fail('판을 다시 시작했습니다'));
   assert.deepEqual(replay.operationResult, {success: true});
   assert.equal(ref.value.game.public.gameInstanceId, current);

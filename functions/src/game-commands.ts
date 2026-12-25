@@ -21,13 +21,6 @@ import {
   game_common_interruption_wait_more,
   game_common_recovery_report,
 } from "./game-interruption/functions.js";
-import {game_holdem_act} from "./holdem/act.js";
-import {game_holdem_complete_dealing} from "./holdem/complete-dealing.js";
-import {game_holdem_complete_result} from "./holdem/complete-result.js";
-import {game_holdem_end_game} from "./holdem/end-game.js";
-import {game_holdem_leave_game} from "./holdem/leave-game.js";
-import {game_holdem_start_game} from "./holdem/start-game.js";
-import {game_holdem_timeout_turn} from "./holdem/timeout-turn.js";
 import {game_liars_poker_call_liar} from "./liars-poker/call-liar.js";
 import {game_liars_poker_complete_dealing} from "./liars-poker/complete-dealing.js";
 import {game_liars_poker_end_game} from "./liars-poker/end-game.js";
@@ -38,13 +31,6 @@ import {game_liars_poker_pass_challenge} from "./liars-poker/pass-challenge.js";
 import {game_liars_poker_ready_turn} from "./liars-poker/ready-turn.js";
 import {game_liars_poker_start_game} from "./liars-poker/start-game.js";
 import {game_liars_poker_submit_cards} from "./liars-poker/submit-card.js";
-import {game_mafia_end_discussion, game_mafia_timeout_day} from "./mafia/day.js";
-import {game_mafia_end_game, game_mafia_leave_game} from "./mafia/end-game.js";
-import {game_mafia_complete_morning} from "./mafia/morning.js";
-import {game_mafia_submit_night_action, game_mafia_timeout_night} from "./mafia/night.js";
-import {game_mafia_complete_role_reveal, game_mafia_confirm_role} from "./mafia/role-reveal.js";
-import {game_mafia_start_game} from "./mafia/start-game.js";
-import {game_mafia_complete_vote_result, game_mafia_submit_vote, game_mafia_timeout_vote} from "./mafia/vote.js";
 import {game_common_operation_status} from "./room/session-functions.js";
 import * as roulette from "./russian-roulette/callables.js";
 import * as yut from "./yut/callables.js";
@@ -78,21 +64,11 @@ export const GAME_COMMANDS = {
     game_final_call_leave_game, game_final_call_start_game, game_final_call_start_next_round,
     game_final_call_submit_hand, game_final_call_timeout_turn,
   },
-  game_holdem_command: {
-    game_holdem_act, game_holdem_complete_dealing, game_holdem_complete_result, game_holdem_end_game,
-    game_holdem_leave_game, game_holdem_start_game, game_holdem_timeout_turn,
-  },
   game_liars_poker_command: {
     game_liars_poker_call_liar, game_liars_poker_complete_dealing, game_liars_poker_end_game,
     game_liars_poker_force_timeout, game_liars_poker_leave_game, game_liars_poker_pass_challenge,
     game_liars_poker_prepare_penalty, game_liars_poker_ready_turn, game_liars_poker_resolve_penalty,
     game_liars_poker_start_game, game_liars_poker_submit_cards,
-  },
-  game_mafia_command: {
-    game_mafia_complete_morning, game_mafia_complete_role_reveal, game_mafia_complete_vote_result,
-    game_mafia_confirm_role, game_mafia_end_discussion, game_mafia_end_game, game_mafia_leave_game,
-    game_mafia_start_game, game_mafia_submit_night_action, game_mafia_submit_vote, game_mafia_timeout_day,
-    game_mafia_timeout_night, game_mafia_timeout_vote,
   },
   game_russian_roulette_command: {...roulette},
   game_yut_command: {...yut},
@@ -113,8 +89,6 @@ const grouped = (commands: Commands) =>
 export const game_common_command = grouped(GAME_COMMANDS.game_common_command);
 export const game_eleven_command = grouped(GAME_COMMANDS.game_eleven_command);
 export const game_final_call_command = grouped(GAME_COMMANDS.game_final_call_command);
-export const game_holdem_command = grouped(GAME_COMMANDS.game_holdem_command);
 export const game_liars_poker_command = grouped(GAME_COMMANDS.game_liars_poker_command);
-export const game_mafia_command = grouped(GAME_COMMANDS.game_mafia_command);
 export const game_russian_roulette_command = grouped(GAME_COMMANDS.game_russian_roulette_command);
 export const game_yut_command = grouped(GAME_COMMANDS.game_yut_command);

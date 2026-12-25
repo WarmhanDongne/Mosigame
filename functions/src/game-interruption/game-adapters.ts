@@ -3,10 +3,6 @@ import {excludeFinalCallPlayer} from "../final-call/exclude-player.js";
 import {FinalCallGameState} from "../final-call/types.js";
 import {excludeLiarsPokerPlayer} from "../liars-poker/exclude-player.js";
 import {LiarsPokerGameState} from "../liars-poker/common/types.js";
-import {excludeMafiaPlayer} from "../mafia/exclude-player.js";
-import {MafiaGameState} from "../mafia/types.js";
-import {excludeHoldemPlayer} from "../holdem/game.js";
-import {HoldemGameState} from "../holdem/types.js";
 import {RecoveryRoom} from "./recovery-state.js";
 import {withTransactionRandom} from "../common/transaction-random.js";
 import {markPlayerEliminated} from "../yut/game.js";
@@ -17,7 +13,7 @@ import {excludeElevenPlayer} from "../eleven/game.js";
 import {ElevenGameState} from "../eleven/types.js";
 
 const RECOVERY_EXCLUSION_GAMES = new Set([
-  "liars_poker", "final_call", "mafia", "holdem", "yut",
+  "liars_poker", "final_call", "yut",
   "strategy_yut", "strategy_yut_edition", "russian_roulette", "eleven",
 ]);
 
@@ -31,8 +27,6 @@ export function excludeRecoveryPlayer(room: RecoveryRoom, uid: string, now: numb
   switch (room.selectedGame) {
   case "liars_poker": excludeLiarsPokerPlayer(game as unknown as LiarsPokerGameState, uid, now); break;
   case "final_call": excludeFinalCallPlayer(game as unknown as FinalCallGameState, uid, now); break;
-  case "mafia": excludeMafiaPlayer(game as unknown as MafiaGameState, uid, now); break;
-  case "holdem": excludeHoldemPlayer(game as unknown as HoldemGameState, uid, now); break;
   case "yut": case "strategy_yut": case "strategy_yut_edition":
     markPlayerEliminated(game as unknown as YutGameState, uid, now); break;
   case "russian_roulette":

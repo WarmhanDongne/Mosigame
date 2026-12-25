@@ -6,11 +6,10 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/mosi_ui/mosi_game_modal.dart';
 import 'package:project00/games/game_registry.dart';
-import 'package:project00/platform/home/tablet/widgets/detail/game_detail_previews.dart';
 
 void main() {
   // 구성품 판은 정해진 칸에 글자를 맞추므로 테스트 기본 글꼴(Ahem) 대신 앱 글꼴로
-  // 넘침을 확인합니다(game_preview_localization_test와 같은 방식).
+  // 넘침을 확인합니다.
   setUpAll(() async {
     for (final (family, files) in const [
       (
@@ -49,7 +48,6 @@ void main() {
     expect(art.detailTheme.ground, eleven.ElevenNoirColors.table);
     expect(art.accent, isNot(art.detailTheme.ground));
     expect(MosiSeatTheme.of('eleven'), same(MosiSeatTheme.eleven));
-    expect(gamePartsBackground('eleven'), eleven.ElevenNoirColors.table);
   });
 
   test('settings and rulebook dialogs pick the ELEVEN noir theme', () {
@@ -124,38 +122,6 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
-
-  for (final size in const [Size(694, 560), Size(980, 520), Size(560, 640)]) {
-    testWidgets('lobby preview and components render at $size', (tester) async {
-      final preview = buildGamePlayPreview('eleven');
-      final parts = buildGameParts('eleven', playerCount: 2);
-      expect(preview, isNotNull);
-      expect(parts, isNotNull);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: SizedBox.fromSize(size: size, child: preview),
-        ),
-      );
-      // 세 라운드(13.5초)를 지나며 장면마다 넘침 없이 그려지는지 봅니다.
-      for (var i = 0; i < 28; i++) {
-        await tester.pump(const Duration(milliseconds: 500));
-        expect(tester.takeException(), isNull, reason: 'frame $i');
-      }
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: SizedBox.fromSize(
-            size: size,
-            child: GameDetailStage(child: parts!),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(seconds: 1));
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('eleven-judge-strip')), findsOneWidget);
-    });
-  }
 
   testWidgets('preview shows the judged sum and score after reveal', (
     tester,

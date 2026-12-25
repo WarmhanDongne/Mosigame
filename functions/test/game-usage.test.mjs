@@ -41,7 +41,7 @@ test('게임을 시작하고 끝낸 트랜잭션이 판 상태를 함께 남긴�
   finalizeGameMutation(room, undefined, at, 'g1');
   assert.deepEqual(room.gameUsage, usage());
 
-  for (const [finishReason, state] of [['winner', 'completed'], ['mafiaWin', 'completed'], ['manual', 'abandoned'], ['insufficientPlayers', 'abandoned']]) {
+  for (const [finishReason, state] of [['winner', 'completed'], ['draw', 'completed'], ['manual', 'abandoned'], ['insufficientPlayers', 'abandoned']]) {
     const live = structuredClone(room);
     const before = structuredClone(live.game);
     // 중간에 나간 사람이 있어도 시작 인원으로 셉니다.

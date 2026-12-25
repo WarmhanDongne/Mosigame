@@ -31,7 +31,6 @@ import 'package:project00/platform/home/phone/widgets/lobby_reconnect_guard.dart
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_service.dart';
-import 'package:project00/platform/home/tablet/screens/tablet_game_detail.dart';
 import 'package:project00/platform/home/tablet/tablet_lobby_selection.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_game_shelf.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_layout.dart';
@@ -51,7 +50,7 @@ final _game = GameInfo.fromJson({
   'maxPlayers': 6,
   'playTime': 15,
 });
-final _other = GameInfo.fromJson({'id': 'mafia', 'name': '마피아'});
+final _other = GameInfo.fromJson({'id': 'final_call', 'name': '파이널 콜'});
 final _classicYut = GameInfo.fromJson({
   'id': 'yut',
   'name': '윷놀이',
@@ -183,13 +182,13 @@ void main() {
     final room = _RoomProvider(_RoomService())
       ..roomCode = 'ABCDE'
       ..players = _players
-      ..groupGames = [_game, _other]
+      ..groupGames = [_game, paid('strategy_yut')]
       ..groupGamesLoadStatus = RoomDataLoadStatus.loaded;
     final games = GameProvider(service: _GameService());
     final store = GameProvider(
       service: _GameService(),
       scope: GameListScope.store,
-    )..games = [paid(_other.id), paid('eleven')];
+    )..games = [paid('strategy_yut'), paid('eleven')];
     addTearDown(room.dispose);
     addTearDown(games.dispose);
     addTearDown(store.dispose);
@@ -219,13 +218,13 @@ void main() {
         game.id: game.owned,
     };
     // 아직 없는 게임을 먼저 진열합니다.
-    expect(owned().keys, ['eleven', _other.id]);
-    expect(owned(), {'eleven': false, _other.id: true});
+    expect(owned().keys, ['eleven', 'strategy_yut']);
+    expect(owned(), {'eleven': false, 'strategy_yut': true});
     // 가진 사람이 나가면 보유 표시도 사라집니다.
     room.groupGames = [_game];
     room.notifyListeners();
     await tester.pump();
-    expect(owned(), {'eleven': false, _other.id: false});
+    expect(owned(), {'eleven': false, 'strategy_yut': false});
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -402,7 +401,7 @@ void main() {
       service.selectionWait!.complete();
       await closed;
       expect(await selection.prepare(), isTrue);
-      expect(service.commands, ['FIRST:liars_poker', 'FIRST:mafia']);
+      expect(service.commands, ['FIRST:liars_poker', 'FIRST:final_call']);
     });
 
     test('방이 바뀌면 이전 방 선택 성공을 새 방 시작에 사용하지 않는다', () async {
@@ -755,9 +754,7 @@ void main() {
     const Size(600, 900),
   ]) {
     for (final scale in [1.0, 1.3]) {
-      testWidgets('로비 $size 글자 $scale에서 선반·상세가 넘치지 않고 방 패널을 유지한다', (
-        tester,
-      ) async {
+      testWidgets('로비 $size 글자 $scale에서 선반과 방 패널이 넘치지 않는다', (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = size;
         addTearDown(tester.view.resetPhysicalSize);
@@ -777,8 +774,6 @@ void main() {
           oldError!(error);
         };
         addTearDown(() => FlutterError.onError = oldError);
-        var detail = false;
-        late StateSetter change;
         await tester.pumpWidget(
           MaterialApp(
             home: MediaQuery(
@@ -787,73 +782,33 @@ void main() {
                 textScaler: TextScaler.linear(scale),
               ),
               child: Scaffold(
-                body: StatefulBuilder(
-                  builder: (context, setState) {
-                    change = setState;
-                    return TabletLobbyLayout(
-                      rail: (_, _, _) => const SizedBox(
-                        key: Key('test-lobby-rail'),
-                        width: 64,
-                      ),
-                      header: detail
-                          ? const SizedBox(
-                              key: Key('test-detail-header'),
-                              height: 48,
-                            )
-                          : null,
-                      content: detail
-                          ? TabletGameDetailContent(
-                              game: _game,
-                              roomProvider: provider,
-                            )
-                          : TabletGameShelf(
-                              gameProvider: games,
-                              roomProvider: provider,
-                              selectedGameId: _game.id,
-                              onSelect: (_) {},
-                              onOpenDetail: (_) =>
-                                  setState(() => detail = true),
-                              theme: MosiGameArt.liarsPoker.shelfTheme,
-                              onlyPlayable: false,
-                              onOnlyPlayableChanged: (_) {},
-                            ),
-                      roomPanel: TabletRoomPanel(
-                        provider: provider,
-                        onStart: () {},
-                      ),
-                    );
-                  },
+                body: TabletLobbyLayout(
+                  rail: (_, _, _) =>
+                      const SizedBox(key: Key('test-lobby-rail'), width: 64),
+                  content: TabletGameShelf(
+                    gameProvider: games,
+                    roomProvider: provider,
+                    selectedGameId: _game.id,
+                    onSelect: (_) {},
+                    onOpenDetail: (_) {},
+                    theme: MosiGameArt.liarsPoker.shelfTheme,
+                    onlyPlayable: false,
+                    onOnlyPlayableChanged: (_) {},
+                  ),
+                  roomPanel: TabletRoomPanel(
+                    provider: provider,
+                    onStart: () {},
+                  ),
                 ),
               ),
             ),
           ),
         );
-        expect(tester.takeException(), isNull);
+        expect(find.byType(TabletRoomPanel), findsOneWidget);
+        expect(find.byKey(const Key('shelf-selected-cover')), findsOneWidget);
         expect(find.text('빈 자리'), findsNothing);
         expect(find.byKey(const ValueKey('room-player-one')), findsOneWidget);
         expect(find.byKey(const ValueKey('room-player-two')), findsOneWidget);
-        final panelFinder = find.byType(TabletRoomPanel);
-        final state = tester.state(find.byType(TabletRoomPanel));
-        final panelRect = tester.getRect(panelFinder);
-        final panelBefore = tester.widget<TabletRoomPanel>(panelFinder);
-        await tester.tap(find.byKey(const Key('shelf-selected-cover')));
-        await tester.pump();
-        expect(find.byType(TabletGameDetailContent), findsOneWidget);
-        expect(tester.state(find.byType(TabletRoomPanel)), same(state));
-        expect(tester.getRect(panelFinder), panelRect);
-        final panelAfter = tester.widget<TabletRoomPanel>(panelFinder);
-        expect(panelAfter.deep, panelBefore.deep);
-        expect(panelAfter.coverGemColor, panelBefore.coverGemColor);
-        expect(panelAfter.startBackground, panelBefore.startBackground);
-        expect(panelAfter.startForeground, panelBefore.startForeground);
-        expect(panelAfter.maxSlots, panelBefore.maxSlots);
-        expect(find.text('빈 자리'), findsNothing);
-        expect(find.byKey(const ValueKey('room-player-one')), findsOneWidget);
-        expect(find.byKey(const ValueKey('room-player-two')), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        change(() => detail = false);
-        await tester.pump();
-        expect(tester.state(find.byType(TabletRoomPanel)), same(state));
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       });

@@ -13,7 +13,7 @@ import 'package:flutter/widgets.dart';
 /// `assets/sounds/`에 있는 것만 모읍니다.
 abstract final class AppSounds {
   /// 게임 공용 배경음악입니다(확정 2026-08: 라이어스 포커·파이널콜은 같은
-  /// 곡을 씁니다. 마피아 낮 곡도 전용 곡이 들어올 때까지 이 곡입니다).
+  /// 곡을 씁니다).
   ///
   /// 재생은 각 게임의 `sound/<game>_sounds.dart`가 이 값을 참조해
   /// `GameBackgroundMusic.start`에 넘깁니다. 어떤 게임에 전용 곡이 생기면

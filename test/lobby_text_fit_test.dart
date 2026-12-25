@@ -16,8 +16,6 @@ import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_service.dart';
-import 'package:project00/platform/home/tablet/screens/tablet_game_detail.dart';
-import 'package:project00/platform/home/tablet/widgets/detail/game_cinematic.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_game_shelf.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_layout.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_room_panel.dart';
@@ -49,11 +47,11 @@ final _games = [
     'storeVisible': true,
   }),
   GameInfo.fromJson({
-    'id': 'mafia',
-    'name': '마피아',
-    'description': '밤에는 몰래 능력을 쓰고 낮에는 토론으로 마피아를 찾아요.',
-    'minPlayers': 4,
-    'maxPlayers': 12,
+    'id': 'strategy_yut',
+    'name': '전략 윷놀이',
+    'description': '아이템과 말 능력으로 판을 뒤집는 전략 윷놀이예요.',
+    'minPlayers': 2,
+    'maxPlayers': 4,
     'playTime': 30,
     'storeVisible': true,
   }),
@@ -81,12 +79,12 @@ final _games = [
     'storeVisible': true,
   }),
   GameInfo.fromJson({
-    'id': 'holdem',
-    'name': '텍사스 홀덤',
-    'description': '내 카드 2장과 공용 카드 5장으로 가장 강한 패를 만들어요.',
+    'id': 'eleven',
+    'name': '일레븐',
+    'description': '숫자 타일을 한 장씩 내고 합이 11이 되는 순간을 노려요.',
     'minPlayers': 2,
-    'maxPlayers': 8,
-    'playTime': 30,
+    'maxPlayers': 2,
+    'playTime': 15,
     'storeVisible': true,
   }),
   GameInfo.fromJson({
@@ -156,14 +154,6 @@ bool _invisible(RenderObject render) {
 List<String> _clippedTexts(WidgetTester tester) {
   final screen = Offset.zero & tester.view.physicalSize;
   final clipped = <String>[];
-  // 게임 상세의 1인칭 연출은 휴대폰이 화면 끝으로 오르내리며 일부러 잘립니다.
-  final cinematic = find
-      .descendant(
-        of: find.byKey(gameCinematicKey),
-        matching: find.byType(RichText),
-      )
-      .evaluate()
-      .toSet();
   final stackedScrollFinder = find.byKey(tabletLobbyStackedScrollKey);
   final stackedViewport = stackedScrollFinder.evaluate().isEmpty
       ? null
@@ -173,7 +163,6 @@ List<String> _clippedTexts(WidgetTester tester) {
       .evaluate()
       .toSet();
   for (final element in find.byType(RichText).evaluate()) {
-    if (cinematic.contains(element)) continue;
     final render = element.renderObject;
     if (render is! RenderParagraph || !render.hasSize) continue;
     final text = render.text.toPlainText();
@@ -259,7 +248,7 @@ void main() {
     (Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'), 1.3),
     (Locale('ko'), 1.3),
   ]) {
-    testWidgets('${locale.languageCode} ×$textScale 선반·게임 상세의 글자가 태블릿 크기에서 '
+    testWidgets('${locale.languageCode} ×$textScale 선반의 글자가 태블릿 크기에서 '
         '잘리거나 스크롤 없이 보인다', (tester) async {
       await tester.runAsync(_loadFonts);
       tester.view.devicePixelRatio = 1;
@@ -352,78 +341,6 @@ void main() {
           }
           await tester.pumpWidget(const SizedBox.shrink());
           room.dispose();
-        }
-
-        for (final game in _games) {
-          // 상세 화면은 탭 없이 1인칭 연출 하나만 보여 줍니다.
-          for (final parts in [false]) {
-            final room = _room();
-            await tester.pumpWidget(
-              _app(
-                locale,
-                Scaffold(
-                  body: TabletLobbyLayout(
-                    header: const SizedBox(height: 48),
-                    content: TabletGameDetailContent(
-                      game: game,
-                      roomProvider: room,
-                      onOpenTutorial: () {},
-                    ),
-                    roomPanel: TabletRoomPanel(provider: room, onStart: () {}),
-                  ),
-                ),
-              ),
-            );
-            await tester.pump();
-            if (parts) {
-              await tester.tap(find.text('구성품'), warnIfMissed: false);
-            }
-            await _settle(tester);
-            final where = '상세 $size ${game.id} ${parts ? '구성품' : '미리보기'}';
-            final localizedTitle = game.localizedName(locale);
-            if (game.englishName.toUpperCase() !=
-                localizedTitle.toUpperCase()) {
-              expect(
-                find.descendant(
-                  of: find.byKey(const Key('tablet-game-detail-metadata')),
-                  matching: find.text(game.englishName),
-                ),
-                findsNothing,
-                reason: '$where: 현지화 제목 아래 영문 게임명을 중복 표시하면 안 됨',
-              );
-            }
-            final tutorialButton = tester.widget<FilledButton>(
-              find.byKey(const ValueKey('tablet-game-detail-tutorial')),
-            );
-            final expectedTutorialForeground = switch (game.id) {
-              'final_call' || 'russian_roulette' => MosiColors.ink,
-              _ => Colors.white,
-            };
-            expect(
-              tutorialButton.style?.foregroundColor?.resolve({}),
-              expectedTutorialForeground,
-              reason: '$where: 게임 설명 버튼 전경색이 게임별 대비색이어야 함',
-            );
-            final tutorialLabel = tester.widget<Text>(
-              find.descendant(
-                of: find.byKey(const ValueKey('tablet-game-detail-tutorial')),
-                matching: find.byType(Text),
-              ),
-            );
-            expect(
-              tutorialLabel.style?.color,
-              expectedTutorialForeground,
-              reason: where,
-            );
-            for (final text in await _clippedLobbyTexts(tester)) {
-              problems.add('$where: $text');
-            }
-            if (tester.takeException() case final Object error) {
-              problems.add('$where: $error');
-            }
-            await tester.pumpWidget(const SizedBox.shrink());
-            room.dispose();
-          }
         }
       }
       expect(problems, isEmpty);

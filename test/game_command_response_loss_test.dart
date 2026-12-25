@@ -7,8 +7,8 @@ import 'package:firebase_auth_platform_interface/firebase_auth_platform_interfac
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_eleven/game_eleven.dart';
 import 'package:game_final_call/game_final_call.dart';
-import 'package:game_holdem/game_holdem.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/recovery/models/game_recovery_context.dart';
 import 'package:game_kit/core/diagnostics/game_communication_log.dart';
@@ -22,7 +22,6 @@ import 'package:game_kit/template_game.dart';
 import 'package:game_liars_poker/game_liars_poker.dart';
 import 'package:game_liars_poker/shared/providers/penalty_coordinator.dart';
 import 'package:game_liars_poker/shared/services/command_service.dart';
-import 'package:game_mafia/game_mafia.dart';
 import 'package:project00/platform/home/tablet/tablet_game_start.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/firebase_test_bootstrap.dart';
@@ -342,8 +341,7 @@ void main() {
   for (final game in <TemplateGame>[
     const LiarsPokerGame(),
     const FinalCallGame(),
-    const MafiaGame(),
-    const HoldemGame(),
+    const ElevenGame(),
   ]) {
     test(
       '${game.id}: real TemplateGame services reuse lost start ID and skip seat writes',
@@ -366,12 +364,6 @@ void main() {
           ];
         };
         calls.install();
-        final options = game.id == 'mafia'
-            ? <String, Object?>{
-                'composition': <String, int>{'citizen': 4, 'mafia': 2},
-                'rules': <String, Object>{'discussionSeconds': 60},
-              }
-            : null;
         var seatWrites = 0;
         Future<bool> prepare() => prepareTabletGameStart(
           roomCode: 'ABCDE',
@@ -379,7 +371,7 @@ void main() {
             seatWrites++;
             return true;
           },
-          startGame: () => game.startGame('ABCDE', options: options),
+          startGame: () => game.startGame('ABCDE'),
           isCurrent: () => true,
         );
         await expectLater(
@@ -500,7 +492,7 @@ void main() {
         throwsStateError,
       );
       await expectLater(
-        const HoldemGame().startGame('ABCDE'),
+        const FinalCallGame().startGame('ABCDE'),
         throwsStateError,
       );
       expect(calls.requests.length, 1);

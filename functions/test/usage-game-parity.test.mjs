@@ -18,7 +18,7 @@ function list(path, pattern, item) {
 function registeredGames() {
   const classes = list("lib/games/game_registry.dart",
     /get games => const \[([\s\S]*?)\];/, /(\w+)\(\)/g);
-  const sources = ["liars_poker", "final_call", "mafia", "holdem", "yut", "russian_roulette", "eleven"]
+  const sources = ["liars_poker", "final_call", "yut", "russian_roulette", "eleven"]
     .map((name) => read(`packages/game_${name}/lib/game_${name}.dart`)).join("\n");
   return classes.map((name) => {
     const id = sources.match(

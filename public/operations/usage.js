@@ -1,4 +1,4 @@
-const gameNames = {final_call:'파이널콜',liars_poker:'라이어스',russian_roulette:'러시안 룰렛',eleven:'일레븐',holdem:'텍사스 홀덤',mafia:'마피아',yut:'윷놀이',strategy_yut:'전략 윷놀이',strategy_yut_edition:'전략 윷놀이 에디션'};
+const gameNames = {final_call:'파이널콜',liars_poker:'라이어스',russian_roulette:'러시안 룰렛',eleven:'일레븐',yut:'윷놀이',strategy_yut:'전략 윷놀이',strategy_yut_edition:'전략 윷놀이 에디션'};
 const count = value => value == null ? '—' : new Intl.NumberFormat('ko-KR',{maximumFractionDigits:1}).format(value);
 const percent = value => value == null ? '—' : `${count(value * 100)}%`;
 const seconds = value => value == null ? '—' : `${count(value)}초`;

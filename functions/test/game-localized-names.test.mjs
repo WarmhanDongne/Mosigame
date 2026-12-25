@@ -35,7 +35,7 @@ function database(ids) {
 }
 
 test("localized catalog update is dry-run by default and atomic on apply", async () => {
-  const db = database(["liars", "final_call", "mafia", "holdem"]);
+  const db = database(["liars", "final_call"]);
   const before = structuredClone(Object.fromEntries(db.records));
   const dryRun = await updateGameLocalizedNames(db);
   assert.equal(dryRun.status, "dry-run");
@@ -44,7 +44,7 @@ test("localized catalog update is dry-run by default and atomic on apply", async
   const result = await updateGameLocalizedNames(db, {apply: true});
   assert.equal(result.status, "updated");
   assert.deepEqual(result.documents.map((entry) => entry.id), [
-    "liars", "final_call", "mafia", "holdem",
+    "liars", "final_call",
   ]);
   for (const [gameId, names] of Object.entries(localizedGameNames)) {
     const documentId = gameId === "liars_poker" ? "liars" : gameId;
@@ -73,7 +73,7 @@ test("localized catalog update is dry-run by default and atomic on apply", async
 });
 
 test("localized catalog update supports the legacy liars document", async () => {
-  const db = database(["liars_poker", "final_call", "mafia", "holdem"]);
+  const db = database(["liars_poker", "final_call"]);
   const result = await updateGameLocalizedNames(db, {apply: true});
   assert.equal(result.documents[0].id, "liars_poker");
   assert.equal(db.records.get("games/liars_poker").name, "라이어스");

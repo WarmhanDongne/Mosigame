@@ -6,10 +6,6 @@ import {finishFinalCallForInsufficientPlayers} from "../final-call/exclude-playe
 import {FinalCallGameState} from "../final-call/types.js";
 import {finishLiarsPokerForInsufficientPlayers} from "../liars-poker/exclude-player.js";
 import {LiarsPokerGameState} from "../liars-poker/common/types.js";
-import {finishMafiaForInsufficientPlayers} from "../mafia/exclude-player.js";
-import {MafiaGameState} from "../mafia/types.js";
-import {finishHoldemForInsufficientPlayers} from "../holdem/game.js";
-import {HoldemGameState} from "../holdem/types.js";
 import {assertControllerSession} from "../room/controller-session.js";
 import {completeGameInterruption, InterruptibleRoom} from "./state.js";
 import {InterruptibleGameState} from "./types.js";
@@ -43,10 +39,6 @@ const FINISH_FOR_INSUFFICIENT_PLAYERS: Record<
       game as unknown as LiarsPokerGameState,
       now,
     ),
-  mafia: (game, now) =>
-    finishMafiaForInsufficientPlayers(game as unknown as MafiaGameState, now),
-  holdem: (game, now) =>
-    finishHoldemForInsufficientPlayers(game as unknown as HoldemGameState, now),
   yut: (game, now) => finishForInsufficientPlayers(game as unknown as YutGameState, now),
   strategy_yut: (game, now) => finishForInsufficientPlayers(game as unknown as YutGameState, now),
   strategy_yut_edition: (game, now) => finishForInsufficientPlayers(game as unknown as YutGameState, now),

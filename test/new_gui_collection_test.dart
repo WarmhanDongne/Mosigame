@@ -110,7 +110,7 @@ void main() {
       LobbyCollectionResult.unavailable,
     );
     expect(
-      await gateway.requestPayment(gameId: 'mafia', payerUid: 'me').first,
+      await gateway.requestPayment(gameId: 'yut', payerUid: 'me').first,
       LobbyPayRequestStatus.unavailable,
     );
   });
@@ -120,8 +120,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     const game = LobbyGameView(
-      id: 'mafia',
-      name: '마피아',
+      id: 'yut',
+      name: '윷놀이',
       players: '5–11',
       playTime: 20,
       price: '₩4,900',
@@ -133,8 +133,8 @@ void main() {
     await tester.pumpWidget(
       _store(
         const LobbyGameView(
-          id: 'mafia',
-          name: '마피아',
+          id: 'yut',
+          name: '윷놀이',
           players: '5–11',
           playTime: 20,
           price: '₩4,900',

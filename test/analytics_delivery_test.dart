@@ -185,11 +185,11 @@ void main() {
       }
     });
 
-    test('마피아 진영 승리와 무승부는 끝까지 한 판으로 센다', () {
+    test('승리와 무승부는 끝까지 한 판으로 센다', () {
       for (final reason in UsageTelemetry.naturalReasons) {
         sent.clear();
         UsageTelemetry.observeGame({
-          'gameType': 'mafia',
+          'gameType': 'final_call',
           'gameInstanceId': 'instance-$reason',
           'status': 'finished',
           'finishReason': reason,
@@ -224,12 +224,12 @@ void main() {
       }
 
       const result = UsageTelemetryView.result(
-        gameId: 'holdem',
+        gameId: 'eleven',
         instance: 'game-1',
         child: SizedBox.shrink(),
       );
       const rulebook = UsageTelemetryView.rulebook(
-        gameId: 'mafia',
+        gameId: 'yut',
         device: 'phone',
         child: SizedBox.shrink(),
       );
@@ -239,15 +239,15 @@ void main() {
         sent[0],
         (
           'game_result_view',
-          {'game_id': 'holdem', 'device_role': 'tablet'},
-          'holdem/game-1/result',
+          {'game_id': 'eleven', 'device_role': 'tablet'},
+          'eleven/game-1/result',
         ).matcher,
       );
       expect(
         sent[1],
         (
           'rulebook_open',
-          {'game_id': 'mafia', 'device_role': 'phone'},
+          {'game_id': 'yut', 'device_role': 'phone'},
           null,
         ).matcher,
       );

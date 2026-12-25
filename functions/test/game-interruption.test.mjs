@@ -181,7 +181,7 @@ test("첫 복구의 늦은 true 이벤트는 두 번째 단절의 중단을 취�
 // RTDB는 null을 저장하지 않고 키를 지웁니다. 그래서 `turnDeadlineAt = null`로
 // 둔 뒤 다시 읽으면 그 키가 **아예 없습니다**(undefined). 이것을 계산에 쓰면
 // NaN이 되고 RTDB가 쓰기를 거부해, 실제로 아침·개표 발표 중에 나가면
-// `game_mafia_leave_game`이 다음 오류로 실패했습니다.
+// 게임 나가기가 다음 오류로 실패했습니다.
 //
 //   transaction failed: Data returned contains NaN in property
 //   'rooms.XXXXX.game.server.interruption.previousTurnRemainingMs'
@@ -189,7 +189,7 @@ test("첫 복구의 늦은 true 이벤트는 두 번째 단절의 중단을 취�
 
 test("마감 시각이 없는 구간(아침·개표 발표)에서도 NaN이 되지 않는다", () => {
   const value = room();
-  // 마피아 아침·개표 발표 구간을 재현합니다. RTDB에서 읽으면 키가 없습니다.
+  // 턴 마감이 없는 발표 구간을 재현합니다. RTDB에서 읽으면 키가 없습니다.
   delete value.game.public.turnDeadlineAt;
 
   beginGameInterruption(value, "leaving", "left", 1000);

@@ -48,7 +48,7 @@ test("dry-run reports the replacement without changing Firestore", async () => {
   assert.equal(result.status, "dry-run");
   assert.deepEqual(result.removedIds, ["liars_poker", "extra"]);
   assert.deepEqual(result.documentIds, [
-    "liars", "final_call", "mafia", "holdem",
+    "liars", "final_call",
     "yut", "strategy_yut", "strategy_yut_edition", "russian_roulette",
   ]);
   for (const id of ["yut", "strategy_yut", "strategy_yut_edition"]) {
@@ -58,16 +58,6 @@ test("dry-run reports the replacement without changing Firestore", async () => {
       storeVisible: true,
     });
   }
-  assert.deepEqual(result.availability.mafia, {
-    enabled: false,
-    accessType: "paid",
-    storeVisible: true,
-  });
-  assert.deepEqual(result.availability.holdem, {
-    enabled: false,
-    accessType: "free",
-    storeVisible: false,
-  });
   assert.deepEqual(result.availability.russian_roulette, {
     enabled: true,
     accessType: "free",
@@ -92,7 +82,7 @@ test("apply backs up, removes old documents, and writes only the minimal schema"
   assert.deepEqual(
     [...db.records.keys()].sort(),
     [
-      "games/final_call", "games/holdem", "games/liars", "games/mafia",
+      "games/final_call", "games/liars",
       "games/russian_roulette", "games/strategy_yut", "games/strategy_yut_edition", "games/yut",
     ],
   );
@@ -104,8 +94,6 @@ test("apply backs up, removes old documents, and writes only the minimal schema"
     assert.equal(db.records.get(`games/${id}`).accessType, id === "strategy_yut_edition" ? "paid" : "free");
   }
   assert.deepEqual(db.records.get("games/liars"), minimalGameCatalog.liars);
-  assert.equal(db.records.get("games/mafia").enabled, false);
-  assert.equal(db.records.get("games/mafia").maxPlayers, 8);
   assert.equal(db.records.get("games/final_call").unnecessary, undefined);
   assert.deepEqual(db.records.get("games/russian_roulette").genres, [
     "파티", "심리전", "생존",

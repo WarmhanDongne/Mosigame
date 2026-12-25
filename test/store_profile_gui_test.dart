@@ -69,13 +69,11 @@ void main() {
   for (final (id, name) in [
     ('liars_poker', '라이어스 포커'),
     ('final_call', '파이널콜'),
-    ('mafia', '마피아'),
-    ('holdem', '텍사스 홀덤'),
     ('russian_roulette', '러시안 룰렛'),
     ('eleven', '일레븐'),
     ('strategy_yut', '전략 윷놀이'),
     // 이름을 바꿔도 ID로 표지를 찾습니다.
-    ('mafia', '한밤의 마을'),
+    ('eleven', '한밤의 숫자'),
   ]) {
     testWidgets('$name 설정에 책 커버를 게임 포스터로 표시한다', (tester) async {
       tester.view.physicalSize = const Size(1194, 834);
@@ -99,19 +97,6 @@ void main() {
       expect(cover.gameId, id);
       expect(cover.width, 170);
       expect(find.text(MosiGameArt.of(id).koreanName), findsWidgets);
-      if (id == 'holdem') {
-        // 표지는 그림 파일 없이 코드로 그립니다.
-        final art = find.byKey(const Key('holdem-cardbox-cover'));
-        expect(art, findsOneWidget);
-        expect(
-          find.descendant(of: art, matching: find.byType(Image)),
-          findsNothing,
-        );
-        expect(
-          find.descendant(of: art, matching: find.byType(CustomPaint)),
-          findsWidgets,
-        );
-      }
       expect(tester.takeException(), isNull);
     });
   }

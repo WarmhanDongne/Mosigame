@@ -101,7 +101,6 @@
 | 일레븐 보드·타일 | [eleven_palette_preview.dart](../../lib/preview/eleven_palette_preview.dart) | `flutter run -t lib/preview/eleven_palette_preview.dart` |
 | 라이어스 튜토리얼 | [liars_palette_preview.dart](../../lib/preview/liars_palette_preview.dart) | `flutter run -t lib/preview/liars_palette_preview.dart` |
 | 파이널콜 튜토리얼 | [final_call_palette_preview.dart](../../lib/preview/final_call_palette_preview.dart) | `flutter run -t lib/preview/final_call_palette_preview.dart` |
-| 로비 게임 표시 등록부 | [game_presentation_preview.dart](../../lib/preview/game_presentation_preview.dart) | `flutter run -t lib/preview/game_presentation_preview.dart` |
 | 공용 벌칙 룰렛 | [penalty_palette_preview.dart](../../lib/preview/penalty_palette_preview.dart) | `flutter run -t lib/preview/penalty_palette_preview.dart` |
 | 튜토리얼 종료 | [tutorial_end_palette_preview.dart](../../lib/preview/tutorial_end_palette_preview.dart) | `flutter run -t lib/preview/tutorial_end_palette_preview.dart` |
 
