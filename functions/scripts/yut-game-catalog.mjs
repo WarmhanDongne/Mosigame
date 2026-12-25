@@ -8,24 +8,24 @@ const localeMap = (ko, en, zhHans, zhHant) => Object.freeze({
 });
 
 const strategyRules = localeMap(
-  "4명이 2팀으로 나뉩니다. 매 차례 네 명 모두 무표식 윷 하나의 앞·뒤를 비공개로 선택해 동시에 공개하고, 앞면 수로 도·개·걸·윷·모를 정합니다. 도는 한 칸 뒤로 가는 백도입니다. 먼저 자기 팀 말 4개를 모두 완주시키면 이깁니다.",
-  "Four players form two teams. Each round, all four privately choose front or back on one unmarked stick and reveal together. The number of front sides determines Do, Gae, Geol, Yut, or Mo. Do moves one step backward. The first team to finish all four pieces wins.",
-  "4名玩家分为两队。每回合四人各自秘密选择一根无标记柶的正面或反面，再同时公开。正面数量决定掷柶结果，Do代表后退一步。率先完成本队全部4枚棋子的一队获胜。",
-  "4名玩家分為兩隊。每回合四人各自秘密選擇一根無標記柶的正面或反面，再同時公開。正面數決定擲柶結果，Do代表後退一步。率先完成本隊全部4枚棋子的一隊獲勝。",
+  "4명이 마주 앉은 둘씩 청팀·홍팀으로 나뉩니다. 매 차례 네 명 모두 무표식 윷 하나의 앞·뒤를 비공개로 골라 동시에 공개하고, 평평한 뒷면 수로 빽도·개·걸·윷·모를 정합니다. 뒷면이 1개면 한 칸 뒤로 가는 빽도입니다. 윷·모가 나오거나 상대 말을 잡으면 한 번 더 합니다. 팀 말 4개 중 2개를 먼저 내보내는 팀이 이깁니다.",
+  "Four players sit face to face in two teams, Blue and Red. Each turn, all four privately choose front or back on one unmarked stick and reveal together. The number of flat backs decides Back-do (1), Gae (2), Geol (3), Yut (4), or Mo (0). Yut, Mo, or a capture gives another turn. The first team to bring two of its four pieces home wins.",
+  "4名玩家对坐，两人一队，分为青队和红队。每回合四人各自秘密选择一根无标记柶的正面或反面，再同时公开。平坦反面的数量决定结果：1个为退道，2个为开，3个为杰，4个为柶，0个为模。掷出柶、模或吃子可再来一次。率先让本队4枚棋子中的2枚到家的一队获胜。",
+  "4名玩家對坐，兩人一隊，分為青隊和紅隊。每回合四人各自秘密選擇一根無標記柶的正面或反面，再同時公開。平坦反面的數量決定結果：1個為退道，2個為開，3個為傑，4個為柶，0個為模。擲出柶、模或吃子可再來一次。率先讓本隊4枚棋子中的2枚到家的一隊獲勝。",
 );
 
 const classicRules = localeMap(
-  "2~4명이 네 방향 자리에 앉아 각자 말을 움직입니다. 차례가 오면 한 명이 윷가락 4개를 함께 던집니다. 결과에 따라 말을 움직이며 빨간 표시 윷으로 백도를 판정합니다. 먼저 자기 말 4개를 모두 완주시키면 승리합니다.",
-  "Two to four players take seats around the board and move their own pieces. On a turn, one player throws all four sticks together. The result determines movement; the red-marked stick identifies Back-Do. The first player to finish all four pieces wins.",
-  "2至4名玩家围坐棋盘并移动自己的棋子。轮到自己时，一名玩家同时投掷四根柶。根据结果移动棋子；红色标记的柶用于判定倒退一步。率先完成自己的4枚棋子者获胜。",
-  "2至4名玩家圍坐棋盤並移動自己的棋子。輪到自己時，一名玩家同時擲出四根柶。根據結果移動棋子；紅色標記的柶用於判定倒退一步。率先完成自己的4枚棋子者獲勝。",
+  "2~4명이 태블릿 네 변에 앉아 각자 말 2개로 겨룹니다. 첫 순서는 무작위입니다. 휴대폰을 흔들다 멈추거나 버튼을 꾹 누르다 떼면 윷 4개가 던져지고, 6초를 넘기면 낙으로 차례를 잃습니다. 윷·모가 나오거나 상대 말을 잡으면 한 번 더 던집니다. 모아 둔 결과와 움직일 말은 휴대폰에서 고릅니다. 모서리나 가운데에 멈춘 말은 다음에 지름길로 갑니다. 말 2개를 먼저 내보낸 순서대로 등수가 정해집니다.",
+  "Two to four players sit around the tablet with two pieces each. The first turn is random. Shake the phone and stop, or press and hold and let go, to throw four sticks. Past six seconds the throw is out and the turn is lost. Yut, Mo, or a capture gives another throw. Pick the result and the piece on your phone. A piece that stops on a corner or the center takes the shortcut next. Players are ranked in the order they bring both pieces home.",
+  "2至4名玩家坐在平板四边，每人2枚棋子。首位随机决定。摇动手机后停下，或长按按钮后松手，即可掷出四根柶；超过6秒算落，失去本回合。掷出柶、模或吃子可再掷一次。在手机上选择要用的结果和棋子。停在角上或中央的棋子下次走捷径。按2枚棋子都到家的先后顺序决定名次。",
+  "2至4名玩家坐在平板四邊，每人2枚棋子。首位隨機決定。搖動手機後停下，或長按按鈕後鬆手，即可擲出四根柶；超過6秒算落，失去本回合。擲出柶、模或吃子可再擲一次。在手機上選擇要用的結果和棋子。停在角上或中央的棋子下次走捷徑。按2枚棋子都到家的先後順序決定名次。",
 );
 
 const genres = (ko, en, zhHans, zhHant) => localeMap(ko, en, zhHans, zhHant);
 
 const catalogEntry = ({
   name, localizedNames, description, localizedDescriptions, tabletDescription,
-  rules, genres: legacyGenres, localizedGenres, order, minPlayers = 4, maxPlayers = 4,
+  rules, genres: legacyGenres, localizedGenres, order, minPlayers = 4, maxPlayers = 4, playTime = 15, accessType = "paid",
 }) => Object.freeze({
   name,
   localizedNames,
@@ -39,9 +39,9 @@ const catalogEntry = ({
   localizedGenres,
   minPlayers,
   maxPlayers,
-  playTime: 15,
+  playTime,
   order,
-  accessType: "paid",
+  accessType,
   storeVisible: true,
   imageUrl: "",
   componentImageUrl: "",
@@ -52,20 +52,22 @@ export const yutGameCatalog = Object.freeze({
   yut: catalogEntry({
     name: "윷놀이",
     localizedNames: localeMap("윷놀이", "Yut Nori", "掷柶游戏", "擲柶遊戲"),
-    description: "2~4명이 네 방향 자리에서 윷가락 네 개를 던져 말을 움직이는 전통 윷놀이입니다.",
+    description: "휴대폰을 흔들거나 꾹 눌러 윷을 던지고, 내 말 2개가 먼저 완주하면 승리하는 전통 놀이",
     localizedDescriptions: localeMap(
-      "2~4명이 네 방향 자리에서 윷가락 네 개를 던져 말을 움직이는 전통 윷놀이입니다.",
-      "A classic Yut game for two to four players, where the active player throws all four sticks.",
-      "适合2至4人的经典掷柶游戏，由当前玩家投掷四根柶。",
-      "適合2至4人的經典擲柶遊戲，由目前玩家擲出四根柶。",
+      "휴대폰을 흔들거나 꾹 눌러 윷을 던지고, 내 말 2개가 먼저 완주하면 승리하는 전통 놀이",
+      "Shake or press your phone to throw the sticks, and bring both of your pieces home first.",
+      "摇动或长按手机掷柶，率先让2枚棋子到家即获胜的传统游戏。",
+      "搖動或長按手機擲柶，率先讓2枚棋子到家即獲勝的傳統遊戲。",
     ),
-    tabletDescription: "한 명이 윷 4개를 던지고 네 방향의 말이 달려요. 빨간 윷은 백도를 알려줍니다.",
+    tabletDescription: "휴대폰을 흔들거나 꾹 눌러 윷을 던지고, 말 2개를 먼저 내보내세요.",
     rules: classicRules,
-    genres: ["전통", "보드", "전략"],
-    localizedGenres: genres(["전통", "보드", "전략"], ["Traditional", "Board", "Strategy"], ["传统", "棋盘", "策略"], ["傳統", "棋盤", "策略"]),
+    genres: ["전통놀이", "보드게임", "운+전략"],
+    localizedGenres: genres(["전통놀이", "보드게임", "운+전략"], ["Traditional", "Board game", "Luck + strategy"], ["传统游戏", "桌游", "运气+策略"], ["傳統遊戲", "桌遊", "運氣+策略"]),
     order: 10,
     minPlayers: 2,
     maxPlayers: 4,
+    playTime: 20,
+    accessType: "free",
   }),
   strategy_yut: catalogEntry({
     name: "전략 윷놀이",
@@ -77,11 +79,12 @@ export const yutGameCatalog = Object.freeze({
       "四名玩家各选一根柶并同时公开，进行两队策略对决。",
       "四名玩家各選一根柶並同時公開，進行兩隊策略對決。",
     ),
-    tabletDescription: "좌우 진영에서 네 명이 무표식 윷 하나의 앞·뒤를 골라 동시에 공개합니다. 도는 백도 판정입니다.",
+    tabletDescription: "마주 앉은 둘이 한 팀. 네 명이 윷 하나씩 앞·뒤를 몰래 골라 동시에 공개합니다.",
     rules: strategyRules,
     genres: ["전통", "전략", "팀 대결"],
     localizedGenres: genres(["전통", "전략", "팀 대결"], ["Traditional", "Strategy", "Team play"], ["传统", "策略", "团队对战"], ["傳統", "策略", "團隊對戰"]),
     order: 11,
+    accessType: "free",
   }),
   strategy_yut_edition: catalogEntry({
     name: "전략 윷놀이 에디션",

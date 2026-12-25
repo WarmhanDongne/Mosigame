@@ -7,9 +7,8 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/core/layout/app_system_ui.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/phone/screens/phone_room_waiting.dart';
-import 'package:project00/platform/home/phone/widgets/phone_header.dart';
 import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
-import 'package:project00/platform/home/phone/widgets/phone_join_scanner.dart';
+import 'package:project00/platform/home/newgui/phone/phone_lobby_connector.dart';
 import 'package:project00/platform/home/phone/widgets/session_return_prompt.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_common.dart';
@@ -20,6 +19,7 @@ import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
 import 'package:project00/platform/profile/widgets/phone_profile_setup_dialog.dart';
 import 'package:project00/platform/theme/special_day_theme_widgets.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 
 class PhoneHome extends StatefulWidget {
   const PhoneHome({
@@ -71,6 +71,9 @@ class _PhoneHomeState extends State<PhoneHome> {
 
   /// 이번 실행에서 첫 실행 프로필 설정을 이미 확인했거나 띄웠습니다.
   bool _profileSetupChecked = false;
+
+  /// 처음 들어온 사람이라 새 로비에서 프로필을 정해야 합니다.
+  bool _profileSetupRequired = false;
 
   @override
   void initState() {
@@ -173,7 +176,8 @@ class _PhoneHomeState extends State<PhoneHome> {
       _profileSetupChecked = false;
       return;
     }
-    await PhoneProfileSetup.show(context, readUser: widget.profileSetupUser);
+    // 새 로비의 두 단계 설정 창(닫을 수 없음)을 띄웁니다.
+    setState(() => _profileSetupRequired = true);
   }
 
   /// 진행 중 게임은 자동으로, 대기실은 사용자가 선택한 뒤 참가자를 되살립니다.
@@ -279,7 +283,7 @@ class _PhoneHomeState extends State<PhoneHome> {
 
   @override
   Widget build(BuildContext context) {
-    final lobbyBackground = context.mosiColor(phoneScannerLobbyBackground);
+    final lobbyBackground = PlatformPaints.lobbyCanvas;
     final season = SpecialDayThemeScope.of(context);
     final seasonal = season.enabled;
     final white = context.mosiColor(MosiColors.white);
@@ -329,22 +333,21 @@ class _PhoneHomeState extends State<PhoneHome> {
           body: SeasonalScene(
             scene: 'lobby',
             phone: true,
+            // 새 휴대폰 로비도 자체 헤더를 사용하므로 시즌 전구 줄은 숨깁니다.
+            showStringLights: false,
             child: SafeArea(
               top: false,
               bottom: false,
-              // 휴대폰은 방에 참여하는 기기라 보유 게임 책장 대신 스캐너 화면을
-              // 보여 줍니다. 보유 게임 책장은 태블릿 로비에만 둡니다.
-              child: Column(
-                children: [
-                  const PhoneHeader(),
-                  Expanded(
-                    child: PhoneJoinScanner(
-                      gameCatalog: widget.gameCatalog,
-                      busy: _restoreInFlight || _waitingRoomOpen,
-                      onJoinFinished: _handleJoinFinished,
-                    ),
-                  ),
-                ],
+              // 휴대폰은 방에 참여하는 기기라 보유 게임 책장 대신 시안의 QR·방
+              // 코드 화면을 보여 줍니다. 보유 게임 책장은 태블릿 로비에만 둡니다.
+              child: NewGuiPhoneLobby(
+                gameCatalog: widget.gameCatalog,
+                roomProvider: _restoredRoomProvider,
+                busy: _restoreInFlight || _waitingRoomOpen,
+                onJoinFinished: _handleJoinFinished,
+                requireProfileSetup: _profileSetupRequired,
+                onProfileSetupDone: () =>
+                    setState(() => _profileSetupRequired = false),
               ),
             ),
           ),

@@ -11,7 +11,9 @@ import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/recovery/widgets/game_recovery_layer.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown_face.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/game_background_music.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/sound/sound_effects.dart';
@@ -20,6 +22,8 @@ import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
 import 'package:game_russian_roulette/game_sounds.dart';
 import 'package:game_russian_roulette/src/service.dart';
 import 'package:game_russian_roulette/src/session.dart';
+import 'package:game_russian_roulette/src/show_stage.dart';
+import 'package:game_russian_roulette/src/show_tokens.dart';
 import 'package:game_russian_roulette/src/stage.dart';
 import 'package:game_russian_roulette/src/rule_summary.dart';
 import 'package:game_russian_roulette/src/theme.dart';
@@ -199,6 +203,15 @@ class _RussianRouletteTabletScreenState
         break;
       default:
         _resetRotationSound();
+        switch (game.phase) {
+          case 'selecting':
+            _playEffect(AppSounds.turn);
+          case 'revealing':
+            _playEffect(AppSounds.flip);
+          case 'firing':
+            _playEffect(AppSounds.cock);
+            _playEffect(AppSounds.heart);
+        }
         break;
     }
   }
@@ -626,42 +639,7 @@ class _RussianRouletteTabletScreenState
         ),
       );
     }
-    if (game.finished) {
-      final showWinner =
-          _sawPlaying &&
-          game.winnerUid != null &&
-          elapsed < const Duration(milliseconds: 3800);
-      _animating = showWinner;
-      if (showWinner) {
-        return (
-          'win',
-          RouletteStage(
-            model: rouletteWinnerModel(
-              game,
-              elapsed,
-              seatLayoutMode: widget.playerLayout.seatLayoutMode,
-              mosiTheme: MosiColorTheme.of(context),
-            ),
-          ),
-        );
-      }
-      return (
-        'end',
-        UsageTelemetryView(
-          key: ValueKey('result-${game.startedAt}'),
-          event: MosigameAnalyticsEvent.gameResult,
-          gameId: 'russian_roulette',
-          device: 'tablet',
-          onceKey: 'russian_roulette/${game.startedAt}/result',
-          child: RouletteEndBoard(
-            game: game,
-            onRestart: () =>
-                unawaited(UsageTelemetry.replay('russian_roulette', _restart)),
-            onHome: () => unawaited(_endAndExit(game)),
-          ),
-        ),
-      );
-    }
+    if (game.finished) return _finishedContent(game, elapsed);
     final holdIntro = rouletteShouldHoldIntroFrame(
       game,
       presentedStartedAt: _introGame,
@@ -678,7 +656,11 @@ class _RussianRouletteTabletScreenState
       _wedgeAt = _animationNowMs;
       return (
         'play',
-        RouletteStage(model: frame.build(_gunAim(frame.desiredAim))),
+        _show(
+          game,
+          frame.build(_gunAim(frame.desiredAim)),
+          introMs: intro ?? 0,
+        ),
       );
     }
     _animating = game.phase != 'selecting' && !game.paused;
@@ -698,8 +680,9 @@ class _RussianRouletteTabletScreenState
         GameTurnCountdownFace(
           expiresAt: game.deadlineAt == 0 ? null : game.deadlineAt,
           onTimeout: () => unawaited(_timeout(game.deadlineAt)),
-          builder: (_, remaining) => RouletteStage(
-            model: frame.build(
+          builder: (_, remaining) => _show(
+            game,
+            frame.build(
               aim,
               wedge: wedge,
               // 첫 턴은 시작 연출 동안 마감이 30초보다 멀어 꽉 찬 채로 기다립니다.
@@ -713,8 +696,261 @@ class _RussianRouletteTabletScreenState
         ),
       );
     }
-    return ('play', RouletteStage(model: frame.build(aim, wedge: wedge)));
+    return ('play', _show(game, frame.build(aim, wedge: wedge)));
   }
+
+  /// 마지막 발포를 보여 준 뒤 승리 장면으로 넘어가는 시각(ms)입니다.
+  static const _lastShotMs = 1100;
+
+  /// 끝난 게임입니다. 마지막 한 발 → 승리 장면(다시 하기·로비로 나가기) 순서입니다.
+  (String, Widget) _finishedContent(
+    RussianRouletteView game,
+    Duration elapsed,
+  ) {
+    final winner = game.winnerUid;
+    if (winner == null || game.players[winner] == null) {
+      _animating = false;
+      return ('end', _resultTelemetry(game, _endBoard(game)));
+    }
+    _animating = true;
+    final lastShot =
+        _sawPlaying &&
+        game.eliminatedUid != null &&
+        elapsed.inMilliseconds < _lastShotMs;
+    if (lastShot) {
+      final frame = rouletteTabletFrame(
+        game.asLastShot(),
+        elapsed,
+        seatLayoutMode: widget.playerLayout.seatLayoutMode,
+      );
+      return ('play', _show(game, frame.build(_gunAim(frame.desiredAim))));
+    }
+    final winMs = _sawPlaying && game.eliminatedUid != null
+        ? elapsed.inMilliseconds - _lastShotMs
+        : elapsed.inMilliseconds;
+    return (
+      'play',
+      _resultTelemetry(
+        game,
+        _show(
+          game,
+          rouletteShowWinnerModel(
+            game,
+            _gunValue(),
+            seatLayoutMode: widget.playerLayout.seatLayoutMode,
+          ),
+          winnerKey: winner,
+          winMs: winMs,
+          actions: RouletteWinActions(
+            onHome: () => unawaited(_endAndExit(game)),
+            onRestart: () =>
+                unawaited(UsageTelemetry.replay('russian_roulette', _restart)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _endBoard(RussianRouletteView game) => RouletteEndBoard(
+    game: game,
+    onRestart: () =>
+        unawaited(UsageTelemetry.replay('russian_roulette', _restart)),
+    onHome: () => unawaited(_endAndExit(game)),
+  );
+
+  Widget _resultTelemetry(RussianRouletteView game, Widget child) =>
+      UsageTelemetryView(
+        key: ValueKey('result-${game.startedAt}'),
+        event: MosigameAnalyticsEvent.gameResult,
+        gameId: 'russian_roulette',
+        device: 'tablet',
+        onceKey: 'russian_roulette/${game.startedAt}/result',
+        child: child,
+      );
+
+  Widget _show(
+    RussianRouletteView game,
+    RouletteStageModel model, {
+    int? introMs,
+    String? winnerKey,
+    int winMs = 0,
+    Widget? actions,
+  }) {
+    final (banner, tone) = rouletteBanner(game);
+    return RouletteShowStage(
+      model: model,
+      names: {for (final p in game.players.values) p.uid: p.nickname},
+      roundText: rouletteText(
+        '${game.round}턴',
+        'Turn ${game.round}',
+        '第${game.round}回合',
+        '第${game.round}回合',
+      ),
+      aliveText: rouletteText(
+        '${game.aliveCount}명 생존',
+        '${game.aliveCount} alive',
+        '${game.aliveCount}人存活',
+        '${game.aliveCount}人存活',
+      ),
+      banner: banner,
+      bannerTone: tone,
+      introMs: introMs,
+      introLightStart: rouletteIntroLightStart,
+      introLightStep: rouletteIntroLightStep(game.aliveCount),
+      winnerKey: winnerKey,
+      winMs: winMs,
+      actions: actions,
+    );
+  }
+}
+
+//=======================새 무대 문구·승리==============================
+/// 지금 단계를 알리는 큰 문구와 색입니다.
+(String, RouletteBannerTone) rouletteBanner(RussianRouletteView game) {
+  String name(String? uid) => game.players[uid]?.nickname ?? '';
+  switch (game.phase) {
+    case 'selecting':
+      final n = '${game.choiceCount} / ${game.aliveCount}';
+      return (
+        rouletteText('몰래 고르는 중 $n', 'Choosing $n', '秘密选择中 $n', '秘密選擇中 $n'),
+        RouletteBannerTone.normal,
+      );
+    case 'revealing':
+      return (
+        rouletteText('선택 공개', 'Reveal', '公开选择', '公開選擇'),
+        RouletteBannerTone.normal,
+      );
+    case 'rotating':
+      final n = game.spinCount;
+      return (
+        n == 0
+            ? rouletteText('아무도 안 돌렸어요', 'Nobody spun', '没有人转动', '沒有人轉動')
+            : rouletteText('돌리기 $n명', '$n spun', '$n人转动', '$n人轉動'),
+        RouletteBannerTone.normal,
+      );
+    case 'firing':
+      return (
+        rouletteText('총구가 멈췄어요', 'The gun stopped', '枪口停下了', '槍口停下了'),
+        RouletteBannerTone.alarm,
+      );
+    case 'outcome':
+    case 'finished':
+      final blocked = game.shotBlocked == true;
+      final who = name(
+        blocked ? game.targetUid : game.eliminatedUid ?? game.targetUid,
+      );
+      return blocked
+          ? (
+              rouletteText(
+                '$who, 막았어요!',
+                '$who blocked it!',
+                '$who 挡住了！',
+                '$who 擋住了！',
+              ),
+              RouletteBannerTone.saved,
+            )
+          : (
+              rouletteText('$who, 탈락', '$who is out', '$who 淘汰', '$who 淘汰'),
+              RouletteBannerTone.hurt,
+            );
+  }
+  return ('', RouletteBannerTone.normal);
+}
+
+/// 승리 장면의 자리입니다. 우승자만 서 있고 나머지는 탈락한 모습입니다.
+RouletteStageModel rouletteShowWinnerModel(
+  RussianRouletteView game,
+  double aim, {
+  SeatLayoutMode? seatLayoutMode,
+}) {
+  final players = game.orderedPlayers;
+  return RouletteStageModel(
+    gunAim: aim,
+    wedgeOpacity: 0,
+    seats: [
+      for (var i = 0; i < players.length; i++)
+        RouletteSeatModel(
+          key: players[i].uid,
+          characterId: players[i].characterId,
+          theta: RouletteStageGeometry.seatAngle(
+            i,
+            players.length,
+            mode: seatLayoutMode,
+          ),
+          state: players[i].uid == game.winnerUid
+              ? RouletteSeatState.waiting
+              : RouletteSeatState.out,
+        ),
+    ],
+  );
+}
+
+/// 승리 장면 아래의 두 버튼입니다.
+class RouletteWinActions extends StatelessWidget {
+  const RouletteWinActions({
+    super.key,
+    required this.onHome,
+    required this.onRestart,
+  });
+
+  final VoidCallback onHome;
+  final VoidCallback onRestart;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      _button(
+        rouletteText('로비로 나가기', 'Back to lobby', '返回大厅', '返回大廳'),
+        240,
+        RouletteShowColors.hud,
+        RouletteShowColors.cream,
+        onHome,
+        border: RouletteShowColors.tileOff,
+      ),
+      const SizedBox(width: 14),
+      _button(
+        rouletteText('다시 하기', 'Play again', '再来一局', '再來一局'),
+        280,
+        RouletteShowColors.red,
+        Colors.white,
+        onRestart,
+      ),
+    ],
+  );
+
+  Widget _button(
+    String text,
+    double width,
+    Color back,
+    Color fore,
+    VoidCallback onTap, {
+    Color? border,
+  }) => MosiPressable(
+    onPressed: onTap,
+    semanticLabel: text,
+    builder: (_, pressed) => AnimatedContainer(
+      duration: MosiPressable.pressDuration,
+      transform: Matrix4.translationValues(0, pressed ? 2 : 0, 0),
+      width: width,
+      height: 68,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: back,
+        borderRadius: BorderRadius.circular(20),
+        border: border == null ? null : Border.all(color: border, width: 2),
+      ),
+      child: Text(
+        text,
+        style: RouletteType.body(
+          20,
+          fore,
+          weight: FontWeight.w700,
+          height: 1.2,
+        ),
+      ),
+    ),
+  );
 }
 
 //=======================단계별 판 구성==============================
@@ -804,6 +1040,10 @@ const _introTail = 2700;
 
 int _introStep(int alive) =>
     alive <= 1 ? 480 : math.min(480, 2900 ~/ (alive - 1));
+
+/// 시작 연출에서 첫 자리에 불이 켜지는 시각과 다음 자리까지의 간격(ms)입니다.
+const rouletteIntroLightStart = _introLightAt;
+int rouletteIntroLightStep(int alive) => _introStep(alive);
 
 int rouletteIntroLength(int alive) =>
     _introLightAt +

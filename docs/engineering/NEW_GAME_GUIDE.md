@@ -150,6 +150,11 @@ game/
 - `game_<gameId>_leave_game`
 - 참가자 제외와 인원 부족 종료 adapter
 
+게임 함수는 `functions/src/game-commands.ts`의 `GAME_COMMANDS`에 게임 묶음으로 넣는다. 앱은 게임마다
+싱가포르의 `game_<gameId>_command` 하나를 부르고, `command`로 동작을 고른다. 앱의
+`GameCallableRouter.groups`(`packages/game_kit/lib/services/game_callable_router.dart`)에도 같은 ID를 넣는다.
+새 게임은 옛 앱이 없으므로 서울의 개별 함수를 따로 배포할 필요가 있는지 먼저 확인한다.
+
 모든 배포 함수는 `functions/src/index.ts`에서 명시적으로 export한다. 함수 이름은 배포 후
 public API이므로 임의로 바꾸지 않는다.
 
@@ -311,6 +316,7 @@ Firestore 문서를 먼저 활성화하지 않는다. catalog에는 게임이 �
 - [ ] 공개·개인·서버 상태가 분리되고 클라이언트 직접 쓰기가 없다.
 - [ ] 모든 재시도 명령이 서버 `commandId` 멱등 처리를 갖는다.
 - [ ] start/action/timeout/result/end/leave와 interruption adapter가 연결됐다.
+- [ ] 게임 묶음 함수가 서버 `GAME_COMMANDS`와 앱 `GameCallableRouter.groups`에 모두 있다.
 - [ ] 네 언어 이름·소개·규칙·장르가 Firestore 문서에 있다.
 - [ ] Firestore 첫 저장값이 `enabled: false`, `storeVisible: false`다.
 - [ ] 무료/유료 `accessType`과 테스트 소유권 정책을 명시했다.

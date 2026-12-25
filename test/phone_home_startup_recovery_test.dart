@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/phone/screens/phone_home.dart';
-import 'package:project00/platform/home/phone/widgets/phone_header.dart';
 import 'package:project00/platform/home/phone/widgets/session_return_prompt.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_common.dart';
@@ -64,7 +63,6 @@ void main() {
     );
     await tester.pump();
     expect(find.byType(AppStartupSurface), findsOneWidget);
-    expect(find.byType(PhoneHeader), findsNothing);
 
     provider.detection.complete(RestorableSession.activeGame);
     await tester.pump();
@@ -74,7 +72,6 @@ void main() {
     expect(find.byType(PlatformAnnouncementHost), findsNothing);
     expect(find.text('진행 중인 게임이 있어요'), findsNothing);
     expect(find.text('게임 다시 참여'), findsNothing);
-    expect(find.byType(PhoneHeader), findsNothing);
 
     provider.restoration.complete(false);
     await tester.pump();

@@ -23,10 +23,9 @@ Mosigame Flutter 앱
    ├─ game_template/             새 게임을 만들 때 복사할 기준
    ├─ game_liars_poker/          라이어스포커 Flutter 구현
    ├─ game_final_call/           파이널콜 Flutter 구현
-   ├─ game_mafia/                마피아 Flutter 구현
-   ├─ game_holdem/               텍사스 홀덤 Flutter 구현
    ├─ game_yut/                  윷놀이·전략 윷놀이 계열 Flutter 구현
-   └─ game_russian_roulette/     러시안 룰렛 Flutter 구현
+   ├─ game_russian_roulette/     러시안 룰렛 Flutter 구현
+   └─ game_eleven/               일레븐 Flutter 구현
 
 Firebase
 ├─ RTDB                          방과 게임 상태 전달
@@ -264,34 +263,7 @@ Shorebird 코드 패치와 에셋 다운로드의 차이.
 확인할 것: `pendingDraw`, `finalSubmissions`, `processedCommands`가 public/private/server 중
 올바른 위치에 있는지, 태블릿 공개 연출 전 개인 카드가 public으로 새지 않는지.
 
-### 7단계 — 마피아
-
-1. `game_copy.dart`
-2. `game_flow_config.dart`
-3. `models/role.dart` → 역할의 원본 Dart 모델
-4. `models/role_catalog.dart`, `game_composition.dart`, `player.dart`
-5. `models/state_models.dart`
-6. `services/query_service.dart`
-7. `services/command_service.dart`
-8. `services/game_service.dart`
-9. `providers/game_state.dart`
-10. `providers/session_provider.dart`
-11. `controllers/game_controller.dart`
-12. `game.dart`
-13. `phone/phone_board.dart` → `phone/screens/game_screen.dart`
-14. `widgets/phone/`의 역할 확인·밤 행동·토론·투표·결과 순서
-15. `tablet/tablet_board.dart` → `tablet/providers/game_stage.dart`
-16. `tablet/screens/*_view.dart`의 각 phase 화면
-17. `animations/`, `sound/`, `loading/`, `result_art.dart`
-18. `functions/src/mafia/types.ts` → `roles.ts` → `validation.ts` → `game.ts`
-19. `start-game.ts` → `role-reveal.ts` → `night.ts` → `morning.ts` → `day.ts` →
-    `vote.ts` → `end-game.ts`
-
-마피아는 보안 경계가 핵심이다. 누가 어떤 밤 행동을 했는지, 실제 역할, 투표 대상은
-`server` 또는 본인의 `private/{uid}`에만 있어야 한다. `public`에는 공개해도 되는 집계와
-연출 신호만 둔다. Dart 역할 표와 TypeScript 역할 표의 parity 테스트도 함께 본다.
-
-### 8단계 — 공통 중단·재접속
+### 7단계 — 공통 중단·재접속
 
 1. [`game_interruption.dart`](../../packages/game_kit/lib/game_flow/game_interruption.dart)
 2. [`game_interruption_command_service.dart`](../../packages/game_kit/lib/services/game_interruption_command_service.dart)
@@ -299,13 +271,13 @@ Shorebird 코드 패치와 에셋 다운로드의 차이.
 4. [`game_reconnect_screen.dart`](../../packages/game_kit/lib/widgets/game_reconnect_screen.dart)
 5. [`critical_network_guard.dart`](../../packages/game_kit/lib/widgets/critical_network_guard.dart)
 6. `functions/src/game-interruption/types.ts`
-7. `state.ts`, `functions.ts`, `finish-now.ts`
+7. `state.ts`, `functions.ts`, `finish-now-resolution.ts`
 8. `expire-resolution.ts`, `expire-scheduler.ts`, `controller-presence.ts`
 
 각 게임 controller가 공통 중단 상태를 제멋대로 다시 구현하지 않는지, controller 연결이
 끊긴 동안 서버 deadline을 멈추고 복귀 시 정확히 되돌리는지 확인한다.
 
-### 9단계 — 테스트로 계약 확인
+### 8단계 — 테스트로 계약 확인
 
 1. 패키지 경계: `tool/check_package_boundaries_test.py`
 2. 진입·선택: `test/tablet_game_selection_test.dart`, `test/setup_mosigame_contract_test.dart`
@@ -317,14 +289,13 @@ Shorebird 코드 패치와 에셋 다운로드의 차이.
    `test/game_turn_countdown_test.dart`
 6. 라이어스포커: `test/liars_poker_*.dart`
 7. 파이널콜: `test/final_call_*.dart`
-8. 마피아: `test/mafia_*.dart`
-9. Functions 공통: `functions/test/start-game-transaction.test.mjs`,
+8. Functions 공통: `functions/test/start-game-transaction.test.mjs`,
    `functions/test/game-interruption*.mjs`
-10. Functions 게임별: `functions/test/liars-poker-*.mjs`,
-    `final-call-game.test.mjs`, `mafia-*.mjs`
+9. Functions 게임별: `functions/test/liars-poker-*.mjs`,
+   `final-call-game.test.mjs`
 
 테스트를 먼저 읽고 production 코드를 보는 방법도 좋지만, 이 저장소에서는 상태 필드와
-callable 이름의 전체 맥락이 중요하므로 1~8단계에서 계약을 파악한 뒤 테스트가 그
+callable 이름의 전체 맥락이 중요하므로 1~7단계에서 계약을 파악한 뒤 테스트가 그
 계약을 실제로 고정하는지 확인하는 순서를 권장한다.
 
 ## 4. callable 연결을 확인하는 법
@@ -336,7 +307,6 @@ callable 이름의 전체 맥락이 중요하므로 1~8단계에서 계약을 �
 | --- | --- | --- |
 | 라이어스포커 | `packages/game_liars_poker/lib/shared/services/command_service.dart` | `functions/src/index.ts` → `functions/src/liars-poker/` |
 | 파이널콜 | `packages/game_final_call/lib/shared/services/command_service.dart` | `functions/src/index.ts` → `functions/src/final-call/` |
-| 마피아 | `packages/game_mafia/lib/shared/services/command_service.dart` | `functions/src/index.ts` → `functions/src/mafia/` |
 | 공통 중단 | `packages/game_kit/lib/services/game_interruption_command_service.dart` | `functions/src/index.ts` → `functions/src/game-interruption/` |
 
 다음 네 가지를 한 묶음으로 검토한다.

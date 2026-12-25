@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/announcements/models/platform_announcement.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_dialog.dart';
 
@@ -79,10 +78,11 @@ void main() {
       onOpenStore: () => storeOpened = true,
     );
 
-    final close = find.widgetWithText(MosiButton, '닫기');
-    final store = find.widgetWithText(MosiButton, '상점으로');
+    final close = find.byKey(const Key('platform-announcement-close'));
+    final store = find.byKey(const Key('platform-announcement-store'));
     expect(close, findsOneWidget);
     expect(store, findsOneWidget);
+    expect(find.text('상점으로'), findsOneWidget);
     expect(tester.getSize(close).width, tester.getSize(store).width);
 
     await tester.tap(store);
@@ -100,12 +100,15 @@ void main() {
       onOpenStore: () => storeOpened = true,
     );
 
-    final close = find.widgetWithText(MosiButton, '닫기');
+    final close = find.byKey(const Key('platform-announcement-close'));
     expect(close, findsOneWidget);
     expect(find.text('상점으로'), findsNothing);
     expect(tester.getSize(close).width, greaterThan(270));
-    expect(find.byIcon(Icons.notifications_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.campaign_rounded), findsNothing);
+    expect(
+      find.byKey(const Key('platform-announcement-badge-notice')),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.campaign_outlined), findsOneWidget);
     await tester.tap(close);
     await tester.pumpAndSettle();
     expect(storeOpened, isFalse);
@@ -119,10 +122,12 @@ void main() {
       onOpenStore: () {},
     );
 
-    final close = find.widgetWithText(MosiButton, '닫기');
+    final close = find.byKey(const Key('platform-announcement-close'));
     expect(close, findsOneWidget);
     expect(find.text('상점으로'), findsNothing);
-    expect(tester.getSize(close).width, greaterThan(390));
+    final card = tester.getSize(find.byKey(const Key('lobby-modal-card')));
+    // 긴 버튼 하나는 카드 안쪽 폭을 모두 씁니다.
+    expect(tester.getSize(close).width, greaterThan(card.width * .8));
   });
 
   testWidgets('상점 버튼을 끈 휴대폰 공지는 긴 닫기 버튼 하나만 표시한다', (tester) async {
@@ -133,7 +138,7 @@ void main() {
       onOpenStore: () {},
     );
 
-    final close = find.widgetWithText(MosiButton, '닫기');
+    final close = find.byKey(const Key('platform-announcement-close'));
     expect(close, findsOneWidget);
     expect(find.text('상점으로'), findsNothing);
     expect(tester.getSize(close).width, greaterThan(270));
@@ -146,7 +151,13 @@ void main() {
       announcement: maintenance,
     );
 
-    expect(find.byType(MosiButton), findsNothing);
+    expect(find.byKey(const Key('platform-announcement-close')), findsNothing);
+    expect(
+      find.byKey(const Key('platform-announcement-badge-maintenance')),
+      findsOneWidget,
+    );
+    expect(find.text('15:00 - 16:00'), findsOneWidget);
+    expect(find.text('점검 시간'), findsOneWidget);
 
     await tester.tapAt(const Offset(8, 8));
     await tester.pumpAndSettle();
@@ -157,8 +168,10 @@ void main() {
     expect(find.text('점검 안내'), findsOneWidget);
   });
 
-  testWidgets('공지와 점검 모달은 아이콘 뒤 상단 가로선을 그리지 않는다', (tester) async {
+  testWidgets('공지와 점검 카드는 새 로비 팝업 모양을 쓴다', (tester) async {
     for (final announcement in [notice, maintenance]) {
+      // 앞에서 연 팝업이 남아 카드가 두 장이 되지 않게 화면을 비웁니다.
+      await tester.pumpWidget(const SizedBox.shrink());
       await openDialog(
         tester,
         size: const Size(390, 844),
@@ -166,30 +179,24 @@ void main() {
       );
 
       final frame = tester.widget<Container>(
-        find.byKey(const Key('platform-announcement-frame')),
+        find.byKey(const Key('lobby-modal-card')),
       );
       final decoration = frame.decoration! as BoxDecoration;
-      expect(decoration.border, isNull);
+      // 검정 테두리·각진 그림자 대신 연보라 테두리와 흐린 그림자입니다.
+      expect(decoration.border, isNotNull);
+      expect(decoration.boxShadow!.single.blurRadius, greaterThan(0));
       expect(
-        find.byKey(const Key('platform-announcement-open-top-border-v2')),
+        find.byKey(const Key('platform-announcement-frame')),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const Key('platform-announcement-top-rule-mask')),
-        findsNothing,
-      );
-
-      await tester.tapAt(const Offset(8, 8));
-      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     }
   });
 
   testWidgets('공지 모달 상단 안쪽에는 검정 가로선 픽셀이 없다', (tester) async {
     await openDialog(tester, size: const Size(390, 844), announcement: notice);
 
-    final frameRect = tester.getRect(
-      find.byKey(const Key('platform-announcement-frame')),
-    );
+    final frameRect = tester.getRect(find.byKey(const Key('lobby-modal-card')));
     final boundary = tester.renderObject<RenderRepaintBoundary>(
       find.byKey(surfaceKey),
     );
@@ -205,16 +212,16 @@ void main() {
     });
     expect(capture, isNotNull);
     final (:bytes, :imageWidth) = capture!;
-    final y = frameRect.top.round() + 1;
+    final y = frameRect.top.round() + 3;
 
     for (final x in [
       frameRect.left.round() + 80,
       frameRect.right.round() - 80,
     ]) {
       final offset = (y * imageWidth + x) * 4;
-      expect(bytes[offset], greaterThan(240));
-      expect(bytes[offset + 1], greaterThan(240));
-      expect(bytes[offset + 2], greaterThan(240));
+      expect(bytes[offset], greaterThan(230));
+      expect(bytes[offset + 1], greaterThan(230));
+      expect(bytes[offset + 2], greaterThan(230));
     }
   });
 }

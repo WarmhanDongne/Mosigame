@@ -110,7 +110,7 @@ abstract final class CrashReporting {
 
   /// 오류가 났을 때 함께 보고 싶은 진행 기록을 남깁니다.
   ///
-  /// 예: `CrashReporting.log('마피아 밤 제출: 방 ABCD')`. 크래시 리포트에
+  /// 예: `CrashReporting.log('파이널콜 최종 제출: 방 ABCD')`. 크래시 리포트에
   /// 마지막 동작들이 함께 붙어 재현 경로를 알 수 있습니다.
   static void log(String message) {
     final crashlytics = _crashlytics;

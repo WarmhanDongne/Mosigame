@@ -3,7 +3,7 @@ import 'package:project00/platform/home/room/providers/room_provider.dart';
 /// 게임 화면이 닫힌 뒤 방을 대기 상태로 되돌립니다.
 ///
 /// **왜 필요한가.** 게임 종료 경로 어디에도 `selectedGame`을 지우는 코드가
-/// 없었습니다. 라이어스 포커·파이널 콜·마피아 모두 `endGame()` 뒤에 화면만
+/// 없었습니다. 라이어스 포커·파이널 콜 모두 `endGame()` 뒤에 화면만
 /// 닫습니다. 그래서 방이 `status = finished` + `selectedGame` 잔류 상태로
 /// 남고:
 ///

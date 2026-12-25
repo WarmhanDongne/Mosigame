@@ -2,7 +2,7 @@
 // 인원 부족 중단의 즉시 종료 (C-11)
 //
 // `game_common_interruption_finish_now`의 본체인 순수 함수를 검증합니다.
-// onCall 래퍼(finish-now.js)는 import하지 않으므로 Firebase 초기화가 필요
+// onCall 래퍼는 import하지 않으므로 Firebase 초기화가 필요
 // 없습니다. 중단 상태는 직접 만들지 않고 beginGameInterruption으로 만들어
 // 서버와 같은 방식으로 canContinue·eligibleVoterUids가 계산되게 합니다.
 // =========================================================================
@@ -16,7 +16,7 @@ import {
   supportsInsufficientPlayerFinish,
 } from "../lib/game-interruption/finish-now-resolution.js";
 import {beginGameInterruption} from "../lib/game-interruption/state.js";
-import {makeGame} from "./mafia-test-state.mjs";
+import {createRussianRouletteGame} from "../lib/russian-roulette/game.js";
 
 // assertControllerSession이 UUID v4 형식만 통과시킵니다.
 const SESSION_ID = "11111111-2222-4333-8444-555555555555";
@@ -67,6 +67,11 @@ function finalCallGame(uids) {
     private: {[uids[0]]: {hand: [1]}},
     server: {pendingHands: {}, finalSubmissions: {}},
   };
+}
+
+function russianRouletteGame(uids) {
+  return createRussianRouletteGame(uids.map((uid, seatIndex) =>
+    ({uid, seatIndex, nickname: uid, characterId: "frog"})), 100);
 }
 
 /**
@@ -169,22 +174,17 @@ test("파이널 콜: 마감 전에 인원 부족으로 정상 종료된다", () 
   assert.equal(room.game.public.interruption, undefined);
 });
 
-test("마피아: 마감 전에 인원 부족으로 종료하고 전원 신분을 공개한다", () => {
-  const game = makeGame({
-    leaving: "mafia",
-    p1: "police",
-    c1: "citizen",
-    c2: "citizen",
-  });
+test("러시안 룰렛: 마감 전에 인원 부족으로 승자 없이 정상 종료된다", () => {
+  const game = russianRouletteGame(["leaving", "a"]);
   const {room, interruption} = roomWithInterruption({
     game,
-    selectedGame: "mafia",
+    selectedGame: "russian_roulette",
     leaving: "leaving",
-    minimum: 4,
+    minimum: 2,
   });
   const response = resolveInterruptionFinishNow(
     room,
-    input("c1", interruption.id),
+    input("a", interruption.id),
   );
 
   assert.equal(response.finished, true);
@@ -192,8 +192,7 @@ test("마피아: 마감 전에 인원 부족으로 종료하고 전원 신분을
   assert.equal(game.public.finishReason, "insufficientPlayers");
   assert.equal(game.public.phase, "finished");
   assert.equal(game.public.turnDeadlineAt, null);
-  assert.deepEqual(game.public.winnerUids, []);
-  assert.equal(Object.keys(game.public.revealedRoles).length, 4);
+  assert.equal(game.public.winnerUid, null);
   assert.equal(game.public.interruption, undefined);
 });
 
@@ -209,10 +208,10 @@ test("어느 게임이든 revision이 정확히 한 번만 오른다", () => {
       minimum: 4,
     }),
     roomWithInterruption({
-      game: makeGame({leaving: "mafia", p1: "police", c1: "citizen", c2: "citizen"}),
-      selectedGame: "mafia",
+      game: russianRouletteGame(["leaving", "a"]),
+      selectedGame: "russian_roulette",
       leaving: "leaving",
-      minimum: 4,
+      minimum: 2,
     }),
   ];
 
@@ -418,7 +417,7 @@ test("이탈 당사자의 방 노드만 지우고 게임 로스터는 남긴다"
 
   assert.equal(room.players.leaving, undefined);
   assert.notEqual(room.players.a, undefined);
-  // 결과 화면이 이 로스터를 그립니다(마피아는 revealedRoles와 키가 맞아야 함).
+  // 결과 화면이 이 로스터를 그립니다(순위와 키가 맞아야 함).
   assert.notEqual(room.game.public.players.leaving, undefined);
 });
 
@@ -441,7 +440,7 @@ test("종료 함수가 없는 게임은 중단 상태를 남긴 채 거부한다
 test("지원 게임 판정은 종료 함수 표를 유일한 기준으로 쓴다", () => {
   assert.equal(supportsInsufficientPlayerFinish("liars_poker"), true);
   assert.equal(supportsInsufficientPlayerFinish("final_call"), true);
-  assert.equal(supportsInsufficientPlayerFinish("mafia"), true);
+  assert.equal(supportsInsufficientPlayerFinish("russian_roulette"), true);
   assert.equal(supportsInsufficientPlayerFinish("unknown_game"), false);
   assert.equal(supportsInsufficientPlayerFinish(undefined), false);
 });
@@ -458,7 +457,7 @@ test("디스패처는 알 수 없는 게임에서 false를 돌려주고 상태�
 
 test("턴 마감이 없는 구간에서 끝내도 NaN이 생기지 않는다", () => {
   // RTDB는 null을 저장하지 않고 키를 지우므로 다시 읽으면 undefined입니다.
-  // 마피아 아침·개표 발표 구간이 실제로 이 상태입니다(2026-08 수정 이력).
+  // 발표 단계가 실제로 이 상태입니다(2026-08 수정 이력).
   const game = liarsPokerGame(["leaving", "a"]);
   delete game.public.turnDeadlineAt;
   const {room, interruption} = roomWithInterruption({

@@ -32,6 +32,7 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>app-1-93097008048-ios-7cc378f1a02877ffd49475</string>
 				<string>app-1-127477049099-ios-7325f1c2b41106d7dd640e</string>
 				<string>com.googleusercontent.apps.127477049099-mgdb3u9psnah10llpmd574cm7hdoodlk</string>
 				<string>com.googleusercontent.apps.93097008048-m72v2b01l0kpidn3nkah94mt7om8ub3g</string>
@@ -40,42 +41,6 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
-	<key>CFBundleIcons</key>
-	<dict>
-		<key>CFBundleAlternateIcons</key>
-		<dict>
-			<key>AppIconChristmas</key>
-			<dict>
-				<key>CFBundleIconFiles</key>
-				<array><string>AppIconChristmas</string></array>
-				<key>UIPrerenderedIcon</key><false/>
-			</dict>
-			<key>AppIconNewYear</key>
-			<dict>
-				<key>CFBundleIconFiles</key>
-				<array><string>AppIconNewYear</string></array>
-				<key>UIPrerenderedIcon</key><false/>
-			</dict>
-		</dict>
-	</dict>
-	<key>CFBundleIcons~ipad</key>
-	<dict>
-		<key>CFBundleAlternateIcons</key>
-		<dict>
-			<key>AppIconChristmas</key>
-			<dict>
-				<key>CFBundleIconFiles</key>
-				<array><string>AppIconChristmas</string></array>
-				<key>UIPrerenderedIcon</key><false/>
-			</dict>
-			<key>AppIconNewYear</key>
-			<dict>
-				<key>CFBundleIconFiles</key>
-				<array><string>AppIconNewYear</string></array>
-				<key>UIPrerenderedIcon</key><false/>
-			</dict>
-		</dict>
-	</dict>
 	<!-- Analytics는 사용자가 선택 동의한 뒤 Dart에서만 켭니다. -->
 	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
 	<false/>

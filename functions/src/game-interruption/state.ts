@@ -199,8 +199,8 @@ function restoreTurnDeadline(
  * `undefined`가 되는데, 이것을 그대로 계산에 쓰면 `undefined - now`가 NaN이
  * 되고 RTDB가 쓰기를 거부합니다(`Data returned contains NaN`).
  *
- * 실제로 마피아 아침·개표 발표는 `turnDeadlineAt`이 없는 구간이라, 그때 나가면
- * `game_mafia_leave_game`이 이 NaN 때문에 실패했습니다(2026-08 수정).
+ * 실제로 `turnDeadlineAt`이 없는 발표 구간에서 나가면 게임 나가기가 이 NaN
+ * 때문에 실패했습니다(2026-08 수정).
  *
  * @param {unknown} value 검사할 값
  * @return {number|null} 유한한 숫자면 그 값, 아니면 null

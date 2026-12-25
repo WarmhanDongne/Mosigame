@@ -3,7 +3,7 @@
 import {HttpsError} from "firebase-functions/v2/https";
 import {gameRandomInt} from "../common/transaction-random.js";
 import {
-  YutGameId, YutGameState, YutPiece, YutPlayer, YutPoolEntry, YutPrivatePlayer,
+  YutGameId, YutGameState, YutMovePreview, YutPiece, YutPlayer, YutPoolEntry, YutPrivatePlayer,
   YutPublicState, YutResultName, YutRoll, YutTeam,
 } from "./types.js";
 
@@ -14,8 +14,19 @@ export const YUT_START_NODE = 0;
 export const YUT_CENTER_NODE = 22;
 export const YUT_HOME = 29;
 
-/** 이만큼 말이 나면(집에 들어오면) 승리합니다. 말은 그대로 4개씩 씁니다. */
+/** 태블릿 연출(윷이 날아와 멈추고, 말이 걷는 시간)만큼 다음 제한 시간을 늘립니다. */
+export const YUT_REVEAL_MS = 5000;
+export const YUT_MOVE_ANIMATION_MS = 2000;
+/** 이 시간을 넘게 흔들거나 누르고 있으면 낙입니다. */
+export const YUT_FALL_MS = 6000;
+/** 휴대폰과 서버 사이의 지연을 감안한 여유입니다. */
+const YUT_FALL_GRACE_MS = 2000;
+
+/** 이만큼 말이 나면(집에 들어오면) 완주입니다. */
 export const YUT_WIN_PIECES = 2;
+/** 일반판은 한 사람에 2개, 전략판은 한 팀에 4개를 씁니다. */
+export const YUT_CLASSIC_PIECES = 2;
+export const YUT_STRATEGY_PIECES = 4;
 const STRATEGY_TEAMS = ["blue", "white"] as const;
 const CLASSIC_TEAMS = ["east", "south", "west", "north"] as const;
 
@@ -35,12 +46,13 @@ export function createYutGame(gameId: YutGameId, players: YutStartPlayer[], now:
     team: strategy ? STRATEGY_TEAMS[player.seatIndex % 2] : CLASSIC_TEAMS[player.seatIndex],
     status: "alive" as const,
   } satisfies YutPlayer]));
-  const first = [...players].sort((a, b) => a.seatIndex - b.seatIndex)[0];
+  const seated = [...players].sort((a, b) => a.seatIndex - b.seatIndex);
+  const first = strategy ? seated[0] : seated[gameRandomInt(seated.length)];
   const pieces: YutPublicState["pieces"] = {};
   if (strategy) {
-    for (const team of STRATEGY_TEAMS) pieces[team] = Array.from({length: 4}, (_, id) => readyPiece(id));
+    for (const team of STRATEGY_TEAMS) pieces[team] = Array.from({length: YUT_STRATEGY_PIECES}, (_, id) => readyPiece(id));
   } else {
-    for (const player of players) pieces[player.uid] = Array.from({length: 4}, (_, id) => readyPiece(id));
+    for (const player of players) pieces[player.uid] = Array.from({length: YUT_CLASSIC_PIECES}, (_, id) => readyPiece(id));
   }
   const privateState: Record<string, YutPrivatePlayer> = Object.fromEntries(
     players.map(({uid}) => [uid, {choiceSubmitted: false}]),
@@ -64,6 +76,10 @@ export function createYutGame(gameId: YutGameId, players: YutStartPlayer[], now:
       history: [],
       winnerUid: null,
       winningTeam: null,
+      finishOrder: [],
+      throwStartedAt: null,
+      lastFall: null,
+      preview: null,
       startedAt: now,
       updatedAt: now,
     },
@@ -82,6 +98,10 @@ export function normalizeYutGame(game: YutGameState): YutGameState {
   pub.history = Array.isArray(pub.history) ? pub.history.filter(Boolean) : [];
   pub.lastMove = pub.lastMove ?? null;
   pub.lastRoll = pub.lastRoll ?? null;
+  pub.finishOrder = Array.isArray(pub.finishOrder) ? pub.finishOrder.filter(Boolean) : [];
+  pub.throwStartedAt = pub.throwStartedAt ?? null;
+  pub.lastFall = pub.lastFall ?? null;
+  pub.preview = pub.preview ?? null;
   pub.pieces = pub.pieces ?? {};
   for (const [owner, pieces] of Object.entries(pub.pieces)) {
     const list: YutPiece[] = Array.isArray(pieces) ? pieces : Object.values(pieces ?? {}) as YutPiece[];
@@ -141,12 +161,46 @@ function resultForFlatCount(count: number): YutResultName {
     count === 3 ? "geol" : "yut";
 }
 
-/** Classic: the current player throws all four sticks. */
-export function applyClassicRoll(game: YutGameState, uid: string, now: number): YutRoll {
-  const pub = game.public;
+function assertThrower(pub: YutPublicState, uid: string): void {
   if (pub.gameType !== "yut" || pub.status !== "playing" || pub.phase !== "rolling" || pub.turnUid !== uid) {
     throw new HttpsError("failed-precondition", "현재 윷을 던질 차례가 아닙니다.");
   }
+}
+
+/** Classic: the phone started shaking (or pressing). Six seconds later it is 낙. */
+export function beginClassicThrow(game: YutGameState, uid: string, now: number): void {
+  const pub = game.public;
+  assertThrower(pub, uid);
+  if (isShaking(pub)) return;
+  pub.throwStartedAt = now;
+  pub.turnDeadlineAt = now + YUT_FALL_MS + YUT_FALL_GRACE_MS;
+  touch(game, now);
+}
+
+/** 일시정지 뒤에 다시 이어지면 제한 시간이 새로 잡히므로 옛 흔들기로 보지 않습니다. */
+function isShaking(pub: YutPublicState): boolean {
+  return typeof pub.throwStartedAt === "number" && typeof pub.turnDeadlineAt === "number" &&
+    pub.turnDeadlineAt - pub.throwStartedAt <= YUT_FALL_MS + YUT_FALL_GRACE_MS;
+}
+
+/** 휴대폰이 잰 시간이나 서버가 본 시간 중 하나라도 한계를 넘으면 낙입니다. */
+export function isFallenThrow(pub: YutPublicState, heldMs: number, now: number): boolean {
+  if (Number.isFinite(heldMs) && heldMs > YUT_FALL_MS) return true;
+  return isShaking(pub) && now > Number(pub.turnDeadlineAt);
+}
+
+/** 낙: 모아 둔 결과까지 모두 잃고 차례가 끝납니다. */
+export function applyClassicFall(game: YutGameState, uid: string, now: number): void {
+  const pub = game.public;
+  assertThrower(pub, uid);
+  pub.lastFall = {actorUid: uid, createdAt: now};
+  endTurn(game, now, YUT_REVEAL_MS);
+  touch(game, now);
+}
+
+/** Classic: the current player throws all four sticks. */
+export function applyClassicRoll(game: YutGameState, uid: string, now: number): YutRoll {
+  assertThrower(game.public, uid);
   const roll = makeClassicRoll(uid, now);
   addRoll(game, roll, now);
   return roll;
@@ -164,6 +218,7 @@ export function submitStrategyChoice(game: YutGameState, uid: string, front: boo
   entry.choice = front;
   entry.choiceSubmitted = true;
   pub.choiceCount = Object.values(game.private).filter((player) => player.choiceSubmitted).length;
+  pub.choiceUids = submittedUids(game);
   if (pub.choiceCount >= Object.keys(game.private).length) resolveStrategyChoices(game, now);
   else touch(game, now);
 }
@@ -191,34 +246,40 @@ function addRoll(game: YutGameState, roll: YutRoll, now: number): void {
   pub.history = [roll, ...pub.history].slice(0, 8);
   pub.pool = [...pub.pool, {name: roll.name, steps: roll.steps}];
   if (roll.name === "yut" || roll.name === "mo") {
-    beginThrow(game, now);
+    beginThrow(game, now, YUT_REVEAL_MS);
   } else {
-    enterMoving(game, now);
+    enterMoving(game, now, YUT_REVEAL_MS);
   }
   touch(game, now);
 }
 
 /** Starts another throw for the same side, keeping the unused pool. */
-function beginThrow(game: YutGameState, now: number): void {
+function beginThrow(game: YutGameState, now: number, animationMs = 0): void {
   const pub = game.public;
+  pub.throwStartedAt = null;
+  pub.preview = null;
   pub.phase = pub.gameType === "yut" ? "rolling" : "selecting";
   pub.choiceCount = 0;
-  pub.turnDeadlineAt = now + YUT_TURN_MS;
+  pub.choiceUids = [];
+  pub.turnDeadlineAt = now + YUT_TURN_MS + animationMs;
   if (pub.gameType !== "yut") resetChoices(game);
 }
 
 /** Drops results no piece can use; an empty pool ends the turn. */
-function enterMoving(game: YutGameState, now: number): void {
+function enterMoving(game: YutGameState, now: number, animationMs = 0): void {
   const pub = game.public;
+  pub.throwStartedAt = null;
+  pub.preview = null;
   const owner = turnOwnerKey(pub);
   pub.pool = pub.pool.filter((entry) => isPoolEntryUsable(pub.pieces[owner] ?? [], entry));
   if (pub.pool.length === 0) {
-    endTurn(game, now);
+    endTurn(game, now, animationMs);
     return;
   }
   pub.phase = "moving";
   pub.choiceCount = 0;
-  pub.turnDeadlineAt = now + YUT_TURN_MS;
+  pub.choiceUids = [];
+  pub.turnDeadlineAt = now + YUT_TURN_MS + animationMs;
 }
 
 export function isPoolEntryUsable(pieces: YutPiece[], entry: YutPoolEntry): boolean {
@@ -228,6 +289,31 @@ export function isPoolEntryUsable(pieces: YutPiece[], entry: YutPoolEntry): bool
 export function canPieceUse(piece: YutPiece, entry: YutPoolEntry): boolean {
   if (piece.status === "finished") return false;
   return entry.steps >= 0 || piece.status === "onBoard";
+}
+
+/** 지금 말을 고를 수 있는 사람인지 확인합니다. 전략판은 팀에서 이번에 옮길 한 명입니다. */
+export function assertYutMover(game: YutGameState, uid: string): void {
+  const pub = game.public;
+  if (pub.status !== "playing" || pub.phase !== "moving" || pub.turnUid !== uid) {
+    throw new HttpsError("failed-precondition", "지금은 말을 옮길 차례가 아닙니다.");
+  }
+}
+
+/** 고르는 중인 말을 태블릿에 미리 보여 줍니다. 말이나 결과를 바꾸지는 않습니다. */
+export function previewYutMove(
+  game: YutGameState, uid: string, preview: YutMovePreview | null, now: number,
+): void {
+  const pub = game.public;
+  assertYutMover(game, uid);
+  if (preview) {
+    const piece = (pub.pieces[turnOwnerKey(pub)] ?? []).find((entry) => entry.id === preview.pieceId);
+    const result = pub.pool[preview.poolIndex];
+    if (!piece || !result || !canPieceUse(piece, result)) {
+      throw new HttpsError("invalid-argument", "움직일 말을 골라주세요.");
+    }
+  }
+  pub.preview = preview;
+  touch(game, now);
 }
 
 /** Applies one pooled result to one piece (and every piece stacked with it). */
@@ -282,6 +368,7 @@ export function moveYutPiece(
     }
   }
 
+  pub.preview = null;
   pub.pool.splice(poolIndex, 1);
   const extraThrow = captured.length > 0;
   pub.lastMove = {
@@ -296,15 +383,24 @@ export function moveYutPiece(
   touch(game, now);
 
   if (ownPieces.filter((piece) => piece.status === "finished").length >= YUT_WIN_PIECES) {
-    const strategy = pub.gameType !== "yut";
-    const winnerUid = strategy ? null : ownerKey;
-    const team = strategy ? ownerKey as YutTeam : pub.players[ownerKey]?.team ?? null;
-    finishYutGame(game, now, "winner", winnerUid, team);
-    return {success: true, type: "winner", winnerUid, winningTeam: team, revision: pub.revision};
+    if (pub.gameType !== "yut") {
+      const team = ownerKey as YutTeam;
+      finishYutGame(game, now, "winner", null, team);
+      return {success: true, type: "winner", winnerUid: null, winningTeam: team, revision: pub.revision};
+    }
+    // 일반판은 1등이 나와도 이어집니다. 남은 결과는 버리고 다음 사람에게 넘깁니다.
+    pub.finishOrder = [...(pub.finishOrder ?? []), ownerKey];
+    const ended = finishWhenRanked(game, now);
+    if (!ended) endTurn(game, now, YUT_MOVE_ANIMATION_MS);
+    return {
+      success: true, type: ended ? "winner" : "playerFinished",
+      winnerUid: pub.winnerUid, winningTeam: pub.winningTeam,
+      rank: pub.finishOrder.indexOf(ownerKey) + 1, revision: pub.revision,
+    };
   }
 
-  if (extraThrow) beginThrow(game, now);
-  else enterMoving(game, now);
+  if (extraThrow) beginThrow(game, now, YUT_MOVE_ANIMATION_MS);
+  else enterMoving(game, now, YUT_MOVE_ANIMATION_MS);
   return {
     success: true,
     type: "pieceMoved",
@@ -317,12 +413,33 @@ export function moveYutPiece(
   };
 }
 
-/** The tablet's timeout move: the first usable result on the leading piece. */
+/** 한 명만 남으면 그 사람이 꼴찌로 정해지고 경기가 끝납니다. */
+function finishWhenRanked(game: YutGameState, now: number): boolean {
+  const pub = game.public;
+  const order = pub.finishOrder ?? [];
+  if (order.length === 0) return false;
+  const racing = racingPlayers(pub);
+  if (racing.length > 1) return false;
+  pub.finishOrder = [...order, ...racing.map((player) => player.uid)];
+  const winnerUid = pub.finishOrder[0];
+  finishYutGame(game, now, "winner", winnerUid, pub.players[winnerUid]?.team ?? null);
+  return true;
+}
+
+/** 집까지 남은 칸 수입니다. 지름길에 멈춘 말은 짧은 길로 셉니다. */
+function stepsToHome(piece: YutPiece): number {
+  for (let steps = 1; steps <= YUT_HOME; steps += 1) {
+    if (advancePath(piece.path, steps).includes(YUT_HOME)) return steps;
+  }
+  return YUT_HOME;
+}
+
+/** The timeout move: the first usable result on the leading piece. */
 export function autoMoveYut(game: YutGameState, now: number): void {
   const pub = game.public;
   const pieces = pub.pieces[turnOwnerKey(pub)] ?? [];
   const ordered = [...pieces].sort((a, b) =>
-    (b.status === "onBoard" ? 1 : 0) - (a.status === "onBoard" ? 1 : 0) || b.path.length - a.path.length);
+    (b.status === "onBoard" ? 1 : 0) - (a.status === "onBoard" ? 1 : 0) || stepsToHome(a) - stepsToHome(b));
   for (let index = 0; index < pub.pool.length; index += 1) {
     const piece = ordered.find((candidate) => canPieceUse(candidate, pub.pool[index]));
     if (piece) {
@@ -336,15 +453,17 @@ export function autoMoveYut(game: YutGameState, now: number): void {
 }
 
 /** Hands the turn to the other team or the next classic player. */
-function endTurn(game: YutGameState, now: number): void {
+function endTurn(game: YutGameState, now: number, animationMs = 0): void {
   const pub = game.public;
   pub.pool = [];
+  pub.throwStartedAt = null;
+  pub.preview = null;
   pub.round += 1;
   if (pub.gameType === "yut") {
     pub.turnUid = nextClassicPlayer(pub, pub.turnUid ?? "");
     pub.phase = "rolling";
     pub.choiceCount = 0;
-    pub.turnDeadlineAt = now + YUT_TURN_MS;
+    pub.turnDeadlineAt = now + YUT_TURN_MS + animationMs;
     return;
   }
   const nextTeam: YutTeam = pub.turnTeam === "blue" ? "white" : "blue";
@@ -355,7 +474,7 @@ function endTurn(game: YutGameState, now: number): void {
   }
   pub.turnTeam = nextTeam;
   pub.turnUid = nextUid;
-  beginThrow(game, now);
+  beginThrow(game, now, animationMs);
 }
 
 export function finishYutGame(
@@ -372,6 +491,8 @@ export function finishYutGame(
   pub.turnUid = null;
   pub.turnTeam = null;
   pub.turnDeadlineAt = null;
+  pub.throwStartedAt = null;
+  pub.preview = null;
   pub.pool = [];
   pub.winnerUid = winnerUid;
   pub.winningTeam = winningTeam;
@@ -438,25 +559,27 @@ export function markPlayerEliminated(game: YutGameState, uid: string, now: numbe
   if (!player || player.status !== "alive") return;
   player.status = "eliminated";
   delete game.private[uid];
+  const finishedClassic = pub.gameType === "yut" && (pub.finishOrder ?? []).includes(uid);
+  // 일반판에서 나간 사람의 말은 판에서 치웁니다. 팀 말은 남은 짝꿍이 이어서 씁니다.
+  if (pub.gameType === "yut" && !finishedClassic) delete pub.pieces[uid];
+  if (pub.gameType === "yut" && finishWhenRanked(game, now)) return;
   const alive = alivePlayers(game);
   const teams = new Set(alive.map((entry) => entry.team));
   if (alive.length < 2 || (pub.gameType !== "yut" && teams.size < 2)) {
     finishYutGame(game, now, "insufficientPlayers");
     return;
   }
+  if (pub.gameType !== "yut" && pub.turnUid === uid) {
+    // 말을 옮길 사람이 나가면 남은 짝꿍이 이어서 옮깁니다.
+    pub.turnUid = alive.find((entry) => entry.team === pub.turnTeam)?.uid ?? pub.turnUid;
+    pub.preview = null;
+  }
   if (pub.phase === "selecting") {
     pub.choiceCount = alive.filter((entry) => game.private[entry.uid]?.choiceSubmitted).length;
+    pub.choiceUids = submittedUids(game);
     resolveStrategyChoices(game, now);
   } else if (pub.turnUid === uid) {
-    if (pub.gameType === "yut") {
-      pub.pool = [];
-      pub.turnUid = nextClassicPlayer(pub, uid);
-      pub.phase = "rolling";
-    } else {
-      const teammate = alive.find((entry) => entry.team === pub.turnTeam);
-      if (!teammate) finishYutGame(game, now, "insufficientPlayers");
-      else pub.turnUid = teammate.uid;
-    }
+    endTurn(game, now);
   }
   pub.revision += 1;
   pub.updatedAt = now;
@@ -479,7 +602,8 @@ export function timeoutYutTurn(game: YutGameState, now: number): void {
     }
     resolveStrategyChoices(game, now);
   } else if (pub.phase === "rolling" && pub.turnUid) {
-    applyClassicRoll(game, pub.turnUid, now);
+    if (isShaking(pub)) applyClassicFall(game, pub.turnUid, now);
+    else applyClassicRoll(game, pub.turnUid, now);
   } else if (pub.phase === "moving") {
     autoMoveYut(game, now);
   }
@@ -489,6 +613,10 @@ export function turnOwnerKey(pub: YutPublicState): string {
   return pub.gameType === "yut" ? String(pub.turnUid) : String(pub.turnTeam);
 }
 
+function submittedUids(game: YutGameState): string[] {
+  return Object.entries(game.private).filter(([, entry]) => entry.choiceSubmitted).map(([uid]) => uid);
+}
+
 function resetChoices(game: YutGameState): void {
   game.private = Object.fromEntries(alivePlayers(game).map(({uid}) =>
     [uid, {choiceSubmitted: false}],
@@ -496,9 +624,15 @@ function resetChoices(game: YutGameState): void {
 }
 
 function nextClassicPlayer(pub: YutPublicState, uid: string): string {
-  const players = alivePlayers({public: pub} as YutGameState);
-  const index = players.findIndex((player) => player.uid === uid);
-  return players[(index + 1 + players.length) % players.length]?.uid ?? uid;
+  const seat = pub.players[uid]?.seatIndex ?? -1;
+  const players = racingPlayers(pub);
+  return (players.find((player) => player.seatIndex > seat) ?? players[0])?.uid ?? uid;
+}
+
+/** 아직 완주하지 않은 참가자입니다. 완주한 사람은 구경만 합니다. */
+function racingPlayers(pub: YutPublicState): YutPlayer[] {
+  const done = new Set(pub.finishOrder ?? []);
+  return alivePlayers({public: pub}).filter((player) => !done.has(player.uid));
 }
 
 /** Teammates take turns choosing pieces; the last mover of the team is skipped. */

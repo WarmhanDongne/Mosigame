@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {aggregateUsage, readOperationsUsage, usageQueries, usageRanges} from '../lib/operations/usage.js';
+import {aggregateUsage, isKoreanTime, readOperationsUsage, upstreamMessage, usageQueries, usageRanges} from '../lib/operations/usage.js';
 
 const admin = {auth:{uid:'operator',token:{operationsAdmin:true}},data:{days:7}};
 function report(dimensions, metrics, data) {
@@ -60,6 +60,27 @@ test('aggregate uses actual start, result, replay and duration events',()=>{
  assert.equal(result.tutorials[0].completionRate,1);
  assert.equal(result.games.final_call.phoneRulebookRate,2/3);
 });
+test('games added after launch are counted and unknown games are not',()=>{
+ const reports=fixture();
+ const add=(event,game,reason,count,duration=0,players=0)=>{
+  reports[1].rows.push({dimensionValues:[event,game,'','',reason,''].map(value=>({value})),
+   metricValues:[count,duration,players].map(value=>({value:String(value)}))});
+  reports[1].rowCount++;
+ };
+ for(const game of ['eleven','yut']){
+  add('game_start',game,'',4,0,24);
+  add('game_finish',game,'natural',3,900);
+ }
+ add('game_start','not_a_game','',9,0,9);
+ const {games}=aggregateUsage(reports);
+ for(const game of ['eleven','yut']){
+  assert.equal(games[game].completed,3);
+  assert.equal(games[game].averagePlayers,6);
+  assert.equal(games[game].averageDuration,300);
+ }
+ assert.equal(games.not_a_game,undefined);
+ assert.equal(games.final_call.completed,1);
+});
 test('admin, project and input gates precede any query',async()=>{
  let called=0;
  const query=async()=>{called++;return [...fixture(),...blank()];};
@@ -85,4 +106,17 @@ test('accepts the fixed-offset KST metadata returned by GA',async()=>{
  reports.forEach(report=>{report.metadata.timeZone='GMT+09:00';});
  const output=await readOperationsUsage(admin,deps(async()=>reports));
  assert.equal(output.timeZone,'Asia/Seoul');
+});
+test('names an unregistered custom definition without exposing other upstream text',()=>{
+ const body=JSON.stringify({error:{message:'Did you mean cm360CreativeVersion? Field customEvent:telemetry_version is not a valid dimension.'}});
+ assert.equal(upstreamMessage(body),'Analytics 속성에 맞춤 정의 telemetry_version 등록이 필요합니다.');
+ assert.match(upstreamMessage('Field customEvent:duration_seconds is not a valid metric.'),/duration_seconds/);
+ assert.equal(upstreamMessage('{"error":"secret detail"}'),'GA 설정·권한 또는 조회 제한을 확인해주세요.');
+});
+test('accepts every name GA uses for Korean time and reports any other zone',async()=>{
+ const at=new Date('2026-12-25T00:00:00Z');
+ for(const zone of ['Asia/Seoul','GMT+09:00','UTC+09:00','+09:00','Etc/GMT-9'])assert.equal(isKoreanTime(zone,at),true,zone);
+ for(const zone of ['Etc/GMT+9','GMT-09:00','UTC','Europe/London','nowhere','',undefined])assert.equal(isKoreanTime(zone,at),false,String(zone));
+ const reports=[...fixture(),...blank()];reports[3].metadata.timeZone='Europe/London';
+ await assert.rejects(readOperationsUsage(admin,deps(async()=>reports)),/지금 값: Europe\/London/);
 });

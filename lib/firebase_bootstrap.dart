@@ -76,11 +76,12 @@ Future<void> initializeFirebaseBackend() async {
     9000,
     automaticHostMapping: false,
   );
-  FirebaseBackend.functions.useFunctionsEmulator(
-    host,
-    5001,
-    automaticHostMapping: false,
-  );
+  for (final functions in [
+    FirebaseBackend.functions,
+    FirebaseBackend.gameFunctions,
+  ]) {
+    functions.useFunctionsEmulator(host, 5001, automaticHostMapping: false);
+  }
   await FirebaseStorage.instanceFor(
     app: FirebaseBackend.app,
   ).useStorageEmulator(host, 9199, automaticHostMapping: false);

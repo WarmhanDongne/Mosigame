@@ -1,5 +1,96 @@
 # Cloud Functions 정리
 
+## 2026-12-25 — 게임마다 함수 하나·서버 판 수·튜토리얼 기록 이전 (TEST 배포, 운영 배포 전)
+
+### 게임 명령을 싱가포르 함수 하나로
+
+- 새 앱은 게임마다 `game_<id>_command` 하나만 부르고, 하려는 동작을 `command`에 옛 함수 이름으로
+  적습니다. 공용 복구 명령은 `game_common_command`입니다. 목록은 `functions/src/game-commands.ts`의
+  `GAME_COMMANDS`가 소유합니다.
+- 묶음 함수는 데이터베이스와 같은 `asia-southeast1`에 둡니다. TEST에서 40KB 방을 60번씩 읽고 고친
+  중앙값은 서울 함수 342ms(DB 244ms), 싱가포르 함수 180ms(DB 48ms)였습니다. 맥에서 잰 값이라
+  휴대폰에서는 다를 수 있습니다.
+- 옛 함수(서울)는 이미 배포한 앱이 쓰므로 그대로 둡니다. 두 경로는 같은 코드와 같은 `commandId`
+  기록을 쓰므로 섞여도 한 번만 처리합니다.
+- 앱은 묶음 함수가 없으면(`not-found`·`unimplemented`) 옛 함수로 보냅니다. 함수를 늦게 배포해도
+  새 앱이 멈추지 않습니다(`packages/game_kit/lib/services/game_callable_router.dart`).
+- 방·인증 함수는 서울에 그대로 있습니다.
+
+### 서버가 세는 하루 판 수
+
+- 판을 시작·종료하는 transaction이 `rooms/{code}/gameUsage`를 함께 쓰고, `recordGameUsage`가
+  Firestore `gameStatsDaily/{한국 날짜}`에 게임별 시작·정상 종료·중도 종료·인원·시간을 더합니다.
+- 통계 동의와 상관없는 전체 판 수이며 사람·방 코드·닉네임은 남기지 않습니다. 운영자만 읽습니다.
+- 같은 이벤트가 다시 와도 `gameStatsRecent/events`의 최근 500개 판 번호로 한 번만 셉니다.
+- 진행 중에 방을 닫거나 새 판을 시작하면 중도 종료입니다.
+
+### 튜토리얼 기록
+
+- 앱은 Firestore `tutorialProgress/{uid}/games/{progressId}`를 먼저 읽습니다. 없으면 옛 Realtime
+  Database 기록을 읽어 한 번 옮깁니다. 옛 앱을 위해 옛 위치의 규칙은 남겨 둡니다.
+- 새 앱에서 끝낸 기록은 옛 위치에 쓰지 않으므로, 옛 앱을 함께 쓰는 사람은 거기서 튜토리얼을
+  한 번 더 볼 수 있습니다.
+- `deleteAccount`가 두 위치를 모두 지웁니다.
+
+### 배포 순서
+
+Realtime Database·Firestore 규칙 → 함수 → 운영페이지 → 앱 순서입니다. 로컬 Emulator 검사는
+`node tool/emulator/run.mjs game-commands.test.mjs`입니다.
+
+`recordGameUsage`는 실패하면 다시 실행되는 새 트리거라, 처음 만들 때만 Firebase CLI가 `--force`를
+요구합니다. 전체 배포에 붙이지 말고 이 함수 하나만 `--only functions:<codebase>:recordGameUsage --force`로
+먼저 만든 뒤, 나머지는 원래 명령으로 배포합니다.
+
+### TEST 배포 기록 (2026-12-25 04:19 KST)
+
+- `ban-pick-simulator`에 커밋 `b66cdbe7`의 Realtime Database·Firestore 규칙과 함수 130개를 올렸습니다.
+  규칙은 저장소와 같고, 함수 130개가 모두 ACTIVE이며 같은 source hash입니다.
+- 로그인 없이 부른 묶음 함수 8개는 `UNAUTHENTICATED`, 없는 `command`는 `UNIMPLEMENTED`로 거절합니다.
+- 같은 날 `getOperationsUsage`만 다시 올렸습니다. Analytics에 등록하지 않은 맞춤 정의의 이름을 오류
+  문구에 알려 줍니다. TEST 운영페이지 배포와 연결 점검 결과는
+  [`ANALYTICS_USAGE_SETUP.md`](../operations/ANALYTICS_USAGE_SETUP.md)에 있습니다.
+- 운영 `project0000-ec01e`에는 올리지 않았습니다. 2026-12-25에 조회한 운영은 함수 112개로, 이 문서의
+  새 함수 18개와 새 Firestore 규칙이 없습니다. TEST 실기기에서 한 판을
+  끝까지 하고 `gameStatsDaily`에 쌓이는지는 아직 확인하지 않았습니다.
+
+## 2026-12-25 — 통계 게임 9개·탈퇴 기록·끝난 판 명령 기록 (TEST 배포, 운영 배포 전)
+
+- `getOperationsUsage`: 세 게임만 돌려주던 집계를 등록 게임 9개로 늘렸습니다. 응답 모양은 같고
+  `games`에 항목이 추가됩니다.
+- `deleteAccount`: `tutorialProgress/{uid}`도 지웁니다. 실패하면 프로필과 인증 계정을 남겨 다시
+  시도할 수 있습니다. 이 변경 전에 탈퇴한 계정의 기록은 서버에 남아 있어 별도 정리가 필요합니다.
+- 모든 `game_<id>_start_game`: 새 판을 시작할 때 10분 지난 옛 판의 명령 기록을 지웁니다. 규칙과
+  남기는 기록은 [`RTDB_RETENTION_REVIEW.md`](../operations/RTDB_RETENTION_REVIEW.md)에 있습니다.
+- callable 이름·입력·응답은 그대로이며 예전 앱도 그대로 동작합니다.
+- 서울·싱가포르 비교 도구는 `tool/region_probe/`에 있습니다. 앱 함수와 다른 codebase라 여기 함수
+  목록과 배포에 들어가지 않습니다. TEST에서 재고 나서 비교 함수 2개를 지웠습니다.
+
+## 2026-12-25 — 방 전체를 다시 읽던 세 곳 줄이기 (TEST 배포, 운영 배포 전)
+
+방에는 명령 기록(`sessionOperations`)이 계속 쌓여, 방 전체를 읽는 함수는 오래 놀수록 받는
+양이 늘어납니다. 결과는 그대로 두고 읽는 범위만 줄였습니다.
+
+- `cleanupExpiredGameInterruptions`: 진행 중인 방 전부 → `game/public/recovery/paused`가
+  `true`인 방만. 중단 원인은 멈춘 게임에만 기록되므로 처리 대상은 같습니다.
+- `pushGameStatus`·`pushGameTurn`: 방 전체 → `status`·`players`·`game/public` 세 곳.
+- `game_eleven_start_game`: 방 두 번 읽기 → 한 번. 다른 게임의 시작 함수와 같은 방식입니다.
+- 배포 순서: **Realtime Database 규칙을 먼저, 함수를 나중에** 배포합니다. 새 색인
+  `rooms/.indexOn`의 `game/public/recovery/paused`가 없으면 만료 정리는 결과는 맞지만
+  1분마다 모든 방을 내려받아 지금보다 느려집니다.
+- callable 이름, 입력·응답, 저장 데이터는 그대로입니다. 회귀 테스트는
+  `functions/test/room-read-scope.test.mjs`입니다.
+
+## 2026-12-25 — 로그인 없는 태블릿 (TEST 배포, 운영 배포 전)
+
+- `createRealtimeRoom`은 가입 완료를 확인하지 않습니다. 태블릿은 익명 인증만 하고 방을
+  만듭니다. 인증 자체는 여전히 필요하고, `validateRealtimeRoom`·`joinRealtimeRoom`은
+  계속 가입을 마쳐야 합니다.
+- `fetchRealtimeRoomGroupEntitlements`와 `selectRealtimeRoomGame`은 들어와 있는 참가자의
+  `ownedGames`만 셉니다. 태블릿 계정이 가진 게임은 넣지 않으므로, 배포하면 예전 앱에서
+  태블릿 계정으로만 가진 유료 게임도 목록에서 빠집니다.
+- 배포 순서: 위 세 함수를 새 앱보다 먼저 배포합니다. 함수가 예전 상태면 새 태블릿 앱은
+  방을 만들지 못합니다. callable 이름, 입력·응답, 저장 데이터와 Rules는 그대로입니다.
+
 ## 2026-12-04 — 공개 앱 1.0.2 가입 임시 호환 (#300)
 
 `completeGuestOnboarding`과 `completeOnboardingProfile`의 공용 약관 파서는
@@ -42,33 +133,41 @@ TEST와 운영의 위 두 함수만 선택 배포했습니다. 실기기에서 �
 - 운영 계정 생성·데이터 변경을 동반한 시험과 스토어 앱 실기기 조작은 미실행.
   기존 운영 페이지 작업은 보존했으며 커밋·푸시·브랜치 병합은 하지 않았습니다.
 
-## 현재 source 기준 — 2026-11-18
+## 현재 source 기준 — 2026-12-26
 
-정확한 export 목록의 source of truth는 `functions/src/index.ts`다. 과거 배포 기록의
-67·69·79·81개 수치를 현재 운영 배포 수로 사용하지 않는다.
+정확한 export 목록의 source of truth는 `functions/src/index.ts`이고, 함수별 종류·경로·파일·
+하는 일은 [`cloud-functions.tsv`](cloud-functions.tsv)에 있다. 아래 과거 배포 기록의 함수 수는
+그때의 수치이므로 지금 수로 쓰지 않는다.
 
-| 기준 | export 수 | 의미 |
-| --- | ---: | --- |
-| `cb13e579` HEAD | 93 | 현재 `develop`에 커밋된 source |
-| `jinsung` 통합 후보 | 99 | 공지 1, 운영 알림 발송 1, push device 2, 게임 push trigger 2 추가 |
+지금 source는 **108개**다: callable 94, RTDB 트리거 10, 주기 작업 4. HTTP 함수는 없다.
+2026-12-26에 마피아 14개와 홀덤 8개를 지웠다.
 
-로컬 후보의 그룹별 export 수는 다음과 같다.
+| 영역 | callable | 트리거 | 주기 | 합계 |
+| --- | ---: | ---: | ---: | ---: |
+| 방·세션 | 16 | 4 | 1 | 21 |
+| 인증 | 10 | 0 | 1 | 11 |
+| 플레이 기록·도전과제·판 수 | 1 | 2 | 0 | 3 |
+| 알림 | 3 | 2 | 0 | 5 |
+| 운영 화면 | 5 | 0 | 0 | 5 |
+| 게임 공용(중단·준비·결과 확인) | 8 | 2 | 2 | 12 |
+| Liar's Poker | 12 | 0 | 0 | 12 |
+| Final Call | 13 | 0 | 0 | 13 |
+| Yut 계열 | 10 | 0 | 0 | 10 |
+| Russian Roulette | 8 | 0 | 0 | 8 |
+| ELEVEN | 8 | 0 | 0 | 8 |
 
-| 영역 | 수 |
-| --- | ---: |
-| 방·세션·room trigger | 18 |
-| 인증·계정 정리 | 9 |
-| 운영 공지·push | 6 |
-| Liar's Poker | 11 |
-| Final Call | 12 |
-| Mafia | 13 |
-| Holdem | 7 |
-| Yut 계열 | 7 |
-| Russian Roulette | 6 |
-| interruption·recovery·cleanup | 10 |
+| 환경 | 확인한 상태 |
+| --- | --- |
+| TEST `ban-pick-simulator` | 2026-12-26 마피아 14개·홀덤 8개를 지운 뒤 108개. 이름이 source와 같다 |
+| 운영 `project0000-ec01e` | 2026-12-26 마피아 13개·홀덤 7개를 지운 뒤 92개. 2026-12-22 배포본이며 새 함수 16개는 아직 없다 |
 
-이 수치는 source inventory이며 실제 운영 Firebase의 배포 이름·revision을 조회한 결과가
-아니다. TEST 프로젝트 검증과 운영 배포는
+2026-12-26에 사용자 승인으로 두 환경의 Firestore `games/mafia`·`games/holdem` 문서와 운영 Storage의
+`game-assets/holdem/`·`games/mafia/` 114개도 함께 지웠다. 나머지 함수·문서·파일은 바꾸지 않았다.
+
+앱이 아직 부르지 않는 callable은 `requestRealtimeRoomPayment`, `cancelRealtimeRoomPayment`,
+`respondRealtimeRoomPayment`, `setGameReleaseNotice` 네 개다. 결제와 출시 알림 화면이 정해지면 연결한다.
+
+TEST 검증과 운영 배포는
 [`TEST_AND_RELEASE_GUIDE.md`](../operations/TEST_AND_RELEASE_GUIDE.md)를 따른다.
 
 ## 2026-11-05 — 끊긴 pending join 응답 재사용 방지 배포
@@ -120,7 +219,9 @@ production 배포 상태를 조회한 수치가 아니다. 게임 규칙·승패
 ## 1. 이름과 리전
 
 게임은 game_<id>_<동작>, 공용은 game_common_<영역>_<동작>, 방·인증은 기존 camelCase다.
-callable/schedule/HTTP는 asia-northeast3, RTDB 트리거는 asia-southeast1이다.
+callable/schedule은 asia-northeast3, RTDB 트리거와 게임 묶음 함수(`game_<id>_command`)는
+asia-southeast1이다. HTTP 함수는 없다.
+함수마다 최대 20개까지 늘어나고(`global-options.ts`), `getOperationsUsage`만 2개다.
 현재 후보의 기존 네트워크 투표/finish_now 제거와 소비자 변경은 채택한 기술안에 따른다.
 실제 반영·기존 데이터·함수 삭제/혼합 상태는 별도 승인된 배포 계획에서 확인한다.
 
@@ -131,16 +232,30 @@ callable/schedule/HTTP는 asia-northeast3, RTDB 트리거는 asia-southeast1이�
 
 ## 2. 방과 인증
 
-room/session callable 13개: createRealtimeRoom, validateRealtimeRoom, joinRealtimeRoom,
+room/session callable 17개: createRealtimeRoom, validateRealtimeRoom, joinRealtimeRoom,
 beginRealtimeRoomSeating, saveRealtimePlayerSeatIndexes, selectRealtimeRoomGame,
 fetchRealtimeRoomGroupEntitlements, resumeRealtimeControllerRoom, removeRealtimeRoomPlayer,
-leaveRealtimeRoom, closeRoom, fetchRealtimeRoomSession, game_common_operation_status.
+leaveRealtimeRoom, closeRoom, fetchRealtimeRoomSession, game_common_operation_status,
+showRealtimeRoomSeat, requestRealtimeRoomPayment, cancelRealtimeRoomPayment,
+respondRealtimeRoomPayment.
 같은 operation 재생, room/member/current connection와 sequence CAS, 요청 방의 구매 자격을 검증한다.
 
-auth/ callable 8개: beginOnboarding, advanceOnboarding, completeOnboardingProfile,
+auth/ callable 10개: beginOnboarding, advanceOnboarding, completeOnboardingProfile,
 recoverLegacyOnboarding, syncGoogleUserProfile, syncAppleUserProfile, deleteAccount,
-completeGuestOnboarding. `checkEmailDuplicate`는 앱에서 쓰지 않고 로그인 없이 가입 여부를
+completeGuestOnboarding, markGuestAccountLinked, updateUserProfile. `checkEmailDuplicate`는 앱에서 쓰지 않고 로그인 없이 가입 여부를
 조회할 수 있어 2026-10-24 소스에서 지웠다. 배포할 때 Firebase CLI가 운영 함수 삭제를 물으면 승인한다.
+닉네임 예약 `nicknameIndex/{id}`의 ID는 `auth/nickname-index.ts`의 `nicknameIndexId`로만 만든다.
+`/`나 예약된 이름(`.`, `..`, `__이름__`)만 바꾸므로 이미 저장된 예약의 ID는 달라지지 않는다.
+닉네임을 바꾸는 `updateUserProfile`과 소셜 동기화(`syncGoogleUserProfile`·`syncAppleUserProfile`)는
+같은 파일의 `claimNickname`으로 중복을 확인하고 예약을 옮긴다. 소셜 동기화는 로그인마다 불리므로
+길이가 맞지 않거나 남이 쓰는 이름이면 거절하지 않고 저장된 닉네임을 유지하며 Auth 표시 이름도
+되돌린다. 가입을 마치지 않은 계정의 소셜 이름은 `users.nickname`에 저장하지 않는다.
+`joinRealtimeRoom`은 도전과제·상점 캐릭터일 때만 `users/{uid}`를 읽어 보유를 확인한다
+(`common/collectible-characters.ts`). 가지지 않았으면 입장은 허용하고 방에서 쓰던 캐릭터나 `cat`을 쓴다.
+`deleteAccount`는 `uid`가 같은 예약도 프로필과 함께 지운다. 이 처리 전에 탈퇴한 계정의 예약은
+남아 있으며 별도 정리가 필요하다(2026-12-25 TEST 배포, 운영 미배포). RTDB와 Firestore의 `tutorialProgress/{uid}`도 함께 지운다.
+`markGuestAccountLinked`는 게스트 계정에 구글·애플·이메일을 연결한 뒤 온보딩의 로그인 방식만
+바꾼다. uid가 같아 프로필·구매·기록은 옮기지 않는다.
 추가로 `completeGuestOnboarding`은 Firebase 익명 토큰과 provider 없는 Auth 계정을
 함께 검증하고, 현재 약관 동의·자동 닉네임·`anonymous/complete` 온보딩을 한 transaction에
 저장한다. 이 완료 문서가 생기기 전에는 기존 방 생성·검증·참가 가드가 게스트를 거절한다.
@@ -164,23 +279,22 @@ Firebase `emailVerified`가 true가 될 때까지 앱은 인증 대기 화면을
 미인증 가입 준비 실패 또는 이메일 인증 검증 누락이 생긴다. production 조회·배포는
 별도 승인이 필요하며, 이 후보에서 수행하지 않았다.
 
-## 3. 여섯 게임 패키지
+## 3. 게임별 함수
 
 | 게임 | callable 목록 |
 | --- | --- |
 | Liar's Poker (11) | start_game, complete_dealing, ready_turn, submit_cards, call_liar, pass_challenge, prepare_penalty, resolve_penalty, force_timeout, end_game, leave_game |
 | Final Call (12) | start_game, complete_dealing, draw_card, complete_turn, timeout_turn, declare, submit_hand, complete_result_reveal, start_next_round, end_game, clear_game, leave_game |
-| Mafia (13) | start_game, confirm_role, complete_role_reveal, submit_night_action, timeout_night, complete_morning, end_discussion, timeout_day, submit_vote, timeout_vote, complete_vote_result, end_game, leave_game |
-| Holdem (7) | start_game, complete_dealing, act, timeout_turn, complete_result, end_game, leave_game |
-| Yut 계열 (7) | start_game, roll, submit_choice, move_piece, timeout_turn, end_game, leave_game |
-| Russian Roulette (6) | start_game, submit_action, timeout_turn, complete_phase, end_game, leave_game |
+| Yut 계열 (9) | start_game, begin_throw, roll, submit_choice, preview_move, move_piece, timeout_turn, end_game, leave_game |
+| Russian Roulette (7) | start_game, complete_intro, submit_action, timeout_turn, complete_phase, end_game, leave_game |
+| ELEVEN (7) | start_game, pick_draw_tile, submit_tile, timeout_turn, complete_phase, end_game, leave_game |
 
-각 이름 앞에 `game_liars_poker_`, `game_final_call_`, `game_mafia_`, `game_holdem_`,
-`game_yut_`, `game_russian_roulette_`를 붙인다. `yut`, `strategy_yut`,
+각 이름 앞에 `game_liars_poker_`, `game_final_call_`,
+`game_yut_`, `game_russian_roulette_`, `game_eleven_`를 붙인다. `yut`, `strategy_yut`,
 `strategy_yut_edition`은 같은 `game_yut` Functions를 사용한다.
 complete_*는 연출 완료, timeout_*는 서버 deadline 확인을 요청한다.
 모든 현재 명령은 공용 transaction/context/ledger 검증을 사용한다.
-Mafia 고유 투표는 유지하지만 네트워크 제외 투표는 없다. 자기 퇴장은 원래 membership만 제거한다.
+네트워크 제외 투표는 없다. 자기 퇴장은 원래 membership만 제거한다.
 
 ## 4. 게임 공용 — 중단·준비·결과 확인
 
@@ -226,7 +340,7 @@ vote_to_continue/finish_now는 현재 index export와 소비자에서 제거했�
 
 ## 5. RTDB 트리거와 주기 작업
 
-### 게임 기기 푸시 후보 (미배포)
+### 게임 기기 푸시 (TEST 배포됨, 운영 미확인)
 
 `registerPushDevice`와 `unregisterPushDevice`는 인증된 사용자만 호출한다. 서버는
 FCM 토큰을 해시한 ID로 `pushDevices`에 UID·토큰·언어·갱신 시각을 저장하며,
@@ -235,10 +349,10 @@ FCM 토큰을 해시한 ID로 `pushDevices`에 UID·토큰·언어·갱신 시�
 `pushGameStatus`는 게임의 `public/status`가 `playing` 또는 `finished`로
 바뀌었을 때, `pushGameTurn`은 유효한 `turnDeadlineAt`이 시작됐을 때 방의 활성
 휴대폰 참가자에게만 일반 문구를 발송한다. 방 코드·게임 비공개 정보는 FCM 본문에
-포함하지 않는다. 방 내부 `pushDispatch` 표식은 중복 발송을 억제한다. 마피아와
-러시안 룰렛처럼 개인 `turnUid`가 없는 게임에는 내 차례 알림을 보내지 않는다.
-서버 함수와 앱, 모바일 Firebase 설정을 같은 TEST 프로젝트에 맞춰 배포·설치한
-실기기에서 검증해야 한다. 이 절은 배포 완료를 의미하지 않는다.
+포함하지 않는다. 방 내부 `pushDispatch` 표식은 중복 발송을 억제한다. 러시안 룰렛처럼
+개인 `turnUid`가 없는 게임에는 내 차례 알림을 보내지 않는다.
+함수는 2026-12-24 TEST 배포본에 들어 있다. 서버 함수와 앱, 모바일 Firebase 설정을 같은
+TEST 프로젝트에 맞춘 실기기에서 실제로 받는지는 아직 확인하지 않았다.
 
 게임 푸시의 FCM API 수락·거절 건수와 마지막 요청 시각만
 `pushDeliveryStatus/current`에 누적한다. TEST 운영 콘솔은 `operationsAdmin`에게만
@@ -252,6 +366,20 @@ FCM 토큰을 해시한 ID로 `pushDevices`에 UID·토큰·언어·갱신 시�
 점검 문서는 항상 `false`로 저장한다. 이 callable을 새 운영사이트보다 먼저 TEST에
 배포해야 토글 값이 저장된다. 구버전 앱은 이 필드를 무시한다.
 
+### 운영 화면 전용 callable
+
+모두 `operationsAdmin` 권한이 있는 계정만 부를 수 있고, 휴대폰·태블릿 앱은 부르지 않는다.
+
+| callable | 역할 |
+| --- | --- |
+| updateOperationsGameVisibility | 게임 공개(`enabled`)·상점 표시(`storeVisible`) 변경. 다른 운영자가 먼저 바꿨으면 거절하고, 새로 열린 게임은 출시 알림을 보낸다 |
+| updateSeasonalThemes | 시즌 테마 기간을 `appConfig/seasonalThemes`에 저장. 기간이 겹치면 거절 |
+| updatePlatformAnnouncement | 공지·점검 안내 저장(위 설명) |
+| sendOperationsPushNotification | 운영자가 확인한 일반 푸시 발송. 같은 `commandId`는 한 번만 |
+| getOperationsUsage | Google Analytics 이용 통계 조회. 5분 캐시 |
+
+### 트리거와 주기 작업 목록
+
 | RTDB 함수 (싱가포르) | 경로·역할 |
 | --- | --- |
 | syncRealtimeRoomConnection | rooms/{room}/connections/{uid}/{connectionId}/connected, false 상태 전환만 현재 root CAS로 요약·중단 반영(retry). 시각-only heartbeat는 호출하지 않음 |
@@ -259,11 +387,15 @@ FCM 토큰을 해시한 ID로 `pushDevices`에 UID·토큰·언어·갱신 시�
 | game_common_interruption_on_connection_changed | players/{uid}/isConnected, 현재 phone 단절 cause의 멱등 안전망 |
 | game_common_controller_presence_changed | controllerPresence/connected, controller 단절 cause의 멱등 안전망 |
 | syncRealtimeRoomGameStatus | game/public/status, 현재 game 상태를 방에 반영 |
+| pushGameStatus | game/public/status, 게임 시작·종료 푸시. 같은 판은 한 번만 |
+| pushGameTurn | game/public/turnDeadlineAt, 새 차례가 된 사람에게만 푸시 |
+| recordGameResult | rooms/{room}/lastResult, 판이 끝나면 플레이 기록 저장. 도전과제 캐릭터는 앱이 `claimChallengeCharacter` callable로 받는다 |
+| recordGameUsage | rooms/{room}/gameUsage, 시작·종료한 판을 `gameStatsDaily/{한국 날짜}`에 더함(retry, 판 번호로 중복 방지) |
 | syncRoomCleanupQueue | rooms/{room}/cleanupSignal, 소형 현재 signal만 재조회 후 세대·revision을 확인해 종료 due queue를 갱신. live deadline이 사라지면 이전 job 제거 |
 
 | schedule 함수 (서울·Asia/Seoul) | 주기·역할 |
 | --- | --- |
-| cleanupExpiredGameInterruptions | 1분, 만료를 결정 대기로 표시 |
+| cleanupExpiredGameInterruptions | 1분, 멈춘 방만 조회해 만료를 결정 대기로 표시 |
 | cleanupGhostRoomPlayers | 5분, 별도 cursor로 회당 500방 순회·최대 10개 transaction, finished/closed/terminal 또는 game finished가 확인된 방의 유령 참가자만 정리 |
 | cleanupStaleRealtimeRooms | 5분, due index + 지속 cursor, generation 조건부 종료 방/예약/매핑 정리. protocol 2의 현재 연결을 root CAS에서 재확인해 waiting은 전원 30분, seating은 controller 30분, playing은 전원 2시간 미접속일 때만 정리. finished는 전원 미접속 뒤 15분 보존. 연결 불명·재접속·새 세대는 보존 |
 | cleanupIncompleteAccounts | 매일 03:30, 현재 삭제 비활성·보고만 수행 |
@@ -289,10 +421,10 @@ FCM 토큰을 해시한 ID로 `pushDevices`에 UID·토큰·언어·갱신 시�
 
 → 켤 것인지, 함수를 내릴 것인지 결정이 필요하다.
 
-### C3. 게임당 callable 11~13개 — 게임 수만큼 곱해진다
+### C3. 게임당 callable 7~13개 — 게임 수만큼 곱해진다
 
-마피아 13 · 파이널콜 12 · 라이어스 11. 게임 10개면 callable 120개 이상이고
-`index.ts` 는 손으로 관리하는 export 목록이다. 실제로 머지 충돌을 줄이려고 export
+파이널콜 12 · 라이어스 11 · 윷 9 · 러시안 룰렛·일레븐 각 7. 다섯 게임에
+callable 46개로 전체 함수의 40%가 넘고, `index.ts` 는 손으로 관리하는 export 목록이다. 실제로 머지 충돌을 줄이려고 export
 블록을 일부러 분리해 둔 흔적이 있다.
 
 → 신규 게임부터 단일 엔드포인트로. `game_command({game, room, command, commandId, payload})`
@@ -305,16 +437,9 @@ FCM 토큰을 해시한 ID로 `pushDevices`에 UID·토큰·언어·갱신 시�
 게임은 `game_<id>_<동작>`(snake), 방·인증은 `createRealtimeRoom`(camel). 배포된 이름을
 못 바꿔서 생긴 것이라 의도적이지만 새로 합류하는 사람은 헷갈린다.
 
-→ 코드 대신 문서로 정리하고, **새 함수는 방·인증도 snake 로** 통일한다.
-
-### C5. `mafia/game.ts` 1,320줄 — 규칙과 DB 호출이 섞여 있다
-
-서버에서 가장 큰 파일이다. 게임 규칙과 `admin.database()` 호출이 한 파일에 있어서
-Spring Boot 로 옮길 때 번역이 아니라 재작성이 된다.
-
-→ 규칙을 `reduce(state, command) → {state, events}` 순수 함수로 분리. 트랜잭션·멱등·
-권한은 런타임(Functions/Spring)이 담당. 기존 서버 테스트 22개를 그대로 재사용할 수
-있고 Java 이식이 기계적이 된다.
+→ 배포된 이름은 그대로 둔다. 새 함수도 snake로 쓰자는 제안이 있었지만, 이후 추가한 방·알림·
+운영 함수는 모두 camel이고 `index.ts`의 이름 규칙도 방·인증은 camel이라고 적혀 있다. 지금 기준은
+**게임은 `game_`, 나머지는 camel**이며, 바꾸려면 `index.ts` 주석과 이 문서를 함께 고친다.
 
 ## 8. 배포
 
@@ -328,8 +453,9 @@ cd functions
 npm run deploy:test -- --project=<test-project-id>
 ```
 
-`deploy:test`는 프로젝트 지정을 필수로 하고 `project0000-ec01e`와 `.firebaserc`의
-`default`를 거부한다. 운영 배포는 테스트 프로젝트의 앱·Functions·Rules·실기기
+`deploy:test`는 프로젝트 지정을 필수로 하고 운영 `project0000-ec01e`와 `default`라는 별칭을
+거부한다. `.firebaserc`의 `default`는 지금 TEST지만, 별칭이 바뀌어도 안전하도록 project ID를
+직접 적는다(`--project=ban-pick-simulator`). 운영 배포는 테스트 프로젝트의 앱·Functions·Rules·실기기
 검증과 혼합 버전 배포 순서를 고정한 뒤 별도 승인받은 명령으로만 수행한다.
 
 RTDB 트리거를 옮기거나 이름을 바꿀 때는 **구·신 함수가 같은 이벤트를 중복 처리하지

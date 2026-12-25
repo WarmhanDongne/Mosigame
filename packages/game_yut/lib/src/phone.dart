@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/phone/widgets/exit_modal.dart';
@@ -245,9 +246,13 @@ class _YutPhoneScreenState extends ConsumerState<YutPhoneScreen>
     showPhoneRippleDialog<void>(
       context: context,
       origin: origin,
-      builder: (_) => PhoneGameRulebookDialog(
-        title: YutCopy.gameTitle(widget.gameId),
-        markdown: YutCopy.rulesMarkdown(widget.gameId),
+      builder: (_) => UsageTelemetryView.rulebook(
+        gameId: widget.gameId,
+        device: 'phone',
+        child: PhoneGameRulebookDialog(
+          title: YutCopy.gameTitle(widget.gameId),
+          markdown: YutCopy.rulesMarkdown(widget.gameId),
+        ),
       ),
     );
   }

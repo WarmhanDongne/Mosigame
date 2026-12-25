@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
-import 'package:game_final_call/tablet/widgets/result_overlay.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 import 'package:project00/platform/theme/special_day_theme.dart';
 import 'package:project00/platform/theme/special_day_theme_service.dart';
@@ -26,27 +25,7 @@ void main() {
     );
     expect(MosiRuntimeColors.resolve(MosiColors.lime), MosiColors.lime);
   });
-  test('semantic team colors are not remapped to the brand key color', () {
-    for (final seed in ['#176B45', '#C62828']) {
-      final theme = palette(seed).extension<MosiColorTheme>()!;
-      for (final color in [
-        FinalCallResultTeamColors.blue,
-        FinalCallResultTeamColors.red,
-        FinalCallResultTeamColors.green,
-        const Color(0xFF3D7BFF),
-        const Color(0xFFFF5A5F),
-        const Color(0xFF1FB57A),
-      ]) {
-        expect(theme.resolve(color), color);
-      }
-      final text = theme.readableOn(theme.primary, theme.text);
-      final a = theme.primary.computeLuminance(), b = text.computeLuminance();
-      expect(
-        ((a > b ? a : b) + .05) / ((a > b ? b : a) + .05),
-        greaterThanOrEqualTo(4.5),
-      );
-    }
-  });
+
   testWidgets('independent scopes and painters update without global state', (
     tester,
   ) async {

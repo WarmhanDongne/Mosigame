@@ -7,7 +7,7 @@
 ## 게임 공개 계획
 
 코드 등록과 사용자 공개는 서로 다른 상태입니다. 아래 표는 2026-11-18에 사용자가 확정한
-제품 계획이며, 실제 공개에는 TEST 실기기 검증과 스토어 배포가 추가로 필요합니다.
+제품 계획이며(마피아·홀덤은 2026-12-26에 서비스에서 뺐습니다), 실제 공개에는 TEST 실기기 검증과 스토어 배포가 추가로 필요합니다.
 
 | 게임 ID | 이름 | 계획 |
 | --- | --- | --- |
@@ -16,8 +16,7 @@
 | `yut` | 윷놀이 | 공개 예정 |
 | `strategy_yut` | 전략 윷놀이 | 공개 예정 |
 | `russian_roulette` | 러시안 룰렛 | 공개 예정 |
-| `mafia` | 마피아 | 보류 |
-| `holdem` | 텍사스 홀덤 | 보류 |
+| `eleven` | 일레븐 | 공개 계획 미정 |
 | `strategy_yut_edition` | 전략 윷놀이 에디션 | 보류 |
 
 현재 앱 registry에는 위 게임이 모두 등록되어 있지만 Firestore `enabled`와 실제 배포 상태는
@@ -29,7 +28,7 @@
 - 앱: Flutter, Android·iOS
 - 백엔드: Firebase Authentication, Realtime Database, Firestore, Storage
 - 서버: Firebase Functions, Node.js 22
-- 게임 패키지: 라이어스 포커, 파이널 콜, 마피아, 홀덤, 윷놀이, 러시안 룰렛
+- 게임 패키지: 라이어스 포커, 파이널 콜, 윷놀이, 러시안 룰렛, 일레븐
 - 공용 패키지: `game_kit`
 - 새 게임 스켈레톤: `game_template`
 

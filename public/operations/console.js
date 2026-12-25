@@ -35,7 +35,7 @@ export function startOperationsConsole({initializeApp,GoogleAuthProvider,getAuth
       const setText = (id,text) => {const node=$(id);if(node)node.textContent=text;};
       const status = text => setText('status',text);
       const environment = () => environments[activeEnvironmentKey];
-      const usagePanel = $('usage-editor') ? createUsagePanel($('usage-editor'),{load:loadUsage??(async({days,environment})=>{if(!authorized||environment!==activeEnvironmentKey)throw new Error('운영자 확인이 필요합니다.');const target=runtimes[environment];return (await target.callUsage({days})).data;})}) : {reset(){},ensureLoaded(){}};
+      const usagePanel = $('usage-editor') ? createUsagePanel($('usage-editor'),{load:loadUsage??(async({days,environment})=>{if(!authorized||environment!==activeEnvironmentKey)throw new Error('운영자 확인이 필요합니다.');const target=runtimes[environment];return (await target.callUsage({days})).data;})}) : {reset(){},ensureLoaded(){},receiveServer(){},failServer(){}};
       const gamesPanel = $('games-editor') ? createGamesPanel($('games-editor'),{save:payload=>write('callSaveGames',payload)}) : {reset(){},dirty:false};
       const seasonalPanel = createSeasonalPanel(document.querySelector('.editor-panel'),{save:payload=>write('callSaveSeasonal',payload)});
       const isProduction = () => activeEnvironmentKey === 'production';
@@ -307,6 +307,8 @@ export function startOperationsConsole({initializeApp,GoogleAuthProvider,getAuth
           const activeRuntime=runtimes[environmentKey];
           const isCurrent=()=>environmentKey===activeEnvironmentKey&&ticket===authGeneration;
           unsubs.push(onSnapshot(collection(activeRuntime.db,'games'),snapshot=>{if(isCurrent())gamesPanel.receive(snapshot.docs.map(item=>({...item.data(),id:item.id})));},error=>{if(isCurrent())gamesPanel.fail(error);}));
+          // 이용 현황은 비교 기간까지 60일과 오늘을 봅니다.
+          if($('usage-editor'))unsubs.push(onSnapshot(query(collection(activeRuntime.db,'gameStatsDaily'),orderBy('date','desc'),limit(61)),snapshot=>{if(isCurrent())usagePanel.receiveServer(snapshot.docs.map(item=>item.data()));},error=>{if(isCurrent())usagePanel.failServer(error);}));
           unsubs.push(onSnapshot(doc(activeRuntime.db,'appConfig','seasonalThemes'),snapshot=>{if(isCurrent())seasonalPanel.receive(snapshot.exists()?snapshot.data():null);},error=>{if(isCurrent())status(`시즌 테마 설정을 읽지 못했습니다: ${error.message??error}`);}));
           for(const kind of ['notice','maintenance'])unsubs.push(onSnapshot(doc(activeRuntime.db,'platformAnnouncements',kind),snapshot=>{if(!isCurrent())return;if(snapshot.exists())state[kind]={...defaults[kind],...snapshot.data(),localized:{...defaults[kind].localized,...snapshot.data().localized}};if(!manualPanelSelection)selectedPanel=null;renderAll();},error=>{if(isCurrent())status(`공지 데이터를 읽지 못했습니다: ${error.message??error}`);}));
           unsubs.push(onSnapshot(doc(activeRuntime.db,'pushDeliveryStatus','current'),snapshot=>{if(!isCurrent())return;pushStatus.data=snapshot.exists()?snapshot.data():null;pushStatus.phase=snapshot.exists()?'ready':'empty';renderPushStatus();},error=>{if(!isCurrent())return;pushStatus.data=null;pushStatus.phase='error';renderPushStatus();status(`게임 알림 집계를 읽지 못했습니다: ${error.message??error}`);}));

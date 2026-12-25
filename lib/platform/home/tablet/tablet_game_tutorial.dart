@@ -6,6 +6,7 @@ import 'package:project00/platform/theme/game_visual_scope.dart';
 // - 참가자 중 현재 튜토리얼 버전을 완료하지 않은 사람이 한 명이라도
 //   있으면 튜토리얼을 엽니다. 모두 본 사람이면 바로 게임을 시작합니다.
 // - 튜토리얼에서 '게임 시작'이 정해지면 true, 화면이 닫히면 false입니다.
+// - 로비의 '게임 설명 전체 보기'는 [openLobbyTutorial]이 엽니다.
 
 // ========================[ import ]==========================
 import 'dart:async';
@@ -16,6 +17,9 @@ import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
+import 'package:project00/platform/home/gamelist/models/game_info.dart';
+import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
+import 'package:project00/platform/home/room/providers/room_provider.dart';
 
 // ============================================================
 
@@ -59,7 +63,7 @@ Future<bool> runTabletTutorialIfNeeded({
   unawaited(
     MosigameAnalytics.instance.log(
       MosigameAnalyticsEvent.tutorialStart,
-      parameters: {'game_id': tutorial.progressId, 'source': 'automatic'},
+      parameters: {'game_id': tutorial.gameId, 'source': 'automatic'},
     ),
   );
 
@@ -94,7 +98,7 @@ Future<bool> runTabletTutorialIfNeeded({
     unawaited(
       MosigameAnalytics.instance.log(
         MosigameAnalyticsEvent.tutorialSkip,
-        parameters: {'game_id': tutorial.progressId, 'source': 'automatic'},
+        parameters: {'game_id': tutorial.gameId, 'source': 'automatic'},
       ),
     );
     unawaited(service.close().catchError((Object _) {}));
@@ -103,10 +107,65 @@ Future<bool> runTabletTutorialIfNeeded({
   unawaited(
     MosigameAnalytics.instance.log(
       MosigameAnalyticsEvent.tutorialComplete,
-      parameters: {'game_id': tutorial.progressId, 'source': 'automatic'},
+      parameters: {'game_id': tutorial.gameId, 'source': 'automatic'},
     ),
   );
   return true;
+}
+
+/// 로비에서 고른 게임의 전체 설명을 방의 모든 휴대폰과 함께 엽니다.
+///
+/// 휴대폰은 방에 선택된 게임의 튜토리얼만 따라오므로 [ensureSelection]으로 선택을
+/// 먼저 확정합니다. 열지 못했으면 사용자에게 보여 줄 안내 문구를, 정상적으로
+/// 닫혔으면 null을 돌려줍니다.
+Future<String?> openLobbyTutorial({
+  required BuildContext context,
+  required RoomProvider provider,
+  required GameInfo game,
+  required Future<bool> Function() ensureSelection,
+  @visibleForTesting
+  Future<bool> Function({
+        required BuildContext context,
+        required String roomCode,
+        required GameTutorial tutorial,
+        required List<TutorialPlayer> players,
+      })
+      open =
+      showSharedRoomGameTutorial,
+}) async {
+  final tutorial = provider.gameCatalog.find(game.id)?.tutorial;
+  if (tutorial == null) return TabletLobbyText.guideFailed;
+  List<TutorialPlayer> players() => [
+    for (final player in provider.players)
+      if (player.isActive && player.isPlayer)
+        TutorialPlayer(
+          uid: player.uid,
+          nickname: player.nickname,
+          characterId: player.characterId,
+          seatIndex: player.seatIndex,
+        ),
+  ];
+  if (provider.roomCode == null || players().isEmpty) {
+    return TabletLobbyText.guideNeedsPlayers;
+  }
+  // 실시간 DB 쓰기는 연결이 끊기면 끝나지 않고 기다립니다. 로비가 멈춘 듯
+  // 보이지 않도록 연결돼 있을 때만 엽니다.
+  if (!provider.isServerConnected) return TabletLobbyText.guideFailed;
+  if (!await ensureSelection()) return TabletLobbyText.guideFailed;
+  if (!context.mounted) return null;
+  // 선택을 기다리는 동안 방이나 참가자가 바뀌었을 수 있어 다시 읽습니다.
+  final roomCode = provider.roomCode;
+  final joined = players();
+  if (roomCode == null || joined.isEmpty) {
+    return TabletLobbyText.guideNeedsPlayers;
+  }
+  final shown = await open(
+    context: context,
+    roomCode: roomCode,
+    tutorial: tutorial,
+    players: joined,
+  );
+  return shown ? null : TabletLobbyText.guideFailed;
 }
 
 /// 한 명이라도 현재 버전을 완료하지 않았으면 true입니다. 응답이 늦은

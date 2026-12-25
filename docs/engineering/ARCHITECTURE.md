@@ -27,11 +27,15 @@ reference다. 모든 작업의 공통 규칙은 [`ENGINEERING_CONTRACT.md`](ENGI
 Firebase Auth와 `completeOnboardingProfile`은 저장된 프로필의 source of truth다.
 `ProfileUpdateController`는 저장 요청 중인 프로필 초안만 UID별로 잠시 보관해 태블릿·
 휴대폰 머리글과 방 입장 기본 닉네임에 즉시 보여 준다. 서버 성공 뒤에는 Auth의 값을 다시
-사용하고, 실패하면 초안을 유지해 사용자가 재시도할 수 있게 한다. 로그아웃·회원탈퇴에서는
+사용하고, 실패하면 초안을 유지해 사용자가 재시도할 수 있게 한다. 저장 중에 들어온 다음 변경은
+버리지 않고 이어서 저장하며, 아직 저장되지 않은 닉네임·캐릭터를 함께 보낸다. 닉네임만 바꿀
+때는 저장된 캐릭터를 확인하지 못하면 기본값을 보내지 않고 다시 시도한다. 로그아웃·회원탈퇴에서는
 초안을 지우며 다른 UID에 이전 계정의 초안을 노출하지 않는다. 이 화면 상태는 서버 프로필,
 방 참가자 정보 또는 persistent data를 대신하지 않는다.
 
 ## Repository map
+
+파일을 놓을 위치와 이름의 기준은 [코드 구조 기준](CODE_STRUCTURE_GUIDE.md)이 소유한다. 아래는 큰 지도다.
 
 새 게임을 실제로 추가하는 순서는 [새 게임 제작·연결 가이드](NEW_GAME_GUIDE.md)를 따른다.
 
@@ -44,8 +48,9 @@ packages/game_<game>/      게임별 Flutter 구현과 자체 번들 assets
 functions/src/auth/        인증·온보딩 서버 작업
 functions/src/room/        방 lifecycle과 접속 상태 서버 작업
 functions/src/<game>/      게임별 타입, 검증과 상태 전이
-functions/src/notifications/ TEST 후보의 push 기기·게임 알림
-functions/src/operations/  TEST 후보의 운영 공지 관리
+functions/src/progress/    플레이 기록·판 수·도전과제
+functions/src/notifications/ push 기기·게임 알림
+functions/src/operations/  운영페이지 전용 함수
 test/                      Flutter/Project CLI 테스트
 functions/test/            Functions 테스트
 tool/mosigame_cli/         Mosigame Project CLI 구현
@@ -65,16 +70,15 @@ Mosigame 정식 앱 바이너리
 ├─ 기본 번들 게임
 │  ├─ game_liars_poker
 │  ├─ game_final_call
-│  ├─ game_mafia
-│  ├─ game_holdem
 │  ├─ game_yut
-│  └─ game_russian_roulette
+│  ├─ game_russian_roulette
+│  └─ game_eleven
 └─ 복사용 스켈레톤
    └─ game_template (앱 dependency 아님)
 ```
 
 - 플랫폼과 `game_kit`은 앱이 실행되기 전에 이미 바이너리에 포함된다.
-- workspace는 `game_kit`, `game_template`과 번들 게임 6종의 8개 패키지다.
+- workspace는 `game_kit`, `game_template`과 번들 게임 5종의 7개 패키지다.
   `game_template`은 앱 의존성에 없으며 복사용으로만 관리한다.
 - 게임 패키지는 내부 패키지 중 `game_kit`에만 의존하고 앱이나 다른 게임을
   참조하지 않는다. `game_kit`도 앱·게임 패키지를 참조하지 않는다.
@@ -124,7 +128,8 @@ Mosigame 정식 앱 바이너리
 - 구현 전 [`게임 스켈레톤`](../../packages/game_template/lib/game_template.dart),
   [`패키지·다운로드 기준`](PACKAGE_MIGRATION.md)과 가장 가까운
   기존 게임을 확인한다.
-- 쓰기는 `<game>_command_service.dart`에서 callable Function으로 요청하고, 읽기는
+- 쓰기는 `<game>_command_service.dart`에서 callable Function으로 요청한다. 게임 명령은
+  `GameCallableRouter`가 싱가포르의 게임 묶음 함수로 보내고, 없으면 옛 서울 함수로 보낸다. 읽기는
   `<game>_query_service.dart`의 RTDB stream으로 받는다.
 - 서버 상태를 미러링하는 구독과 불변 상태는 게임 세션 controller/provider 한곳이
   소유한다. 위젯마다 별도 RTDB 구독을 만들지 않는다.
@@ -208,7 +213,7 @@ Firestore `games/{catalogId}` 문서는 이전 앱용 한국어 `name`, `descrip
 홈의 책 표지·책등, 게임 목록·상세·대기 화면과 상점은 `GameInfo`의 locale-aware
 이름·소개·규칙·장르 선택기를 사용한다. 관리 스크립트
 `functions/scripts/update-game-localized-names.mjs`는 기본 dry-run이고 `--apply`에서
-초기 네 게임(라이어스·파이널콜·마피아·홀덤)의 표시 정보를 한 batch로 갱신한다.
+라이어스와 파이널콜의 표시 정보를 한 batch로 갱신한다.
 라이어스는 canonical `games/liars`를 우선하고, ID 이전 전에는
 `games/liars_poker`를 갱신한다. 윷놀이 계열과 러시안 룰렛의 다국어 정보는 아래의
 전체 카탈로그 재구축 입력에 포함되어 있다.

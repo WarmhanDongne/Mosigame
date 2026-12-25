@@ -119,13 +119,15 @@ class _SideBarButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: MosiPressSink(child: IconButton(
-        onPressed: onPressed,
-        padding: EdgeInsets.zero,
-        constraints: BoxConstraints.tightFor(width: size, height: size),
-        iconSize: size,
-        icon: SizedBox.square(dimension: size, child: icon),
-      )),
+      child: MosiPressSink(
+        child: IconButton(
+          onPressed: onPressed,
+          padding: EdgeInsets.zero,
+          constraints: BoxConstraints.tightFor(width: size, height: size),
+          iconSize: size,
+          icon: SizedBox.square(dimension: size, child: icon),
+        ),
+      ),
     );
   }
 }

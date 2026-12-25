@@ -309,7 +309,6 @@ class _TabletBookCarouselState extends State<TabletBookCarousel>
         ? firstGap * offset
         : offset.sign * (firstGap + (distance - 1) * 58);
     final opacity = (sideCount + 1 - distance).clamp(0.0, 1.0) * fade;
-    final bookScale = game.id == 'holdem' ? 0.88 : 1.0;
     return Positioned(
       key: ValueKey(
         'book-${game.id}-$virtualIndex${interactive ? '' : '-leaving'}',
@@ -323,7 +322,7 @@ class _TabletBookCarouselState extends State<TabletBookCarousel>
           child: Opacity(
             opacity: opacity,
             child: Transform.scale(
-              scale: bookScale * shrink,
+              scale: shrink,
               alignment: Alignment.bottomCenter,
               child: _PreparingBadge(
                 // LP continues into its game background without a ready badge.

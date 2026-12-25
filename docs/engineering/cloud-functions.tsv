@@ -1,39 +1,71 @@
 함수	종류	영역	리전	경로·주기	파일	하는 일
-createRealtimeRoom	onCall	방	asia-northeast3		room/realtime-room-functions.ts	태블릿이 방을 만들고 방 코드·컨트롤러 세션 발급. Admin SDK라 RTDB 보안 규칙을 우회
+createRealtimeRoom	onCall	방	asia-northeast3		room/create-room.ts	태블릿이 가입 없이(익명 인증) 방을 만들고 방 코드·컨트롤러 세션 발급. Admin SDK라 RTDB 보안 규칙을 우회
 validateRealtimeRoom	onCall	방	asia-northeast3		room/realtime-room-functions.ts	입력한 방 코드가 유효한지 확인 (참가 전 사전 검사)
 joinRealtimeRoom	onCall	방	asia-northeast3		room/realtime-room-functions.ts	휴대폰 참가·재접속. 기존 uid는 좌석과 게임 데이터를 유지하고 연결 상태만 복구
 beginRealtimeRoomSeating	onCall	방	asia-northeast3		room/realtime-room-lifecycle.ts	좌석 배치 단계 시작 (방 상태 → seating)
 saveRealtimePlayerSeatIndexes	onCall	방	asia-northeast3		room/realtime-room-functions.ts	태블릿이 정한 좌석 번호와 동일 참가자용 자리 형태 저장
 selectRealtimeRoomGame	onCall	방	asia-northeast3		room/realtime-room-lifecycle.ts	이 방에서 플레이할 게임 선택
-fetchRealtimeRoomGroupEntitlements	onCall	방	asia-northeast3		room/realtime-room-lifecycle.ts	방 참가자들이 합쳐서 보유한 유료 게임 ID를 서버가 계산. 클라이언트가 남의 /users 문서를 읽지 않게 하는 경계
+fetchRealtimeRoomGroupEntitlements	onCall	방	asia-northeast3		room/realtime-room-lifecycle.ts	방 참가자들이 합쳐서 보유한 유료 게임 ID를 서버가 계산(태블릿 계정 제외). 클라이언트가 남의 /users 문서를 읽지 않게 하는 경계
 resumeRealtimeControllerRoom	onCall	방	asia-northeast3		room/realtime-room-lifecycle.ts	태블릿이 앱을 다시 켰을 때 자기 방으로 복귀
 removeRealtimeRoomPlayer	onCall	방	asia-northeast3		room/realtime-room-lifecycle.ts	태블릿이 특정 참가자를 내보냄
 leaveRealtimeRoom	onCall	방	asia-northeast3		room/realtime-room-lifecycle.ts	참가자가 스스로 방을 나감
 closeRoom	onCall	방	asia-northeast3		room/realtime-room-lifecycle.ts	방을 닫음 (전원 퇴장)
-syncRealtimeRoomGameStatus	RTDB 트리거	방	asia-southeast1	/rooms/{room}/game/public/status	room/realtime-room-lifecycle.ts	게임 상태를 방 상태에 반영 (대기실 복귀 판정)
-cleanupDeletedRoomCreationRequest	RTDB 트리거	방	asia-southeast1	/rooms/{room} (삭제 시)	room/realtime-room-lifecycle.ts	방이 먼저 사라졌을 때 남은 생성 요청 기록을 재시도 가능하게 정리
-cleanupStaleRealtimeRooms	주기	방	asia-northeast3	5분	room/realtime-room-lifecycle.ts	버려진 방 정리 (cleanupAt 인덱스 사용)
+showRealtimeRoomSeat	onCall	방	asia-northeast3		room/room-signals.ts	내 자리 보기. seatSignals에 시각을 적어 태블릿 캐릭터가 손을 들게 함
+requestRealtimeRoomPayment	onCall	방	asia-northeast3		room/room-signals.ts	결제 부탁 보내기. payRequests에 3분짜리 요청을 저장
+cancelRealtimeRoomPayment	onCall	방	asia-northeast3		room/room-signals.ts	결제 부탁 거두기. 요청을 canceled로 바꿈
+respondRealtimeRoomPayment	onCall	방	asia-northeast3		room/room-signals.ts	결제 부탁 답하기. 요청 상태를 갱신
+fetchRealtimeRoomSession	onCall	방	asia-northeast3		room/session-functions.ts	내 현재 방 세션(방 인스턴스·접속 번호·참가 자격) 조회. 상태를 바꾸지 않음
+syncRealtimeRoomGameStatus	RTDB 트리거	방	asia-southeast1	/rooms/{roomCode}/game/public/status	room/realtime-room-lifecycle.ts	게임 상태를 방 상태에 반영 (대기실 복귀 판정)
+syncRealtimeRoomConnection	RTDB 트리거	방	asia-southeast1	/rooms/{roomCode}/connections/{uid}/{connectionId}/connected	room/session-functions.ts	현재 접속이 false로 바뀔 때만 접속 요약과 게임 중단 상태에 반영
+syncRealtimeRoomJoinPreview	RTDB 트리거	방	asia-southeast1	/rooms/{roomCode}/players	room/session-functions.ts	참가자가 바뀌면 참가 전에 보여 줄 최소 정보(joinPreview)를 갱신
+syncRoomCleanupQueue	RTDB 트리거	방	asia-southeast1	/rooms/{roomCode}/cleanupSignal	room/room-cleanup.ts	정리 신호를 받아 방 정리 예정 시각(roomCleanupQueue)을 갱신
+cleanupStaleRealtimeRooms	주기	방	asia-northeast3	5분	room/room-cleanup.ts	버려진 방 정리. 정리 예정 목록(roomCleanupQueue)과 이어서 훑는 위치를 함께 씀
 beginOnboarding	onCall	인증	asia-northeast3		auth/onboarding.ts	가입 절차 시작 (상태 문서 생성)
 advanceOnboarding	onCall	인증	asia-northeast3		auth/onboarding.ts	다음 단계로 진행
 completeOnboardingProfile	onCall	인증	asia-northeast3		auth/onboarding.ts	닉네임·프로필 확정하고 온보딩 완료
 recoverLegacyOnboarding	onCall	인증	asia-northeast3		auth/onboarding.ts	온보딩 문서가 없는 구버전 계정을 현재 스키마로 복구
 syncGoogleUserProfile	onCall	인증	asia-northeast3		auth/sync-google-profile.ts	구글 로그인 사용자의 닉네임·사진을 Firestore에 병합
 syncAppleUserProfile	onCall	인증	asia-northeast3		auth/sync-apple-profile.ts	애플용. 애플은 이름을 최초 승인 때 한 번만 주고 사진은 아예 안 줘서, 비어 있는 값이 기존 값을 덮지 않도록 병합
-deleteAccount	onCall	인증	asia-northeast3		auth/delete-account.ts	계정 삭제
+deleteAccount	onCall	인증	asia-northeast3		auth/delete-account.ts	계정 삭제. 프로필·닉네임 예약·튜토리얼 기록·연결된 방을 정리한 뒤 인증 계정 삭제
+completeGuestOnboarding	onCall	인증	asia-northeast3		auth/complete-guest-onboarding.ts	약관에 동의한 게스트(익명) 계정의 가입 완료. 자동 닉네임을 예약하고 온보딩을 complete로 저장
+markGuestAccountLinked	onCall	인증	asia-northeast3		auth/mark-guest-account-linked.ts	게스트 계정에 구글·애플·이메일을 연결한 뒤 온보딩의 로그인 방식을 갱신. uid가 같아 프로필·구매·기록은 그대로
+updateUserProfile	onCall	인증	asia-northeast3		auth/update-user-profile.ts	앱에서 닉네임·프로필 캐릭터 저장. 닉네임 중복 예약과 캐릭터 보유를 확인
 cleanupIncompleteAccounts	주기	인증	asia-northeast3	매일 03:30	auth/cleanup-incomplete-accounts.ts	온보딩 미완료 계정 — 지금은 보고만 하고 실제 삭제는 꺼져 있음
-game_mafia_start_game	onCall	마피아	asia-northeast3		mafia/start-game.ts	역할 배분하고 게임 시작. 역할 구성은 태블릿이 고른 값
-game_mafia_confirm_role	onCall	마피아	asia-northeast3		mafia/role-reveal.ts	내 역할 카드를 확인했다고 알림. 전원 확인하면 곧바로 밤으로
-game_mafia_complete_role_reveal	onCall	마피아	asia-northeast3		mafia/role-reveal.ts	태블릿 배분 연출 종료. 미확인자가 있어도 넘어감 — 한 명 때문에 판이 멈추지 않게
-game_mafia_submit_night_action	onCall	마피아	asia-northeast3		mafia/night.ts	밤 행동 대상 제출. 마감 전엔 여러 번 바꿀 수 있음
-game_mafia_timeout_night	onCall	마피아	asia-northeast3		mafia/night.ts	밤 마감. 안 고른 사람은 아무 일도 안 한 것으로 처리
-game_mafia_complete_morning	onCall	마피아	asia-northeast3		mafia/morning.ts	아침 발표 연출 종료. 여기서 첫 번째 승패 판정
-game_mafia_end_discussion	onCall	마피아	asia-northeast3		mafia/day.ts	토론 조기 종료에 한 표. 생존자 과반수가 누르면 투표로
-game_mafia_timeout_day	onCall	마피아	asia-northeast3		mafia/day.ts	토론 시간 종료 → 투표
-game_mafia_submit_vote	onCall	마피아	asia-northeast3		mafia/vote.ts	비밀 투표. 누가 누굴 찍었는지는 server 에만, public 엔 제출 인원수만
-game_mafia_timeout_vote	onCall	마피아	asia-northeast3		mafia/vote.ts	투표 마감. 미제출은 기권
-game_mafia_complete_vote_result	onCall	마피아	asia-northeast3		mafia/vote.ts	개표·처형 연출 종료. 여기서 두 번째 승패 판정
-game_mafia_end_game	onCall	마피아	asia-northeast3		mafia/end-game.ts	게임 종료
-game_mafia_leave_game	onCall	마피아	asia-northeast3		mafia/end-game.ts	방에서는 즉시 나가되, 사망자는 바로 / 생존자는 남은 사람 투표 뒤 제외
+claimChallengeCharacter	onCall	기록	asia-northeast3		progress/challenges.ts	도전과제 캐릭터 해금. unlockedCharacters에 캐릭터를 추가
+recordGameResult	RTDB 트리거	기록	asia-southeast1	/rooms/{roomCode}/lastResult	progress/record-game.ts	플레이 기록 저장. 판수·승수·연승·함께 한 사람과 마지막 한 판의 전후 기록을 저장
+recordGameUsage	RTDB 트리거	기록	asia-southeast1	/rooms/{roomCode}/gameUsage	progress/game-usage.ts	서버가 센 하루 판 수 저장(gameStatsDaily). 통계 동의와 상관없는 전체 값이며 사람·방 정보는 남기지 않음
+setGameReleaseNotice	onCall	알림	asia-northeast3		notifications/release-notices.ts	출시 알림 신청. gameReleaseNotices에 저장하고, 게임이 열리면 한 번 알림
+registerPushDevice	onCall	알림	asia-northeast3		notifications/push-devices.ts	휴대폰 푸시 토큰과 언어를 pushDevices에 등록
+unregisterPushDevice	onCall	알림	asia-northeast3		notifications/push-devices.ts	휴대폰 푸시 토큰 등록 해제
+pushGameStatus	RTDB 트리거	알림	asia-southeast1	/rooms/{roomCode}/game/public/status	notifications/game-push.ts	게임이 시작·종료되면 참가자 휴대폰에 푸시. 같은 판은 한 번만
+pushGameTurn	RTDB 트리거	알림	asia-southeast1	/rooms/{roomCode}/game/public/turnDeadlineAt	notifications/game-push.ts	새 차례가 시작되면 그 사람 휴대폰에만 푸시. 차례가 한 명이 아닌 게임에는 보내지 않음
+getOperationsUsage	onCall	운영	asia-northeast3		operations/usage.ts	운영 화면의 이용 통계(Google Analytics) 조회. 등록 게임 9개, 운영자 전용, 5분 캐시
+sendOperationsPushNotification	onCall	운영	asia-northeast3		operations/push-alerts.ts	운영자가 확인한 일반 푸시 발송. 같은 commandId는 한 번만
+updateOperationsGameVisibility	onCall	운영	asia-northeast3		operations/game-visibility.ts	게임 공개(enabled)·상점 표시(storeVisible) 변경. 새로 열린 게임은 출시 알림을 발송
+updatePlatformAnnouncement	onCall	운영	asia-northeast3		operations/announcements.ts	공지·점검 안내의 활성 상태와 4개 언어 문구 저장
+updateSeasonalThemes	onCall	운영	asia-northeast3		operations/seasonal-themes.ts	시즌 테마 기간 저장(appConfig/seasonalThemes). 기간이 겹치거나 다른 운영자가 먼저 바꿨으면 거절
+game_common_interruption_report_stale_player	onCall	게임 공용	asia-northeast3		game-interruption/functions.ts	heartbeat 가 끊긴 참가자를 신고
+game_common_interruption_exclude_player	onCall	게임 공용	asia-northeast3		game-interruption/functions.ts	태블릿 진행자가 끊긴 사람을 제외하고 즉시 계속
+game_common_interruption_expire	onCall	게임 공용	asia-northeast3		game-interruption/functions.ts	시간이 지난 단절을 결정 대기로 표시. 제외나 종료는 자동으로 하지 않음
+game_common_operation_status	onCall	게임 공용	asia-northeast3		room/session-functions.ts	응답을 못 받은 작업이 적용됐는지 확인(applied·notApplied·stale)
+game_common_recovery_report	onCall	게임 공용	asia-northeast3		game-interruption/functions.ts	게임 화면 준비 결과(ready·failed) 보고. 필요한 준비가 모이면 멈춘 게임을 다시 진행
+game_common_interruption_report_stale_controller	onCall	게임 공용	asia-northeast3		game-interruption/functions.ts	heartbeat가 끊긴 태블릿을 참가자가 신고. 서버가 현재 접속으로 다시 확인
+game_common_interruption_wait_more	onCall	게임 공용	asia-northeast3		game-interruption/functions.ts	시간이 지난 참가자 단절을 태블릿이 한 번만 30초 더 기다림
+game_common_interruption_on_connection_changed	RTDB 트리거	게임 공용	asia-southeast1	/rooms/{roomCode}/players/{uid}/isConnected	game-interruption/functions.ts	참가자 접속이 끊기면 공용 게임 중단 상태로 승격
+game_common_controller_presence_changed	RTDB 트리거	게임 공용	asia-southeast1	/rooms/{roomCode}/controllerPresence/connected	game-interruption/controller-presence.ts	태블릿이 끊기면 현재 접속을 확인해 게임을 멈춤. 다시 붙은 것만으로는 재개하지 않음
+cleanupExpiredGameInterruptions	주기	게임 공용	asia-northeast3	1분	game-interruption/expire-scheduler.ts	앱이 모두 닫혀 있어도 시간이 지난 단절을 결정 대기로 표시(멈춘 방만 조회). 제외나 종료는 하지 않음
+cleanupGhostRoomPlayers	주기	게임 공용	asia-northeast3	5분	game-interruption/expire-scheduler.ts	게임이 끝났거나 대기실로 돌아온 방의 오래 끊긴 참가자 제거. 유예는 재접속 유예(60초)보다 충분히 길게
+game_liars_poker_start_game	onCall	라이어스포커	asia-northeast3		liars-poker/start-game.ts	태블릿이 새 판 시작 · 다시하기
+game_liars_poker_complete_dealing	onCall	라이어스포커	asia-northeast3		liars-poker/complete-dealing.ts	카드 분배 연출 종료
+game_liars_poker_ready_turn	onCall	라이어스포커	asia-northeast3		liars-poker/ready-turn.ts	카드를 펼쳐 첫 턴 타이머 시작
+game_liars_poker_submit_cards	onCall	라이어스포커	asia-northeast3		liars-poker/submit-card.ts	카드 제출
+game_liars_poker_call_liar	onCall	라이어스포커	asia-northeast3		liars-poker/call-liar.ts	LIAR 선언
+game_liars_poker_pass_challenge	onCall	라이어스포커	asia-northeast3		liars-poker/pass-challenge.ts	마지막 카드 도전 포기 (FOLD)
+game_liars_poker_prepare_penalty	onCall	라이어스포커	asia-northeast3		liars-poker/finish-penalty.ts	벌칙 룰렛 준비
+game_liars_poker_resolve_penalty	onCall	라이어스포커	asia-northeast3		liars-poker/finish-penalty.ts	룰렛 결과 전달
+game_liars_poker_force_timeout	onCall	라이어스포커	asia-northeast3		liars-poker/force-timeout.ts	백스톱. 턴 플레이어 휴대폰이 잠기면 아무도 턴을 못 넘기므로 태블릿이 강제 해결. 마감 전 호출은 notExpired 로 거절
+game_liars_poker_end_game	onCall	라이어스포커	asia-northeast3		liars-poker/end-game.ts	게임 종료
+game_liars_poker_leave_game	onCall	라이어스포커	asia-northeast3		liars-poker/leave-game.ts	게임 도중 퇴장
 game_final_call_start_game	onCall	파이널콜	asia-northeast3		final-call/start-game.ts	게임 시작 · 다시하기 (restart 플래그)
 game_final_call_complete_dealing	onCall	파이널콜	asia-northeast3		final-call/complete-dealing.ts	태블릿 카드 분배 연출 종료
 game_final_call_draw_card	onCall	파이널콜	asia-northeast3		final-call/draw-card.ts	카드 뽑기
@@ -46,23 +78,32 @@ game_final_call_start_next_round	onCall	파이널콜	asia-northeast3		final-call
 game_final_call_end_game	onCall	파이널콜	asia-northeast3		final-call/end-game.ts	게임 종료. finished 상태를 먼저 전달해 전 기기가 인식
 game_final_call_clear_game	onCall	파이널콜	asia-northeast3		final-call/clear-game.ts	방·참가자는 유지하고 rooms/{code}/game 만 삭제
 game_final_call_leave_game	onCall	파이널콜	asia-northeast3		final-call/leave-game.ts	게임 도중 퇴장
-game_liars_poker_start_game	onCall	라이어스포커	asia-northeast3		liars-poker/start-game.ts	태블릿이 새 판 시작 · 다시하기
-game_liars_poker_complete_dealing	onCall	라이어스포커	asia-northeast3		liars-poker/complete-dealing.ts	카드 분배 연출 종료
-game_liars_poker_ready_turn	onCall	라이어스포커	asia-northeast3		liars-poker/ready-turn.ts	카드를 펼쳐 첫 턴 타이머 시작
-game_liars_poker_submit_cards	onCall	라이어스포커	asia-northeast3		liars-poker/submit-card.ts	카드 제출
-game_liars_poker_call_liar	onCall	라이어스포커	asia-northeast3		liars-poker/call-liar.ts	LIAR 선언
-game_liars_poker_pass_challenge	onCall	라이어스포커	asia-northeast3		liars-poker/pass-challenge.ts	마지막 카드 도전 포기 (FOLD)
-game_liars_poker_prepare_penalty	onCall	라이어스포커	asia-northeast3		liars-poker/finish-penalty.ts	벌칙 룰렛 준비
-game_liars_poker_resolve_penalty	onCall	라이어스포커	asia-northeast3		liars-poker/finish-penalty.ts	룰렛 결과 전달
-game_liars_poker_force_timeout	onCall	라이어스포커	asia-northeast3		liars-poker/force-timeout.ts	백스톱. 턴 플레이어 휴대폰이 잠기면 아무도 턴을 못 넘기므로 태블릿이 강제 해결. 마감 전 호출은 notExpired 로 거절
-game_liars_poker_end_game	onCall	라이어스포커	asia-northeast3		liars-poker/end-game.ts	게임 종료
-game_liars_poker_leave_game	onCall	라이어스포커	asia-northeast3		liars-poker/leave-game.ts	게임 도중 퇴장
-game_common_interruption_report_stale_player	onCall	게임 공용	asia-northeast3		game-interruption/functions.ts	heartbeat 가 끊긴 참가자를 신고
-game_common_interruption_vote_to_continue	onCall	게임 공용	asia-northeast3		game-interruption/functions.ts	기다리고 계속하는 쪽에 투표
-game_common_interruption_exclude_player	onCall	게임 공용	asia-northeast3		game-interruption/functions.ts	태블릿 진행자가 끊긴 사람을 제외하고 즉시 계속
-game_common_interruption_expire	onCall	게임 공용	asia-northeast3		game-interruption/functions.ts	마감(60초)이 지난 중단을 정리 — 즉시 반응 경로
-game_common_interruption_finish_now	onCall	게임 공용	asia-northeast3		game-interruption/finish-now.ts	인원 부족이 확정되면 60초를 기다리지 않고 즉시 정상 종료
-game_common_interruption_on_connection_changed	RTDB 트리거	게임 공용	asia-southeast1	/rooms/{room}/players/{uid}/isConnected	game-interruption/functions.ts	참가자 접속이 끊기면 공용 게임 중단 상태로 승격
-game_common_controller_presence_changed	RTDB 트리거	게임 공용	asia-southeast1	/rooms/{room}/controllerPresence/connected	game-interruption/controller-presence.ts	태블릿이 끊긴 동안 서버 턴 마감을 멈춤
-cleanupExpiredGameInterruptions	주기	게임 공용	asia-northeast3	1분	game-interruption/expire-scheduler.ts	중단 만료를 부르는 곳이 화면 타이머뿐이던 구멍의 백스톱. 모두가 앱을 닫아도 서버가 정리
-cleanupGhostRoomPlayers	주기	게임 공용	asia-northeast3	5분	game-interruption/expire-scheduler.ts	게임이 끝났거나 대기실로 돌아온 방의 오래 끊긴 참가자 제거. 유예는 재접속 유예(60초)보다 충분히 길게
+game_yut_start_game	onCall	윷놀이	asia-northeast3		yut/callables.ts	태블릿이 새 판 시작 · 다시하기. 전략 윷놀이도 같은 함수를 씀
+game_yut_begin_throw	onCall	윷놀이	asia-northeast3		yut/callables.ts	윷을 흔들기 시작했음을 알려 태블릿에 표시
+game_yut_roll	onCall	윷놀이	asia-northeast3		yut/callables.ts	윷 던지기. 6초 넘게 흔들면 낙
+game_yut_submit_choice	onCall	윷놀이	asia-northeast3		yut/callables.ts	전략 윷놀이의 앞면·뒷면 선택 제출
+game_yut_preview_move	onCall	윷놀이	asia-northeast3		yut/callables.ts	휴대폰에서 고르는 중인 말을 태블릿에 미리 표시
+game_yut_move_piece	onCall	윷놀이	asia-northeast3		yut/callables.ts	고른 결과로 말 이동. 휴대폰 차례인 사람 또는 태블릿이 호출
+game_yut_timeout_turn	onCall	윷놀이	asia-northeast3		yut/callables.ts	시간이 지난 차례를 태블릿이 해결
+game_yut_end_game	onCall	윷놀이	asia-northeast3		yut/callables.ts	게임 종료
+game_yut_leave_game	onCall	윷놀이	asia-northeast3		yut/callables.ts	게임 도중 퇴장
+game_russian_roulette_start_game	onCall	러시안 룰렛	asia-northeast3		russian-roulette/callables.ts	태블릿이 새 판 시작 · 다시하기
+game_russian_roulette_complete_intro	onCall	러시안 룰렛	asia-northeast3		russian-roulette/callables.ts	태블릿 시작 연출 종료. 이때부터 첫 차례 30초를 셈
+game_russian_roulette_submit_action	onCall	러시안 룰렛	asia-northeast3		russian-roulette/callables.ts	이번 차례 행동을 비공개로 제출
+game_russian_roulette_timeout_turn	onCall	러시안 룰렛	asia-northeast3		russian-roulette/callables.ts	선택 시간 마감. 고르지 않은 사람은 아무것도 안 하기로 처리
+game_russian_roulette_complete_phase	onCall	러시안 룰렛	asia-northeast3		russian-roulette/callables.ts	공개·회전·발사·판정 연출 종료 → 다음 단계
+game_russian_roulette_end_game	onCall	러시안 룰렛	asia-northeast3		russian-roulette/callables.ts	게임 종료
+game_russian_roulette_leave_game	onCall	러시안 룰렛	asia-northeast3		russian-roulette/callables.ts	게임 도중 퇴장
+game_eleven_start_game	onCall	일레븐	asia-northeast3		eleven/callables.ts	태블릿이 새 판 시작 · 다시하기. 두 명 전용
+game_eleven_pick_draw_tile	onCall	일레븐	asia-northeast3		eleven/callables.ts	선 정하기에서 태블릿이 고른 공용 타일을 공개
+game_eleven_submit_tile	onCall	일레븐	asia-northeast3		eleven/callables.ts	내 차례에 숫자 타일 제출
+game_eleven_timeout_turn	onCall	일레븐	asia-northeast3		eleven/callables.ts	시간이 지난 차례를 서버가 고른 타일로 제출
+game_eleven_complete_phase	onCall	일레븐	asia-northeast3		eleven/callables.ts	뽑기·라운드 결과 연출 종료 → 다음 단계
+game_eleven_end_game	onCall	일레븐	asia-northeast3		eleven/callables.ts	게임 종료
+game_eleven_leave_game	onCall	일레븐	asia-northeast3		eleven/callables.ts	게임 도중 퇴장
+game_common_command	onCall	게임 공용	asia-southeast1		game-commands.ts	공용 복구 명령을 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
+game_eleven_command	onCall	일레븐	asia-southeast1		game-commands.ts	일레븐 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
+game_final_call_command	onCall	파이널콜	asia-southeast1		game-commands.ts	파이널콜 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
+game_liars_poker_command	onCall	라이어스포커	asia-southeast1		game-commands.ts	라이어스포커 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
+game_russian_roulette_command	onCall	러시안 룰렛	asia-southeast1		game-commands.ts	러시안 룰렛 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
+game_yut_command	onCall	윷놀이	asia-southeast1		game-commands.ts	윷놀이 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀

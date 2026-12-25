@@ -35,7 +35,7 @@ export async function seedLocalFixtures() {
       }
       // Create only: restarting must not overwrite manual profile/catalog edits.
       for (const [path, data] of [
-        [`users/${user.uid}`, {nickname: user.displayName, email: user.email, ownedGames: ['mafia']}],
+        [`users/${user.uid}`, {nickname: user.displayName, email: user.email, ownedGames: ['strategy_yut_edition']}],
         [`userOnboarding/${user.uid}`, {status: 'complete', provider: 'legacyPassword'}],
       ]) {
         await createDocument(path, data);

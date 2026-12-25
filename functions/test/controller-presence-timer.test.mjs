@@ -125,7 +125,7 @@ test("보관한 것이 없으면 복구도 하지 않는다", () => {
 });
 
 test("마감이 없는 구간에서 끊겨도 NaN이 생기지 않는다", () => {
-  // 마피아 아침·개표 발표는 turnDeadlineAt이 없는 구간이다. NaN을 쓰면 RTDB가
+  // 발표 단계는 turnDeadlineAt이 없는 구간이다. NaN을 쓰면 RTDB가
   // 쓰기를 거부한다(Data returned contains NaN).
   const state = game({turnDeadlineAt: null});
 

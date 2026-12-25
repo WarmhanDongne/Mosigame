@@ -4,12 +4,15 @@ import {CallableRequest, HttpsError, onCall} from "firebase-functions/v2/https";
 import {assertControllerSession} from "../room/controller-session.js";
 import {assertStartGameSnapshot, startGameFingerprint} from "../common/start-game-transaction.js";
 import {replayGameCommandFromRoom, runGameCommandTransaction} from "../game-interruption/game-command-transaction.js";
-import {applyClassicRoll, createYutGame, finishYutGame, moveYutPiece, normalizeYutGame, submitStrategyChoice, timeoutYutTurn} from "./game.js";
+import {
+  applyClassicFall, applyClassicRoll, assertYutMover, beginClassicThrow, createYutGame, finishYutGame,
+  isFallenThrow, moveYutPiece, normalizeYutGame, previewYutMove, submitStrategyChoice, timeoutYutTurn,
+} from "./game.js";
 import {YutGameId, YutGameState, YutRoom} from "./types.js";
 
 const REGION = "asia-northeast3";
 const IDS = new Set<YutGameId>(["yut", "strategy_yut", "strategy_yut_edition"]);
-type Data = {roomCode?: unknown; gameId?: unknown; restart?: unknown; commandId?: unknown; front?: unknown; pieceId?: unknown; poolIndex?: unknown; controllerSessionId?: unknown};
+type Data = {roomCode?: unknown; gameId?: unknown; restart?: unknown; commandId?: unknown; front?: unknown; pieceId?: unknown; poolIndex?: unknown; heldMs?: unknown; controllerSessionId?: unknown};
 
 export const game_yut_start_game = onCall<Data>({region: REGION}, async (request) => {
   const uid = requireUid(request.auth?.uid);
@@ -47,8 +50,19 @@ export const game_yut_start_game = onCall<Data>({region: REGION}, async (request
 });
 
 export const game_yut_roll = onCall<Data>({region: REGION}, (request) => playerMutation(request, "game_yut_roll", (game, uid, now) => {
+  // 6초 넘게 흔들면 낙입니다. 예전 앱은 heldMs를 보내지 않아 그대로 던져집니다.
+  if (isFallenThrow(game.public, Number(request.data?.heldMs ?? 0), now)) {
+    applyClassicFall(game, uid, now);
+    return {success: true, fallen: true};
+  }
   const roll = applyClassicRoll(game, uid, now);
   return {success: true, result: roll.name, upCount: roll.upCount};
+}));
+
+/** 흔들거나 누르기 시작했음을 알려 태블릿이 던지는 사람 옆에 보여 주게 합니다. */
+export const game_yut_begin_throw = onCall<Data>({region: REGION}, (request) => playerMutation(request, "game_yut_begin_throw", (game, uid, now) => {
+  beginClassicThrow(game, uid, now);
+  return {success: true};
 }));
 
 export const game_yut_submit_choice = onCall<Data>({region: REGION}, (request) => playerMutation(request, "game_yut_submit_choice", (game, uid, now) => {
@@ -57,14 +71,31 @@ export const game_yut_submit_choice = onCall<Data>({region: REGION}, (request) =
   return {success: true, submitted: true};
 }));
 
-/** B안: pieces are placed on the shared tablet, so only the controller moves them. */
-export const game_yut_move_piece = onCall<Data>({region: REGION}, (request) => controllerMutation(request, "game_yut_move_piece", (room, now) => {
-  if (!Number.isInteger(request.data?.pieceId) || !Number.isInteger(request.data?.poolIndex)) {
+/** 차례인 사람의 휴대폰에서 옮깁니다. 에디션처럼 태블릿에서 끌어 옮기는 화면은 controller 세션으로 부릅니다. */
+export const game_yut_move_piece = onCall<Data>({region: REGION}, (request) => mutate(request, "game_yut_move_piece", (room, uid, now, data) => {
+  if (!Number.isInteger(data.pieceId) || !Number.isInteger(data.poolIndex)) {
     throw new HttpsError("invalid-argument", "말과 윷을 골라주세요.");
   }
-  return moveYutPiece(requireGame(room), Number(request.data?.pieceId), Number(request.data?.poolIndex), now);
+  const game = requireGame(room);
+  if (data.controllerSessionId !== undefined && data.controllerSessionId !== null) {
+    assertControllerSession(room, uid, data.controllerSessionId);
+  } else {
+    if (!room.players?.[uid]) throw new HttpsError("permission-denied", "방 참가자만 조작할 수 있습니다.");
+    assertYutMover(game, uid);
+  }
+  return moveYutPiece(game, Number(data.pieceId), Number(data.poolIndex), now);
 }));
 
+/** 휴대폰에서 고르는 중인 말을 태블릿에 미리 보여 줍니다. pieceId가 없으면 지웁니다. */
+export const game_yut_preview_move = onCall<Data>({region: REGION}, (request) => playerMutation(request, "game_yut_preview_move", (game, uid, now) => {
+  const {pieceId, poolIndex} = request.data ?? {};
+  const clear = pieceId === undefined || pieceId === null;
+  if (!clear && (!Number.isInteger(pieceId) || !Number.isInteger(poolIndex))) {
+    throw new HttpsError("invalid-argument", "말과 윷을 골라주세요.");
+  }
+  previewYutMove(game, uid, clear ? null : {pieceId: Number(pieceId), poolIndex: Number(poolIndex)}, now);
+  return {success: true};
+}));
 
 export const game_yut_timeout_turn = onCall<Data>({region: REGION}, async (request) => {
   const uid = requireUid(request.auth?.uid); const roomCode = parseRoomCode(request.data?.roomCode);

@@ -17,6 +17,7 @@ import 'package:game_final_call/gen/assets.gen.dart';
 import 'package:game_final_call/phone/providers/final_selection.dart';
 import 'package:game_final_call/phone/providers/game_stage.dart';
 import 'package:game_final_call/phone/screens/game_screen.dart';
+import 'package:game_final_call/phone/widgets/me_column.dart';
 import 'package:game_final_call/phone/widgets/top_bar.dart';
 import 'package:game_final_call/phone/widgets/spectator_view.dart';
 import 'package:game_final_call/shared/models/game_state.dart';

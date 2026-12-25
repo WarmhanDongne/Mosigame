@@ -18,6 +18,7 @@ class TabletLobbyLayout extends StatelessWidget {
     required this.roomPanel,
     this.rail,
     this.corner,
+    this.prototype = false,
   });
 
   /// 본문 위 머리줄입니다. 왼쪽 줄에 로고가 있는 선반 화면에서는 비웁니다.
@@ -28,6 +29,10 @@ class TabletLobbyLayout extends StatelessWidget {
   /// 본문 왼쪽 위에 얹는 위젯입니다(로고 메뉴). 자리를 차지하지 않고 본문
   /// 위에 겹쳐 놓입니다.
   final Widget? corner;
+
+  /// 새 태블릿 시안처럼 본문이 화면 전체를 소유하는 모드입니다. 기존
+  /// 선반·방 패널 분할은 상세 화면과 구버전 호출부에서 그대로 유지합니다.
+  final bool prototype;
 
   /// 왼쪽 세로 줄입니다. 화면 왼쪽 끝에 위아래로 꽉 차게 붙습니다.
   /// 작은 화면이면 `compact`가 참이고, `inset`은 본문 바깥 여백(줄 안
@@ -42,6 +47,7 @@ class TabletLobbyLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (prototype) return content;
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact =

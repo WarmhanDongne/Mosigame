@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
@@ -16,6 +17,7 @@ class PendingProfileUpdate {
     required this.nickname,
     required this.nicknameChanged,
     required this.profileCharacterId,
+    this.characterChanged = true,
     this.imageBytes,
     this.imageName,
     this.imageType,
@@ -25,9 +27,29 @@ class PendingProfileUpdate {
   final String nickname;
   final bool nicknameChanged;
   final String profileCharacterId;
+
+  /// 닉네임만 바꿀 때는 false입니다. 그러면 [profileCharacterId]를 그대로 보내지
+  /// 않고 서버에 저장된 캐릭터를 확인해 유지합니다.
+  final bool characterChanged;
   final Uint8List? imageBytes;
   final String? imageName;
   final String? imageType;
+
+  PendingProfileUpdate _with({
+    String? nickname,
+    bool? nicknameChanged,
+    String? profileCharacterId,
+    bool? characterChanged,
+  }) => PendingProfileUpdate(
+    ownerUid: ownerUid,
+    nickname: nickname ?? this.nickname,
+    nicknameChanged: nicknameChanged ?? this.nicknameChanged,
+    profileCharacterId: profileCharacterId ?? this.profileCharacterId,
+    characterChanged: characterChanged ?? this.characterChanged,
+    imageBytes: imageBytes,
+    imageName: imageName,
+    imageType: imageType,
+  );
 }
 
 /// 서버 응답을 기다리는 동안 프로필 초안을 화면에 먼저 반영합니다.
@@ -44,6 +66,15 @@ class ProfileUpdateController extends ChangeNotifier {
   String? _errorMessage;
   FirebaseAuthService? _lastService;
   Future<void>? _activeSave;
+
+  /// 앞선 저장이 끝나기를 기다리는 저장입니다. 그 사이 여러 번 고르면 마지막
+  /// 초안 하나만 보내고, 기다리던 호출은 모두 그 결과를 받습니다.
+  Completer<void>? _queuedSave;
+
+  /// 아직 서버에 저장되지 않은 변경입니다. 저장이 끝나기 전에 다른 항목을 바꿔도
+  /// 앞서 고른 값이 빠지지 않게 다음 저장에 함께 보냅니다.
+  String? _unsavedNickname;
+  String? _unsavedCharacterId;
   int? _retryScheduledRevision;
   int _revision = 0;
   final Map<String, String> _characterIds = <String, String>{};
@@ -56,51 +87,65 @@ class ProfileUpdateController extends ChangeNotifier {
 
   PendingProfileUpdate? pendingFor(String? uid) {
     final pending = _pending;
-    return pending?.ownerUid == uid ? pending : null;
+    if (pending == null || pending.ownerUid != uid) return null;
+    return _withUnsavedChanges(pending);
   }
 
   String characterIdFor(String? uid) {
     final pending = pendingFor(uid);
-    return pending?.profileCharacterId ??
-        _characterIds[uid] ??
+    if (pending != null && pending.characterChanged) {
+      return pending.profileCharacterId;
+    }
+    return _characterIds[uid] ??
+        pending?.profileCharacterId ??
         defaultRoomCharacterId;
   }
 
-  Future<void> ensureLoaded(String? uid) {
-    if (uid == null || uid.isEmpty || _characterIds.containsKey(uid)) {
-      return Future<void>.value();
-    }
-    return _loads[uid] ??= _loadCharacterId(uid);
-  }
-
-  Future<void> _loadCharacterId(String uid) async {
+  /// 저장된 캐릭터를 읽어 둡니다. 읽지 못하면 기본 캐릭터로 확정하지 않고 다음에
+  /// 부를 때 다시 읽습니다.
+  Future<void> ensureLoaded(String? uid) async {
+    if (uid == null || uid.isEmpty || _characterIds.containsKey(uid)) return;
     try {
-      final snapshot = await FirebaseBackend.firestore
-          .collection('users')
-          .doc(uid)
-          .get();
-      final raw = snapshot.data()?['profileCharacterId'];
-      if (raw is String &&
-          roomCharacters.any((character) => character.id == raw)) {
-        _characterIds[uid] = raw;
-      } else {
-        _characterIds[uid] = defaultRoomCharacterId;
-      }
-      notifyListeners();
-    } catch (_) {
-      _characterIds[uid] = defaultRoomCharacterId;
-    } finally {
-      _loads.remove(uid);
+      await _loadCharacterId(uid);
+    } on Object catch (error) {
+      debugPrint('Profile character load failed: $error');
     }
   }
 
+  Future<void> _loadCharacterId(String uid) =>
+      _loads[uid] ??= _readCharacterId(uid).whenComplete(() {
+        _loads.remove(uid);
+      });
+
+  Future<void> _readCharacterId(String uid) async {
+    final raw = await (readCharacterForTest ?? _readStoredCharacter)(uid);
+    // 읽는 동안 저장이 끝났으면 방금 저장한 값이 더 최신입니다.
+    _characterIds.putIfAbsent(
+      uid,
+      () => raw is String && isProfileCharacterId(raw)
+          ? raw
+          : defaultRoomCharacterId,
+    );
+    notifyListeners();
+  }
+
+  static Future<Object?> _readStoredCharacter(String uid) async {
+    final snapshot = await FirebaseBackend.firestore
+        .collection('users')
+        .doc(uid)
+        .get();
+    return snapshot.data()?['profileCharacterId'];
+  }
+
+  /// 프로필을 저장합니다. 앞선 저장이 아직 끝나지 않았으면 끝난 뒤 이어서
+  /// 보내고, 돌려준 Future는 이 초안까지 저장돼야 완료됩니다.
   Future<void> save(
     PendingProfileUpdate draft, {
     required FirebaseAuthService service,
   }) {
-    final active = _activeSave;
-    if (active != null) return active;
-
+    if (_pending?.ownerUid != draft.ownerUid) _forgetUnsavedChanges();
+    if (draft.nicknameChanged) _unsavedNickname = draft.nickname;
+    if (draft.characterChanged) _unsavedCharacterId = draft.profileCharacterId;
     _pending = draft;
     _lastService = service;
     _status = ProfileUpdateStatus.saving;
@@ -108,49 +153,97 @@ class ProfileUpdateController extends ChangeNotifier {
     final revision = ++_revision;
     notifyListeners();
 
-    late final Future<void> operation;
-    operation = _persist(draft, service)
-        .then(
-          (_) {
-            if (revision != _revision) return;
-            final uid = draft.ownerUid;
-            if (uid != null && uid.isNotEmpty) {
-              _characterIds[uid] = draft.profileCharacterId;
-            }
-            _pending = null;
-            _status = ProfileUpdateStatus.idle;
-            _errorMessage = null;
-            notifyListeners();
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            if (revision == _revision) {
-              _status = ProfileUpdateStatus.failed;
-              _errorMessage = error is AuthServiceException
-                  ? error.message
-                  : '프로필을 저장하지 못했습니다.';
-              notifyListeners();
-              _scheduleAutomaticRetry(revision, error);
-            }
-            Error.throwWithStackTrace(error, stackTrace);
-          },
-        )
-        .whenComplete(() {
-          if (identical(_activeSave, operation)) _activeSave = null;
-        });
-    _activeSave = operation;
-    return operation;
+    if (_activeSave == null) return _send(draft, service, revision);
+    return (_queuedSave ??= Completer<void>()).future;
   }
 
-  Future<void>? retry() {
+  Future<void> _send(
+    PendingProfileUpdate draft,
+    FirebaseAuthService service,
+    int revision,
+  ) {
+    late final Future<void> operation;
+    operation = _attempt(draft, service, revision).whenComplete(() {
+      // clear()로 끊긴 저장이면 다음 사용자의 저장을 건드리지 않습니다.
+      if (!identical(_activeSave, operation)) return;
+      _activeSave = null;
+      _sendQueued();
+    });
+    return _activeSave = operation;
+  }
+
+  void _sendQueued() {
+    final queued = _queuedSave;
     final draft = _pending;
     final service = _lastService;
-    if (draft == null || service == null || _activeSave != null) return null;
-    return save(draft, service: service);
+    if (queued == null || draft == null || service == null) return;
+    _queuedSave = null;
+    queued.complete(_send(draft, service, _revision));
+  }
+
+  Future<void> _attempt(
+    PendingProfileUpdate draft,
+    FirebaseAuthService service,
+    int revision,
+  ) async {
+    final requested = _withUnsavedChanges(draft);
+    try {
+      final saved = await _persist(requested, service);
+      final uid = saved.ownerUid;
+      if (uid != null && uid.isNotEmpty) {
+        _characterIds[uid] = saved.profileCharacterId;
+      }
+      _settleChanges(requested);
+      if (revision != _revision) return;
+      _pending = null;
+      _status = ProfileUpdateStatus.idle;
+      _errorMessage = null;
+      notifyListeners();
+    } on Object catch (error) {
+      // 서버가 거절한 값은 다음 저장에 다시 섞어 보내지 않습니다.
+      if (!_isRetryable(error)) _settleChanges(requested);
+      if (revision == _revision) {
+        _status = ProfileUpdateStatus.failed;
+        _errorMessage = error is AuthServiceException
+            ? error.message
+            : _saveFailedMessage;
+        notifyListeners();
+        _scheduleAutomaticRetry(revision, error);
+      }
+      rethrow;
+    }
+  }
+
+  static const _saveFailedMessage = '프로필을 저장하지 못했습니다.';
+
+  PendingProfileUpdate _withUnsavedChanges(PendingProfileUpdate draft) =>
+      draft._with(
+        nickname: draft.nicknameChanged ? null : _unsavedNickname,
+        nicknameChanged: draft.nicknameChanged || _unsavedNickname != null,
+        profileCharacterId: draft.characterChanged ? null : _unsavedCharacterId,
+        characterChanged: draft.characterChanged || _unsavedCharacterId != null,
+      );
+
+  void _settleChanges(PendingProfileUpdate sent) {
+    if (_pending?.ownerUid != sent.ownerUid) return;
+    if (sent.nicknameChanged && _unsavedNickname == sent.nickname) {
+      _unsavedNickname = null;
+    }
+    if (sent.characterChanged &&
+        _unsavedCharacterId == sent.profileCharacterId) {
+      _unsavedCharacterId = null;
+    }
+  }
+
+  void _forgetUnsavedChanges() {
+    _unsavedNickname = null;
+    _unsavedCharacterId = null;
   }
 
   /// 네트워크가 잠깐 끊긴 경우에는 사용자가 버튼을 누르지 않아도 복구될 때까지
-  /// 재시도합니다. 중복 실행을 막기 위해 한 번의 프로필 초안에는 하나의 루프만
-  /// 유지하고, 새 초안 저장이나 [clear]가 시작되면 이전 루프는 무효화됩니다.
+  /// 간격을 늘려 가며 재시도합니다. 중복 실행을 막기 위해 한 번의 프로필
+  /// 초안에는 하나의 루프만 유지하고, 새 초안 저장이나 [clear]가 시작되면 이전
+  /// 루프는 무효화됩니다.
   bool shouldAutoRetry(Object error) => _isRetryable(error);
 
   void _scheduleAutomaticRetry(int revision, Object error) {
@@ -176,11 +269,13 @@ class ProfileUpdateController extends ChangeNotifier {
           notifyListeners();
         }
         await Future<void>.delayed(delays[attempt.clamp(0, delays.length - 1)]);
-        if (revision != _revision || _pending == null) return;
-        final operation = retry();
-        if (operation == null) return;
+        if (revision != _revision) return;
+        final draft = _pending;
+        final service = _lastService;
+        if (draft == null || service == null || _activeSave != null) return;
         try {
-          await operation;
+          // 같은 revision으로 보내야 실패해도 이 루프의 간격이 이어집니다.
+          await _send(draft, service, revision);
           return;
         } catch (error) {
           if (revision != _revision || !_isRetryable(error)) return;
@@ -216,13 +311,39 @@ class ProfileUpdateController extends ChangeNotifier {
     _lastService = null;
     _activeSave = null;
     _retryScheduledRevision = null;
+    _forgetUnsavedChanges();
+    final queued = _queuedSave;
+    _queuedSave = null;
+    queued?.completeError(
+      const AuthServiceException('cancelled', _saveFailedMessage),
+    );
     notifyListeners();
   }
 
-  Future<void> _persist(
+  /// 닉네임만 바꾸는 초안에 저장된 캐릭터를 채웁니다. 서버는 닉네임과 캐릭터를
+  /// 함께 저장하므로, 확인하지 못한 채 기본 캐릭터를 보내면 원래 캐릭터를
+  /// 덮어씁니다. 그래서 읽지 못하면 저장도 실패로 돌려 다시 시도하게 합니다.
+  Future<PendingProfileUpdate> _withStoredCharacter(
     PendingProfileUpdate draft,
+  ) async {
+    final uid = draft.ownerUid;
+    if (draft.characterChanged || uid == null || uid.isEmpty) return draft;
+    if (!_characterIds.containsKey(uid)) {
+      try {
+        await _loadCharacterId(uid);
+      } on FirebaseException catch (error) {
+        throw AuthServiceException(error.code, _saveFailedMessage);
+      }
+    }
+    return draft._with(profileCharacterId: _characterIds[uid]);
+  }
+
+  /// 서버에 저장하고 실제로 보낸 초안을 돌려줍니다.
+  Future<PendingProfileUpdate> _persist(
+    PendingProfileUpdate requested,
     FirebaseAuthService service,
   ) async {
+    final draft = await _withStoredCharacter(requested);
     await service.updateProfile(
       nickname: draft.nickname,
       nicknameChanged: draft.nicknameChanged,
@@ -251,8 +372,18 @@ class ProfileUpdateController extends ChangeNotifier {
     } catch (error) {
       debugPrint('Active room profile sync failed: $error');
     }
+    return draft;
   }
 
+  /// 테스트에서 저장된 캐릭터를 읽는 부분만 바꿔 끼웁니다.
   @visibleForTesting
-  void resetForTest() => clear();
+  Future<Object?> Function(String uid)? readCharacterForTest;
+
+  @visibleForTesting
+  void resetForTest() {
+    readCharacterForTest = null;
+    _characterIds.clear();
+    _loads.clear();
+    clear();
+  }
 }

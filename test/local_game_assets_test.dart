@@ -23,7 +23,7 @@ void main() {
     await sourceFile.parent.create(recursive: true);
     await sourceFile.writeAsBytes(bytes);
     manifest = GameAssetManifest(
-      gameId: 'holdem',
+      gameId: 'sample_game',
       assetVersion: 2,
       requiredPatchNumber: 0,
       files: [
@@ -50,15 +50,15 @@ void main() {
     final cache = GameAssetCache(root: cacheRoot);
     final store = GameAssetStore(cache: cache)
       ..registerDownloadableGame(
-        gameId: 'holdem',
+        gameId: 'sample_game',
         requiredAssetVersion: 2,
         source: LocalGameAssetSource(sourceDirectory),
       );
-    await store.prepareGame('holdem');
-    expect(cache.isInstalled('holdem', 2), isTrue);
+    await store.prepareGame('sample_game');
+    expect(cache.isInstalled('sample_game', 2), isTrue);
     expect(
       await File(
-        cache.resolve('holdem', 2, 'images/background.webp')!,
+        cache.resolve('sample_game', 2, 'images/background.webp')!,
       ).readAsBytes(),
       bytes,
     );
@@ -75,7 +75,10 @@ void main() {
       ),
       throwsFormatException,
     );
-    expect(GameAssetCache(root: cacheRoot).isInstalled('holdem', 2), isFalse);
+    expect(
+      GameAssetCache(root: cacheRoot).isInstalled('sample_game', 2),
+      isFalse,
+    );
     expect(
       await cacheRoot
           .list(recursive: true)
@@ -87,7 +90,7 @@ void main() {
 
   test('다른 게임 ID의 로컬 매니페스트를 요청하면 거부한다', () async {
     await expectLater(
-      LocalGameAssetSource(sourceDirectory).fetchManifest('mafia'),
+      LocalGameAssetSource(sourceDirectory).fetchManifest('other_game'),
       throwsStateError,
     );
   });

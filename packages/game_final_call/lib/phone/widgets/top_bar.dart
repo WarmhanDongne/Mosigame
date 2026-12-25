@@ -1,4 +1,6 @@
-import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/phone/widgets/show_header.dart';
+import 'package:game_final_call/phone/widgets/hand_card_stack.dart';
+import 'package:game_final_call/phone/widgets/screen_fit.dart';
 // [top_bar.dart] 는 파이널콜에서 사용하는 휴대폰 게임 화면에서 재사용하는 UI를 구성하는 파일이다.
 //
 // - [Package] : 파이널콜
@@ -10,11 +12,9 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:flutter/material.dart';
 import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/game_copy.dart';
-import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/widgets/rule_summary.dart';
 import 'package:game_kit/phone/widgets/ripple_dialog.dart';
 import 'package:game_final_call/game_theme.dart';
-import 'package:game_final_call/phone/widgets/turn_timer.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/localization/game_locale.dart';
 
@@ -26,85 +26,86 @@ import 'package:game_kit/localization/game_locale.dart';
 /// 두어야 카드·조작부 위치가 달라지지 않습니다.
 const double finalCallPhoneTopBarHeight = 58;
 
-/// Final Call 휴대폰 상단바입니다(Party Pop 시안).
+/// Final Call 휴대폰 상단바입니다.
 ///
-/// 왼쪽은 내 얼굴·이름·하트, 가운데는 지금 해야 할 일과 남은 시간, 오른쪽은
-/// 규칙·나가기 버튼입니다. 표시 시점과 등장 연출은 공용 셸이 제어합니다.
+/// 손패 위에는 지금 할 일을, 오른쪽에는 남은 시간 고리와 나가기 버튼을 둡니다.
+/// 내 얼굴·하트와 짝꿍은 화면 왼쪽([FinalCallMeColumn])에 있습니다.
 class FinalCallPhoneTopBar extends StatelessWidget {
   const FinalCallPhoneTopBar({
     super.key,
     required this.controller,
     required this.onExitRoom,
-    required this.onRulesPressed,
     this.visibleCallerUid,
   });
 
   final FinalCallController controller;
   final VoidCallback onExitRoom;
-  final ValueChanged<Offset?> onRulesPressed;
 
   /// CALL 안내를 강조해서 보여 줄 선언자입니다.
   final String? visibleCallerUid;
 
+  static const style = ShowPhoneHeaderStyle(
+    foreground: Colors.white,
+    exitBack: Color(0x2EFFFFFF),
+    exitTile: Colors.white,
+    exitIcon: FinalCallColors.ink,
+    ring: FinalCallColors.yellow,
+  );
+
   @override
   Widget build(BuildContext context) {
-    // 태블릿 공개 전에는 이번 라운드에 잃은 하트를 아직 보여 주지 않습니다.
-    final me = controller.displayedPlayer(controller.uid);
-    return SizedBox(
+    final game = controller;
+    final deadline = game.turnDeadlineAt;
+    final timed =
+        deadline != null &&
+        game.phase != 'dealing' &&
+        !game.showsEliminated &&
+        !game.isFinished &&
+        (game.isMyTurn || game.canSubmitFinalHand);
+    return FinalCallPhoneScaled(
       height: finalCallPhoneTopBarHeight,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        padding: const EdgeInsets.fromLTRB(
+          FinalCallPhoneLayout.edge +
+              FinalCallPhoneLayout.meWidth +
+              FinalCallPhoneLayout.gap,
+          0,
+          FinalCallPhoneLayout.edge,
+          0,
+        ),
         child: Row(
           children: [
-            if (me != null) _ProfileChip(player: me),
-            const SizedBox(width: 12),
             Expanded(
-              child: Center(
+              child: Semantics(
+                liveRegion: true,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: _StatusPill(
-                    controller: controller,
-                    visibleCallerUid: visibleCallerUid,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    finalCallPhoneTitle(
+                      game,
+                      visibleCallerUid: visibleCallerUid,
+                    ),
+                    maxLines: 1,
+                    style: finalCallPopText(
+                      28,
+                      color: Colors.white,
+                      height: 1.2,
+                    ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            Builder(
-              builder: (buttonContext) => FinalCallPopIconButton(
-                semanticLabel: GameLocale.select(
-                  ko: '게임 규칙 열기',
-                  en: 'Open game rules',
-                  zhHans: '打开游戏规则',
-                  zhHant: '開啟遊戲規則',
-                ),
-                onPressed: () {
-                  final box = buttonContext.findRenderObject() as RenderBox?;
-                  onRulesPressed(
-                    box?.localToGlobal(box.size.center(Offset.zero)),
-                  );
-                },
-                child: Text(
-                  '?',
-                  style: finalCallPopText(
-                    20,
-                    height: 1,
-                    mosiTheme: MosiColorTheme.of(context),
-                  ),
-                ),
+            if (timed) ...[
+              ShowPhoneTimer(
+                key: ValueKey(deadline),
+                expiresAt: deadline,
+                warnsTimeUp: true,
+                style: style,
               ),
-            ),
-            const SizedBox(width: 12),
-            FinalCallPopIconButton(
-              semanticLabel: GameLocale.select(
-                ko: '게임과 그룹 나가기',
-                en: 'Leave game and group',
-                zhHans: '离开游戏和群组',
-                zhHant: '離開遊戲和群組',
-              ),
-              onPressed: onExitRoom,
-              child: const FinalCallExitGlyph(),
-            ),
+              const SizedBox(width: 10),
+            ],
+            ShowPhoneExitButton(style: style, onExit: (_) => onExitRoom()),
           ],
         ),
       ),
@@ -112,189 +113,40 @@ class FinalCallPhoneTopBar extends StatelessWidget {
   }
 }
 
-/// 내 얼굴·이름·하트입니다.
-class _ProfileChip extends StatelessWidget {
-  const _ProfileChip({required this.player});
-
-  final FinalCallPlayer player;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = finalCallTeamColor(player.team);
-    final lives = player.status == 'eliminated' ? 0 : player.lives;
-    return FinalCallPopBox(
-      radius: 14,
-      borderWidth: 3,
-      shadowDepth: 3,
-      padding: const EdgeInsets.fromLTRB(3, 3, 10, 3),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FinalCallPopAvatar(characterId: player.characterId, color: color),
-          const SizedBox(width: 6),
-          // 닉네임(최대 8자)을 자르지 않고 칸에 맞춰 줄입니다.
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 124),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                player.nickname,
-                maxLines: 1,
-                style: finalCallPopText(
-                  15,
-                  mosiTheme: MosiColorTheme.of(context),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          for (var index = 0; index < 3; index++)
-            Padding(
-              padding: const EdgeInsets.only(left: 2),
-              child: FinalCallPopHeart(
-                key: index < lives
-                    ? ValueKey('final-call-${player.team.name}-heart-$index')
-                    : null,
-                color: color,
-                filled: index < lives,
-              ),
-            ),
-        ],
-      ),
+/// 손패 위에 크게 쓰는, 지금 할 일입니다.
+String finalCallPhoneTitle(
+  FinalCallController game, {
+  String? visibleCallerUid,
+}) {
+  if (game.showsEliminated || game.isFinished) return '';
+  if (game.phase == 'roundResult') {
+    return GameLocale.select(
+      ko: '카드를 공개해요',
+      en: 'Revealing cards',
+      zhHans: '正在亮牌',
+      zhHant: '正在亮牌',
     );
   }
-}
-
-/// 지금 해야 할 일을 알려 주는 가운데 알약입니다.
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.controller, this.visibleCallerUid});
-
-  final FinalCallController controller;
-  final String? visibleCallerUid;
-
-  @override
-  Widget build(BuildContext context) {
-    final game = controller;
-    if (game.showsEliminated || game.isFinished || game.status != 'playing') {
-      return const SizedBox.shrink();
-    }
-    final deadline = game.turnDeadlineAt;
-    final timer = deadline == null || game.phase == 'dealing'
-        ? null
-        : FinalCallTimer(
-            key: ValueKey(deadline),
-            deadline: deadline,
-            withTickSound: game.isMyTurn,
-            dark: game.isMyTurn,
-          );
-    final caller = game.players[game.callerUid];
-    final callerName = caller == null
-        ? null
-        : caller.uid == game.uid
-        ? FinalCallCopy.me
-        : caller.nickname;
-
-    // CALL 이후 최종 조합 제출: 노란 알약에 선언자를 붉게 강조합니다.
-    if (game.isFinalSubmitPhase) {
-      return _pill(
-        color: FinalCallColors.yellow,
-        children: [
-          if (callerName != null)
-            Text(
-              FinalCallCopy.callBy(callerName),
-              style: finalCallPopText(
-                16,
-                color: const Color(0xFFD93A40),
-                mosiTheme: MosiColorTheme.of(context),
-              ),
-            ),
-          Text(
-            FinalCallCopy.submitFinal,
-            style: finalCallPopText(16, mosiTheme: MosiColorTheme.of(context)),
-          ),
-          ?timer,
-        ],
-      );
-    }
-
-    if (game.isMyTurn) {
-      final label = game.pendingDraw != null
-          ? FinalCallCopy.pickOrDiscard
-          : game.phase == 'finalTurns'
-          ? FinalCallCopy.lastSwap
-          : game.holdsFourCard
-          ? FinalCallCopy.fourCardMyTurn
-          : FinalCallCopy.myTurn;
-      return _pill(
-        color: MosiColorTheme.of(
-          context,
-        ).pick(MosiColorRole.primary, FinalCallColors.violet),
-        children: [
-          Text(
-            label,
-            style: finalCallPopText(
-              17,
-              color: Colors.white,
-              shadows: finalCallPopOutline(2, MosiColorTheme.of(context)),
-              mosiTheme: MosiColorTheme.of(context),
-            ),
-          ),
-          ?timer,
-        ],
-      );
-    }
-
-    final turnPlayer = game.turnPlayer;
-    final showCall = visibleCallerUid != null && callerName != null;
-    return _pill(
-      color: showCall ? FinalCallColors.yellow : Colors.white,
-      children: [
-        if (showCall)
-          Text(
-            FinalCallCopy.callBy(callerName),
-            style: finalCallPopText(
-              16,
-              color: const Color(0xFFD93A40),
-              mosiTheme: MosiColorTheme.of(context),
-            ),
-          ),
-        if (turnPlayer != null) ...[
-          FinalCallPopAvatar(
-            characterId: turnPlayer.characterId,
-            color: finalCallTeamColor(turnPlayer.team),
-            size: 30,
-          ),
-          Text(
-            FinalCallCopy.turnOf(turnPlayer.nickname),
-            style: finalCallPopText(17, mosiTheme: MosiColorTheme.of(context)),
-          ),
-        ],
-        ?timer,
-      ],
+  if (game.isFinalSubmitPhase) return FinalCallCopy.submitFinal;
+  if (game.isMyTurn) {
+    if (game.pendingDraw != null) return FinalCallCopy.pickOrDiscard;
+    if (game.phase == 'finalTurns') return FinalCallCopy.lastSwap;
+    return game.holdsFourCard
+        ? FinalCallCopy.fourCardMyTurn
+        : FinalCallCopy.myTurn;
+  }
+  final caller = game.players[visibleCallerUid];
+  if (caller != null) {
+    return FinalCallCopy.callBy(
+      caller.uid == game.uid ? FinalCallCopy.me : caller.nickname,
     );
   }
-
-  Widget _pill({required Color color, required List<Widget> children}) {
-    // 태블릿이 카드를 공개하는 동안처럼 알릴 내용이 없으면 빈 흰 상자를
-    // 그리지 않습니다.
-    if (children.isEmpty) return const SizedBox.shrink();
-    return FinalCallPopBox(
-      color: color,
-      radius: 14,
-      borderWidth: 3,
-      shadowDepth: 3,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var index = 0; index < children.length; index++) ...[
-            if (index > 0) const SizedBox(width: 10),
-            children[index],
-          ],
-        ],
-      ),
-    );
-  }
+  return GameLocale.select(
+    ko: '내 카드',
+    en: 'My cards',
+    zhHans: '我的牌',
+    zhHant: '我的牌',
+  );
 }
 
 /// Final Call 규칙 다이얼로그를 엽니다.

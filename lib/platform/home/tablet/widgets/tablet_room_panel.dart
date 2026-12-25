@@ -775,8 +775,9 @@ class _EmptyRoom extends StatelessWidget {
                   child: Icon(
                     Icons.qr_code_2_rounded,
                     size: 56,
-                    color: TabletRoomPanelInk.textOf(context)
-                        .withValues(alpha: 0.35),
+                    color: TabletRoomPanelInk.textOf(
+                      context,
+                    ).withValues(alpha: 0.35),
                   ),
                 ),
               ),
@@ -1742,8 +1743,9 @@ class _PlayerTileState extends State<_PlayerTile> {
                       weight: FontWeight.w700,
                       color: player.isConnected
                           ? TabletRoomPanelInk.textOf(context)
-                          : TabletRoomPanelInk.textOf(context)
-                                .withValues(alpha: .5),
+                          : TabletRoomPanelInk.textOf(
+                              context,
+                            ).withValues(alpha: .5),
                     ),
                   ),
                 ),

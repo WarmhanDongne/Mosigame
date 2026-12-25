@@ -466,22 +466,24 @@ class _DecisionButton extends StatelessWidget {
                 ]
               : null,
         ),
-        child: MosiPressSink(child: FilledButton(
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(54),
-            backgroundColor: background,
-            foregroundColor: foreground,
-            disabledBackgroundColor: background,
-            disabledForegroundColor: foreground,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: MosiColors.ink, width: 3),
+        child: MosiPressSink(
+          child: FilledButton(
+            onPressed: onPressed,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              backgroundColor: background,
+              foregroundColor: foreground,
+              disabledBackgroundColor: background,
+              disabledForegroundColor: foreground,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: MosiColors.ink, width: 3),
+              ),
+              textStyle: MosiFonts.sans(size: 17, weight: FontWeight.w700),
             ),
-            textStyle: MosiFonts.sans(size: 17, weight: FontWeight.w700),
+            child: Text(label),
           ),
-          child: Text(label),
-        )),
+        ),
       ),
     );
   }

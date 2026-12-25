@@ -5,13 +5,13 @@ import {getAuth} from "firebase-admin/auth";
 import {getFirestore} from "firebase-admin/firestore";
 import {completeGuestOnboarding} from "../lib/auth/complete-guest-onboarding.js";
 import {SIGNUP_TERMS_VERSION} from "../lib/auth/onboarding-types.js";
-import {createRealtimeRoom, validateRealtimeRoom, joinRealtimeRoom}
+import {validateRealtimeRoom, joinRealtimeRoom}
   from "../lib/room/realtime-room-functions.js";
 
 initializeApp({projectId: "demo-guest-onboarding"});
 const auth = {uid: "guest-test", token: {firebase: {sign_in_provider: "anonymous"}}};
 const consents = {version: SIGNUP_TERMS_VERSION, age14: true, terms: true, privacy: true};
-const roomFunctions = [createRealtimeRoom, validateRealtimeRoom, joinRealtimeRoom];
+const roomFunctions = [validateRealtimeRoom, joinRealtimeRoom];
 
 function stub(t, account = {}) {
   const docs = new Map();
@@ -30,7 +30,7 @@ function stub(t, account = {}) {
   return {docs, writes};
 }
 
-test("anonymous login alone cannot create, validate or join a room; consented guests pass those gates", async (t) => {
+test("anonymous login alone cannot validate or join a room; consented guests pass those gates", async (t) => {
   const {docs} = stub(t);
   for (const fn of roomFunctions) {
     await assert.rejects(fn.run({auth, data: {presenceProtocol: 2}}), (e) => e.code === "failed-precondition");
@@ -44,7 +44,6 @@ test("anonymous login alone cannot create, validate or join a room; consented gu
   assert.equal(docs.get("users").consents.marketing, undefined);
   for (const fn of roomFunctions) {
     // Reaches payload validation after the real shared authorization guard.
-    // B1 capability must pass before create can reach that guard.
     // Invalid input deliberately avoids any production RTDB access.
     await assert.rejects(fn.run({auth, data: {presenceProtocol: 2}}), (e) => e.code === "invalid-argument");
   }

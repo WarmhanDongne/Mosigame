@@ -4,7 +4,7 @@
 
 이 문서가 없던 동안 세 게임이 각자 다른 추상화를 골라서 빠져나갔고, 그 결과
 "어느 쪽이 맞는 방식인지"를 코드만 봐서는 알 수 없었다. `game_template`으로
-시작하는 사람이 마피아를 따라 할지 라이어스포커를 따라 할지 고를 수 없다면
+시작하는 사람이 파이널콜을 따라 할지 라이어스포커를 따라 할지 고를 수 없다면
 그건 규칙이 없는 것이다.
 
 ## 1. 필수 — 안 쓰면 같은 버그를 다시 만든다
@@ -68,7 +68,6 @@ lib/
 화면 흐름에는 시점과 서버 status, 표시 화면, 문구/연출 ON/OFF와 시간,
 입력 차단·Scrim, 완료 조건 및 서버와 클라이언트 책임을 설명합니다.
 실제로 사용되는 설정만 선언하며 서버 제한시간을 연출 시간과 섞지 않습니다.
-마피아의 서버 제한시간 미러는 `shared/models/server_timing.dart`에 유지합니다.
 
 `GameFlowStep.screenWidget`과 `animation.widget`은 탐색용 타입 설명입니다.
 타입만 바꾸면 위젯이 교체되는 것으로 안내하지 않습니다. 실제 화면 교체는
@@ -92,7 +91,7 @@ board의 화면 생성 함수 또는 단계 switch에서 합니다. 상세 위�
 - **누르는 버튼 그림자(2026-11)**: 누르는 버튼은 모양·바탕과 상관없이
   **오른쪽 아래 먹색(#111111) 단단한 그림자**를 둔다. 번진 그림자·아래로만 떨어지는
   그림자·게임 색 그림자는 쓰지 않는다. 못 누르는 상태와 '골랐어요' 같은 끝난 상태는
-  그림자를 지운다(내려앉은 모양). 어두운 판(마피아·홀덤·윷 에디션)에서도 먹색이다.
+  그림자를 지운다(내려앉은 모양). 어두운 판(일레븐·윷 에디션)에서도 먹색이다.
   색은 `MosiPressShadow.color`, 바탕이 투명한 버튼은 `MosiPressShadow`로 감싸
   버튼 밖으로 나온 부분만 칠한다. `MosiButton`의 `shadowColor`는 무시된다.
 - **타이머 생김새**: 게임마다 다르다. 껍데기만 공용([GameTurnCountdownFace]),
@@ -123,7 +122,7 @@ phone/widgets/top_bar.dart
 controllers/final_call_controller.dart
 screens/phone/phone_game_screen.dart
 screens/tablet/tablet_game_stage.dart
-widgets/phone/mafia_phone_layout.dart
+widgets/phone/final_call_phone_layout.dart
 ```
 
 기기 폴더 안의 파일명에 기기명을 반복하지 않습니다. 예외는 편집기 탭에서도
@@ -133,16 +132,16 @@ widgets/phone/mafia_phone_layout.dart
 
 ## 5. 현재 채택 현황
 
-| | 마피아 | 라이어스포커 | 파이널콜 |
-| --- | :-: | :-: | :-: |
-| `GameSessionController` | ✅ | ✅ | ✅ |
-| `GameSessionState` | ✅ | ✅ | ✅ |
-| `GameTurnCountdownFace` | — | ✅ | ✅ |
-| `PhoneGameShell` | ✅ | ⛔ 의도적 제외 | ✅ |
-| `GameScreenPhase` | ✅ | ⛔ 의도적 제외 | ✅ |
-| `GameFlowConfig` | ⛔ 해당 없음 | ✅ | ✅ |
-| 색 토큰 파일 | ✅ | ✅ | ✅ |
-| 기기별 board | ✅ | ✅ | ✅ |
+| | 라이어스포커 | 파이널콜 |
+| --- | :-: | :-: |
+| `GameSessionController` | ✅ | ✅ |
+| `GameSessionState` | ✅ | ✅ |
+| `GameTurnCountdownFace` | ✅ | ✅ |
+| `PhoneGameShell` | ⛔ 의도적 제외 | ✅ |
+| `GameScreenPhase` | ⛔ 의도적 제외 | ✅ |
+| `GameFlowConfig` | ✅ | ✅ |
+| 색 토큰 파일 | ✅ | ✅ |
+| 기기별 board | ✅ | ✅ |
 
 **라이어스포커는 훅 세 개를 재정의해 붙었습니다.** 공용 뼈대가 게임마다 다를 수
 있는 자리를 열어 둔 덕입니다. 상속하면서 무엇을 바꾸는지가 곧 그 게임이 남들과

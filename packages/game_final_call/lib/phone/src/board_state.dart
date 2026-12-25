@@ -403,73 +403,86 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
 
           onExpired: game.expireInterruption,
         ),
-        child: PhoneGameShell<FinalCallPhoneStage>(
-          flowConfig: flowConfig,
-          stage: stage,
-          stageRole: stage.shellRole,
-          roundNumber: game.round,
-          closingMessage: closingMessage,
-          introTextColor: Colors.white,
-          background: const FinalCallPopBackground(),
-          // 가로 회전 안내는 자리 배치 진입 전에 플랫폼 대기 화면에서 이미
-          // 보여 줍니다. 게임 내부에서 다시 띄우면 분배 연출이 늦어 보입니다.
-          waitingHint: null,
-          // 손패가 준비되고 펼치기가 끝나야 상단바가 등장합니다.
-          contentReady: game.showsEliminated || game.hand.isNotEmpty,
-          contentRevealed: game.showsEliminated || revealedRound == game.round,
-          onIntroCompleted: () {
-            if (mounted) setState(() => gameStartCompleted = true);
-          },
-          onRoundIntroCompleted: () {
-            if (mounted) setState(() => announcedRound = game.round);
-          },
-          topBar: FinalCallPhoneTopBar(
-            controller: game,
-            visibleCallerUid: visibleCallerUid,
-            onExitRoom: () => unawaited(_leaveRoom()),
-            onRulesPressed: (origin) => showFinalCallRules(context, origin),
-          ),
-          // 정상 승자/무승부가 확정된 경우에만 결과 위젯을 구성합니다.
-          // 수동 종료나 인원 부족 종료가 phase 분기 오류로 result에 도달해도
-          // 승자 없는 결과 화면이 노출되지 않게 하는 마지막 안전장치입니다.
-          result: game.isNaturalResult
-              ? FinalCallPhoneScreens.result(
-                  nickname: resultNickname.isEmpty ? 'WINNER' : resultNickname,
-                  characterId: resultProfile?.characterId ?? 'frog',
-                  resultLabel: resultLabel,
-                )
-              : const SizedBox.shrink(),
-          content: RepaintBoundary(
-            child: game.showsEliminated
-                ? FinalCallSpectatorView(
-                    remainingTeamCount: game.remainingTeamCount,
-                    waitingForResult: game.isFinished,
-                  )
-                : FinalCallPhoneScreens.playing(
-                    controller: game,
-                    handRevealed: revealedRound == game.round,
-                    selectedCardId: selectedCardId,
-                    selectedFinalCardIds: selectedFinalCardIds,
-                    visibleCallerUid: visibleCallerUid,
-                    onRevealStarted: () {},
-                    onRevealCompleted: () =>
-                        setState(() => revealedRound = game.round),
-                    onSelectedCardChanged: _selectCard,
-                    onFinalCardSelected: (cardId) => setState(() {
-                      toggleFinalCallSelection(
-                        selected: selectedFinalCardIds,
-                        hand: game.hand,
-                        cardId: cardId,
-                      );
-                      _finalSelectionEdited = true;
-                    }),
-                    onCompleteTurn: _completeTurn,
-                    replacingCardId: replacingCardId,
-                    replacementInProgress: replacementInProgress,
-                    onExitRoom: () => unawaited(_leaveRoom()),
-                    regions: flowConfig.stepFor(stage).phoneRegions!,
-                  ),
-          ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            PhoneGameShell<FinalCallPhoneStage>(
+              flowConfig: flowConfig,
+              stage: stage,
+              stageRole: stage.shellRole,
+              roundNumber: game.round,
+              closingMessage: closingMessage,
+              introTextColor: Colors.white,
+              background: const FinalCallPopBackground(),
+              // 가로 회전 안내는 자리 배치 진입 전에 플랫폼 대기 화면에서 이미
+              // 보여 줍니다. 게임 내부에서 다시 띄우면 분배 연출이 늦어 보입니다.
+              waitingHint: null,
+              // 손패가 준비되고 펼치기가 끝나야 상단바가 등장합니다.
+              contentReady: game.showsEliminated || game.hand.isNotEmpty,
+              contentRevealed:
+                  game.showsEliminated || revealedRound == game.round,
+              onIntroCompleted: () {
+                if (mounted) setState(() => gameStartCompleted = true);
+              },
+              onRoundIntroCompleted: () {
+                if (mounted) setState(() => announcedRound = game.round);
+              },
+              topBar: FinalCallPhoneTopBar(
+                controller: game,
+                visibleCallerUid: visibleCallerUid,
+                onExitRoom: () => unawaited(_leaveRoom()),
+              ),
+              // 정상 승자/무승부가 확정된 경우에만 결과 위젯을 구성합니다.
+              // 수동 종료나 인원 부족 종료가 phase 분기 오류로 result에 도달해도
+              // 승자 없는 결과 화면이 노출되지 않게 하는 마지막 안전장치입니다.
+              result: game.isNaturalResult
+                  ? FinalCallPhoneScreens.result(
+                      nickname: resultNickname.isEmpty
+                          ? 'WINNER'
+                          : resultNickname,
+                      characterId: resultProfile?.characterId ?? 'frog',
+                      resultLabel: resultLabel,
+                    )
+                  : const SizedBox.shrink(),
+              content: RepaintBoundary(
+                child: game.showsEliminated
+                    ? FinalCallSpectatorView(
+                        remainingTeamCount: game.remainingTeamCount,
+                        waitingForResult: game.isFinished,
+                      )
+                    : FinalCallPhoneScreens.playing(
+                        controller: game,
+                        handRevealed: revealedRound == game.round,
+                        selectedCardId: selectedCardId,
+                        selectedFinalCardIds: selectedFinalCardIds,
+                        visibleCallerUid: visibleCallerUid,
+                        onRevealStarted: () {},
+                        onRevealCompleted: () =>
+                            setState(() => revealedRound = game.round),
+                        onSelectedCardChanged: _selectCard,
+                        onFinalCardSelected: (cardId) => setState(() {
+                          toggleFinalCallSelection(
+                            selected: selectedFinalCardIds,
+                            hand: game.hand,
+                            cardId: cardId,
+                          );
+                          _finalSelectionEdited = true;
+                        }),
+                        onCompleteTurn: _completeTurn,
+                        replacingCardId: replacingCardId,
+                        replacementInProgress: replacementInProgress,
+                        onExitRoom: () => unawaited(_leaveRoom()),
+                        regions: flowConfig.stepFor(stage).phoneRegions!,
+                      ),
+              ),
+            ),
+            // 태블릿이 소개와 카드 나누기를 보여 주는 동안의 안내입니다.
+            FinalCallPhoneDealing(
+              controller: game,
+              visible:
+                  stage == FinalCallPhoneStage.dealing && !game.showsEliminated,
+            ),
+          ],
         ),
       ),
     );

@@ -57,6 +57,18 @@ export interface YutMoveRecord {
   createdAt: number;
 }
 
+/** 낙: 6초 넘게 흔들어 윷이 판 밖으로 나간 기록입니다. */
+export interface YutFallRecord {
+  actorUid: string;
+  createdAt: number;
+}
+
+/** 휴대폰에서 고르는 중인 말과 결과입니다. 태블릿이 도착 칸을 미리 보여 줍니다. */
+export interface YutMovePreview {
+  pieceId: number;
+  poolIndex: number;
+}
+
 export interface YutPublicState {
   gameType: YutGameId;
   status: "playing" | "finished";
@@ -68,6 +80,8 @@ export interface YutPublicState {
   turnTeam: YutTeam | null;
   turnDeadlineAt: number | null;
   choiceCount: number;
+  /** 전략판: 이번에 고른 사람입니다. 무엇을 골랐는지는 공개 전까지 private에만 둡니다. */
+  choiceUids?: string[];
   players: Record<string, YutPlayer>;
   /** Classic mode keys pieces by player UID; strategy mode keys by team. */
   pieces: Record<string, YutPiece[]>;
@@ -78,6 +92,12 @@ export interface YutPublicState {
   history: YutRoll[];
   winnerUid: string | null;
   winningTeam: YutTeam | null;
+  /** 일반판: 말을 모두 내보낸 순서입니다. 끝나면 꼴찌까지 들어 있습니다. */
+  finishOrder?: string[];
+  /** 일반판: 지금 윷을 흔들기(누르기) 시작한 시각입니다. */
+  throwStartedAt?: number | null;
+  lastFall?: YutFallRecord | null;
+  preview?: YutMovePreview | null;
   interruption?: PublicGameInterruption;
   startedAt: number;
   updatedAt: number;

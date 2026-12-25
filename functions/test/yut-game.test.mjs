@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  applyClassicFall,
   applyClassicRoll,
+  beginClassicThrow,
+  isFallenThrow,
+  markPlayerEliminated,
+  previewYutMove,
   YUT_HOME,
   advancePath,
   autoMoveYut,
@@ -16,6 +21,26 @@ import {
 const players = ["a", "b", "c", "d"].map((uid, seatIndex) => ({
   uid, nickname: uid.toUpperCase(), characterId: "", seatIndex,
 }));
+
+/** 첫 순서는 무작위라, 순서를 보는 테스트는 a부터 시작하게 맞춥니다. */
+function classicGame(count = 4) {
+  const game = createYutGame("yut", players.slice(0, count), 1000);
+  game.public.turnUid = "a";
+  return game;
+}
+
+/** 다음 한 칸이면 집에 들어가는 자리로 옮겨 둡니다. */
+function nearHome(piece) {
+  Object.assign(piece, {position: 0, path: [...Array(19).keys()].map((n) => n + 1).concat(0), status: "onBoard"});
+}
+
+function finishPlayer(game, uid, now = 3000) {
+  const pub = game.public;
+  Object.assign(pub, {turnUid: uid, phase: "moving", pool: [{name: "do", steps: 1}]});
+  Object.assign(pub.pieces[uid][0], {position: YUT_HOME, path: [YUT_HOME], status: "finished"});
+  nearHome(pub.pieces[uid][1]);
+  return moveYutPiece(game, 1, 0, now);
+}
 
 function strategyGame() {
   return createYutGame("strategy_yut", players, 1000);
@@ -153,7 +178,7 @@ test("timeouts choose randomly, then move the leading piece automatically", () =
 });
 
 test("classic: the thrower's pieces are keyed by uid and back-do passes", () => {
-  const game = createYutGame("yut", players, 1000);
+  const game = classicGame();
   assert.equal(game.public.phase, "rolling");
   assert.deepEqual(Object.keys(game.public.pieces).sort(), ["a", "b", "c", "d"]);
   game.public.pool = [{name: "backDo", steps: -1}];
@@ -168,7 +193,8 @@ test("classic supports two, three, and four players", () => {
     const game = createYutGame("yut", players.slice(0, count), 1000);
     assert.equal(Object.keys(game.public.players).length, count);
     assert.equal(Object.keys(game.public.pieces).length, count);
-    assert.equal(game.public.turnUid, "a");
+    assert.ok(Object.values(game.public.pieces).every((pieces) => pieces.length === 2));
+    assert.ok(game.public.players[game.public.turnUid]);
   }
   for (const count of [1, 5]) {
     const roster = count === 5
@@ -179,7 +205,7 @@ test("classic supports two, three, and four players", () => {
 });
 
 test("classic two-player game rolls, moves and passes the turn in both directions", () => {
-  const game = createYutGame("yut", players.slice(0, 2), 1000);
+  const game = classicGame(2);
   const pub = game.public;
 
   assert.equal(applyClassicRoll(game, "a", 1500).actorUid, "a");
@@ -217,4 +243,132 @@ test("states read back from RTDB without empty arrays are repaired", () => {
   normalizeYutGame(game);
   assert.deepEqual(game.public.pool, []);
   assert.deepEqual(game.public.pieces.blue[0].path, []);
+});
+
+test("classic: the first turn is random", () => {
+  const firsts = new Set(Array.from({length: 200}, () => createYutGame("yut", players, 1000).public.turnUid));
+  assert.deepEqual([...firsts].sort(), ["a", "b", "c", "d"]);
+});
+
+test("classic: a finished player is ranked and skipped until one is left", () => {
+  const game = classicGame(3);
+  const pub = game.public;
+  const first = finishPlayer(game, "a");
+  assert.equal(first.type, "playerFinished");
+  assert.equal(first.rank, 1);
+  assert.equal(pub.status, "playing");
+  assert.equal(pub.turnUid, "b");
+  Object.assign(pub, {turnUid: "c", phase: "moving", pool: [{name: "do", steps: 1}]});
+  moveYutPiece(game, 0, 0, 3100);
+  assert.equal(pub.turnUid, "b", "the finished player no longer takes turns");
+  assert.equal(finishPlayer(game, "b").type, "winner");
+  assert.equal(pub.status, "finished");
+  assert.equal(pub.finishReason, "winner");
+  assert.equal(pub.winnerUid, "a");
+  assert.deepEqual(pub.finishOrder, ["a", "b", "c"]);
+});
+
+test("classic: finishing drops unused results", () => {
+  const game = classicGame(3);
+  const pub = game.public;
+  Object.assign(pub.pieces.a[0], {position: YUT_HOME, path: [YUT_HOME], status: "finished"});
+  nearHome(pub.pieces.a[1]);
+  Object.assign(pub, {phase: "moving", pool: [{name: "do", steps: 1}, {name: "mo", steps: 5}]});
+  moveYutPiece(game, 1, 0, 3000);
+  assert.deepEqual(pub.pool, []);
+  assert.equal(pub.turnUid, "b");
+});
+
+test("classic: holding longer than six seconds falls and loses the pool", () => {
+  const game = classicGame();
+  const pub = game.public;
+  pub.pool = [{name: "yut", steps: 4}];
+  beginClassicThrow(game, "a", 2000);
+  assert.equal(pub.throwStartedAt, 2000);
+  assert.equal(isFallenThrow(pub, 5900, 7900), false);
+  assert.equal(isFallenThrow(pub, 6000, 8000), false);
+  assert.equal(isFallenThrow(pub, 6001, 8001), true);
+  applyClassicFall(game, "a", 8100);
+  assert.equal(pub.lastFall.actorUid, "a");
+  assert.deepEqual(pub.pool, []);
+  assert.equal(pub.turnUid, "b");
+  assert.equal(pub.phase, "rolling");
+  assert.equal(pub.throwStartedAt, null);
+});
+
+test("classic: a timeout throws for an idle player but falls for one who never let go", () => {
+  const idle = classicGame();
+  timeoutYutTurn(idle, idle.public.turnDeadlineAt);
+  assert.equal(idle.public.lastRoll.actorUid, "a");
+  const stuck = classicGame();
+  beginClassicThrow(stuck, "a", 2000);
+  timeoutYutTurn(stuck, stuck.public.turnDeadlineAt);
+  assert.equal(stuck.public.lastRoll, null);
+  assert.equal(stuck.public.lastFall.actorUid, "a");
+});
+
+test("classic: a pause while shaking does not turn into a fall", () => {
+  const game = classicGame();
+  beginClassicThrow(game, "a", 2000);
+  game.public.turnDeadlineAt = 60000;
+  assert.equal(isFallenThrow(game.public, 0, 59000), false);
+  timeoutYutTurn(game, 60000);
+  assert.equal(game.public.lastRoll.actorUid, "a");
+});
+
+test("only the mover can preview, and the preview clears after the move", () => {
+  const game = classicGame();
+  const pub = game.public;
+  Object.assign(pub, {phase: "moving", pool: [{name: "gae", steps: 2}, {name: "backDo", steps: -1}]});
+  assert.throws(() => previewYutMove(game, "b", {pieceId: 0, poolIndex: 0}, 2000), {code: "failed-precondition"});
+  assert.throws(() => previewYutMove(game, "a", {pieceId: 0, poolIndex: 1}, 2000), {code: "invalid-argument"});
+  previewYutMove(game, "a", {pieceId: 0, poolIndex: 0}, 2000);
+  assert.deepEqual(pub.preview, {pieceId: 0, poolIndex: 0});
+  assert.equal(pub.pieces.a[0].status, "ready", "a preview never moves the piece");
+  moveYutPiece(game, 0, 0, 3000);
+  assert.equal(pub.preview, null);
+});
+
+test("the timeout move leads with the piece closest to home, not the longest path", () => {
+  const game = classicGame();
+  const pub = game.public;
+  Object.assign(pub.pieces.a[0], {position: 11, path: [...Array(11).keys()].map((n) => n + 1), status: "onBoard"});
+  Object.assign(pub.pieces.a[1], {position: 22, path: [1, 2, 3, 4, 5, 20, 21, 22], status: "onBoard"});
+  Object.assign(pub, {phase: "moving", pool: [{name: "do", steps: 1}]});
+  autoMoveYut(game, 2000);
+  assert.equal(pub.pieces.a[1].position, 27);
+  assert.equal(pub.pieces.a[0].position, 11);
+});
+
+test("classic: a leaver's pieces go away and the next seat plays", () => {
+  const game = classicGame();
+  const pub = game.public;
+  pub.turnUid = "c";
+  markPlayerEliminated(game, "c", 2000);
+  assert.equal(pub.pieces.c, undefined);
+  assert.equal(pub.turnUid, "d");
+  finishPlayer(game, "a");
+  markPlayerEliminated(game, "d", 4000);
+  assert.equal(pub.status, "finished", "one player left after a winner ends the ranking");
+  assert.deepEqual(pub.finishOrder, ["a", "b"]);
+});
+
+test("strategy: when the mover leaves, the teammate takes over the move", () => {
+  for (const phase of ["selecting", "moving"]) {
+    const game = strategyGame();
+    if (phase === "moving") reveal(game, 1);
+    assert.equal(game.public.turnUid, "a");
+    markPlayerEliminated(game, "a", 2500);
+    assert.equal(game.public.turnUid, "c");
+    assert.equal(game.public.phase, phase);
+  }
+});
+
+test("strategy: the public state shows who chose, never what they chose", () => {
+  const game = strategyGame();
+  submitStrategyChoice(game, "b", true, 1500);
+  assert.deepEqual(game.public.choiceUids, ["b"]);
+  assert.equal(JSON.stringify(game.public).includes("\"choice\""), false);
+  for (const uid of ["a", "c", "d"]) submitStrategyChoice(game, uid, false, 1600);
+  assert.deepEqual(game.public.choiceUids, []);
 });

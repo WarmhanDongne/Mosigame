@@ -9,6 +9,7 @@ import {
 } from "firebase-admin/database";
 import {assertOnboardingComplete} from
   "../auth/require-complete-onboarding.js";
+import {canUseCharacter} from "../common/collectible-characters.js";
 import {
   RecoveryRoom,
   registerRecoveryFailure,
@@ -102,7 +103,13 @@ const ROOM_CHARACTER_IDS = new Set([
   "bear", "bee", "cat", "crab", "deer", "elephant", "frog", "giraffe",
   "hedgehog", "kindbear", "octopus", "owl", "penguin", "rabbit", "shark",
   "snake", "whale",
+  // 도전과제·상점 캐릭터입니다. 보유 여부는 입장할 때 따로 확인합니다.
+  "dubaicookie", "bubbletea", "tteokbokki", "pudding", "donut", "onigiri",
+  "icepop", "macaron", "eiffel", "pyramid", "pisa", "moai", "bigben",
+  "liberty", "windmill", "cheomseongdae",
 ]);
+// 가지지 않은 캐릭터로 새로 들어온 사람에게 줍니다. 첫 프로필의 기본값과 같습니다.
+const DEFAULT_ROOM_CHARACTER_ID = "cat";
 
 type SaveSeatIndexesData = {
   presenceProtocol?: unknown;
@@ -271,6 +278,11 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
       expectedConnectionSeq: request.data?.expectedConnectionSeq,
     };
 
+    // 가지지 않은 캐릭터여도 입장은 막지 않습니다. 앱은 답을 받지 못한 입장
+    // 요청을 보관했다가 되풀이하므로, 거절하면 그 방에 계속 못 들어옵니다.
+    const allowedCharacterId = await canUseCharacter(uid, characterId) ?
+      characterId : null;
+
     const database = getDatabase();
     const roomRef = database.ref(`rooms/${roomCode}`);
     let rejection: HttpsError | null = null;
@@ -339,10 +351,14 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
         const effectiveNickname = keepExistingProfile &&
           existingPlayer && typeof existingPlayer.nickname === "string" ?
           existingPlayer.nickname : nickname;
-        const effectiveCharacterId = keepExistingProfile &&
-          existingPlayer && typeof existingPlayer.characterId === "string" &&
+        const existingCharacterId =
+          typeof existingPlayer?.characterId === "string" &&
           ROOM_CHARACTER_IDS.has(existingPlayer.characterId) ?
-          existingPlayer.characterId : characterId;
+            existingPlayer.characterId : null;
+        const effectiveCharacterId =
+          (keepExistingProfile ? existingCharacterId : null) ??
+          allowedCharacterId ?? existingCharacterId ??
+          DEFAULT_ROOM_CHARACTER_ID;
         const profileConflict = roomProfileConflict(
           players, uid, effectiveNickname, effectiveCharacterId, now,
         );
@@ -403,7 +419,7 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
         players[uid] = {
           uid,
           nickname,
-          characterId,
+          characterId: effectiveCharacterId,
           isConnected: true,
           lastSeen: now,
           membershipId: newMembershipId,

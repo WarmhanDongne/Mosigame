@@ -39,8 +39,8 @@ class TabletGameSettingsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = MosiGameModalTheme.fromName(
-      provider.selectedGame?.name,
+    final theme = MosiGameModalTheme.forGame(
+      provider.selectedGame?.id,
     ).resolve(context);
     final code = provider.roomCode ?? '';
     return MosiGameModalFrame(
@@ -200,9 +200,9 @@ class _GameInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     final game = provider.selectedGame;
     final players = provider.players.where((p) => p.isPlayer).length;
-    final gameId = _gameIdFromName(game?.name);
+    final gameId = game?.id ?? '';
     return MosiCreamPanel(
-      theme: MosiGameModalTheme.fromName(game?.name),
+      theme: MosiGameModalTheme.forGame(gameId),
       child: Column(
         children: [
           Align(
@@ -223,14 +223,14 @@ class _GameInfo extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           MosiGameCover(
-            gameId: gameId ?? '',
+            gameId: gameId,
             width: 170,
             fallbackName: game?.name,
             fallbackImageUrl: game?.imageUrl,
           ),
           const SizedBox(height: 12),
           Text(
-            gameId != null
+            MosiGameArt.isKnown(gameId)
                 ? MosiGameArt.of(gameId).koreanName
                 : game?.name ??
                       GameLocale.select(
@@ -264,23 +264,6 @@ class _GameInfo extends StatelessWidget {
       ),
     );
   }
-}
-
-/// 표지 그림을 고르려고 게임 이름에서 id를 추정합니다.
-String? _gameIdFromName(String? name) {
-  final lower = (name ?? '').toLowerCase();
-  if (lower.contains('liar') || lower.contains('라이어')) return 'liars_poker';
-  if (lower.contains('final') || lower.contains('파이널')) return 'final_call';
-  if (lower.contains('mafia') || lower.contains('마피아')) return 'mafia';
-  if (lower.contains('hold') || lower.contains('홀덤')) return 'holdem';
-  if (lower.contains('russian') ||
-      lower.contains('러시안') ||
-      lower.contains('俄罗斯') ||
-      lower.contains('俄羅斯')) {
-    return 'russian_roulette';
-  }
-  if (lower.contains('eleven') || lower.contains('일레븐')) return 'eleven';
-  return null;
 }
 
 class _RoomInfo extends StatefulWidget {
@@ -436,9 +419,7 @@ class _RoomInfoState extends State<_RoomInfo> {
         ];
         final online = counted.where((player) => player.isConnected).length;
         return MosiCreamPanel(
-          theme: MosiGameModalTheme.fromName(
-            widget.provider.selectedGame?.name,
-          ),
+          theme: MosiGameModalTheme.forGame(widget.provider.selectedGame?.id),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -766,10 +747,7 @@ class _RemoveButton extends StatelessWidget {
                       BoxShadow(color: MosiColors.ink, offset: Offset(3, 3)),
                     ],
             ),
-            child: AnimatedSwitcher(
-              duration: MosiMotion.fade,
-              child: label,
-            ),
+            child: AnimatedSwitcher(duration: MosiMotion.fade, child: label),
           ),
         ),
       ),

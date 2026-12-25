@@ -5,16 +5,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/preview/shared_buttons_preview.dart' as buttons;
-import 'package:project00/preview/final_call_result_palette_preview.dart'
-    as result;
 import 'package:project00/preview/russian_roulette_palette_preview.dart'
     as roulette;
 import 'package:project00/preview/eleven_palette_preview.dart' as eleven;
 import 'package:project00/preview/liars_palette_preview.dart' as liars;
 import 'package:project00/preview/final_call_palette_preview.dart'
     as final_call;
-import 'package:project00/preview/game_presentation_preview.dart'
-    as presentation;
 import 'package:project00/preview/penalty_palette_preview.dart' as penalty;
 import 'package:project00/preview/tutorial_end_palette_preview.dart' as end;
 
@@ -38,12 +34,10 @@ void main() {
   });
   final entries = <String, Widget Function()>{
     'buttons': buttons.buildPreview,
-    'result': result.buildPreview,
     'roulette': roulette.buildPreview,
     'eleven': eleven.buildPreview,
     'liars': liars.buildPreview,
     'finalCall': final_call.buildPreview,
-    'presentation': presentation.buildPreview,
     'penalty': penalty.buildPreview,
     'end': end.buildPreview,
   };

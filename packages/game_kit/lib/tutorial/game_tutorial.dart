@@ -186,7 +186,7 @@ abstract class GameTutorial {
   String get gameId;
 
   /// 방 튜토리얼 세션(`rooms/{roomCode}/tutorial/session.gameId`)·휴대폰 응답 칸·
-  /// 완료 기록(`tutorialProgress/{uid}/{progressId}`)에 쓰는 키입니다.
+  /// 완료 기록(`tutorialProgress/{uid}/games/{progressId}`)에 쓰는 키입니다.
   ///
   /// 기본값은 [gameId]입니다. 한 게임이 튜토리얼을 둘 이상 둘 때(예: 1분 요약과
   /// 첫 플레이 튜토리얼) 서로 다른 값을 주어 휴대폰이 어느 튜토리얼인지 알고,
@@ -288,7 +288,7 @@ Future<bool?> showStandaloneGameTutorial({
   required GameTutorial tutorial,
   required GameTutorialStandaloneDevice device,
 }) async {
-  final parameters = {'game_id': tutorial.progressId, 'source': 'manual'};
+  final parameters = {'game_id': tutorial.gameId, 'source': 'manual'};
   UsageTelemetry.emit(
     MosigameAnalyticsEvent.tutorialStart,
     parameters: parameters,
@@ -344,7 +344,7 @@ Future<bool> showSharedRoomGameTutorial({
   if (!_openingSharedTutorials.add(key)) return false;
   final service = GameTutorialService(roomCode);
   var opened = false, presented = false, completed = false;
-  final parameters = {'game_id': tutorial.progressId, 'source': 'manual'};
+  final parameters = {'game_id': tutorial.gameId, 'source': 'manual'};
   try {
     await service.open(
       gameId: tutorial.progressId,
@@ -596,16 +596,18 @@ class _GameTutorialStandalonePageState
                   child: Semantics(
                     button: true,
                     label: _t('닫기', 'Close', '关闭', '關閉'),
-                    child: MosiPressSink(child: IconButton.filled(
-                      key: const ValueKey('standalone-tutorial-close'),
-                      onPressed: _close,
-                      style: IconButton.styleFrom(
-                        backgroundColor: _cream,
-                        foregroundColor: _ink,
-                        side: const BorderSide(color: _ink, width: 2),
+                    child: MosiPressSink(
+                      child: IconButton.filled(
+                        key: const ValueKey('standalone-tutorial-close'),
+                        onPressed: _close,
+                        style: IconButton.styleFrom(
+                          backgroundColor: _cream,
+                          foregroundColor: _ink,
+                          side: const BorderSide(color: _ink, width: 2),
+                        ),
+                        icon: const Icon(Icons.close_rounded),
                       ),
-                      icon: const Icon(Icons.close_rounded),
-                    )),
+                    ),
                   ),
                 ),
               ),
@@ -739,29 +741,35 @@ class _StandaloneComplete extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: MosiPressSink(child: OutlinedButton(
-                            key: const ValueKey('standalone-tutorial-replay'),
-                            onPressed: onReplay,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: _cream,
-                              side: const BorderSide(color: _cream, width: 2),
-                              minimumSize: const Size.fromHeight(54),
+                          child: MosiPressSink(
+                            child: OutlinedButton(
+                              key: const ValueKey('standalone-tutorial-replay'),
+                              onPressed: onReplay,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: _cream,
+                                side: const BorderSide(color: _cream, width: 2),
+                                minimumSize: const Size.fromHeight(54),
+                              ),
+                              child: Text(
+                                _t('다시 보기', 'Replay', '重新观看', '重新觀看'),
+                              ),
                             ),
-                            child: Text(_t('다시 보기', 'Replay', '重新观看', '重新觀看')),
-                          )),
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: MosiPressSink(child: FilledButton(
-                            key: const ValueKey('standalone-tutorial-done'),
-                            onPressed: onClose,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: _lime,
-                              foregroundColor: _ink,
-                              minimumSize: const Size.fromHeight(54),
+                          child: MosiPressSink(
+                            child: FilledButton(
+                              key: const ValueKey('standalone-tutorial-done'),
+                              onPressed: onClose,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: _lime,
+                                foregroundColor: _ink,
+                                minimumSize: const Size.fromHeight(54),
+                              ),
+                              child: Text(_t('닫기', 'Done', '完成', '完成')),
                             ),
-                            child: Text(_t('닫기', 'Done', '完成', '完成')),
-                          )),
+                          ),
                         ),
                       ],
                     ),

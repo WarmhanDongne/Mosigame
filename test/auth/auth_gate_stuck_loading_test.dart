@@ -12,6 +12,8 @@ import 'package:project00/platform/auth/widgets/auth_design.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/phone_view.dart';
+
 //=======================끝나지 않는 로딩 막기==============================
 // 2026-08-22 실기기에서 앱이 스피너에서 멈춰 아무것도 못 하는 일이 있었습니다.
 // 애플로 로그인한 계정의 온보딩 값을 앱이 읽지 못해, 복구 화면과 스피너를
@@ -28,6 +30,7 @@ void main() {
   );
 
   testWidgets('저장된 로그인 확인 중에는 로그인 화면을 먼저 그리지 않는다', (tester) async {
+    usePhoneView(tester);
     final stalled = StreamController<User?>();
     addTearDown(stalled.close);
     await tester.pumpWidget(
@@ -45,6 +48,7 @@ void main() {
   });
 
   testWidgets('회원가입 상태가 오지 않으면 다시 시도 화면으로 넘어간다', (tester) async {
+    usePhoneView(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: AuthGate(
@@ -74,6 +78,7 @@ void main() {
   });
 
   testWidgets('회원가입 상태가 제때 오면 스피너가 지나간다', (tester) async {
+    usePhoneView(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: AuthGate(
@@ -104,6 +109,7 @@ void main() {
   });
 
   testWidgets('로그인 복원이 멈추면 저장된 세션을 비운다', (tester) async {
+    usePhoneView(tester);
     // 앱 번들 id·서명 팀이 바뀐 뒤 키체인 세션을 못 읽으면 스트림이 아무 값도
     // 주지 않습니다. 그때는 세션을 비워 로그인 화면으로 되돌립니다.
     var clearedSession = 0;

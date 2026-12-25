@@ -68,6 +68,10 @@ class $AssetsGamesFinalCallSoundsGen {
   String get background =>
       'packages/game_final_call/assets/games/final_call/sounds/background.m4a';
 
+  /// File path: assets/games/final_call/sounds/four_card.mp3
+  String get fourCard =>
+      'packages/game_final_call/assets/games/final_call/sounds/four_card.mp3';
+
   /// File path: assets/games/final_call/sounds/heartbreak.mp3
   String get heartbreak =>
       'packages/game_final_call/assets/games/final_call/sounds/heartbreak.mp3';
@@ -96,6 +100,7 @@ class $AssetsGamesFinalCallSoundsGen {
   List<String> get values => [
     aGitkeep,
     background,
+    fourCard,
     heartbreak,
     voiceCall,
     voiceDraw,
@@ -108,13 +113,13 @@ class $AssetsGamesFinalCallSoundsGen {
 class $AssetsGamesFinalCallImagesLayoutGen {
   const $AssetsGamesFinalCallImagesLayoutGen();
 
-  /// File path: assets/games/final_call/images/layout/chair.png
+  /// File path: assets/games/final_call/images/layout/chair.webp
   AssetGenImage get chair =>
-      const AssetGenImage('assets/games/final_call/images/layout/chair.png');
+      const AssetGenImage('assets/games/final_call/images/layout/chair.webp');
 
-  /// File path: assets/games/final_call/images/layout/table.png
+  /// File path: assets/games/final_call/images/layout/table.webp
   AssetGenImage get table =>
-      const AssetGenImage('assets/games/final_call/images/layout/table.png');
+      const AssetGenImage('assets/games/final_call/images/layout/table.webp');
 
   /// List of all assets
   List<AssetGenImage> get values => [chair, table];

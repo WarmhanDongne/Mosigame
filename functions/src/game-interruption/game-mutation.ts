@@ -1,4 +1,6 @@
 /* eslint-disable require-jsdoc, valid-jsdoc, max-len */
+import {markGameUsage} from "../progress/game-usage.js";
+import {buildGameResult, GameResult} from "../progress/play-record.js";
 import {operationFingerprint} from "../room/session-contract.js";
 import {beginRecoveryPause, clearFinishedRecovery, recoveryTimer, RecoveryGame, RecoveryRoom} from "./recovery-state.js";
 
@@ -39,6 +41,7 @@ export function finalizeGameMutation(room: RecoveryRoom, before: RecoveryGame | 
     game.public.turnSeq = 1;
     game.public.dataSeq = 1;
     game.public.resumeEpoch = 0;
+    markGameUsage(room as Parameters<typeof markGameUsage>[0], now, false);
     beginRecoveryPause(room, now, now, "initialReadiness");
   } else {
     game.public.gameInstanceId = before!.public.gameInstanceId;
@@ -59,6 +62,12 @@ export function finalizeGameMutation(room: RecoveryRoom, before: RecoveryGame | 
       gameInstanceId: game.public.gameInstanceId, phaseSeq: game.public.phaseSeq,
       turnSeq: game.public.turnSeq, dataSeq: game.public.dataSeq,
     };
+  }
+  if (!newGame && before!.public.status === "playing" && game.public.status === "finished") {
+    // 같은 트랜잭션에 결과를 남겨, 바로 다시 시작해도 기록이 사라지지 않게 합니다.
+    const result = buildGameResult(room as Parameters<typeof buildGameResult>[0], now);
+    if (result) (room as RecoveryRoom & {lastResult?: GameResult}).lastResult = result;
+    markGameUsage(room as Parameters<typeof markGameUsage>[0], now, true);
   }
   clearFinishedRecovery(game);
 }

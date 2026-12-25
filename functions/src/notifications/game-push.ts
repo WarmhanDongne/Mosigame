@@ -44,14 +44,18 @@ async function sendToParticipants(kind: PushKind, uids: string[]): Promise<void>
   }
 }
 
-async function currentRoom(roomCode: string): Promise<GameRoom | null> {
-  return (await getDatabase().ref(`rooms/${roomCode}`).get()).val() as GameRoom | null;
+/** 받을 사람을 고르는 데 쓰는 세 곳만 읽습니다. 명령 기록까지 있는 방 전체는 내려받지 않습니다. */
+async function currentRoom(roomCode: string): Promise<GameRoom> {
+  const room = getDatabase().ref(`rooms/${roomCode}`);
+  const [status, players, game] = await Promise.all(
+    ["status", "players", "game/public"].map(async (path) => (await room.child(path).get()).val()));
+  return {status: status ?? undefined, players: players ?? undefined, game: {public: game ?? undefined}};
 }
 
 async function dispatchStatus(roomCode: string, kind: "gameStarted" | "gameFinished"): Promise<void> {
   const room = await currentRoom(roomCode);
-  const gameInstanceId = room?.game?.public?.gameInstanceId;
-  if (!room || !gameInstanceId) return;
+  const gameInstanceId = room.game?.public?.gameInstanceId;
+  if (!gameInstanceId) return;
   const recipients = eventRecipients(kind, room, Date.now());
   if (recipients.length === 0) return;
   const marker = getDatabase().ref(`rooms/${roomCode}/pushDispatch/${kind}`);
@@ -77,7 +81,6 @@ export const pushGameTurn = onValueWritten({
   if (before === after || typeof after !== "number" || after <= Date.now()) return;
   const roomCode = event.params.roomCode;
   const room = await currentRoom(roomCode);
-  if (!room) return;
   const recipients = eventRecipients("yourTurn", room, Date.now());
   const pub = room.game?.public;
   if (recipients.length !== 1 || !pub?.gameInstanceId || !pub.turnSeq || !pub.turnUid) return;

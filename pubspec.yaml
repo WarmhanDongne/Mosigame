@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.1+9
+version: 1.0.4+12
 
 environment:
   sdk: ^3.12.2
@@ -26,8 +26,6 @@ workspace:
   - packages/game_template
   - packages/game_liars_poker
   - packages/game_final_call
-  - packages/game_mafia
-  - packages/game_holdem
   - packages/game_yut
   - packages/game_russian_roulette
   - packages/game_eleven
@@ -46,8 +44,6 @@ dependencies:
   game_kit: any
   game_liars_poker: any
   game_final_call: any
-  game_mafia: any
-  game_holdem: any
   game_yut: any
   game_russian_roulette: any
   game_eleven: any
@@ -115,15 +111,8 @@ flutter:
 
   assets:
     - assets/images/seasonal/
-    - assets/images/backgrounds/
     - assets/images/button/
     - assets/images/logo/
-    - assets/images/others/
-    - assets/images/widgets/layout/
-    - assets/lobby_cinematic/liars/
-    - assets/lobby_cinematic/final_call/
-    - assets/lobby_cinematic/russian_roulette/
-    - assets/lobby_cinematic/eleven/
     - assets/l10n/
     - assets/sounds/
     - shorebird.yaml
@@ -165,9 +154,6 @@ flutter:
     - family: BebasNeue
       fonts:
         - asset: assets/fonts/BebasNeue-Regular.ttf
-    - family: Caprasimo
-      fonts:
-        - asset: assets/fonts/Caprasimo-Regular.ttf
     - family: BodoniModa
       fonts:
         - asset: assets/fonts/BodoniModa-Variable.ttf

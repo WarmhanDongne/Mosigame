@@ -12,6 +12,7 @@ import 'package:game_final_call/game_copy.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/providers/game_controller.dart';
+import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_final_call/shared/widgets/card_view.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/localization/game_locale.dart';
@@ -101,83 +102,86 @@ class _TurnStartAction extends StatelessWidget {
         onCall: onCall,
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          FinalCallCopy.whereToDraw,
-          textAlign: TextAlign.center,
-          style: finalCallPopText(
-            15,
-            color: MosiColorTheme.of(
-              context,
-            ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
-            mosiTheme: MosiColorTheme.of(context),
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            FinalCallCopy.whereToDraw,
+            textAlign: TextAlign.center,
+            style: finalCallPopText(
+              15,
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
+              mosiTheme: MosiColorTheme.of(context),
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _SourceButton(
-                label: FinalCallCopy.deck,
-                semanticLabel: GameLocale.select(
-                  ko: '덱에서 새 카드 가져오기',
-                  en: 'Draw a new card from the deck',
-                  zhHans: '从牌堆抽一张新牌',
-                  zhHant: '從牌堆抽一張新牌',
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _SourceButton(
+                  label: FinalCallCopy.deck,
+                  semanticLabel: GameLocale.select(
+                    ko: '덱에서 새 카드 가져오기',
+                    en: 'Draw a new card from the deck',
+                    zhHans: '从牌堆抽一张新牌',
+                    zhHant: '從牌堆抽一張新牌',
+                  ),
+                  onPressed: canDraw && controller.deckRemainingCount > 0
+                      ? () => onDraw('deck')
+                      : null,
+                  card: const FinalCallCardBack(width: 44),
                 ),
-                onPressed: canDraw && controller.deckRemainingCount > 0
-                    ? () => onDraw('deck')
-                    : null,
-                card: const FinalCallCardBack(width: 44),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _SourceButton(
-                label: FinalCallCopy.publicCard,
-                semanticLabel: GameLocale.select(
-                  ko: '공개 카드 가져오기',
-                  en: 'Take the face-up card',
-                  zhHans: '拿取明牌',
-                  zhHant: '拿取明牌',
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SourceButton(
+                  label: FinalCallCopy.publicCard,
+                  semanticLabel: GameLocale.select(
+                    ko: '공개 카드 가져오기',
+                    en: 'Take the face-up card',
+                    zhHans: '拿取明牌',
+                    zhHant: '拿取明牌',
+                  ),
+                  onPressed: canDraw && discard != null
+                      ? () => onDraw('discard')
+                      : null,
+                  card: discard == null
+                      ? const SizedBox(width: 44, height: 62)
+                      : FinalCallCardFace(card: discard, width: 44),
                 ),
-                onPressed: canDraw && discard != null
-                    ? () => onDraw('discard')
-                    : null,
-                card: discard == null
-                    ? const SizedBox(width: 44, height: 62)
-                    : FinalCallCardFace(card: discard, width: 44),
               ),
-            ),
-          ],
-        ),
-        const Spacer(),
-        if (lastSwap)
-          FinalCallPopBox(
-            color: MosiColorTheme.of(
-              context,
-            ).pick(MosiColorRole.surface, FinalCallColors.lilac),
-            radius: 16,
-            borderWidth: 3,
-            shadowDepth: 0,
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              FinalCallCopy.lastSwap,
-              textAlign: TextAlign.center,
-              style: finalCallPopText(
-                15,
-                mosiTheme: MosiColorTheme.of(context),
-              ),
-            ),
-          )
-        else
-          FinalCallHoldToCallButton(
-            enabled: controller.canCall,
-            onCall: onCall,
+            ],
           ),
-      ],
+          const Spacer(),
+          if (lastSwap)
+            FinalCallPopBox(
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.surface, FinalCallColors.lilac),
+              radius: 16,
+              borderWidth: 3,
+              shadowDepth: 0,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                FinalCallCopy.lastSwap,
+                textAlign: TextAlign.center,
+                style: finalCallPopText(
+                  15,
+                  mosiTheme: MosiColorTheme.of(context),
+                ),
+              ),
+            )
+          else
+            FinalCallHoldToCallButton(
+              enabled: controller.canCall,
+              onCall: onCall,
+              compact: box.maxHeight < FinalCallHoldToCallButton.roomyPanel,
+            ),
+        ],
+      ),
     );
   }
 }
@@ -227,9 +231,14 @@ class FinalCallHoldToCallButton extends StatefulWidget {
     super.key,
     required this.enabled,
     required this.onCall,
+    this.compact = false,
     this.fourCard = false,
   });
 
+  /// 조작 패널이 이보다 낮으면(작은 휴대폰) 버튼을 줄입니다.
+  static const double roomyPanel = 250;
+
+  final bool compact;
   final bool enabled;
   final VoidCallback onCall;
 
@@ -297,7 +306,11 @@ class _FinalCallHoldToCallButtonState extends State<FinalCallHoldToCallButton>
               final depth = enabled ? 5 - 4 * _hold.value : 0.0;
               final fourCard = widget.fourCard;
               final button = SizedBox(
-                height: fourCard ? 132 : 67,
+                height: fourCard
+                    ? 132
+                    : widget.compact
+                    ? 67
+                    : 104,
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
                     5 - depth,
@@ -309,7 +322,7 @@ class _FinalCallHoldToCallButtonState extends State<FinalCallHoldToCallButton>
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       color: FinalCallColors.red,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(52),
                       border: Border.all(
                         color: MosiColorTheme.of(
                           context,
@@ -350,7 +363,11 @@ class _FinalCallHoldToCallButtonState extends State<FinalCallHoldToCallButton>
                             Text(
                               'CALL!',
                               style: finalCallPopText(
-                                fourCard ? 36 : 26,
+                                fourCard
+                                    ? 36
+                                    : widget.compact
+                                    ? 26
+                                    : 38,
                                 color: Colors.white,
                                 height: 1.1,
                                 shadows: finalCallPopOutline(
@@ -376,7 +393,7 @@ class _FinalCallHoldToCallButtonState extends State<FinalCallHoldToCallButton>
                 ),
               );
               if (!fourCard || !enabled) return button;
-              return _GoldPulseRing(radius: 18, child: button);
+              return _GoldPulseRing(radius: 52, child: button);
             },
           ),
         ),
@@ -911,271 +928,156 @@ class _PendingCardEntry extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// ③ 다른 사람 차례: 내 점수와 차례 순서
-// ---------------------------------------------------------------------------
+/// 내 차례가 아닐 때의 패널입니다. 지금 누구 차례인지 얼굴로 보여 줍니다.
 class FinalCallWaitingPanel extends StatelessWidget {
   const FinalCallWaitingPanel({super.key, required this.controller});
 
   final FinalCallController controller;
 
-  /// 서버와 같은 규칙(생존자 좌석 오름차순, 순환)으로 지금 차례부터 나열합니다.
-  /// CALL 이후 마지막 교체에서는 아직 교체하지 않은 사람만 남깁니다.
-  List<FinalCallPlayer> _turnOrder() {
-    final alive =
-        controller.players.values
-            .where((player) => player.status == 'alive')
-            .toList()
-          ..sort((left, right) => left.seatIndex.compareTo(right.seatIndex));
-    final start = alive.indexWhere(
-      (player) => player.uid == controller.turnUid,
-    );
-    final rotated = start < 0
-        ? alive
-        : [...alive.sublist(start), ...alive.sublist(0, start)];
-    if (controller.phase != 'finalTurns') return rotated;
-    final pending = controller.finalTurnPendingUids.toSet();
-    return [
-      for (final player in rotated)
-        if (player.uid == controller.turnUid || pending.contains(player.uid))
-          player,
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
-    final score = finalCallBestCombination(controller.hand).score;
-    final myTeam = controller.myTeam;
-    final order = _turnOrder();
-    // 포카드면 다음 내 차례에 바로 CALL하도록 순서표에서 내 줄을 강조하고,
-    // 다른 사람이 먼저 CALL하면 효과가 없다는 점을 짧게 알립니다.
-    final fourCard = controller.holdsFourCard;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
+    final game = controller;
+    final revealing = game.phase == 'roundResult';
+    if (revealing) return _RevealRows(controller: game);
+    final caller = game.phase == 'callerSubmit'
+        ? game.players[game.callerUid]
+        : null;
+    final player = caller ?? game.turnPlayer;
+    if (player == null) {
+      return Center(
+        child: Text(
+          GameLocale.select(
+            ko: '태블릿을 봐 주세요',
+            en: 'Watch the tablet',
+            zhHans: '请看平板',
+            zhHant: '請看平板',
+          ),
+          style: finalCallPopText(18),
+        ),
+      );
+    }
+    final note = caller != null
+        ? GameLocale.select(
+            ko: '모두 한 번씩만 더 바꿔요',
+            en: 'Everyone swaps once more',
+            zhHans: '每人再换一次',
+            zhHant: '每人再換一次',
+          )
+        : player.team == game.myTeam && player.uid != game.uid
+        ? GameLocale.select(
+            ko: '내 짝꿍이에요',
+            en: 'Your partner',
+            zhHans: '是你的队友',
+            zhHant: '是你的隊友',
+          )
+        : game.holdsFourCard
+        ? FinalCallCopy.fourCardCallNext
+        : '';
+    return LayoutBuilder(
+      builder: (context, box) {
+        final face = (box.maxHeight * .42).clamp(56.0, 108.0);
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              FinalCallCopy.myScore,
-              style: finalCallPopText(
-                15,
-                color: MosiColorTheme.of(
-                  context,
-                ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
-                mosiTheme: MosiColorTheme.of(context),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              transitionBuilder: (child, animation) => ScaleTransition(
+                scale: CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutBack,
+                ),
+                child: child,
+              ),
+              child: ShowPhoneFace(
+                key: ValueKey(player.uid),
+                characterId: player.characterId,
+                size: face,
+                ringWidth: 6,
+                ring: finalCallTeamColor(player.team),
               ),
             ),
-            const Spacer(),
-            if (fourCard) ...[
-              FinalCallPopTag(
-                label: FinalCallCopy.fourCardBadge,
-                fontSize: 12,
-                borderWidth: 2.5,
+            const SizedBox(height: 14),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                caller != null
+                    ? FinalCallCopy.callBy(caller.nickname)
+                    : FinalCallCopy.turnOf(player.nickname),
+                maxLines: 1,
+                style: finalCallPopText(24, height: 1.2),
               ),
-              const SizedBox(width: 6),
+            ),
+            if (note.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                note,
+                textAlign: TextAlign.center,
+                style: finalCallPopText(
+                  14,
+                  height: 1.35,
+                  color: FinalCallColors.muted,
+                ),
+              ),
             ],
-            Text(
-              '$score',
-              style: finalCallPopText(
-                44,
-                color: MosiColorTheme.of(
-                  context,
-                ).pick(MosiColorRole.primary, FinalCallColors.violet),
-                height: 1,
-                shadows: finalCallPopOutline(2, MosiColorTheme.of(context)),
-                mosiTheme: MosiColorTheme.of(context),
-              ),
-            ),
           ],
-        ),
-        const SizedBox(height: 8),
-        Container(
-          height: 3,
-          decoration: BoxDecoration(
-            color: MosiColorTheme.of(
-              context,
-            ).pick(MosiColorRole.surface, FinalCallColors.lilac),
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (fourCard) ...[
-          FinalCallPopBox(
-            color: FinalCallColors.yellow,
-            radius: 14,
-            borderWidth: 3,
-            shadowDepth: 0,
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-            child: Column(
-              children: [
-                Text(
-                  FinalCallCopy.fourCardReady,
-                  style: finalCallPopText(
-                    16,
-                    mosiTheme: MosiColorTheme.of(context),
-                  ),
-                ),
-                Text(
-                  FinalCallCopy.fourCardCallNext,
-                  textAlign: TextAlign.center,
-                  style: finalCallPopText(
-                    11.5,
-                    height: 1.3,
-                    mosiTheme: MosiColorTheme.of(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-        Text(
-          FinalCallCopy.turnOrder,
-          style: finalCallPopText(
-            14,
-            color: MosiColorTheme.of(
-              context,
-            ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
-            mosiTheme: MosiColorTheme.of(context),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: finalCallPhonePanelWidth - 28,
-              child: Column(
-                children: [
-                  for (var index = 0; index < order.length; index++)
-                    _TurnOrderRow(
-                      player: order[index],
-                      isCurrent:
-                          index == 0 && order[index].uid == controller.turnUid,
-                      // 내 줄은 '나'로 충분해 몇 번째 뒤인지는 적지 않습니다.
-                      note: order[index].uid == controller.turnUid
-                          ? FinalCallCopy.now
-                          : order[index].uid == controller.uid
-                          ? (fourCard
-                                ? index == 1
-                                      ? FinalCallCopy.fourCardNextCall
-                                      : FinalCallCopy.fourCardCallReady
-                                : null)
-                          : order[index].team == myTeam
-                          ? FinalCallCopy.partner
-                          : null,
-                      isMe: order[index].uid == controller.uid,
-                      fourCard: fourCard && order[index].uid == controller.uid,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (fourCard)
-          Text(
-            FinalCallCopy.fourCardOthersFirst,
-            textAlign: TextAlign.center,
-            style: finalCallPopText(
-              10.5,
-              color: MosiColorTheme.of(
-                context,
-              ).resolve(const Color(0xFFD93A40)),
-              height: 1.35,
-              mosiTheme: MosiColorTheme.of(context),
-            ),
-          ),
-      ],
+        );
+      },
     );
   }
 }
 
-class _TurnOrderRow extends StatelessWidget {
-  const _TurnOrderRow({
-    required this.player,
-    required this.isCurrent,
-    required this.note,
-    required this.isMe,
-    this.fourCard = false,
-  });
-
-  /// 포카드를 들고 있는 내 줄을 노랗게 강조합니다.
-  final bool fourCard;
-  final FinalCallPlayer player;
-  final bool isCurrent;
-  final String? note;
-  final bool isMe;
+/// 태블릿이 카드를 공개하는 동안 모두의 점수 자리를 보여 줍니다.
+///
+/// 점수는 태블릿 공개가 끝나기 전에 알 수 없게 '?'로 둡니다.
+class _RevealRows extends StatelessWidget {
+  const _RevealRows({required this.controller});
+  final FinalCallController controller;
 
   @override
   Widget build(BuildContext context) {
-    final teamColor = finalCallTeamColor(player.team);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: isCurrent
-            ? Color.lerp(Colors.white, teamColor, 0.16)
-            : fourCard
-            ? MosiColorTheme.of(context).resolve(const Color(0xFFFFF4CC))
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isCurrent
-              ? MosiColorTheme.of(
-                  context,
-                ).pick(MosiColorRole.text, FinalCallColors.ink)
-              : fourCard
-              ? FinalCallColors.yellow
-              : Colors.transparent,
-          width: 2,
-        ),
-      ),
-      child: Row(
-        children: [
-          FinalCallPopAvatar(
-            characterId: player.characterId,
-            color: teamColor,
-            size: 26,
-            borderWidth: 2,
-          ),
-          const SizedBox(width: 8),
+    final players =
+        controller.players.values
+            .map((p) => controller.displayedPlayer(p.uid) ?? p)
+            .where((p) => p.status == 'alive')
+            .toList()
+          ..sort((a, b) => a.seatIndex.compareTo(b.seatIndex));
+    return Column(
+      children: [
+        for (final p in players)
           Expanded(
-            child: Text(
-              isMe ? FinalCallCopy.me : player.nickname,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: finalCallPopText(
-                16,
-                mosiTheme: MosiColorTheme.of(context),
+            child: Container(
+              margin: const EdgeInsets.symmetric(vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: FinalCallColors.lilac,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  ShowPhoneFace(
+                    characterId: p.characterId,
+                    size: 36,
+                    ringWidth: 3,
+                    ring: finalCallTeamColor(p.team),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        p.nickname,
+                        maxLines: 1,
+                        style: finalCallPopText(14),
+                      ),
+                    ),
+                  ),
+                  Text('?', style: finalCallPopText(22)),
+                ],
               ),
             ),
           ),
-          if (note != null)
-            Text(
-              note!,
-              style: finalCallPopText(
-                13,
-                color: isCurrent
-                    ? teamColor
-                    : fourCard
-                    ? MosiColorTheme.of(
-                        context,
-                      ).resolve(const Color(0xFFB07A00))
-                    : isMe
-                    ? MosiColorTheme.of(
-                        context,
-                      ).pick(MosiColorRole.primary, FinalCallColors.violet)
-                    : MosiColorTheme.of(
-                        context,
-                      ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
-                mosiTheme: MosiColorTheme.of(context),
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }

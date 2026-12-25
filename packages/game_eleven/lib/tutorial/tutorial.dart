@@ -104,8 +104,9 @@ class _PhoneEdgeBackground extends StatelessWidget {
       const dim = ColoredBox(color: _phoneDim, child: SizedBox.expand());
       // 테이블 바탕은 그림처럼 사선 무늬까지 이어 그립니다.
       if (value.$1 ==
-          MosiColorTheme.of(context)
-              .pick(MosiColorRole.darkSurface, ElevenNoirColors.table)) {
+          MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table)) {
         return ElevenNoirStage(child: value.$2 ? dim : null);
       }
       return ColoredBox(
@@ -620,8 +621,9 @@ class _PhoneChip extends StatelessWidget {
         color: const Color(0xE0141414),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: MosiColorTheme.of(context)
-              .pick(MosiColorRole.textMuted, ElevenNoirColors.mutedText),
+          color: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.textMuted, ElevenNoirColors.mutedText),
           width: 3,
         ),
       ),
@@ -632,8 +634,9 @@ class _PhoneChip extends StatelessWidget {
         style: ElevenNoirText.body(
           26,
           weight: FontWeight.w900,
-          color: MosiColorTheme.of(context)
-              .pick(MosiColorRole.textMuted, ElevenNoirColors.greyBeige),
+          color: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.textMuted, ElevenNoirColors.greyBeige),
         ),
       ),
     ),

@@ -4,11 +4,12 @@ import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {requireOperationsAdmin} from "./announcements.js";
 
 const projects = ["ban-pick-simulator", "project0000-ec01e"];
-const games = ["final_call", "liars_poker", "russian_roulette"];
+/** 앱 `UsageTelemetry.games`, 운영페이지 `gameNames`와 같은 목록입니다. */
+const games = ["final_call", "liars_poker", "russian_roulette", "eleven",
+  "yut", "strategy_yut", "strategy_yut_edition"];
 const dimensions = ["deviceCategory", "operatingSystem",
   "operatingSystemVersion", "appVersion", "mobileDeviceModel"];
 const timeZone = "Asia/Seoul";
-const compatibleTimeZones = new Set([timeZone, "GMT+09:00"]);
 const cacheMs = 300000;
 const rowLimit = 10000;
 
@@ -41,6 +42,20 @@ export function usageRanges(days: number, now: Date): Range[] {
   ).toISOString().slice(0, 10);
   return [{startDate: day(days), endDate: day(1)},
     {startDate: day(days * 2), endDate: day(days + 1)}];
+}
+
+/** GA는 같은 한국 시각을 `Asia/Seoul`, `GMT+09:00`, `Etc/GMT-9`처럼 다르게 부릅니다. */
+export function isKoreanTime(zone: string | undefined, at: Date): boolean {
+  if (!zone) return false;
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: zone.replace(/^(?:GMT|UTC)(?=[+-])/, ""),
+      timeZoneName: "longOffset",
+    }).formatToParts(at).some(({type, value}) =>
+      type === "timeZoneName" && value === "GMT+09:00");
+  } catch {
+    return false;
+  }
 }
 
 export function usageQueries(range: Range): Query[] {
@@ -203,9 +218,12 @@ export async function readOperationsUsage(
   if (reports.length !== 14) {
     throw new HttpsError("internal", "통계 응답이 누락되었습니다.");
   }
-  if (reports.some((r) =>
-    !compatibleTimeZones.has(r.metadata?.timeZone ?? ""))) {
-    throw new HttpsError("failed-precondition", "GA 시간대를 Asia/Seoul로 설정해주세요.");
+  const wrongZone = reports.find((r) =>
+    !isKoreanTime(r.metadata?.timeZone, now()));
+  if (wrongZone) {
+    throw new HttpsError("failed-precondition",
+      "GA 시간대를 Asia/Seoul로 설정해주세요. " +
+      `(지금 값: ${wrongZone.metadata?.timeZone ?? "없음"})`);
   }
   const current = aggregateUsage(reports.slice(0, 7));
   const previous = aggregateUsage(reports.slice(7));
@@ -223,6 +241,15 @@ export async function readOperationsUsage(
     current.summary.gameStarts ? "ok" : "empty",
   fetchedAt: now().toISOString(), timeZone, period: ranges[0],
   previousPeriod: ranges[1], current, previous, warnings};
+}
+
+/** 속성에 등록하지 않은 맞춤 정의는 이름을 알려 줍니다. 나머지 원문은 숨깁니다. */
+export function upstreamMessage(body: string): string {
+  const missing = /customEvent:(\w+) is not a valid (?:dimension|metric)/
+    .exec(body)?.[1];
+  return missing ?
+    `Analytics 속성에 맞춤 정의 ${missing} 등록이 필요합니다.` :
+    "GA 설정·권한 또는 조회 제한을 확인해주세요.";
 }
 
 /** Keyless read-only GA credentials. Upstream bodies/tokens stay private. */
@@ -247,7 +274,7 @@ async function post(url: string, token: string, body: unknown) {
       response.status === 401 || response.status === 403 ? "permission-denied" :
         response.status === 400 || response.status === 404 ?
           "failed-precondition" : "unavailable";
-    throw new HttpsError(code, "GA 설정·권한 또는 조회 제한을 확인해주세요.");
+    throw new HttpsError(code, upstreamMessage(upstreamBody));
   }
   return response.json();
 }

@@ -3,6 +3,7 @@ import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:project00/platform/auth/models/apple_sign_in_error_message.dart';
 import 'package:project00/platform/auth/models/google_sign_in_error_message.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/apple_auth_utils.dart';
@@ -276,7 +277,12 @@ class AuthProvider extends ChangeNotifier {
       final identityToken = appleCredential.identityToken;
 
       if (identityToken == null) {
-        _errorMessage = 'Apple 인증 토큰을 가져오지 못했습니다.';
+        CrashReporting.recordError(
+          StateError('identityToken is null'),
+          StackTrace.current,
+          reason: '애플 로그인 실패 (missingToken)',
+        );
+        _errorMessage = AppleSignInErrorMessage.missingToken;
         notifyListeners();
 
         return null;
@@ -309,18 +315,29 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
 
       return userCredential;
-    } on SignInWithAppleAuthorizationException catch (e) {
+    } on SignInWithAppleException catch (error, stack) {
       // 사용자가 Apple 로그인 창을 취소한 경우
-      if (e.code == AuthorizationErrorCode.canceled) {
+      if (error is SignInWithAppleAuthorizationException &&
+          error.code == AuthorizationErrorCode.canceled) {
         return null;
       }
 
-      _errorMessage = e.message;
+      CrashReporting.recordError(
+        error,
+        stack,
+        reason: '애플 로그인 실패 (${AppleSignInErrorMessage.codeOf(error)})',
+      );
+      _errorMessage = AppleSignInErrorMessage.fromApple(error);
       notifyListeners();
 
       return null;
-    } on FirebaseAuthException catch (e) {
-      _errorMessage = e.message ?? e.code;
+    } on FirebaseAuthException catch (error, stack) {
+      CrashReporting.recordError(
+        error,
+        stack,
+        reason: '애플 로그인 Firebase 인증 실패 (${error.code})',
+      );
+      _errorMessage = AppleSignInErrorMessage.fromFirebase(error.code);
       notifyListeners();
 
       return null;
@@ -331,8 +348,9 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
 
       return null;
-    } catch (e) {
-      _errorMessage = e.toString();
+    } catch (error, stack) {
+      CrashReporting.recordError(error, stack, reason: '애플 로그인 실패');
+      _errorMessage = AppleSignInErrorMessage.generic;
       notifyListeners();
 
       return null;

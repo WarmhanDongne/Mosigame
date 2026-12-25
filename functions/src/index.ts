@@ -8,6 +8,7 @@ initializeApp();
 // 이름 규칙
 //   게임 함수      game_<게임 id>_<동작>      예: game_liars_poker_start_game
 //   게임 공용 함수  game_common_<영역>_<동작>  예: game_common_interruption_expire
+//   게임 묶음 함수  game_<게임 id>_command        예: game_eleven_command
 //   방·인증 함수    기존 camelCase 유지
 // 배포된 callable 이름을 바꾸면 구버전 앱이 함수를 찾지 못합니다. 이름을 고칠
 // 때는 클라이언트 호출부를 같은 커밋에서 함께 고치고 함께 배포하세요.
@@ -40,6 +41,18 @@ export {
   syncRealtimeRoomConnection,
   syncRealtimeRoomJoinPreview,
 } from "./room/session-functions.js";
+
+export {
+  cancelRealtimeRoomPayment,
+  requestRealtimeRoomPayment,
+  respondRealtimeRoomPayment,
+  showRealtimeRoomSeat,
+} from "./room/room-signals.js";
+
+// ---------------------------------------------- 플레이 기록·도전과제
+export {recordGameResult} from "./progress/record-game.js";
+export {recordGameUsage} from "./progress/game-usage.js";
+export {claimChallengeCharacter} from "./progress/challenges.js";
 
 // ---------------------------------------------- 인증
 export {deleteAccount} from "./auth/delete-account.js";
@@ -76,6 +89,18 @@ export {
   unregisterPushDevice,
 } from "./notifications/push-devices.js";
 export {pushGameStatus, pushGameTurn} from "./notifications/game-push.js";
+export {setGameReleaseNotice} from "./notifications/release-notices.js";
+
+// ---------------------------------------------- 게임 묶음 (싱가포르, 게임마다 하나)
+// 새 앱은 이 함수만 부릅니다. 아래 게임별 함수는 예전 앱을 위해 남겨 둡니다.
+export {
+  game_common_command,
+  game_eleven_command,
+  game_final_call_command,
+  game_liars_poker_command,
+  game_russian_roulette_command,
+  game_yut_command,
+} from "./game-commands.js";
 
 // ---------------------------------------------- 게임: Liar's Poker
 export {game_liars_poker_start_game} from "./liars-poker/start-game.js";
@@ -98,14 +123,6 @@ export {
 export {game_liars_poker_end_game} from "./liars-poker/end-game.js";
 export {game_liars_poker_leave_game} from "./liars-poker/leave-game.js";
 
-export {game_holdem_start_game} from "./holdem/start-game.js";
-export {game_holdem_complete_dealing} from "./holdem/complete-dealing.js";
-export {game_holdem_act} from "./holdem/act.js";
-export {game_holdem_timeout_turn} from "./holdem/timeout-turn.js";
-export {game_holdem_complete_result} from "./holdem/complete-result.js";
-export {game_holdem_end_game} from "./holdem/end-game.js";
-export {game_holdem_leave_game} from "./holdem/leave-game.js";
-
 // ---------------------------------------------- 게임: Final Call
 export {game_final_call_start_game} from "./final-call/start-game.js";
 export {
@@ -124,34 +141,14 @@ export {game_final_call_end_game} from "./final-call/end-game.js";
 export {game_final_call_clear_game} from "./final-call/clear-game.js";
 export {game_final_call_leave_game} from "./final-call/leave-game.js";
 
-// ---------------------------------------------- 게임: 마피아
-export {game_mafia_start_game} from "./mafia/start-game.js";
-export {
-  game_mafia_confirm_role,
-  game_mafia_complete_role_reveal,
-} from "./mafia/role-reveal.js";
-export {
-  game_mafia_submit_night_action,
-  game_mafia_timeout_night,
-} from "./mafia/night.js";
-export {game_mafia_complete_morning} from "./mafia/morning.js";
-export {
-  game_mafia_end_discussion,
-  game_mafia_timeout_day,
-} from "./mafia/day.js";
-export {
-  game_mafia_submit_vote,
-  game_mafia_timeout_vote,
-  game_mafia_complete_vote_result,
-} from "./mafia/vote.js";
-export {game_mafia_end_game, game_mafia_leave_game} from "./mafia/end-game.js";
-
 // ---------------------------------------------- 게임: 윷놀이
 export {
   game_yut_start_game,
+  game_yut_begin_throw,
   game_yut_roll,
   game_yut_submit_choice,
   game_yut_move_piece,
+  game_yut_preview_move,
   game_yut_timeout_turn,
   game_yut_end_game,
   game_yut_leave_game,

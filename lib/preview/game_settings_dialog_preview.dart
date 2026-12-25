@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/models/game_room_context.dart';
+import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
 import 'package:provider/provider.dart';
@@ -27,7 +28,7 @@ class _GameSettingsDialogPreview extends StatefulWidget {
 
 class _GameSettingsDialogPreviewState
     extends State<_GameSettingsDialogPreview> {
-  String _game = '라이어스 포커';
+  String _game = 'liars_poker';
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -40,16 +41,17 @@ class _GameSettingsDialogPreviewState
             children: [
               SegmentedButton<String>(
                 segments: const [
-                  ButtonSegment(value: '라이어스 포커', label: Text('라이어스')),
-                  ButtonSegment(value: '파이널콜', label: Text('파이널콜')),
-                  ButtonSegment(value: '러시안 룰렛', label: Text('룰렛')),
+                  ButtonSegment(value: 'liars_poker', label: Text('라이어스')),
+                  ButtonSegment(value: 'final_call', label: Text('파이널콜')),
+                  ButtonSegment(value: 'russian_roulette', label: Text('룰렛')),
+                  ButtonSegment(value: 'strategy_yut', label: Text('전략윷')),
                 ],
                 selected: {_game},
                 onSelectionChanged: (value) =>
                     setState(() => _game = value.single),
               ),
               const SizedBox(width: 12),
-              // ELEVEN·마피아처럼 Align 없이 showDialog로 여는 실제 경로를 확인합니다.
+              // ELEVEN처럼 Align 없이 showDialog로 여는 실제 경로를 확인합니다.
               FilledButton(
                 onPressed: _openAsDialog,
                 child: const Text('showDialog로 열기'),
@@ -103,10 +105,12 @@ class _PreviewRoomContext extends GameRoomContext {
 }
 
 class _PreviewGameMetadata implements GameRoomMetadata {
-  const _PreviewGameMetadata(this.name);
+  const _PreviewGameMetadata(this.id);
 
   @override
-  final String name;
+  final String id;
+  @override
+  String get name => MosiGameArt.of(id).koreanName;
   @override
   String get imageUrl => '';
   @override

@@ -1,3 +1,5 @@
+import 'package:game_kit/sound/app_sounds.dart';
+import 'package:game_kit/sound/sound_effects.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/mosi_ui/mosi_ui_style.dart';
@@ -32,6 +34,8 @@ class _MosiPressableState extends State<MosiPressable> {
   void _activate() {
     if (widget.onPressed == null) return;
     if (widget.haptic) HapticFeedback.selectionClick();
+    final sound = MosiTapSound.of(context);
+    if (sound != null) SoundEffects.play(context, sound);
     widget.onPressed!();
   }
 

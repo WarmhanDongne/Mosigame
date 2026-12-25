@@ -7,17 +7,15 @@ import {
 } from "../scripts/update-game-rules.mjs";
 import {gameCatalogLocales} from "../scripts/game-catalog-translations.mjs";
 
-test("game rules catalog contains the four Firestore game ids", () => {
+test("game rules catalog contains the Firestore game ids", () => {
   assert.deepEqual(Object.keys(gameRules).sort(), [
     "final_call",
-    "holdem",
     "liars_poker",
-    "mafia",
   ]);
 });
 
 test("game rules preserve headings and multiline copy", () => {
-  assert.match(gameRules.mafia, /\[게임 목표\]/);
+  assert.match(gameRules.final_call, /\[게임 목표\]/);
   assert.match(gameRules.liars_poker, /진실 카드와 거짓 카드/);
   assert.match(gameRules.liars_poker, /2·3인 15장/);
   assert.match(gameRules.liars_poker, /5인 25장/);

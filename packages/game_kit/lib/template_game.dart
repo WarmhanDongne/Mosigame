@@ -4,7 +4,7 @@
 // - [GameGateway] : 게임 시작, 상태 구독 등 서버 통신 규칙
 // - [TemplateGame] : 실제 게임들이 공통으로 구현해야 하는 전체 규칙
 //
-// [MafiaGame], [LiarsPokerGame] 같은 실제 게임은 [TemplateGame]을 상속하며,
+// [FinalCallGame], [LiarsPokerGame] 같은 실제 게임은 [TemplateGame]을 상속하며,
 // 템플릿에 선언된 필수 함수와 값을 구현해야 한다.
 //
 // - [abstract] : 직접 생성하지 않고 상속해서 사용

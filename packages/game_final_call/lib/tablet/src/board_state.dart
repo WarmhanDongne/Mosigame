@@ -35,6 +35,8 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
   /// CALL 나레이션을 이미 낸 선언자입니다. 같은 CALL로 두 번 내지 않습니다.
   String? _announcedCallerUid;
 
+  (String?, String?, int?)? _lastCue;
+
   /// 설정에서 게임 종료를 누른 뒤 홈으로 나가는 중인지 여부입니다.
   bool isEndingGame = false;
 
@@ -45,6 +47,8 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
   /// 프로필이 사라진 빈 화면이 한 번 보였습니다. 나가는 동안에는 이 단계를
   /// 그대로 유지해 정리되는 장면을 보여주지 않습니다.
   FinalCallTabletStage? stageBeforeExit;
+
+  final _stageKey = GlobalKey(debugLabel: 'final-call-stage');
 
   /// 에셋 사전 준비는 첫 상태 수신 때 한 번만 합니다(캐릭터 목록이 필요).
   bool _hasPreloadedAssets = false;
@@ -132,9 +136,26 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
     final caller = game.callerUid;
     if (caller != null && caller != _announcedCallerUid) {
       _announcedCallerUid = caller;
+      SoundEffects.play(context, AppSounds.call);
       SoundEffects.play(context, FinalCallSounds.voiceCall);
     } else if (caller == null) {
       _announcedCallerUid = null;
+    }
+
+    // 차례가 넘어가거나 카드가 움직이는 순간의 소리입니다.
+    final cue = (game.turnUid, game.pendingDrawUid, game.discardEvent?.version);
+    final last = _lastCue;
+    _lastCue = cue;
+    if (last != null && game.phase != 'dealing') {
+      if (cue.$1 != null && cue.$1 != last.$1) {
+        SoundEffects.play(context, AppSounds.turn);
+      }
+      if (cue.$2 != last.$2 && cue.$2 != null) {
+        SoundEffects.play(context, AppSounds.whoosh);
+      }
+      if (cue.$3 != last.$3 && cue.$3 != null) {
+        SoundEffects.play(context, AppSounds.place);
+      }
     }
 
     // 카드 분배가 시작되면 배경음악을 켭니다. 라운드마다 분배가 반복되지만
@@ -409,6 +430,22 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
     exitGameRoute(context);
   }
 
+  /// 결과 화면이 보인 것을 한 번만 기록합니다. 위젯 자리는 단계와 무관하게 같습니다.
+  Widget _withResultTelemetry(
+    FinalCallController game,
+    FinalCallTabletStage stage,
+    Widget child,
+  ) {
+    if (stage != FinalCallTabletStage.result || isEndingGame) return child;
+    return UsageTelemetryView(
+      event: MosigameAnalyticsEvent.gameResult,
+      gameId: 'final_call',
+      device: 'tablet',
+      onceKey: '${game.recoverySession.context?.gameInstanceId}/result',
+      child: child,
+    );
+  }
+
   /// 현재 서버 상태로 계산한 단계입니다.
   FinalCallTabletStage? _currentStage() {
     final game = controller;
@@ -533,53 +570,47 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
             // ---------------------------------------------------------------------------
             // 공통 배경
             // ---------------------------------------------------------------------------
-            // 남보라 점무늬 바탕 위에 둥근 연보라 테이블을 둡니다(시안).
-            const FinalCallTableBackdrop(),
+            // 무대가 그려지기 전에도 같은 바탕색을 보여 줍니다.
+            const ColoredBox(color: FinalCallShowColors.floor),
             // 단계별 카드·하트·판정 화면입니다. 화면 표시 여부는 Flow Config에서
             // 확인하고, 실제 Widget 선택은 exhaustive stage switch가 담당합니다.
-            if (flowStep.showScreen)
-              FinalCallTabletGameLayer(
-                controller: game,
-                stage: stage,
-                flowConfig: flowConfig,
-                onRoundRevealCompleted: _handleRoundRevealCompleted,
-                onDealingCompleted: _handleDealingCompleted,
-                onFourCardRevealStarted: () {
-                  backgroundMusic.fadePlaybackMultiplier(
-                    0.5,
-                    duration: FinalCallTabletTiming.fourCardBgmDuck,
-                  );
-                },
-                onFourCardRevealEnding: () {
-                  backgroundMusic.restorePlaybackVolume(
-                    duration: FinalCallTabletTiming.fourCardBgmRestore,
-                  );
-                },
-                onFourCardRevealEnded: () {
-                  backgroundMusic.restorePlaybackVolume(
-                    duration: FinalCallTabletTiming.fourCardBgmRestore,
-                  );
-                },
-                seatLayoutMode:
-                    widget.playerLayout?.seatLayoutMode ?? SeatLayoutMode.sides,
-              ),
-            if (stage == FinalCallTabletStage.playing)
-              FinalCallTabletCallAnimation(
-                controller: game,
-                playerCount: game.players.length,
-                seatLayoutMode:
-                    widget.playerLayout?.seatLayoutMode ?? SeatLayoutMode.sides,
-              ),
-            if (stage == FinalCallTabletStage.playing &&
-                game.roundResult == null &&
-                game.discardEvent != null)
-              FinalCallTabletDiscardAnimation(
-                key: ValueKey('discard-${game.discardEvent!.version}'),
-                controller: game,
-                event: game.discardEvent!,
-                playerCount: game.players.length,
-                seatLayoutMode:
-                    widget.playerLayout?.seatLayoutMode ?? SeatLayoutMode.sides,
+            // 설정 종료·인원 부족 등 승자가 없는 종료에는 승리 장면을 만들지 않습니다.
+            if (flowStep.showScreen &&
+                (stage != FinalCallTabletStage.result || game.isNaturalResult))
+              _withResultTelemetry(
+                game,
+                stage,
+                FinalCallTabletGameLayer(
+                  stageKey: _stageKey,
+                  onHome: () => unawaited(_returnHomeAfterResult()),
+                  onRestart: () => unawaited(
+                    UsageTelemetry.replay('final_call', game.restartGame),
+                  ),
+                  controller: game,
+                  stage: stage,
+                  flowConfig: flowConfig,
+                  onRoundRevealCompleted: _handleRoundRevealCompleted,
+                  onDealingCompleted: _handleDealingCompleted,
+                  onFourCardRevealStarted: () {
+                    backgroundMusic.fadePlaybackMultiplier(
+                      0.5,
+                      duration: FinalCallTabletTiming.fourCardBgmDuck,
+                    );
+                  },
+                  onFourCardRevealEnding: () {
+                    backgroundMusic.restorePlaybackVolume(
+                      duration: FinalCallTabletTiming.fourCardBgmRestore,
+                    );
+                  },
+                  onFourCardRevealEnded: () {
+                    backgroundMusic.restorePlaybackVolume(
+                      duration: FinalCallTabletTiming.fourCardBgmRestore,
+                    );
+                  },
+                  seatLayoutMode:
+                      widget.playerLayout?.seatLayoutMode ??
+                      SeatLayoutMode.sides,
+                ),
               ),
             // ---------------------------------------------------------------------------
             // 공용 태블릿 사이드바
@@ -593,26 +624,6 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
               onRestartGame: _restartGame,
               onEndGame: _endGame,
             ),
-            // 설정 종료·인원 부족 등 승자가 없는 종료에는 결과 화면을 절대
-            // 만들지 않습니다. stage 검사와 자연 종료 검사로 이중 차단합니다.
-            if (!isEndingGame &&
-                game.isNaturalResult &&
-                stage == FinalCallTabletStage.result)
-              UsageTelemetryView(
-                event: MosigameAnalyticsEvent.gameResult,
-                gameId: 'final_call',
-                device: 'tablet',
-                onceKey:
-                    '${game.recoverySession.context?.gameInstanceId}/result',
-                child: FinalCallResultOverlay(
-                  winners: game.winners,
-                  winningTeam: game.winningTeam,
-                  isDraw: game.finishReason == 'draw',
-                  onRestart: () =>
-                      UsageTelemetry.replay('final_call', game.restartGame),
-                  onHome: () => unawaited(_returnHomeAfterResult()),
-                ),
-              ),
             Positioned.fill(
               child: GameAnnouncementLayer(
                 announcement: flowStep.buildAnnouncement(),

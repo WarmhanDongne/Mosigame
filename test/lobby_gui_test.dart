@@ -7,6 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart';
 // ignore: depend_on_referenced_packages
 import 'package:firebase_core_platform_interface/test.dart';
+import 'package:game_kit/recovery/models/room_session_identity.dart';
+import 'package:project00/generated/l10n/app_localizations.dart';
+import 'package:project00/platform/home/newgui/tablet/tablet_lobby_connector.dart';
+import 'package:project00/platform/home/newgui/tablet/tablet_lobby_prototype.dart';
+import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_selection_bar.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/template_game.dart';
@@ -15,6 +20,8 @@ import 'package:game_kit/player_layouts/player_layout_model.dart';
 import 'package:game_kit/player_layouts/player_layout_editor.dart';
 import 'package:project00/games/game_registry.dart';
 import 'package:project00/platform/home/tablet/tablet_game_launcher.dart';
+import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
+import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/home/tablet/book_open_route.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
@@ -24,7 +31,6 @@ import 'package:project00/platform/home/phone/widgets/lobby_reconnect_guard.dart
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_service.dart';
-import 'package:project00/platform/home/tablet/screens/tablet_game_detail.dart';
 import 'package:project00/platform/home/tablet/tablet_lobby_selection.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_game_shelf.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_layout.dart';
@@ -44,7 +50,7 @@ final _game = GameInfo.fromJson({
   'maxPlayers': 6,
   'playTime': 15,
 });
-final _other = GameInfo.fromJson({'id': 'mafia', 'name': '마피아'});
+final _other = GameInfo.fromJson({'id': 'final_call', 'name': '파이널 콜'});
 final _classicYut = GameInfo.fromJson({
   'id': 'yut',
   'name': '윷놀이',
@@ -109,6 +115,242 @@ void main() {
     );
   });
 
+  testWidgets('참가자가 나가면 게임 재조회 중에도 태블릿 표지와 선택 패널을 유지한다', (tester) async {
+    final service = _PendingGroupGames();
+    final room =
+        RoomProvider(
+            service: _RoomService(),
+            gameService: service,
+            currentUidReader: () => 'controller',
+          )
+          ..roomCode = 'ABCDE'
+          ..players = _players
+          ..groupGames = [_game, _other]
+          ..groupGamesLoadStatus = RoomDataLoadStatus.loaded;
+    final games = GameProvider(service: service);
+    addTearDown(room.dispose);
+    addTearDown(games.dispose);
+    final started = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: PlatformTheme.light(),
+        home: Scaffold(
+          body: NewGuiTabletLobby(
+            gameProvider: games,
+            roomProvider: room,
+            selectedGameId: _game.id,
+            onSelect: (_) {},
+            onStart: (game) => started.add(game.id),
+          ),
+        ),
+      ),
+    );
+    TabletLobbyPrototype lobby() =>
+        tester.widget<TabletLobbyPrototype>(find.byType(TabletLobbyPrototype));
+    final panel = find.byType(TabletLobbySelectionBar);
+    final previousPanel = tester.element(panel);
+    expect(lobby().playerCount, 2);
+
+    room.players = [_players.first];
+    final refresh = room.retryGroupGames();
+    await tester.pump();
+    expect(lobby().playerCount, 1);
+    expect(lobby().games.map((g) => g.id), [_game.id, _other.id]);
+    expect(tester.element(panel), same(previousPanel));
+    lobby().onStartGame!(lobby().games.last);
+    expect(started, isEmpty);
+
+    service.result.complete([_game]);
+    await refresh;
+    await tester.pump();
+    expect(lobby().games.map((g) => g.id), [_game.id]);
+    expect(tester.element(panel), same(previousPanel));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('태블릿 상점은 참가자 중 누군가 가진 게임을 보유 중으로 보인다', (tester) async {
+    GameInfo paid(String id) => GameInfo.fromJson({
+      'id': id,
+      'name': id,
+      'accessType': 'paid',
+      'storeVisible': true,
+      'isOwned': false,
+    });
+    final room = _RoomProvider(_RoomService())
+      ..roomCode = 'ABCDE'
+      ..players = _players
+      ..groupGames = [_game, paid('strategy_yut')]
+      ..groupGamesLoadStatus = RoomDataLoadStatus.loaded;
+    final games = GameProvider(service: _GameService());
+    final store = GameProvider(
+      service: _GameService(),
+      scope: GameListScope.store,
+    )..games = [paid('strategy_yut'), paid('eleven')];
+    addTearDown(room.dispose);
+    addTearDown(games.dispose);
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: PlatformTheme.light(),
+        home: Scaffold(
+          body: NewGuiTabletLobby(
+            gameProvider: games,
+            storeProvider: store,
+            roomProvider: room,
+            selectedGameId: _game.id,
+            onSelect: (_) {},
+            onStart: (_) {},
+          ),
+        ),
+      ),
+    );
+    Map<String, bool> owned() => {
+      for (final game
+          in tester
+              .widget<TabletLobbyPrototype>(find.byType(TabletLobbyPrototype))
+              .storeGames)
+        game.id: game.owned,
+    };
+    // 아직 없는 게임을 먼저 진열합니다.
+    expect(owned().keys, ['eleven', 'strategy_yut']);
+    expect(owned(), {'eleven': false, 'strategy_yut': true});
+    // 가진 사람이 나가면 보유 표시도 사라집니다.
+    room.groupGames = [_game];
+    room.notifyListeners();
+    await tester.pump();
+    expect(owned(), {'eleven': false, 'strategy_yut': false});
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('로비는 튜토리얼이 있는 게임만 전체 설명을 열고 그 게임을 넘긴다', (tester) async {
+    final provider =
+        _RoomProvider(_RoomService(), gameCatalog: const GameRegistry())
+          ..roomCode = 'GUIDE'
+          ..players = _players
+          ..groupGames = [_game, _russianRoulette, _classicYut]
+          ..groupGamesLoadStatus = RoomDataLoadStatus.loaded;
+    final games = GameProvider(service: _GameService());
+    addTearDown(provider.dispose);
+    addTearDown(games.dispose);
+    final opened = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: PlatformTheme.light(),
+        home: Scaffold(
+          body: NewGuiTabletLobby(
+            gameProvider: games,
+            roomProvider: provider,
+            selectedGameId: _game.id,
+            onSelect: (_) {},
+            onStart: (_) {},
+            onOpenTutorial: (game) => opened.add(game.id),
+          ),
+        ),
+      ),
+    );
+    final lobby = tester.widget<TabletLobbyPrototype>(
+      find.byType(TabletLobbyPrototype),
+    );
+    expect(
+      {for (final game in lobby.games) game.id: game.hasTutorial},
+      {'liars_poker': true, 'russian_roulette': true, 'yut': false},
+    );
+    lobby.onOpenTutorial!(lobby.games.first);
+    expect(opened, ['liars_poker']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  group('로비에서 전체 설명 열기', () {
+    // 휴대폰은 방에 선택된 게임의 튜토리얼만 따라오므로 순서가 중요합니다.
+    Future<(String?, List<String>)> run(
+      WidgetTester tester, {
+      List<RoomPlayer> players = _players,
+      String? roomCode = 'GUIDE',
+      bool selects = true,
+      bool opens = true,
+      bool connected = true,
+    }) async {
+      final log = <String>[];
+      final provider =
+          _RoomProvider(_RoomService(), gameCatalog: const GameRegistry())
+            ..connected = connected
+            ..roomCode = roomCode
+            ..players = players;
+      addTearDown(provider.dispose);
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      final notice = await openLobbyTutorial(
+        context: tester.element(find.byType(SizedBox)),
+        provider: provider,
+        game: _game,
+        ensureSelection: () async {
+          log.add('select');
+          return selects;
+        },
+        open:
+            ({
+              required context,
+              required roomCode,
+              required tutorial,
+              required players,
+            }) async {
+              log.add(
+                'open:$roomCode:${tutorial.progressId}:'
+                '${players.map((p) => p.uid).join(',')}',
+              );
+              return opens;
+            },
+      );
+      return (notice, log);
+    }
+
+    testWidgets('방에 게임을 먼저 선택한 뒤 참가자 모두와 연다', (tester) async {
+      final (notice, log) = await run(tester);
+      expect(notice, isNull);
+      expect(log, hasLength(2));
+      expect(log.first, 'select');
+      expect(log.last, startsWith('open:GUIDE:'));
+      expect(log.last, endsWith(':one,two'));
+    });
+
+    testWidgets('참가자나 방이 없으면 아무것도 바꾸지 않고 안내한다', (tester) async {
+      for (final (players, code) in [
+        (const <RoomPlayer>[], 'GUIDE'),
+        (_players, null),
+      ]) {
+        final (notice, log) = await run(
+          tester,
+          players: players,
+          roomCode: code,
+        );
+        expect(notice, TabletLobbyText.guideNeedsPlayers);
+        expect(log, isEmpty);
+      }
+    });
+
+    testWidgets('서버 연결이 끊겨 있으면 기다리지 않고 안내한다', (tester) async {
+      final (notice, log) = await run(tester, connected: false);
+      expect(notice, TabletLobbyText.guideFailed);
+      expect(log, isEmpty);
+    });
+
+    testWidgets('게임 선택이나 열기에 실패하면 이유를 안내한다', (tester) async {
+      final (unselected, selectLog) = await run(tester, selects: false);
+      expect(unselected, TabletLobbyText.guideFailed);
+      expect(selectLog, ['select']);
+      final (unopened, _) = await run(tester, opens: false);
+      expect(unopened, TabletLobbyText.guideFailed);
+    });
+  });
+
   group('게임 선택과 방 수명', () {
     late _RoomService service;
     late _RoomProvider provider;
@@ -159,7 +401,7 @@ void main() {
       service.selectionWait!.complete();
       await closed;
       expect(await selection.prepare(), isTrue);
-      expect(service.commands, ['FIRST:liars_poker', 'FIRST:mafia']);
+      expect(service.commands, ['FIRST:liars_poker', 'FIRST:final_call']);
     });
 
     test('방이 바뀌면 이전 방 선택 성공을 새 방 시작에 사용하지 않는다', () async {
@@ -272,7 +514,10 @@ void main() {
     );
 
     await tester.tap(find.text('일반 윷놀이 시작'));
-    await tester.pumpAndSettle();
+    // 자리 배치 캐릭터는 계속 움직이므로 화면 전환 시간만큼만 흘립니다.
+    for (var frame = 0; frame < 40; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
 
     expect(service.commands, ['YUT2:seating']);
     final editor = tester.widget<PlayerLayoutEditor>(
@@ -509,9 +754,7 @@ void main() {
     const Size(600, 900),
   ]) {
     for (final scale in [1.0, 1.3]) {
-      testWidgets('로비 $size 글자 $scale에서 선반·상세가 넘치지 않고 방 패널을 유지한다', (
-        tester,
-      ) async {
+      testWidgets('로비 $size 글자 $scale에서 선반과 방 패널이 넘치지 않는다', (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = size;
         addTearDown(tester.view.resetPhysicalSize);
@@ -531,8 +774,6 @@ void main() {
           oldError!(error);
         };
         addTearDown(() => FlutterError.onError = oldError);
-        var detail = false;
-        late StateSetter change;
         await tester.pumpWidget(
           MaterialApp(
             home: MediaQuery(
@@ -541,73 +782,33 @@ void main() {
                 textScaler: TextScaler.linear(scale),
               ),
               child: Scaffold(
-                body: StatefulBuilder(
-                  builder: (context, setState) {
-                    change = setState;
-                    return TabletLobbyLayout(
-                      rail: (_, _, _) => const SizedBox(
-                        key: Key('test-lobby-rail'),
-                        width: 64,
-                      ),
-                      header: detail
-                          ? const SizedBox(
-                              key: Key('test-detail-header'),
-                              height: 48,
-                            )
-                          : null,
-                      content: detail
-                          ? TabletGameDetailContent(
-                              game: _game,
-                              roomProvider: provider,
-                            )
-                          : TabletGameShelf(
-                              gameProvider: games,
-                              roomProvider: provider,
-                              selectedGameId: _game.id,
-                              onSelect: (_) {},
-                              onOpenDetail: (_) =>
-                                  setState(() => detail = true),
-                              theme: MosiGameArt.liarsPoker.shelfTheme,
-                              onlyPlayable: false,
-                              onOnlyPlayableChanged: (_) {},
-                            ),
-                      roomPanel: TabletRoomPanel(
-                        provider: provider,
-                        onStart: () {},
-                      ),
-                    );
-                  },
+                body: TabletLobbyLayout(
+                  rail: (_, _, _) =>
+                      const SizedBox(key: Key('test-lobby-rail'), width: 64),
+                  content: TabletGameShelf(
+                    gameProvider: games,
+                    roomProvider: provider,
+                    selectedGameId: _game.id,
+                    onSelect: (_) {},
+                    onOpenDetail: (_) {},
+                    theme: MosiGameArt.liarsPoker.shelfTheme,
+                    onlyPlayable: false,
+                    onOnlyPlayableChanged: (_) {},
+                  ),
+                  roomPanel: TabletRoomPanel(
+                    provider: provider,
+                    onStart: () {},
+                  ),
                 ),
               ),
             ),
           ),
         );
-        expect(tester.takeException(), isNull);
+        expect(find.byType(TabletRoomPanel), findsOneWidget);
+        expect(find.byKey(const Key('shelf-selected-cover')), findsOneWidget);
         expect(find.text('빈 자리'), findsNothing);
         expect(find.byKey(const ValueKey('room-player-one')), findsOneWidget);
         expect(find.byKey(const ValueKey('room-player-two')), findsOneWidget);
-        final panelFinder = find.byType(TabletRoomPanel);
-        final state = tester.state(find.byType(TabletRoomPanel));
-        final panelRect = tester.getRect(panelFinder);
-        final panelBefore = tester.widget<TabletRoomPanel>(panelFinder);
-        await tester.tap(find.byKey(const Key('shelf-selected-cover')));
-        await tester.pump();
-        expect(find.byType(TabletGameDetailContent), findsOneWidget);
-        expect(tester.state(find.byType(TabletRoomPanel)), same(state));
-        expect(tester.getRect(panelFinder), panelRect);
-        final panelAfter = tester.widget<TabletRoomPanel>(panelFinder);
-        expect(panelAfter.deep, panelBefore.deep);
-        expect(panelAfter.coverGemColor, panelBefore.coverGemColor);
-        expect(panelAfter.startBackground, panelBefore.startBackground);
-        expect(panelAfter.startForeground, panelBefore.startForeground);
-        expect(panelAfter.maxSlots, panelBefore.maxSlots);
-        expect(find.text('빈 자리'), findsNothing);
-        expect(find.byKey(const ValueKey('room-player-one')), findsOneWidget);
-        expect(find.byKey(const ValueKey('room-player-two')), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        change(() => detail = false);
-        await tester.pump();
-        expect(tester.state(find.byType(TabletRoomPanel)), same(state));
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       });
@@ -932,6 +1133,17 @@ class _RoomProvider extends RoomProvider {
 }
 
 class _RoomService implements RoomService {
+  @override
+  Future<RoomSessionIdentity> roomIdentity(String code) async =>
+      RoomSessionIdentity(
+        uid: 'controller',
+        role: 'controller',
+        roomCode: code,
+        roomInstanceId: 'instance',
+        connectionId: 'connection',
+        connectionSeq: 1,
+      );
+
   final commands = <String>[];
   Completer<void>? selectionWait;
   Completer<void>? clearWait;
@@ -952,6 +1164,10 @@ class _RoomService implements RoomService {
   }
 
   @override
+  Stream<Map<String, int>> watchSeatSignals(String roomCode) =>
+      const Stream.empty();
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -960,6 +1176,17 @@ class _GameService implements GameService {
   Future<List<GameInfo>> fetchGames() async => [_game, _other];
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _PendingGroupGames extends _GameService {
+  final result = Completer<List<GameInfo>>();
+
+  @override
+  Future<List<GameInfo>> fetchGroupGames(
+    List<String> uids, {
+    required String roomCode,
+    required String roomInstanceId,
+  }) => result.future;
 }
 
 class _Catalog implements GameCatalog {

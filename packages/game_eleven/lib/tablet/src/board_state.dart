@@ -502,7 +502,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
   /// 이미 끝난 결과 화면이어도 서버에 종료를 보냅니다. 서버가 종료 사유를
   /// 수동 종료로 바꿔야 휴대폰도 결과 화면을 닫고 방으로 돌아갑니다. 서버
   /// 확정 뒤에는 [exitGameRoute]로 닫습니다. `maybePop()`은 맨 위 라우트
-  /// 하나만 닫아 게임 화면에 갇힐 수 있습니다(라이어스포커·홀덤과 같은 흐름).
+  /// 하나만 닫아 게임 화면에 갇힐 수 있습니다(라이어스 포커와 같은 흐름).
   /// 실패하면 결과 화면에 남고 재시도 안내로 다시 보낼 수 있습니다.
   Future<void> _endAndExit() async {
     if (_endingGame) return;
@@ -603,7 +603,9 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
           onPick: (slot) => unawaited(controller.pickDrawTile(slot)),
           onRules: _openRules,
           onSettings: () => unawaited(_openSettings()),
-          onRestart: () => unawaited(controller.restartGame()),
+          onRestart: () => unawaited(
+            UsageTelemetry.replay('eleven', controller.restartGame),
+          ),
           onHome: () => unawaited(_endAndExit()),
         ),
       ),

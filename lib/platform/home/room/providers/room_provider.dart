@@ -102,7 +102,22 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
   List<RoomPlayer> players = [];
   int _playerRosterEpoch = 0;
   bool roomPreviewReady = false;
-  List<GameInfo> groupGames = [];
+  // 같은 방의 참가자 구성을 재조회하는 동안에도 태블릿 표지는 유지합니다.
+  List<GameInfo> _lastGroupGames = [];
+  String? _groupGamesRoomCode;
+  List<GameInfo> get displayedGroupGames =>
+      roomCode == _groupGamesRoomCode ? _lastGroupGames : const <GameInfo>[];
+
+  // 선택·시작 요청은 현재 구성의 조회가 끝난 게임만 사용합니다.
+  List<GameInfo> get groupGames =>
+      groupGamesLoadStatus == RoomDataLoadStatus.loading
+      ? const <GameInfo>[]
+      : displayedGroupGames;
+  set groupGames(List<GameInfo> games) {
+    _groupGamesRoomCode = roomCode;
+    _lastGroupGames = games;
+  }
+
   RoomDataLoadStatus groupGamesLoadStatus = RoomDataLoadStatus.idle;
   String? groupGamesError;
   bool isLoading = false;
@@ -459,6 +474,21 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
   /// 휴대폰 대기실에서 게임 종류와 무관하게 시작 상태를 한 번만 구독합니다.
   Stream<String?> watchGameStatus(String code) =>
       _service.watchGameStatus(code.trim().toUpperCase());
+
+  Stream<Map<String, int>> watchSeatSignals(String code) =>
+      _service.watchSeatSignals(code.trim().toUpperCase());
+
+  /// 태블릿에서 내 캐릭터를 흔듭니다. 실패해도 자리 배치에는 영향이 없습니다.
+  Future<bool> showMySeat() async {
+    final code = roomCode;
+    if (code == null) return false;
+    try {
+      await _service.showSeat(code);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
 
   Stream<String?> watchRoomStatus(String code) =>
       _service.watchRoomStatus(code.trim().toUpperCase());
@@ -1371,16 +1401,16 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
     _lastGroupGameUids = sortedUids;
     final uid = _currentUid();
     final requestId = ++_groupGamesRequestId;
-    groupGames = [];
-    groupGamesLoadStatus = RoomDataLoadStatus.loading;
     groupGamesError = null;
-    notifyListeners();
-
     if (activeUids.isEmpty) {
+      groupGames = [];
       groupGamesLoadStatus = RoomDataLoadStatus.loaded;
       notifyListeners();
       return;
     }
+
+    groupGamesLoadStatus = RoomDataLoadStatus.loading;
+    notifyListeners();
 
     try {
       final identity = await _service.roomIdentity(expectedRoomCode);

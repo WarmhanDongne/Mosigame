@@ -21,6 +21,7 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
 import 'package:project00/platform/home/phone/models/room_join_feedback.dart';
 import 'package:project00/platform/home/phone/screens/phone_room_waiting.dart';
 import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
@@ -28,6 +29,7 @@ import 'package:project00/platform/home/phone/widgets/room_code_entry.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
+import 'package:project00/platform/theme/lobby_modal_tokens.dart';
 
 // ============================================================
 
@@ -133,27 +135,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
       if (mounted &&
           userInitiated &&
           error.errorCode == MobileScannerErrorCode.permissionDenied) {
-        final open = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text('카메라 권한이 필요해요'.localized),
-            content: Text('설정에서 카메라 접근을 허용하면 QR로 입장할 수 있어요.'.localized),
-            actions: [
-              MosiPressSink(
-                child: TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: Text('취소'.localized),
-                ),
-              ),
-              MosiPressSink(
-                child: TextButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: Text('설정 열기'.localized),
-                ),
-              ),
-            ],
-          ),
-        );
+        final open = await showPhoneCameraPermissionDialog(context);
         if (open == true && mounted) {
           try {
             await const MethodChannel(
@@ -383,9 +365,12 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
   Widget _buildScannerContent(List<String> title, double bottomInset) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final white = context.mosiColor(MosiColors.white);
-        final accent = context.mosiColor(MosiColors.lime);
-        final finder = math.min(constraints.maxWidth * .86, 310.0);
+        final white = PlatformPaints.lobbyText;
+        final accent = PlatformPaints.lobbyPrimary;
+        final finder = math.min(
+          constraints.maxWidth * .86,
+          PlatformUiDimensions.newLobbyScannerMaxSize,
+        );
         return SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -476,9 +461,9 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
   }
 
   Widget _buildFinder(double size) {
-    final ink = context.mosiColor(MosiColors.ink);
-    final navy = context.mosiColor(MosiColors.navy);
-    final white = context.mosiColor(MosiColors.white);
+    final ink = PlatformPaints.lobbyText;
+    final navy = PlatformPaints.lobbyCameraSurface;
+    final white = PlatformPaints.lobbySurface;
     return SizedBox(
       width: size,
       height: size,
@@ -486,7 +471,9 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: navy,
-          borderRadius: BorderRadius.circular(size * .1),
+          borderRadius: BorderRadius.circular(
+            PlatformUiDimensions.newLobbyScannerRadius,
+          ),
           border: Border.all(color: ink, width: 3),
           boxShadow: [
             BoxShadow(color: ink, offset: PlatformUiEffects.shadow0x6),
@@ -544,9 +531,9 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
 
   /// 카메라를 못 쓸 때 틀 안에 띄우는 안내입니다. 코드 칸으로 들어가면 됩니다.
   Widget _buildCameraDenied() {
-    final accent = context.mosiColor(MosiColors.lime);
-    final ink = context.mosiColor(MosiColors.ink);
-    final white = context.mosiColor(MosiColors.white);
+    final accent = PlatformPaints.lobbyPrimary;
+    final ink = PlatformPaints.lobbyText;
+    final white = PlatformPaints.lobbySurface;
     return ColoredBox(
       color: Colors.transparent,
       child: Padding(
@@ -579,10 +566,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
               textAlign: TextAlign.center,
               style: MosiFonts.sans(
                 size: PlatformUiDimensions.text11_5,
-                color: PlatformPaints.resolve(
-                  MosiColorTheme.of(context),
-                  PlatformPaints.whiteAlphaD9,
-                ),
+                color: PlatformPaints.lobbyTextMuted,
               ),
             ),
             const SizedBox(height: 8),
@@ -629,7 +613,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
   }
 
   Widget _buildCodeEntry(double bottomInset) {
-    final white = context.mosiColor(MosiColors.white);
+    final white = PlatformPaints.lobbyText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -639,14 +623,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               children: [
-                Expanded(
-                  child: Divider(
-                    color: PlatformPaints.resolve(
-                      MosiColorTheme.of(context),
-                      PlatformPaints.whiteAlpha59,
-                    ),
-                  ),
-                ),
+                Expanded(child: Divider(color: PlatformPaints.lobbyBorder)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
@@ -659,21 +636,11 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                     style: MosiFonts.sans(
                       size: PlatformUiDimensions.text11_5,
                       weight: FontWeight.w700,
-                      color: PlatformPaints.resolve(
-                        MosiColorTheme.of(context),
-                        PlatformPaints.whiteAlphaD9,
-                      ),
+                      color: PlatformPaints.lobbyTextMuted,
                     ),
                   ),
                 ),
-                Expanded(
-                  child: Divider(
-                    color: PlatformPaints.resolve(
-                      MosiColorTheme.of(context),
-                      PlatformPaints.whiteAlpha59,
-                    ),
-                  ),
-                ),
+                Expanded(child: Divider(color: PlatformPaints.lobbyBorder)),
               ],
             ),
           ),
@@ -738,8 +705,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
   }
 
   Widget _buildJoinFooter(double bottomInset) {
-    final accent = context.mosiColor(MosiColors.lime);
-    final ink = context.mosiColor(MosiColors.ink);
+    final accent = PlatformPaints.lobbyPrimary;
     final ready = _code.text.length == 5 || _joining || _found;
     return AnimatedSwitcher(
       duration: MosiMotion.fade,
@@ -765,7 +731,7 @@ class _PhoneJoinScannerState extends State<PhoneJoinScanner>
                   radius: PlatformUiDimensions.buttonRadius16,
                   shadowOffset: PlatformUiDimensions.buttonShadowOffset5,
                   background: accent,
-                  foreground: ink,
+                  foreground: PlatformPaints.lobbySurface,
                   expand: true,
                   leading: const Icon(Icons.qr_code_scanner_rounded),
                   loading: _joining && !_found,
@@ -922,4 +888,52 @@ class _CornerPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CornerPainter oldDelegate) =>
       oldDelegate.align != align || oldDelegate.color != color;
+}
+
+/// QR 스캔에 카메라 권한이 없을 때 설정으로 보낼지 묻습니다(새 로비 팝업).
+///
+/// 설정 열기를 고르면 true입니다.
+Future<bool?> showPhoneCameraPermissionDialog(BuildContext context) {
+  final message = [
+    '설정에서 카메라 접근을 허용하면 QR로 입장할 수 있어요.'.localized,
+    GameLocale.select(
+      ko: '방 코드로도 들어올 수 있어요.',
+      en: 'You can also join with the room code.',
+      zhHans: '也可以用房间码加入。',
+      zhHant: '也可以用房間碼加入。',
+    ),
+  ].join(' ');
+  return showLobbyModal<bool>(
+    context: context,
+    builder: (dialogContext) => LobbyModalCard(
+      key: const Key('phone-camera-permission'),
+      semanticLabel: '카메라 권한이 필요해요'.localized,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LobbyModalHeading(
+            badge: const LobbyModalBadge(
+              tone: LobbyModalTone.primary,
+              icon: Icons.photo_camera_outlined,
+            ),
+            title: '카메라 권한이 필요해요'.localized,
+            message: message,
+          ),
+          LobbyModalActions(
+            secondaryKey: const Key('phone-camera-permission-close'),
+            secondaryLabel: GameLocale.select(
+              ko: '닫기',
+              en: 'Close',
+              zhHans: '关闭',
+              zhHant: '關閉',
+            ),
+            onSecondary: () => Navigator.pop(dialogContext, false),
+            primaryKey: const Key('phone-camera-permission-settings'),
+            primaryLabel: '설정 열기'.localized,
+            onPrimary: () => Navigator.pop(dialogContext, true),
+          ),
+        ],
+      ),
+    ),
+  );
 }

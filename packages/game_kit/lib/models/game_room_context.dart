@@ -38,6 +38,8 @@ abstract interface class GameRoomPlayer {
 
 /// 게임 설정/룰북에 필요한 카탈로그 메타데이터의 최소 계약입니다.
 abstract interface class GameRoomMetadata {
+  /// 표지와 색을 고르는 게임 ID입니다. 이름은 언어·운영 설정에 따라 바뀝니다.
+  String get id;
   String get name;
   String get imageUrl;
   String get ruleVideoUrl;

@@ -243,6 +243,7 @@ void main() {
         tester,
         'final_tablet_$stage',
         stillWithin: _tabletStill.contains(stage) ? _phoneStill : null,
+        maxMotion: stage == 'winner' ? systemMapWinnerMaxMotion : 0.03,
       );
       await _unmount(tester);
     });

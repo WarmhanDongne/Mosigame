@@ -1,10 +1,7 @@
 import 'package:project00/platform/theme/platform_paints.dart';
 import 'package:project00/platform/theme/game_visual_scope.dart';
 import 'package:project00/platform/localization/lobby_connection_band.dart';
-
 import 'dart:async';
-
-import 'package:project00/platform/home/store/store_motion.dart';
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
@@ -12,7 +9,6 @@ import 'package:game_kit/core/diagnostics/crash_reporting.dart';
 import 'package:game_kit/core/layout/app_orientation.dart';
 import 'package:game_kit/core/layout/app_system_ui.dart';
 import 'package:game_kit/recovery/services/controller_room_session_store.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/widgets/game_exit_route.dart';
 import 'package:game_kit/template_game.dart';
@@ -22,22 +18,17 @@ import 'package:game_kit/player_layouts/player_layout_model.dart';
 import 'package:project00/game_assets/game_asset_prepare.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
+import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/widgets/room_recovery_retry_band.dart';
 import 'package:project00/platform/home/room/services/room_common.dart';
 import 'package:project00/platform/home/room/services/room_restore_to_waiting.dart';
-import 'package:project00/platform/home/store/screens/tablet_store_screen.dart';
-import 'package:project00/platform/home/tablet/screens/tablet_game_detail.dart';
 import 'package:project00/platform/sound/lobby_music.dart';
-import 'package:project00/platform/home/tablet/widgets/tablet_game_shelf.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_return_guard.dart';
-import 'package:project00/platform/home/tablet/widgets/tablet_game_detail_header.dart';
-import 'package:project00/platform/home/tablet/widgets/tablet_lobby_layout.dart';
-import 'package:project00/platform/home/tablet/widgets/tablet_lobby_logo_menu.dart';
-import 'package:project00/platform/home/tablet/widgets/tablet_lobby_content_transition.dart';
+import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
 import 'package:project00/platform/home/tablet/tablet_lobby_selection.dart';
 import 'package:project00/platform/home/tablet/tablet_game_launcher.dart';
-import 'package:project00/platform/home/tablet/widgets/tablet_room_panel.dart';
+import 'package:project00/platform/home/newgui/tablet/tablet_lobby_connector.dart';
 import 'package:project00/platform/home/phone/widgets/session_return_prompt.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
@@ -64,40 +55,36 @@ class TabletHome extends StatefulWidget {
   State<TabletHome> createState() => _TabletHomeState();
 }
 
-class _TabletHomeState extends State<TabletHome>
-    with WidgetsBindingObserver, TickerProviderStateMixin {
-  late final AnimationController _storeExit = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 180),
-  );
-  late final AnimationController _gameExit = AnimationController(
-    vsync: this,
-    duration: MosiTransitions.swap,
-  );
-  bool _isOpeningStore = false;
+class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
+  /// 공지의 '상점으로'처럼 바깥에서 새 로비 상점을 열 때 올리는 신호입니다.
+  /// 로비는 이 값이 바뀌면 구를 위로 굴려 상점으로 갑니다.
+  final ValueNotifier<int> _storeRequests = ValueNotifier<int>(0);
+
+  /// 자리 배치·게임이 로비 위에 떠 있는지입니다(새 로비의 구 움직임).
+  final ValueNotifier<bool> _seating = ValueNotifier<bool>(false);
 
   /// 아래 연결 띠가 듣는 서버 연결 상태입니다. 다시 그려도 같은 스트림을 씁니다.
   late final Stream<bool> _serverConnection = roomProvider
       .watchServerConnection();
 
-  /// 선반에서 고른 책 자리를 잽니다. 게임을 시작하면 이 책이 열립니다.
-  final GlobalKey _selectedCoverKey = GlobalKey();
-  Rect? _lastSelectedCoverRect;
-
   late final RoomProvider roomProvider =
       widget.roomProvider ?? RoomProvider(gameCatalog: widget.gameCatalog);
-  late final GameProvider gameProvider = widget.gameProvider ?? GameProvider();
+  // 태블릿은 로그인하지 않으므로 이 기기 계정의 게임은 섞지 않습니다.
+  late final GameProvider gameProvider =
+      widget.gameProvider ??
+      GameProvider(service: GameService(usesAccountOwnership: false));
   late final GameProvider storeProvider =
-      widget.storeProvider ?? GameProvider(scope: GameListScope.store);
+      widget.storeProvider ??
+      GameProvider(
+        service: GameService(usesAccountOwnership: false),
+        scope: GameListScope.store,
+      );
   String? _selectedGameId;
-  bool _isDetailOpen = false;
   bool _isStarting = false;
-  int _insufficientPlayersFeedback = 0;
-  int _tooManyPlayersFeedback = 0;
+  bool _isOpeningTutorial = false;
   late final TabletLobbySelection _selection = TabletLobbySelection(
     roomProvider,
   );
-  bool _onlyPlayable = false;
   StreamSubscription<String?>? _restoredGameStatusSubscription;
   String? _restoredStatusRoomCode;
   int _restoredStatusForegroundRevision = -1;
@@ -164,6 +151,9 @@ class _TabletHomeState extends State<TabletHome>
     }
     if (!mounted || roomProvider.roomCode != code) return;
     final activeGame = gameStatus == 'playing';
+    // 튜토리얼 도중 태블릿이 다시 시작되면 진행자 없는 튜토리얼이 방에 남아
+    // 휴대폰이 그 안에 갇힙니다. 로비로 돌아올 때 먼저 닫습니다.
+    if (!activeGame) unawaited(closeStaleRoomTutorial(code));
     setState(() {
       _restorable = activeGame
           ? RestorableSession.none
@@ -278,9 +268,7 @@ class _TabletHomeState extends State<TabletHome>
         !mounted ||
         ModalRoute.of(context)?.isCurrent != true ||
         _isOpeningRestoredGame ||
-        _isOpeningStore ||
-        _isStarting ||
-        _isDetailOpen) {
+        _isStarting) {
       return;
     }
     final cleanup = restoreFinishedRoomOnControllerHome(
@@ -302,9 +290,7 @@ class _TabletHomeState extends State<TabletHome>
 
   Future<void> _openRestoredGameIfReady(String roomCode) async {
     if (_isOpeningRestoredGame ||
-        _isOpeningStore ||
         _isStarting ||
-        _isDetailOpen ||
         !roomProvider.isAppForeground ||
         !mounted ||
         ModalRoute.of(context)?.isCurrent != true) {
@@ -399,8 +385,8 @@ class _TabletHomeState extends State<TabletHome>
     final cleanupTarget = await roomProvider.captureGameTarget();
     if (!mounted) return;
     final gameRoute = GameExitMaterialPageRoute<void>(
-      // 결과 화면에서 인원이 부족해져 서버가 방을 대기실로 되돌리면 로비로 돌아갑니다.
       builder: (_) => GameVisualScope(
+        // 결과 화면에서 인원이 부족해져 서버가 방을 대기실로 되돌리면 로비로 돌아갑니다.
         child: TabletLobbyReturnGuard(
           listenable: roomProvider,
           isReturnedToLobby: () => isRoomReturnedToLobby(roomProvider),
@@ -457,8 +443,8 @@ class _TabletHomeState extends State<TabletHome>
     if (widget.roomProvider == null) roomProvider.dispose();
     if (widget.gameProvider == null) gameProvider.dispose();
     if (widget.storeProvider == null) storeProvider.dispose();
-    _storeExit.dispose();
-    _gameExit.dispose();
+    _storeRequests.dispose();
+    _seating.dispose();
     super.dispose();
   }
 
@@ -466,67 +452,34 @@ class _TabletHomeState extends State<TabletHome>
     if (mounted) setState(() {});
   }
 
-  void _openDetail(GameInfo game) {
-    if (_isStarting || _isOpeningStore) return;
-    _lastSelectedCoverRect = _selectedCoverRect() ?? _lastSelectedCoverRect;
-    setState(() {
-      _selectedGameId = game.id;
-      _isDetailOpen = true;
-    });
-    // 게임을 고르면 휴대폰이 그 게임의 튜토리얼 문을 엽니다. 태블릿 재시작 등으로
-    // 진행자 없이 남은 튜토리얼이 있으면 휴대폰이 그 안으로 들어가므로 먼저 닫습니다.
-    final roomCode = roomProvider.roomCode;
-    if (roomCode != null) unawaited(closeStaleRoomTutorial(roomCode));
-    _selection.show(game);
-  }
-
   Future<void> _openTutorial(GameInfo game) async {
-    if (_isStarting || _isOpeningStore) return;
-    final tutorial = widget.gameCatalog.find(game.id)?.tutorial;
-    final roomCode = roomProvider.roomCode;
-    final players = [
-      for (final player in roomProvider.players)
-        if (player.isActive && player.isPlayer)
-          TutorialPlayer(
-            uid: player.uid,
-            nickname: player.nickname,
-            characterId: player.characterId,
-            seatIndex: player.seatIndex,
-          ),
-    ];
-    if (tutorial == null || roomCode == null || players.isEmpty || !mounted) {
-      return;
+    if (_isStarting || _isOpeningTutorial) return;
+    setState(() => _isOpeningTutorial = true);
+    String? notice;
+    try {
+      notice = await openLobbyTutorial(
+        context: context,
+        provider: roomProvider,
+        game: game,
+        ensureSelection: () {
+          _selection.show(game);
+          return _selection.prepare();
+        },
+      );
+    } finally {
+      if (mounted) {
+        // 방의 게임 선택은 그대로 두고, 로비가 다시 자유롭게 고르게 합니다.
+        _selection.didLaunch();
+        setState(() => _isOpeningTutorial = false);
+      }
     }
-    await showSharedRoomGameTutorial(
-      context: context,
-      roomCode: roomCode,
-      tutorial: tutorial,
-      players: players,
-    );
-  }
-
-  Future<void> _closeDetail() async {
-    if (_isStarting || _isOpeningStore) return;
-    setState(() => _isDetailOpen = false);
-    final cleared = await _selection.close();
-    if (!mounted || cleared) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          roomProvider.errorMessage?.localized ??
-              GameLocale.select(
-                ko: '게임 선택을 해제하지 못했습니다.',
-                en: 'Could not clear the game selection.',
-                zhHans: '无法取消游戏选择。',
-                zhHant: '無法取消遊戲選擇。',
-              ),
-        ),
-      ),
-    );
+    if (notice == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(notice)));
   }
 
   GameInfo? get _currentGame {
-    if (_isDetailOpen) return _selection.game;
     final games = roomProvider.roomCode != null
         ? roomProvider.groupGames
         : gameProvider.games;
@@ -536,9 +489,12 @@ class _TabletHomeState extends State<TabletHome>
     return games.firstOrNull;
   }
 
-  Future<void> _startSelectedGame(BuildContext lobbyContext) async {
-    if (_isStarting || _isOpeningStore) return;
-    final game = _currentGame;
+  Future<void> _startSelectedGame(
+    BuildContext lobbyContext, {
+    GameInfo? selected,
+  }) async {
+    if (_isStarting) return;
+    final game = selected ?? _currentGame;
     if (game == null || roomProvider.roomCode == null) return;
     setState(() => _isStarting = true);
     _selection.show(game);
@@ -552,98 +508,34 @@ class _TabletHomeState extends State<TabletHome>
             mounted &&
             roomProvider.isAppForeground &&
             _selection.game?.id == game.id,
-        onLaunched: () {
-          _isDetailOpen = false;
-          _selection.didLaunch();
-        },
+        onLaunched: _selection.didLaunch,
         onTransitionStarted: _exitLobbyForGame,
         onTransitionReturning: _returnLobbyFromGame,
-        onInsufficientPlayers: () {
-          if (mounted) {
-            setState(() => _insufficientPlayersFeedback += 1);
-          }
-        },
-        onTooManyPlayers: () {
-          if (mounted) {
-            setState(() => _tooManyPlayersFeedback += 1);
-          }
-        },
-        // 선반에서 시작했다면 그 책이 열리며 자리 배치로 넘어갑니다.
-        // 상세 화면에서도 직전에 보였던 책 자리에서 같은 전환을 시작합니다.
-        originRect: () => _selectedCoverRect() ?? _lastSelectedCoverRect,
       );
     } finally {
       if (mounted) setState(() => _isStarting = false);
     }
   }
 
-  Rect? _selectedCoverRect() {
-    final coverContext = _selectedCoverKey.currentContext;
-    if (coverContext == null) return null;
-    final box = coverContext.findRenderObject();
-    if (box is! RenderBox || !box.hasSize || !box.attached) return null;
-    // 홀덤처럼 선반에서 scale된 표지도 보이는 크기 그대로 이어져야 첫
-    // frame에서 커졌다가 중앙으로 이동하는 튐이 생기지 않습니다.
-    return Rect.fromPoints(
-      box.localToGlobal(Offset.zero),
-      box.localToGlobal(box.size.bottomRight(Offset.zero)),
-    );
-  }
-
   void _exitLobbyForGame() {
     if (!mounted) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _gameExit.value = 1;
-      return;
-    }
-    unawaited(_gameExit.forward());
+    _seating.value = true;
   }
 
   void _returnLobbyFromGame() {
     if (!mounted) return;
+    _seating.value = false;
     // 게임이 켜 둔 wakelock만 해제하고 viewport는 그대로 유지합니다.
     unawaited(AppSystemUi.enterTabletPlatformFullscreen());
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _gameExit.value = 0;
-      return;
-    }
-    unawaited(_gameExit.reverse());
   }
 
-  int _maxSlots(GameInfo game) {
-    final counts = roomProvider.gameCatalog
-        .find(game.id)
-        ?.supportedPlayerCounts;
-    if (counts != null && counts.isNotEmpty) {
-      return counts.reduce((a, b) => a > b ? a : b);
-    }
-    return game.maxPlayers > 0 ? game.maxPlayers : RoomLimits.defaultMaxPlayers;
-  }
-
+  /// 새 로비 상점을 엽니다.
   Future<void> _openStore() async {
-    if (_isOpeningStore || _isStarting) return;
-    _isOpeningStore = true;
-    final season = SpecialDayThemeScope.of(context);
-    // 통일안 화면 이동: 상점도 기본 대각 와이프로 엽니다.
-    final selected = await Navigator.of(context).push<String>(
-      MosiPageRoute<String>(
-        builder: (_) => LobbyMusic(
-          track: LobbyTracks.storeForSeason(season),
-          child: TabletStoreScreen(
-            gameProvider: storeProvider,
-            onEntitlementsChanged: gameProvider.fetchGames,
-          ),
-        ),
-      ),
-    );
-    if (!mounted) return;
-    if (selected != null) {
-      setState(() {
-        _selectedGameId = selected;
-        _onlyPlayable = false;
-      });
-    }
-    _isOpeningStore = false;
+    if (_isStarting || !mounted) return;
+    // 로비가 다시 그려진 뒤 신호를 올려야 새 로비가 받아서 상점으로 굴립니다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _storeRequests.value += 1;
+    });
   }
 
   @override
@@ -667,28 +559,24 @@ class _TabletHomeState extends State<TabletHome>
         onDecline: () => unawaited(_declinePreviousSession()),
       );
     }
-    final art = MosiGameArt.of(_selectedGameId ?? 'liars_poker');
-    final roomTheme = art.shelfTheme.resolve(context);
-    // 설명보기를 열면 로비 상세 전용색으로, 선반에서는 선반 색으로 칠합니다.
-    final theme = (_isDetailOpen ? art.lobbyDetailTheme : art.shelfTheme)
-        .resolve(context);
-    // 오른쪽 방 패널은 설명 보기와 무관하게 로비에서 보던 모양을 유지합니다.
-    final roomActionColors = resolveTabletLobbyActionColors(context, roomTheme);
-    final detail = _isDetailOpen ? _selection.game : null;
     final season = SpecialDayThemeScope.of(context);
     final seasonal = season.enabled;
+    // 새 로비 시안은 화이트→연보라 캔버스로 통일합니다. 특별일 연출이 켜진
+    // 경우에만 고른 게임 색과 시즌 장면이 바탕을 소유합니다.
+    final lobbyGround = seasonal
+        ? MosiGameArt.of(
+            _selectedGameId ?? 'liars_poker',
+          ).shelfTheme.resolve(context).ground
+        : PlatformPaints.lobbyCanvas;
     return PlatformAnnouncementHost(
       onOpenStore: _openStore,
       child: LobbyMusic(
         track: LobbyTracks.lobbyForSeason(season),
         ambientEffect: LobbyTracks.lobbyEffectForSeason(season),
         child: PopScope(
-          canPop: !_isDetailOpen && !_isStarting,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop && _isDetailOpen) unawaited(_closeDetail());
-          },
+          canPop: !_isStarting,
           child: TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: theme.ground),
+            tween: ColorTween(end: lobbyGround),
             duration: const Duration(milliseconds: 450),
             curve: Curves.easeOut,
             builder: (context, ground, child) => ListenableBuilder(
@@ -710,137 +598,31 @@ class _TabletHomeState extends State<TabletHome>
               child: Scaffold(
                 backgroundColor: seasonal ? Colors.transparent : ground,
                 body: SeasonalScene(
-                  scene: detail == null ? 'lobby' : 'detail',
+                  scene: 'lobby',
+                  // 새 로비 시안은 자체 상단 영역을 사용하므로 시즌 배경의
+                  // 전구 줄을 겹치지 않습니다.
+                  showStringLights: false,
                   child: child ?? const SizedBox.shrink(),
                 ),
               ),
             ),
             child: SafeArea(
               bottom: false,
-              child: TabletLobbyLayout(
-                // 선반 화면은 왼쪽 위 로고 메뉴(프로필·게임 방법·언어·상점)를
-                // 본문 위에 얹습니다. 오른쪽 방 패널은 화면 끝에 붙은 판입니다.
-                corner: detail != null
-                    ? null
-                    : StoreExit(
-                        progress: _storeExit,
-                        offset: const Offset(-2, 0),
-                        child: _LobbyGameExit(
-                          progress: _gameExit,
-                          offset: const Offset(-MosiTransitions.swapShift, 0),
-                          child: IgnorePointer(
-                            ignoring: _isStarting,
-                            child: TabletLobbyLogoMenu(
-                              foreground: theme.fg,
-                              onOpenStore: _openStore,
-                              storeEnabled: false,
-                            ),
-                          ),
-                        ),
-                      ),
-                // 선반 화면은 로고 메뉴가 왼쪽 위에 있어 머리줄을 두지 않습니다.
-                header: detail == null
-                    ? null
-                    : StoreExit(
-                        progress: _storeExit,
-                        offset: const Offset(0, -2),
-                        child: _LobbyGameExit(
-                          progress: _gameExit,
-                          offset: const Offset(0, -MosiTransitions.swapShift),
-                          child: IgnorePointer(
-                            ignoring: _isStarting,
-                            child: TabletGameDetailHeader(
-                              theme: theme,
-                              onBack: () => unawaited(_closeDetail()),
-                            ),
-                          ),
-                        ),
-                      ),
-                content: StoreExit(
-                  progress: _storeExit,
-                  offset: const Offset(-1.15, 0.2),
-                  child: _LobbyGameExit(
-                    progress: _gameExit,
-                    offset: const Offset(-MosiTransitions.swapShift, 0),
-                    child: IgnorePointer(
-                      ignoring: _isStarting,
-                      child: TabletLobbyContentTransition(
-                        child: detail == null
-                            ? TabletGameShelf(
-                                key: const ValueKey('lobby-shelf'),
-                                gameProvider: gameProvider,
-                                roomProvider: roomProvider,
-                                selectedGameId: _selectedGameId,
-                                theme: theme,
-                                onlyPlayable: _onlyPlayable,
-                                onOnlyPlayableChanged: (value) =>
-                                    setState(() => _onlyPlayable = value),
-                                onSelect: (game) =>
-                                    setState(() => _selectedGameId = game.id),
-                                onOpenDetail: _openDetail,
-                                selectedCoverKey: _selectedCoverKey,
-                              )
-                            : TabletGameDetailContent(
-                                key: ValueKey('lobby-detail-${detail.id}'),
-                                game: detail,
-                                roomProvider: roomProvider,
-                                onOpenTutorial:
-                                    widget.gameCatalog
-                                            .find(detail.id)
-                                            ?.tutorial ==
-                                        null
-                                    ? null
-                                    : () => unawaited(_openTutorial(detail)),
-                              ),
-                      ),
-                    ),
-                  ),
-                ),
-                roomPanel: StoreExit(
-                  progress: _storeExit,
-                  offset: const Offset(1.2, 0.15),
-                  child: _LobbyGameExit(
-                    progress: _gameExit,
-                    offset: const Offset(MosiTransitions.swapShift, 0),
-                    child: IgnorePointer(
-                      ignoring: _isStarting,
-                      child: Builder(
-                        builder: (lobbyContext) => TabletRoomPanel(
-                          key: const ValueKey('lobby-room-panel'),
-                          provider: roomProvider,
-                          deep: roomTheme.deep,
-                          // 흰 덮개 위 마름모는 게임 색입니다(바탕이 어두운 게임은 버튼 색).
-                          coverGemColor:
-                              roomTheme.ground ==
-                                  PlatformPaints.resolve(
-                                    MosiColorTheme.of(context),
-                                    MosiColors.navy,
-                                  )
-                              ? roomTheme.btnBg
-                              : roomTheme.ground,
-                          startBackground: roomActionColors.background,
-                          startForeground: roomActionColors.foreground,
-                          cardColor:
-                              roomTheme.panel ??
-                              PlatformPaints.resolve(
-                                MosiColorTheme.of(context),
-                                MosiColors.white,
-                              ),
-                          buttonShadow: roomTheme.btnShadow,
-                          maxSlots: detail == null ? null : _maxSlots(detail),
-                          // 시작 요청 중에는 버튼만 눌린 채 "게임 준비 중"을 보입니다.
-                          // 버튼 크기·위치는 그대로라 책 전환의 출발점이 흔들리지
-                          // 않습니다.
-                          startLoading: _isStarting,
-                          insufficientPlayersFeedback:
-                              _insufficientPlayersFeedback,
-                          tooManyPlayersFeedback: _tooManyPlayersFeedback,
-                          onStart: () =>
-                              unawaited(_startSelectedGame(lobbyContext)),
-                        ),
-                      ),
-                    ),
-                  ),
+              child: IgnorePointer(
+                ignoring: _isStarting || _isOpeningTutorial,
+                child: NewGuiTabletLobby(
+                  key: const ValueKey('new-gui-tablet-lobby'),
+                  gameProvider: gameProvider,
+                  roomProvider: roomProvider,
+                  storeProvider: storeProvider,
+                  selectedGameId: _selectedGameId,
+                  starting: _isStarting,
+                  onSelect: (game) => setState(() => _selectedGameId = game.id),
+                  onStart: (game) =>
+                      unawaited(_startSelectedGame(context, selected: game)),
+                  onOpenTutorial: (game) => unawaited(_openTutorial(game)),
+                  openStoreRequests: _storeRequests,
+                  seating: _seating,
                 ),
               ),
             ),
@@ -849,36 +631,4 @@ class _TabletHomeState extends State<TabletHome>
       ),
     );
   }
-}
-
-/// 선택한 책만 route 위에 남겨 두고 로비의 나머지 블록을 화면 바깥으로
-/// 빠르게 흩어지게 합니다. 복귀할 때는 같은 controller를 역재생합니다.
-class _LobbyGameExit extends StatelessWidget {
-  const _LobbyGameExit({
-    required this.progress,
-    required this.offset,
-    required this.child,
-  });
-
-  final Animation<double> progress;
-  final Offset offset;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: progress,
-    child: child,
-    builder: (context, child) {
-      // 통일안 화면 안 전환: 밀림 + 페이드만 씁니다. 나갈 땐 가속, 돌아올 땐
-      // 감속하도록 값에 easeIn을 겁니다.
-      final t = MosiTransitions.exitCurve.transform(progress.value);
-      return IgnorePointer(
-        ignoring: t > 0,
-        child: Opacity(
-          opacity: 1 - t,
-          child: FractionalTranslation(translation: offset * t, child: child),
-        ),
-      );
-    },
-  );
 }

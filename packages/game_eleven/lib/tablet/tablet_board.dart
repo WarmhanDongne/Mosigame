@@ -6,6 +6,7 @@
 /// 개인 상태는 구독하지 않고 controller 전용 기록만 추가로 읽는다(계약 4.3).
 library;
 
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 import 'dart:async';
@@ -73,7 +74,11 @@ Future<void> showElevenTabletRules(
   builder: (_) => Align(
     child: Material(
       type: MaterialType.transparency,
-      child: ElevenTabletRuleSummary(provider: provider),
+      child: UsageTelemetryView.rulebook(
+        gameId: 'eleven',
+        device: 'tablet',
+        child: ElevenTabletRuleSummary(provider: provider),
+      ),
     ),
   ),
 );

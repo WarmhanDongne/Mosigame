@@ -1,7 +1,30 @@
-const gameNames = {final_call:'파이널콜',liars_poker:'라이어스',russian_roulette:'러시안 룰렛'};
+const gameNames = {final_call:'파이널콜',liars_poker:'라이어스',russian_roulette:'러시안 룰렛',eleven:'일레븐',yut:'윷놀이',strategy_yut:'전략 윷놀이',strategy_yut_edition:'전략 윷놀이 에디션'};
 const count = value => value == null ? '—' : new Intl.NumberFormat('ko-KR',{maximumFractionDigits:1}).format(value);
 const percent = value => value == null ? '—' : `${count(value * 100)}%`;
 const seconds = value => value == null ? '—' : `${count(value)}초`;
+const DAY=86400000;
+const SERVER_COUNTS=['starts','completed','abandoned','players','durationSeconds'];
+/**
+ * 서버가 센 하루 합계(`gameStatsDaily`)를 조회 기간으로 묶습니다. 기간은 Analytics와 같은
+ * 완료된 한국 날짜이고, 오늘 값은 따로 보여 줍니다.
+ */
+export function serverUsage(rows, days, now=Date.now()) {
+  const today=new Date(now+9*3600000).toISOString().slice(0,10);
+  const before=offset=>new Date(Date.parse(`${today}T00:00:00Z`)-offset*DAY).toISOString().slice(0,10);
+  const collect=(from,to)=>{
+    const games={}, total={};
+    for(const row of rows)if(row.date>=from&&row.date<=to)for(const [id,counts] of Object.entries(row.games??{}))for(const key of SERVER_COUNTS){
+      const value=Number(counts?.[key])||0;
+      (games[id]??={})[key]=(games[id][key]??0)+value;total[key]=(total[key]??0)+value;
+    }
+    const derive=item=>{
+      const counts=Object.fromEntries(SERVER_COUNTS.map(key=>[key,item?.[key]??0])), ended=counts.completed+counts.abandoned;
+      return {...counts,normalEndRate:counts.starts?counts.completed/counts.starts:null,averageDuration:ended?counts.durationSeconds/ended:null,averagePlayers:counts.starts?counts.players/counts.starts:null};
+    };
+    return {total:derive(total),games:Object.fromEntries(Object.keys(gameNames).map(id=>[id,derive(games[id])]))};
+  };
+  return {today:collect(today,today),current:collect(before(days),before(1)),previous:collect(before(days*2),before(days+1)),period:{startDate:before(days),endDate:before(1)}};
+}
 export function change(current, previous, rate = false) {
   if (current == null || previous == null) return '비교 자료 없음';
   if (rate) return `${current >= previous ? '+' : ''}${count((current-previous)*100)}%p`;
@@ -33,7 +56,7 @@ function section(title, note) {
   const node=el('section',null,'usage-section');node.append(el('h3',title));if(note)node.append(el('p',note,'usage-note'));return node;
 }
 export function createUsagePanel(root, {load}) {
-  let authorized=false, environment='test', days=7, generation=0, loaded=false;
+  let authorized=false, environment='test', days=7, generation=0, loaded=false, serverRows=null, serverError=null, consented=null;
   root.classList.add('usage-dashboard');
   const title=el('h2','이용 현황'), toolbar=el('div',null,'usage-toolbar');
   const env=el('strong','TEST 서버'), label=el('label','조회 기간'), select=el('select');
@@ -42,18 +65,33 @@ export function createUsagePanel(root, {load}) {
   const refresh=el('button','새로고침');refresh.type='button';
   toolbar.append(env,label,refresh);
   const status=el('p','운영자 로그인 후 조회할 수 있습니다.','usage-message');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  const dates=el('p',null,'usage-note'), body=el('div');
-  root.replaceChildren(title,toolbar,status,dates,body);
+  const dates=el('p',null,'usage-note'), serverBody=el('div'), body=el('div');
+  root.replaceChildren(title,toolbar,serverBody,status,dates,body);
   function reset(nextEnvironment, allowed) {
-    generation++;environment=nextEnvironment;authorized=allowed;loaded=false;
+    generation++;environment=nextEnvironment;authorized=allowed;loaded=false;serverRows=null;serverError=null;consented=null;renderServer();
     env.textContent=environment==='production'?'모시겜 본 서버':'TEST 서버';
     refresh.disabled=!allowed;select.disabled=!allowed;body.replaceChildren();dates.textContent='';
     root.removeAttribute('aria-busy');status.textContent=allowed?'기간을 선택한 뒤 조회하세요.':'운영자 로그인 후 조회할 수 있습니다.';
   }
+  function renderServer() {
+    serverBody.replaceChildren();
+    if(!authorized)return;
+    const part=section('전체 게임 수 · 서버 집계','통계 동의와 상관없이 서버가 시작하고 끝낸 모든 판입니다. 진행 중에 방을 닫거나 새로 시작한 판은 중도 종료로 셉니다.');
+    serverBody.append(part);
+    if(serverError){part.append(el('p',String(serverError?.code??'').includes('permission-denied')?'서버 집계를 읽을 권한이 없습니다. Firestore 규칙 배포와 운영자 권한을 확인해 주세요.':'서버 집계를 읽지 못했습니다. 잠시 후 다시 열어 주세요.','usage-warning'));return;}
+    if(!serverRows){part.append(el('p','서버 집계를 불러오는 중입니다…','usage-note'));return;}
+    if(serverRows.length===0){part.append(el('p','아직 서버가 센 판이 없습니다. 집계 함수를 배포한 뒤 시작한 판부터 표시합니다.','usage-note'));return;}
+    const {today,current,previous,period}=serverUsage(serverRows,days);
+    const row=(name,now,value,before,consentedStarts)=>[name,count(now.starts),...[['starts',count],['completed',count],['abandoned',count],['normalEndRate',percent],['averageDuration',seconds],['averagePlayers',count]].map(([key,format])=>compared(value[key],before[key],format,format===percent)),consentedStarts==null||!value.starts?'—':percent(consentedStarts/value.starts)];
+    part.append(table(['게임','오늘 시작','시작','정상 종료','중도 종료','정상 종료율','평균 시간','평균 인원','동의한 판 비율'],[
+      row('전체',today.total,current.total,previous.total,consented?.summary?.gameStarts),
+      ...Object.entries(gameNames).map(([id,name])=>row(name,today.games[id],current.games[id],previous.games[id],consented?.games?.[id]?.starts))]));
+    part.append(el('p',`조회 ${period.startDate} ~ ${period.endDate} · 오늘 시작만 지금까지의 값입니다. 동의한 판 비율 = 아래 Analytics 시작 ÷ 서버 시작`,'usage-note'));
+  }
   async function fetchData() {
     if(!authorized)return;
     const request=++generation;const selectedEnvironment=environment;
-    refresh.disabled=true;root.setAttribute('aria-busy','true');body.replaceChildren();dates.textContent='';status.textContent='이용 현황을 불러오는 중입니다…';
+    refresh.disabled=true;root.setAttribute('aria-busy','true');consented=null;renderServer();body.replaceChildren();dates.textContent='';status.textContent='동의한 기기 통계를 불러오는 중입니다…';
     try {
       const data=await load({days,environment:selectedEnvironment});
       if(request!==generation)return;
@@ -63,6 +101,7 @@ export function createUsagePanel(root, {load}) {
       if(data.fetchedAt)dates.textContent=`마지막 조회: ${new Date(data.fetchedAt).toLocaleString('ko-KR')} · 마지막 데이터 갱신 시각: ${data.lastEventAt ? new Date(data.lastEventAt).toLocaleString('ko-KR') : 'GA Data API에서 제공하지 않음'} · GA 처리 지연으로 최근 수치는 달라질 수 있습니다.`;
       if(data.period)dates.textContent+=`\n조회 ${data.period.startDate} ~ ${data.period.endDate} / 비교 ${data.previousPeriod.startDate} ~ ${data.previousPeriod.endDate} (${data.timeZone})`;
       for(const warning of data.warnings??[])body.append(el('p',warning,'usage-warning'));
+      consented=data.current??null;renderServer();
       render(data.current??{},data.previous??{},data.lastEventAt);
     } catch(error) {
       if(request!==generation)return;
@@ -73,10 +112,10 @@ export function createUsagePanel(root, {load}) {
   }
   function render(current, previous, lastEventAt) {
     const summary=el('div',null,'usage-cards');
-    const metrics=[['activeUsers','동의 활성 사용자',count],['sessions','앱 실행 세션',count],['averageSessionDuration','평균 이용 시간',seconds],['gameStarts','전체 게임 시작',count],['normalEndRate','정상 종료율',percent],['abandonRate','전체 게임 중도 종료율',percent],['replaySelections','결과 화면 다시 하기',count]];
+    const metrics=[['activeUsers','동의 활성 사용자',count],['sessions','앱 실행 세션',count],['averageSessionDuration','평균 이용 시간',seconds],['gameStarts','동의한 태블릿 게임 시작',count],['normalEndRate','정상 종료율',percent],['abandonRate','전체 게임 중도 종료율',percent],['replaySelections','결과 화면 다시 하기',count]];
     for(const [key,title,format] of metrics){const card=el('section',null,'usage-card');card.append(el('h3',title),compared(current.summary?.[key],previous.summary?.[key],format,format===percent));summary.append(card);}
     const updated=el('section',null,'usage-card');updated.append(el('h3','마지막 데이터 갱신'),el('b',lastEventAt?new Date(lastEventAt).toLocaleString('ko-KR'):'연결 후 표시'));summary.append(updated);body.append(summary);
-    const games=section('게임별 이용 현황','개인 강퇴·개인 연결 끊김은 전체 게임이 끝나지 않으면 중도 종료에 포함하지 않습니다.');
+    const games=section('게임별 이용 현황 · 동의한 태블릿','개인 강퇴·개인 연결 끊김은 전체 게임이 끝나지 않으면 중도 종료에 포함하지 않습니다.');
     const gameMetrics=[['starts',count],['completed',count],['abandoned',count],['normalEndRate',percent],['abandonRate',percent],['averageDuration',seconds],['averagePlayers',count],['replaySelections',count],['replaySelectionRate',percent],['replaySuccessRate',percent]];
     games.append(table(['게임','시작','정상 종료','중도 종료','정상 종료율','중도 종료율','평균 시간','평균 인원','다시 하기','선택률','성공률'],Object.entries(gameNames).map(([id,name])=>[name,...gameMetrics.map(([key,format])=>compared(current.games?.[id]?.[key],previous.games?.[id]?.[key],format,format===percent))])));
     games.append(el('p','정상 종료율 = 정상 종료 ÷ 시작 · 중도 종료율 = 전체 중도 종료 ÷ 시작 · 다시 하기 선택률 = 선택 ÷ 결과 화면 진입 · 성공률 = 실제 재시작 ÷ 선택. 기간 경계를 걸친 게임으로 비율이 100%를 넘을 수 있습니다.','usage-note'));body.append(games);
@@ -96,5 +135,5 @@ export function createUsagePanel(root, {load}) {
   }
   select.onchange=()=>{days=Number(select.value);loaded=false;fetchData();};refresh.onclick=fetchData;
   reset('test',false);
-  return {reset,refresh:fetchData,ensureLoaded:()=>{if(!loaded&&root.getAttribute('aria-busy')!=='true')fetchData();}};
+  return {reset,refresh:fetchData,receiveServer:rows=>{serverRows=rows;serverError=null;renderServer();},failServer:error=>{serverError=error;renderServer();},ensureLoaded:()=>{if(!loaded&&root.getAttribute('aria-busy')!=='true')fetchData();}};
 }

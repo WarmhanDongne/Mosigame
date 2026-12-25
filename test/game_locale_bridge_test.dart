@@ -3,13 +3,9 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_final_call/game_copy.dart';
 import 'package:game_final_call/game_final_call.dart';
-import 'package:game_holdem/game_copy.dart';
-import 'package:game_holdem/game_holdem.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_liars_poker/game_copy.dart';
 import 'package:game_liars_poker/game_liars_poker.dart';
-import 'package:game_mafia/game_copy.dart';
-import 'package:game_mafia/game_mafia.dart';
 import 'package:project00/platform/auth/legal/signup_terms.dart';
 
 void main() {
@@ -21,12 +17,8 @@ void main() {
     expect('닫기'.localized, 'Close');
     expect(const LiarsPokerGame().title, 'Liars');
     expect(const FinalCallGame().title, 'Final Call');
-    expect(const MafiaGame().title, 'Mafia');
-    expect(const HoldemGame().title, "Texas Hold'em");
     expect(LiarsPokerCopy.waitingForOpponent, contains('Waiting'));
     expect(FinalCallCopy.myTurn, 'Your turn!');
-    expect(HoldemCopy.myTurn, 'Your turn');
-    expect(MafiaCopy.morningNotice, 'Morning has come');
     expect(termsOfService.title, 'Mosigame Terms of Service');
     expect('게임 목록을 불러오지 못했습니다.'.localized, 'Could not load the game list.');
     expect(
@@ -40,8 +32,8 @@ void main() {
     );
     expect('닫기'.localized, '關閉');
     expect(const LiarsPokerGame().title, '說謊者');
-    expect(const MafiaGame().title, '黑手黨');
-    expect(MafiaCopy.morningNotice, '天亮了');
+    expect(const FinalCallGame().title, '最終召集');
+    expect(FinalCallCopy.myTurn, isNot('Your turn!'));
     expect(termsOfService.title, 'Mosigame 使用條款');
     expect('게임 목록을 불러오지 못했습니다.'.localized, '無法載入遊戲列表。');
   });

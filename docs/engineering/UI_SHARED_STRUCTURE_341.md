@@ -45,14 +45,12 @@
 | UI | Preview | 명령 |
 | --- | --- | --- |
 | 공용 버튼·패널 | [platform_controls_theme_preview.dart](../../lib/preview/platform_controls_theme_preview.dart) | `flutter run -t lib/preview/platform_controls_theme_preview.dart` |
-| 프로필·계정 연결 | [platform_profile_theme_preview.dart](../../lib/preview/platform_profile_theme_preview.dart) | `flutter run -t lib/preview/platform_profile_theme_preview.dart` |
 | 로그인 공용 UI | [platform_auth_theme_preview.dart](../../lib/preview/platform_auth_theme_preview.dart) | `flutter run -t lib/preview/platform_auth_theme_preview.dart` |
 | 첫 실행 안내 | [platform_first_launch_theme_preview.dart](../../lib/preview/platform_first_launch_theme_preview.dart) | `flutter run -t lib/preview/platform_first_launch_theme_preview.dart` |
 | 공지·점검 | [platform_announcement_theme_preview.dart](../../lib/preview/platform_announcement_theme_preview.dart) | `flutter run -t lib/preview/platform_announcement_theme_preview.dart` |
-| 상점 | [platform_store_theme_preview.dart](../../lib/preview/platform_store_theme_preview.dart) | `flutter run -t lib/preview/platform_store_theme_preview.dart` |
+| 상점 | 새 로비 상점(구를 위로 굴려 들어감) · [new_gui_tablet_lobby_preview.dart](../../lib/preview/new_gui_tablet_lobby_preview.dart) | `flutter run -t lib/preview/new_gui_tablet_lobby_preview.dart` |
 | 방 코드 입력 | [platform_room_code_theme_preview.dart](../../lib/preview/platform_room_code_theme_preview.dart) | `flutter run -t lib/preview/platform_room_code_theme_preview.dart` |
 | 강퇴 안내 | [platform_kick_theme_preview.dart](../../lib/preview/platform_kick_theme_preview.dart) | `flutter run -t lib/preview/platform_kick_theme_preview.dart` |
-| 사용 방법 | [platform_help_theme_preview.dart](../../lib/preview/platform_help_theme_preview.dart) | `flutter run -t lib/preview/platform_help_theme_preview.dart` |
 | 통계 동의 | [platform_analytics_theme_preview.dart](../../lib/preview/platform_analytics_theme_preview.dart) | `flutter run -t lib/preview/platform_analytics_theme_preview.dart` |
 | 태블릿 방 패널 | [tablet_room_panel_preview.dart](../../lib/preview/tablet_room_panel_preview.dart) | `flutter run -t lib/preview/tablet_room_panel_preview.dart` |
 | 앱 시작 화면 | [app_start_animation_preview.dart](../../lib/preview/app_start_animation_preview.dart) | `flutter run -t lib/preview/app_start_animation_preview.dart` |
@@ -99,12 +97,10 @@
 | UI | 파일 | 실행 |
 | --- | --- | --- |
 | 공용 버튼·라이어스 버튼 | [shared_buttons_preview.dart](../../lib/preview/shared_buttons_preview.dart) | `flutter run -t lib/preview/shared_buttons_preview.dart` |
-| 파이널콜 결과·팀 색상 | [final_call_result_palette_preview.dart](../../lib/preview/final_call_result_palette_preview.dart) | `flutter run -t lib/preview/final_call_result_palette_preview.dart` |
 | 러시안 룰렛 단계 | [russian_roulette_palette_preview.dart](../../lib/preview/russian_roulette_palette_preview.dart) | `flutter run -t lib/preview/russian_roulette_palette_preview.dart` |
 | 일레븐 보드·타일 | [eleven_palette_preview.dart](../../lib/preview/eleven_palette_preview.dart) | `flutter run -t lib/preview/eleven_palette_preview.dart` |
 | 라이어스 튜토리얼 | [liars_palette_preview.dart](../../lib/preview/liars_palette_preview.dart) | `flutter run -t lib/preview/liars_palette_preview.dart` |
 | 파이널콜 튜토리얼 | [final_call_palette_preview.dart](../../lib/preview/final_call_palette_preview.dart) | `flutter run -t lib/preview/final_call_palette_preview.dart` |
-| 로비 게임 표시 등록부 | [game_presentation_preview.dart](../../lib/preview/game_presentation_preview.dart) | `flutter run -t lib/preview/game_presentation_preview.dart` |
 | 공용 벌칙 룰렛 | [penalty_palette_preview.dart](../../lib/preview/penalty_palette_preview.dart) | `flutter run -t lib/preview/penalty_palette_preview.dart` |
 | 튜토리얼 종료 | [tutorial_end_palette_preview.dart](../../lib/preview/tutorial_end_palette_preview.dart) | `flutter run -t lib/preview/tutorial_end_palette_preview.dart` |
 
@@ -138,6 +134,8 @@
 
 ## 2026-12-11 언어 모달 노란 밑줄 후속 수정
 
+> 당시 기록이다. 이 언어 창과 Preview는 새 로비로 바뀐 뒤 쓰지 않아 2026-12-25에 지웠다.
+
 - `locale_settings_button.dart`: `showGeneralDialog`의 카드에 투명 `Material`을 추가했습니다. 제목/설명이 상속하던 Flutter 기본 오류 텍스트의 노란 밑줄을 제거하며 언어 선택·저장·배치·색상은 유지합니다.
 - 기존 변경 중인 언어 모달/테스트/Preview는 보존하면서 보완했습니다. 네 언어 × 휴대폰/태블릿의 실제 RichText 장식 검사로 수정 전 8건 실패를 확인한 뒤 수정했습니다.
 - `platform_locale_theme_preview.dart`: 실제 모달을 사용하고 언어 선택은 메모리 fixture에만 저장합니다. 선택한 언어로 열린 모달 문구가 즉시 바뀝니다.
@@ -148,6 +146,8 @@
 - 브랜치/HEAD `jinsung` / `6f59ca64` 유지. staged 0, commit/push/deploy 없음. 시작 시 이미 수정된 언어 모달/Preview/테스트를 포함한 미커밋 변경을 보존했습니다.
 
 ## 2026-12-11 언어 전환 높이와 국기 후속 수정
+
+> 당시 기록이다. 이 언어 창과 Preview는 새 로비로 바뀐 뒤 쓰지 않아 2026-12-25에 지웠다.
 
 - 제목/설명 영역은 일정 높이를 확보하고 FittedBox의 scaleDown으로 한 줄을 유지합니다. 영어 설명은 의미를 유지한 `Choose your app language`로 정리했습니다. 행의 원어명/번역명도 각각 가용 폭 안에서 축소합니다. 글자를 생략하지 않습니다.
 - 모달 설명과 번역명은 전역 GameLocale 대신 해당 화면 Localizations의 locale을 사용합니다. 실제 앱과 독립 Preview에서 언어 변경 결과가 일치합니다.

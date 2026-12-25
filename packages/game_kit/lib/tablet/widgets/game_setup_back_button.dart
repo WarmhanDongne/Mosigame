@@ -15,7 +15,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 //=======================준비 화면 뒤로가기==============================
 /// 게임 시작 전 **준비 화면**의 뒤로가기 버튼입니다.
 ///
-/// 자리 배치(`PlayerLayoutEditor`)와 마피아 역할 배치가 같은 버튼을 씁니다.
+/// 자리 배치(`PlayerLayoutEditor`)처럼 게임 시작 전 준비 화면이 같은 버튼을 씁니다.
 /// 준비 화면마다 따로 만들면 위치·모양·누르는 동안의 표시가 조금씩 달라져,
 /// 화면을 옮겨 다닐 때 같은 버튼이 아닌 것처럼 보입니다.
 ///
@@ -47,22 +47,24 @@ class GameSetupBackButton extends StatelessWidget {
     return MosiPressShadow(
       offset: isBusy ? 0 : 3,
       borderRadius: radius,
-      child: MosiPressSink(child: IconButton(
-        tooltip: '뒤로가기'.localized,
-        onPressed: isBusy ? null : onPressed,
-        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-        padding: EdgeInsets.zero,
-        style: IconButton.styleFrom(
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          backgroundColor: MosiColors.white,
-          disabledBackgroundColor: MosiColors.white,
-          foregroundColor: MosiColors.navy,
-          disabledForegroundColor: MosiColors.navy,
-          shape: RoundedRectangleBorder(borderRadius: radius),
-          side: const BorderSide(color: MosiColors.ink, width: 2),
+      child: MosiPressSink(
+        child: IconButton(
+          tooltip: '뒤로가기'.localized,
+          onPressed: isBusy ? null : onPressed,
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+          padding: EdgeInsets.zero,
+          style: IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            backgroundColor: MosiColors.white,
+            disabledBackgroundColor: MosiColors.white,
+            foregroundColor: MosiColors.navy,
+            disabledForegroundColor: MosiColors.navy,
+            shape: RoundedRectangleBorder(borderRadius: radius),
+            side: const BorderSide(color: MosiColors.ink, width: 2),
+          ),
+          icon: const Icon(Icons.arrow_back, size: 22),
         ),
-        icon: const Icon(Icons.arrow_back, size: 22),
-      )),
+      ),
     );
   }
 }

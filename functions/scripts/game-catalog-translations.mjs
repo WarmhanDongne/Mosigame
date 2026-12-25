@@ -20,18 +20,6 @@ export const localizedGameDescriptions = Object.freeze({
     "zh-Hans": "用同色或同数字组合争取高分，在团队准备好取胜时喊出 CALL。",
     "zh-Hant": "用同色或同數字組合爭取高分，在團隊準備好獲勝時喊出 CALL。",
   }),
-  mafia: Object.freeze({
-    ko: "밤에는 몰래 능력을 쓰고 낮에는 토론과 투표로 마피아를 찾아요.",
-    en: "Use secret abilities at night, then discuss and vote during the day to find the Mafia.",
-    "zh-Hans": "夜晚秘密使用能力，白天通过讨论和投票找出黑手党。",
-    "zh-Hant": "夜晚秘密使用能力，白天透過討論和投票找出黑手黨。",
-  }),
-  holdem: Object.freeze({
-    ko: "내 카드 2장과 공용 카드 5장으로 가장 강한 포커 조합을 만들어요.",
-    en: "Make the strongest poker hand using your two hole cards and five community cards.",
-    "zh-Hans": "使用两张底牌和五张公共牌组成最强的扑克手牌。",
-    "zh-Hant": "使用兩張底牌和五張公共牌組成最強的撲克牌型。",
-  }),
 });
 
 export const localizedGameGenres = Object.freeze({
@@ -46,18 +34,6 @@ export const localizedGameGenres = Object.freeze({
     en: Object.freeze(["Cards", "Team"]),
     "zh-Hans": Object.freeze(["卡牌", "团队"]),
     "zh-Hant": Object.freeze(["卡牌", "團隊"]),
-  }),
-  mafia: Object.freeze({
-    ko: Object.freeze(["역할", "추리"]),
-    en: Object.freeze(["Roles", "Deduction"]),
-    "zh-Hans": Object.freeze(["角色", "推理"]),
-    "zh-Hant": Object.freeze(["角色", "推理"]),
-  }),
-  holdem: Object.freeze({
-    ko: Object.freeze(["카드", "베팅"]),
-    en: Object.freeze(["Cards", "Betting"]),
-    "zh-Hans": Object.freeze(["卡牌", "下注"]),
-    "zh-Hant": Object.freeze(["卡牌", "下注"]),
   }),
 });
 
@@ -82,130 +58,6 @@ export const translatedGameRules = Object.freeze({
 - 質疑：認為上一位玩家在說謊時喊出 LIAR，並翻開這些牌。
 - 只要有一張謊言牌，出牌者轉動輪盤；全部是真話牌時，質疑者轉動輪盤。
 - 停在黑色區域即可生存，停在紅色區域則死亡。每人最多有三次機會；每次嘗試後紅色區域都會擴大，第三次只剩一個黑色格。`,
-  }),
-  holdem: Object.freeze({
-    en: `🃏 Basic Rules
-
-[Goal]
-- Make the strongest five-card hand from your two hole cards and five community cards.
-- The last player with chips wins the tournament.
-
-[Play]
-- On the preflop, flop, turn, and river, choose fold, check, call, bet, raise, or all-in.
-- You have 20 seconds to act. The game checks automatically when possible and folds otherwise.
-- If two or more players remain, hands and kickers are compared at showdown. If only one player remains, that player wins the pot immediately.
-
-[Blinds and Elimination]
-- Every player starts with 1,000 chips.
-- Blinds begin at 10/20 and double every five hands, up to 160/320.
-- A player with zero chips is eliminated. There are no rebuys.`,
-    "zh-Hans": `🃏 基本规则
-
-[游戏目标]
-- 使用两张底牌和五张公共牌组成最强的五张牌组合。
-- 最后仍持有筹码的玩家赢得锦标赛。
-
-[游戏流程]
-- 在翻牌前、翻牌、转牌和河牌阶段选择弃牌、过牌、跟注、下注、加注或全下。
-- 行动限时20秒；可以过牌时自动过牌，否则自动弃牌。
-- 剩余两人以上时在摊牌阶段比较牌型和踢脚牌；只剩一人时立即获得底池。
-
-[盲注与淘汰]
-- 每位玩家以1,000筹码开始。
-- 盲注从10/20开始，每5手翻倍，最高为160/320。
-- 筹码归零即淘汰，不能重新买入。`,
-    "zh-Hant": `🃏 基本規則
-
-[遊戲目標]
-- 使用兩張底牌和五張公共牌組成最強的五張牌組合。
-- 最後仍持有籌碼的玩家贏得錦標賽。
-
-[遊戲流程]
-- 在翻牌前、翻牌、轉牌和河牌階段選擇棄牌、過牌、跟注、下注、加注或全下。
-- 行動限時20秒；可以過牌時自動過牌，否則自動棄牌。
-- 剩餘兩人以上時在攤牌階段比較牌型和踢腳牌；只剩一人時立即獲得底池。
-
-[盲注與淘汰]
-- 每位玩家以1,000籌碼開始。
-- 盲注從10/20開始，每5手加倍，最高為160/320。
-- 籌碼歸零即淘汰，不能重新買入。`,
-  }),
-  mafia: Object.freeze({
-    en: `🌙 Basic Rules
-
-[Goal]
-- Citizens win by finding and eliminating every Mafia member.
-- The Mafia wins when the number of surviving Mafia members is at least the number of surviving citizens.
-
-[Day]
-- All survivors discuss freely, then secretly vote for one player.
-- The player with the most votes is eliminated immediately and their role is revealed to everyone.
-- If the highest vote is tied, nobody is eliminated.
-
-[Night]
-- Roles with abilities act simultaneously while citizens wait.
-- Mafia attacks and citizen protection or investigation resolve before the result is announced in the morning.
-- Eliminated players become spectators and can see every player's role.
-
-[Citizen Roles]
-- Citizen: Has no special ability and must identify the Mafia through discussion and voting.
-- Police: Investigates one player each night to learn whether they are Mafia.
-- Doctor: Protects one player each night from a Mafia attack.
-- Bodyguard: In the current version, protects one player in the same way as the Doctor.
-
-[Mafia Roles]
-- Mafia: Chooses one citizen to eliminate each night and knows the other Mafia members from the start.
-- Mafia Boss: Acts like the Mafia but appears as a citizen to Police investigations.`,
-    "zh-Hans": `🌙 基本规则
-
-[游戏目标]
-- 市民阵营：找出并处决所有黑手党即可获胜。
-- 黑手党阵营：存活的黑手党人数不少于存活的市民人数时获胜。
-
-[白天]
-- 所有存活玩家自由讨论，然后秘密投票给一名玩家。
-- 得票最多的玩家立即被处决，其身份向所有人公开。
-- 最高票出现平局时无人被处决。
-
-[夜晚]
-- 拥有能力的身份同时行动，市民等待。
-- 黑手党的攻击以及市民阵营的保护、调查结算后，于早晨公布结果。
-- 死亡玩家成为观战者，并可查看所有玩家的身份。
-
-[市民阵营身份]
-- 市民：没有特殊能力，需要通过讨论和投票找出黑手党。
-- 警察：每晚调查一名玩家，确认其是否为黑手党。
-- 医生：每晚保护一名玩家免受黑手党攻击。
-- 保镖：当前版本中与医生一样保护一名玩家。
-
-[黑手党阵营身份]
-- 黑手党：每晚指定一名市民将其淘汰，并从游戏开始就知道其他黑手党成员。
-- 黑手党首领：行动与黑手党相同，但警察调查时会显示为市民。`,
-    "zh-Hant": `🌙 基本規則
-
-[遊戲目標]
-- 市民陣營：找出並處決所有黑手黨即可獲勝。
-- 黑手黨陣營：存活的黑手黨人數不少於存活的市民人數時獲勝。
-
-[白天]
-- 所有存活玩家自由討論，然後秘密投票給一名玩家。
-- 得票最多的玩家立即被處決，其身分向所有人公開。
-- 最高票出現平手時無人被處決。
-
-[夜晚]
-- 擁有能力的身分同時行動，市民等待。
-- 黑手黨的攻擊以及市民陣營的保護、調查結算後，於早晨公布結果。
-- 死亡玩家成為觀戰者，並可查看所有玩家的身分。
-
-[市民陣營身分]
-- 市民：沒有特殊能力，需要透過討論和投票找出黑手黨。
-- 警察：每晚調查一名玩家，確認其是否為黑手黨。
-- 醫生：每晚保護一名玩家免受黑手黨攻擊。
-- 保鑣：目前版本中與醫生一樣保護一名玩家。
-
-[黑手黨陣營身分]
-- 黑手黨：每晚指定一名市民將其淘汰，並從遊戲開始就知道其他黑手黨成員。
-- 黑手黨首領：行動與黑手黨相同，但警察調查時會顯示為市民。`,
   }),
   final_call: Object.freeze({
     en: `🃏 Basic Rules

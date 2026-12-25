@@ -14,22 +14,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_final_call/game_copy.dart';
 import 'package:game_final_call/game_sounds.dart';
-import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/models/game_state.dart';
 import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/shared/providers/session_provider.dart';
 import 'package:game_final_call/shared/services/asset_preloader.dart';
 import 'package:game_final_call/shared/services/game_service.dart';
-import 'package:game_final_call/shared/widgets/card_view.dart';
-import 'package:game_final_call/shared/widgets/party_pop.dart';
-import 'package:game_final_call/tablet/animations/center_card_reveal.dart';
-import 'package:game_final_call/tablet/animations/call_and_discard_animation.dart';
 import 'package:game_final_call/tablet/providers/game_stage.dart';
 import 'package:game_final_call/tablet/screens/seat_geometry.dart';
 import 'package:game_final_call/tablet/screens/game_overlay.dart';
-import 'package:game_final_call/tablet/widgets/result_overlay.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_final_call/tablet/show/show_stage.dart';
+import 'package:game_final_call/tablet/show/show_tokens.dart';
+import 'package:game_final_call/shared/models/round_reveal.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/core/assets/game_asset_store.dart';
 import 'package:game_kit/core/layout/app_orientation.dart';
 import 'package:game_kit/core/layout/app_system_ui.dart';
@@ -46,9 +43,6 @@ import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/shared/animations/one_shot_timeline.dart';
 import 'package:game_kit/shared/animations/progress_sound_cue.dart';
 import 'package:game_kit/sound/game_background_music.dart';
-import 'package:game_kit/tablet/animations/board_element_entrance.dart';
-import 'package:game_kit/tablet/animations/card_deal_animation.dart';
-import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_kit/shared/widgets/game_announcement_layer.dart';
 import 'package:game_kit/recovery/widgets/game_recovery_layer.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
@@ -137,10 +131,10 @@ GameFlowConfig<FinalCallTabletStage> buildFinalCallTabletFlowConfig({
       FinalCallTabletStage.dealing: const GameFlowStep<FinalCallTabletStage>(
         stage: FinalCallTabletStage.dealing,
         description: '중앙 덱에서 생존 좌석으로 카드를 나눠 준다',
-        screenWidget: CardDealAnimation,
+        screenWidget: FinalCallShowStage,
         showScreen: true,
         animation: GameFlowAnimationConfig(
-          widget: CardDealAnimation,
+          widget: FinalCallShowStage,
           duration: FinalCallTabletTiming.cardDeal,
         ),
         advancePolicy: GameFlowAdvancePolicy.clientCallbackThenServer,
@@ -191,7 +185,7 @@ GameFlowConfig<FinalCallTabletStage> buildFinalCallTabletFlowConfig({
       FinalCallTabletStage.result: const GameFlowStep<FinalCallTabletStage>(
         stage: FinalCallTabletStage.result,
         description: '승리 팀과 다시하기·HOME을 보여 준다',
-        screenWidget: FinalCallResultOverlay,
+        screenWidget: FinalCallShowStage,
         showScreen: true,
         sound: FinalCallSounds.win,
         advancePolicy: GameFlowAdvancePolicy.waitsForServer,
@@ -236,6 +230,9 @@ class FinalCallTabletGameLayer extends StatelessWidget {
     this.onFourCardRevealStarted,
     this.onFourCardRevealEnding,
     this.onFourCardRevealEnded,
+    this.stageKey,
+    this.onHome,
+    this.onRestart,
   });
 
   final FinalCallController controller;
@@ -248,34 +245,41 @@ class FinalCallTabletGameLayer extends StatelessWidget {
   final VoidCallback? onFourCardRevealEnding;
   final VoidCallback? onFourCardRevealEnded;
 
+  /// 단계가 바뀌어도 같은 무대를 이어 쓰는 열쇠입니다. 바꾸면 움직임이 끊깁니다.
+  final GlobalKey? stageKey;
+  final VoidCallback? onHome;
+  final VoidCallback? onRestart;
+
   @override
   Widget build(BuildContext context) {
     return switch (stage) {
       FinalCallTabletStage.connecting ||
-      FinalCallTabletStage.result ||
       FinalCallTabletStage.closing => const SizedBox.shrink(),
       FinalCallTabletStage.dealing => _buildDealing(context),
-      FinalCallTabletStage.playing => _buildPlayingTable(),
+      FinalCallTabletStage.playing => _show(
+        finalCallPlayingModel(controller, mode: seatLayoutMode),
+      ),
       FinalCallTabletStage.roundResult => _buildRoundResult(),
+      FinalCallTabletStage.result => _buildWin(),
     };
   }
 
-  Widget _buildDealing(BuildContext context) {
-    final players =
-        controller.players.values
-            .where((player) => player.status == 'alive')
-            .toList()
-          ..sort((left, right) => left.seatIndex.compareTo(right.seatIndex));
-    if (players.isEmpty) return const SizedBox.shrink();
+  Widget _show(FinalCallShowModel model) => FinalCallShowStage(
+    key: stageKey,
+    model: model,
+    seatCenters: finalCallNormalizedSeatCenters(
+      math.max(1, controller.players.length),
+      mode: seatLayoutMode,
+    ),
+    onHome: onHome,
+    onRestart: onRestart,
+  );
 
-    // ========================================================================
-    // 2. 카드 분배 (DEALING)
-    // ========================================================================
-    // 생존 플레이어의 실제 seatIndex만 전달해야 탈락자의 빈자리를 건너뛰고
-    // 원래 자리 배치에 맞춰 카드가 날아갑니다.
-    final activeSeatIndexes = players
-        .map((player) => player.seatIndex)
+  Widget _buildDealing(BuildContext context) {
+    final players = controller.players.values
+        .where((player) => player.status == 'alive')
         .toList(growable: false);
+    if (players.isEmpty) return const SizedBox.shrink();
     final flowStep = flowConfig.stepFor(stage);
     if (!flowStep.animation.enabled) {
       return GameFlowAutoComplete(
@@ -288,138 +292,27 @@ class FinalCallTabletGameLayer extends StatelessWidget {
         onCompleted: onDealingCompleted,
       );
     }
-    return CardDealAnimation(
+    // 첫 라운드는 조명이 켜지며 모두를 소개한 뒤 카드를 나눕니다.
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final intro = controller.round == 1 && !still
+        ? FinalCallShowTiming.introMs
+        : 0;
+    return _DealingShow(
       key: ValueKey(
-        'final-call-deal-${controller.gameStartedAt}-${controller.round}-${activeSeatIndexes.join('-')}',
+        'final-call-deal-${controller.gameStartedAt}-${controller.round}',
       ),
-      playerCount: players.length,
-      boardSeatCount: controller.players.length,
-      playerSeatIndexes: activeSeatIndexes,
-      // 카드가 화면 가장자리의 프로필 자리로 날아가게 합니다.
-      seatCentersBuilder: (seatCount, boardSize) => finalCallSeatCenters(
-        playerCount: seatCount,
-        boardSize: boardSize,
-        mode: seatLayoutMode,
-      ),
-      cardsPerPlayer: 4,
-      // 테이블 가운데 덱과 같은 Party Pop 뒷면을 날립니다. 공용 연출의
-      // 바탕 상자 모서리(7)에 맞춰 둥글기를 줄입니다.
-      cardBuilder: (context, playerIndex, cardIndex) =>
-          const FinalCallCardBack(width: 120, radius: 7),
-      cardWidth: 120,
-      duration: flowStep.animation.duration,
-      beforeDelay: flowStep.beforeDelay,
-      afterDelay: flowStep.afterDelay,
-      // 첫 라운드도 중앙 덱이 도착하면 자동으로 분배합니다. 휴대폰 손패
-      // 공개까지 별도 탭을 요구하지 않는 공통 흐름입니다.
-      autoplay: true,
-      tapToStart: false,
+      introMs: intro,
+      dealMs: flowStep.animation.duration.inMilliseconds,
+      cards: players.length * 4,
       onCompleted: onDealingCompleted,
-    );
-  }
-
-  Widget _buildPlayingTable() {
-    final players = controller.players.values.toList(growable: false)
-      ..sort((left, right) => left.seatIndex.compareTo(right.seatIndex));
-    final visibleDiscard =
-        controller.discardEvent?.previousCard ?? controller.discardCard;
-    final hideDiscardWhileTaken =
-        controller.pendingDrawUid != null &&
-        controller.pendingDrawSource == 'discard';
-    final hideDiscardDuringThrow =
-        controller.discardEvent?.drawSource == 'discard';
-    // 카드 분배가 끝난 뒤 중앙 카드와 좌석 이름표가 Liar's Poker의 잔여 카드
-    // 등장 연출과 같은 곡선으로 바닥에서 솟아오릅니다. 라운드가 바뀔 때만
-    // 다시 재생되도록 라운드를 key로 씁니다.
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final boardSize = constraints.biggest;
-        final scale = finalCallTabletScale(boardSize);
-        final cardWidth = finalCallCenterCardWidth(boardSize);
-        final cardHeight = cardWidth * finalCallCardHeightRatio;
-        final gap = finalCallCenterCardGap(boardSize);
-        final center = boardSize.center(Offset.zero);
-        final callInProgress =
-            controller.callerUid != null &&
-            (controller.phase == 'callerSubmit' ||
-                controller.phase == 'finalTurns' ||
-                controller.phase == 'finalSubmit');
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            BoardElementEntrance(
-              key: ValueKey('center-card-entrance-${controller.round}'),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Center(
-                    child: FinalCallCenterCardReveal(
-                      key: ValueKey('center-card-${controller.round}'),
-                      card: visibleDiscard,
-                      cardWidth: cardWidth,
-                      gap: gap,
-                      deckCount: controller.deckRemainingCount,
-                      showRevealedCard:
-                          !hideDiscardWhileTaken && !hideDiscardDuringThrow,
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    // 덱 장수는 덱 카드 위 별 스티커가 보여 주므로 라운드 안내만 둡니다.
-                    top: center.dy + cardHeight / 2 + 22 * scale,
-                    child: Text(
-                      FinalCallCopy.roundCaption(controller.round),
-                      textAlign: TextAlign.center,
-                      style: finalCallPopText(
-                        15 * scale,
-                        color: context.mosiColor(
-                          MosiColorTheme.of(context).pick(
-                            MosiColorRole.textMuted,
-                            FinalCallColors.muted,
-                          ),
-                        ),
-                        mosiTheme: MosiColorTheme.of(context),
-                      ),
-                    ),
-                  ),
-                  // CALL 이후에는 가운데에 CALL 폭발이 뜨므로 차례 알약을 숨깁니다.
-                  if (!callInProgress && controller.turnPlayer != null)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom:
-                          boardSize.height -
-                          center.dy +
-                          cardHeight / 2 +
-                          18 * scale,
-                      child: Center(
-                        child: Transform.scale(
-                          scale: scale,
-                          alignment: Alignment.bottomCenter,
-                          child: _FinalCallTurnPill(
-                            player: controller.turnPlayer!,
-                            deadline: controller.turnDeadlineAt,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            BoardElementEntrance(
-              key: ValueKey('lives-entrance-${controller.round}'),
-              child: _FinalCallSeatPlates(
-                players: players,
-                turnUid: controller.turnUid,
-                callerUid: callInProgress ? controller.callerUid : null,
-                pendingDrawUid: controller.pendingDrawUid,
-                seatLayoutMode: seatLayoutMode,
-              ),
-            ),
-          ],
-        );
-      },
+      builder: (introMs, dealing) => _show(
+        finalCallPlayingModel(
+          controller,
+          mode: seatLayoutMode,
+          introMs: introMs,
+          dealing: dealing,
+        ),
+      ),
     );
   }
 
@@ -435,13 +328,21 @@ class FinalCallTabletGameLayer extends StatelessWidget {
       );
     }
     // 포카드 CALL은 모두의 패를 비교하지 않고 선언자의 네 장만 펼친 뒤
-    // 상대팀 하트를 한꺼번에 깨뜨립니다.
+    // 상대팀 하트를 한꺼번에 터뜨립니다.
     if (result.callerFourOfAKind && result.callerUid != null) {
       return _FourCardRevealTable(
         key: ValueKey('four-card-result-${controller.round}'),
-        controller: controller,
         result: result,
-        seatLayoutMode: seatLayoutMode,
+        builder: (elapsed) => _show(
+          finalCallFourCardModel(
+            players: controller.players,
+            result: result,
+            round: controller.round,
+            deckCount: controller.deckRemainingCount,
+            mode: seatLayoutMode,
+            elapsed: elapsed,
+          ),
+        ),
         onStarted: onFourCardRevealStarted,
         onEnding: onFourCardRevealEnding,
         onEnded: onFourCardRevealEnded,
@@ -453,7 +354,109 @@ class FinalCallTabletGameLayer extends StatelessWidget {
       controller: controller,
       result: result,
       onCompleted: onRoundRevealCompleted,
-      seatLayoutMode: seatLayoutMode,
+      builder: (plan, elapsed) => _show(
+        FinalCallShowModel(
+          seats: plan.seats(elapsed),
+          round: controller.round,
+          mode: seatLayoutMode,
+          deckCount: controller.deckRemainingCount,
+          publicCard: controller.discardCard,
+          banner: plan.banner(elapsed),
+          bannerTone: elapsed >= plan.heartStart && plan.hasLoss
+              ? FinalCallBannerTone.alarm
+              : FinalCallBannerTone.plain,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWin() {
+    final draw = controller.finishReason == 'draw';
+    final base = finalCallPlayingModel(controller, mode: seatLayoutMode);
+    return _show(
+      FinalCallShowModel(
+        seats: base.seats,
+        round: controller.round,
+        mode: seatLayoutMode,
+        winners: draw ? const [] : controller.winners,
+        winText: draw
+            ? GameLocale.select(
+                ko: '무승부',
+                en: 'Draw',
+                zhHans: '平局',
+                zhHant: '平手',
+              )
+            : GameLocale.select(
+                ko: '승리!',
+                en: 'Winners!',
+                zhHans: '胜利！',
+                zhHant: '勝利！',
+              ),
+      ),
+    );
+  }
+}
+
+/// 첫 라운드 소개와 카드 나누기의 시간·소리를 맡습니다.
+class _DealingShow extends StatefulWidget {
+  const _DealingShow({
+    super.key,
+    required this.introMs,
+    required this.dealMs,
+    required this.cards,
+    required this.builder,
+    required this.onCompleted,
+  });
+
+  final int introMs;
+  final int dealMs;
+  final int cards;
+  final Widget Function(int? introMs, double? dealing) builder;
+  final VoidCallback onCompleted;
+
+  @override
+  State<_DealingShow> createState() => _DealingShowState();
+}
+
+class _DealingShowState extends State<_DealingShow> {
+  int _played = 0;
+  int _lit = -1;
+  bool _shuffled = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.introMs + widget.dealMs;
+    return OneShotTimeline(
+      duration: Duration(milliseconds: total),
+      onCompleted: widget.onCompleted,
+      builder: (context, progress) {
+        final ms = (progress * total).round();
+        if (ms < widget.introMs) {
+          final lit =
+              (ms - FinalCallShowTiming.introLightAt) ~/
+              FinalCallShowTiming.introLightStep;
+          if (ms >= FinalCallShowTiming.introLightAt &&
+              lit > _lit &&
+              lit < widget.cards ~/ 4) {
+            _lit = lit;
+            SoundEffects.play(context, AppSounds.drum);
+          }
+          return widget.builder(ms, null);
+        }
+        if (!_shuffled) {
+          _shuffled = true;
+          SoundEffects.play(context, AppSounds.shuffle);
+        }
+        final deal = ((ms - widget.introMs) / widget.dealMs).clamp(0.0, 1.0);
+        // 카드가 손에 닿기 조금 앞에 소리를 내어 화면과 맞춥니다.
+        final lead = ProgressSoundCue.lead.inMilliseconds / widget.dealMs;
+        while (_played < widget.cards &&
+            deal >= _played / widget.cards * .86 + .14 - lead) {
+          _played += 1;
+          SoundEffects.play(context, AppSounds.dealing);
+        }
+        return widget.builder(null, deal);
+      },
     );
   }
 }

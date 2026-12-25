@@ -7,8 +7,17 @@
 ## Purpose and boundary
 
 파일럿은 실기기 수동 테스트 중 Firebase Console에서 반복하던 Realtime Database
-상태 확인을 정확한 단일 경로 조회로 대체한다. 현재 유일한 cloud project에는 실제
-사용자 데이터가 있으므로 production으로 취급한다.
+상태 확인을 정확한 단일 경로 조회로 대체한다.
+
+cloud project는 두 개다. 실기기 테스트는 TEST에서 하고, 이 문서의 승인 절차는 실제 사용자
+데이터가 있는 production에 적용한다.
+
+| 환경 | Project ID | `.firebaserc` 별칭 |
+| --- | --- | --- |
+| TEST | `ban-pick-simulator` | `default`, `mosigame-test` |
+| production | `project0000-ec01e` | `mosigame-production` |
+
+production을 조회할 때 `firebase_get_project`가 돌려줘야 하는 값은 다음과 같다.
 
 ```text
 Project ID: project0000-ec01e
@@ -35,8 +44,12 @@ PASS를 판정하지 않으며 Project CLI, targeted suite 또는 `validate --fu
 4. Codex의 `enabled_tools`에도 같은 두 도구만 지정하고
    `realtimedatabase_set_data`는 `disabled_tools`에 둔다.
 5. 모든 도구는 `default_tools_approval_mode = "prompt"`를 사용한다.
-6. project context는 repository 절대 경로의 `--dir`과 tracked `.firebaserc`의
-   `default` project로 고정한다.
+6. project context는 `--dir`로 지정한 폴더의 `.firebaserc`로 정해진다. 이 저장소의
+   `default`는 TEST이므로 저장소 경로를 그대로 쓰면 TEST를 가리킨다.
+7. production을 조회하려고 저장소의 `default`를 바꾸거나 저장소에서 `firebase use`로
+   전환하지 않는다. 이후 배포 명령까지 production으로 갈 수 있다. 저장소 밖 전용 폴더에
+   production만 적은 `.firebaserc`를 두고 `--dir`을 그 폴더로 지정한다.
+   `USER VERIFICATION REQUIRED`: 이 방식은 아직 실행해 확인하지 않았다.
 
 `--only realtimedatabase`만으로는 core 도구와 write 도구를 제거하지 못하므로 이
 파일럿의 read-only 경계로 사용하지 않는다. Firebase MCP는 Firebase CLI 인증을
@@ -53,7 +66,8 @@ terminal에서 `firebase mcp --help`를 실행하고 `--dir`과 `--tools`가 같
 지원되는지 확인한다. `--generate-tool-list`는 전체 카탈로그를 출력하므로 실제 노출
 도구 검증에 사용하지 않는다.
 
-아래 template의 세 절대 경로를 현재 호스트 값으로 바꾼다.
+아래 template의 세 절대 경로를 현재 호스트 값으로 바꾼다. `ABSOLUTE_PROJECT00_PATH`에 저장소
+경로를 넣으면 TEST를, production 전용 폴더를 넣으면 production을 조회한다.
 
 ```toml
 [mcp_servers.firebase_rtdb_readonly]
@@ -140,6 +154,7 @@ macOS 사용자는 Firebase CLI 버전, `mcp --help`, 실제 노출 도구 두 �
 3. Google Cloud IAM에서 해당 계정의 역할이 `roles/firebasedatabase.viewer`와
    사용자가 승인한 `roles/logging.viewer`뿐인지 확인한다.
 4. AI는 `firebase_get_project`만 호출해 위의 project ID, 이름과 상태를 비교한다.
+   `ban-pick-simulator`가 나오면 TEST에 연결된 것이므로 production 조회로 보고하지 않는다.
 5. database URL, 정확한 단일 경로, 조회 필요성, 예상값과 민감정보 가능성을 제시하고
    사용자에게 그 한 번의 production read 승인을 받는다.
 6. 승인된 `realtimedatabase_get_data`를 정확히 한 번 호출하고 최소 결과만 보고한다.

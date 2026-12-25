@@ -36,7 +36,21 @@ typedef UsageSink =
 
 abstract final class UsageTelemetry {
   static UsageSink? sink;
-  static const games = {'final_call', 'liars_poker', 'russian_roulette'};
+
+  /// 통계를 세는 게임입니다. 앱 등록 게임·서버 집계·운영페이지 이름표와 같아야
+  /// 하며 `functions/test/usage-game-parity.test.mjs`가 네 곳을 비교합니다.
+  static const games = {
+    'final_call',
+    'liars_poker',
+    'russian_roulette',
+    'eleven',
+    'yut',
+    'strategy_yut',
+    'strategy_yut_edition',
+  };
+
+  /// 끝까지 한 판의 종료 사유입니다. 서버 `SETTLED_REASONS`와 같습니다.
+  static const naturalReasons = {'winner', 'draw'};
   static final _replaying = <String>{};
 
   static void emit(
@@ -77,10 +91,11 @@ abstract final class UsageTelemetry {
     } else {
       final reason = value['finishReason'];
       final natural =
-          reason == 'winner' ||
-          reason == 'draw' ||
+          naturalReasons.contains(reason) ||
           (reason == null && value['winnerUid'] != null);
-      final start = value['startedAt'], end = value['finishedAt'];
+      // 윷놀이는 끝난 시각을 따로 적지 않아 마지막 갱신 시각을 씁니다.
+      final start = value['startedAt'];
+      final end = value['finishedAt'] ?? value['updatedAt'];
       emit(
         natural
             ? MosigameAnalyticsEvent.gameFinish
@@ -126,6 +141,26 @@ class UsageTelemetryView extends StatefulWidget {
     required this.child,
     this.onceKey,
   });
+
+  /// 태블릿 결과 화면입니다. [instance]는 한 판을 구분하는 값입니다.
+  const UsageTelemetryView.result({
+    super.key,
+    required this.gameId,
+    required Object? instance,
+    required this.child,
+  }) : event = MosigameAnalyticsEvent.gameResult,
+       device = 'tablet',
+       onceKey = instance == null ? null : '$gameId/$instance/result';
+
+  /// 룰북 열람입니다. 열 때마다 셉니다.
+  const UsageTelemetryView.rulebook({
+    super.key,
+    required this.gameId,
+    required this.device,
+    required this.child,
+  }) : event = MosigameAnalyticsEvent.rulebookOpen,
+       onceKey = null;
+
   final MosigameAnalyticsEvent event;
   final String gameId, device;
   final String? onceKey;

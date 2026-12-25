@@ -461,7 +461,7 @@ finished에서 retainUntil(없으면 유효한 lastSeen +15분), closed에서 cl
 | 겹치는 사건 | 복구 중 재단절 / 복구 중 퇴장 / 재실행 전 제외 / 새 판 뒤 옛 명령 완료 | S07 / S15 / S16 / S14 |
 | 종료 판정 | 본인 leave / controller 강퇴 / 중단 후 제외 / game finished / room closed·삭제 | S15 / S16 / S17 / S18 |
 
-라이어스포커·Final Call·Mafia의 서버 게임 단계와 private 형태는 서로 다르다. 관전·
+라이어스포커·Final Call의 서버 게임 단계와 private 형태는 서로 다르다. 관전·
 빈 손패·역할 데이터에 대해서는 각 게임의 준비 판정과 명령 검증을 확인하며 분배 사례를
 그대로 적용하지 않는다. 이 문서는 공통 복구/세션 분기와 알려진 게임별 차이를 설명하고,
 게임 전체 규칙·모든 연출 단계·모든 기기/OS 조합까지 열거하지 않는다.
@@ -602,10 +602,8 @@ B의 단절을 유지하는 검사는 이 단일 참가자/컨트롤러 검사�
 각 게임의 private 노드 유지와 [화면 준비 판정][entry-ready]을 따로 확인해야 한다.
 
 테스트·확인 기준: [분배 데이터 검사][dealing-test]가 `dealing`, `private={}`, 생존자의
-pendingHands를 정상 상태로 검증한다. [방 정책·controller 세션 검사][join-test]와
-[연출 pause/resume 검사][presentation-test]도 존재한다. 그러나 현재 휴대폰 복원 판정을
-실행하는 회귀 테스트는 없고, 연출 검사는 같은 State의 pause/resume이며 프로세스
-재실행의 완료값 복원 검사가 아니다. 분배 중 재실행, 최초 오프라인 태블릿 복구,
+pendingHands를 정상 상태로 검증한다. [방 정책·controller 세션 검사][join-test]도 존재한다. 그러나 현재 휴대폰
+복원 판정을 실행하는 회귀 테스트는 없다. 분배 중 재실행, 최초 오프라인 태블릿 복구,
 빈 손패·관전 복귀, 완료 연출 재실행을 별도 검증해야 한다.
 
 ## 4. 명령 응답 유실
@@ -654,8 +652,8 @@ pendingHands를 정상 상태로 검증한다. [방 정책·controller 세션 �
 2. **판단:** [대기실 서버][room-leave-server]는 강퇴에 UID·controller session을, 본인
    퇴장에 인증 UID를 검증하고 `playing`에서 대기실 leave/removePlayer를 거절한다.
    게임별 leave는 public roster의
-   생존 여부·게임 종료 여부를 판정한다. [LP][lp-leave], [Final Call][fc-leave],
-   [Mafia][mafia-leave] 모두 생존자의 진행 중 퇴장을 `left` 중단으로 처리하는 경로가 있다.
+   생존 여부·게임 종료 여부를 판정한다. [LP][lp-leave], [Final Call][fc-leave]
+   모두 생존자의 진행 중 퇴장을 `left` 중단으로 처리하는 경로가 있다.
 3. **변경:** [RoomProvider 퇴장][leave-client]은 퇴장 의도·세대를 기록하고 heartbeat를
    멈춘 뒤 요청한다. [퇴장 요청의 별도 재시도 예산][leave-budget]은 1회 10초·전체 20초다.
    대기실 leave/removePlayer는 방 player를 삭제한다. 세 게임의
@@ -727,7 +725,6 @@ package 테스트가 존재하는 사실, 과거 FULL/실기기 통과, 현재 �
 [presentation-local]: ../../packages/game_final_call/lib/tablet/src/board_state.dart
 [presentation-stage]: ../../packages/game_final_call/lib/tablet/providers/game_stage.dart
 [tablet-presentation]: ../../packages/game_liars_poker/lib/tablet/src/board_state.dart
-[presentation-test]: ../../packages/game_kit/test/game_flow/game_presentation_test.dart
 [phone-restore]: ../../lib/platform/home/phone/screens/phone_home.dart
 [tablet-restore]: ../../lib/platform/home/tablet/screens/tablet_home.dart
 [tablet-route]: ../../lib/platform/home/tablet/screens/tablet_home.dart
@@ -763,7 +760,6 @@ package 테스트가 존재하는 사실, 과거 FULL/실기기 통과, 현재 �
 [leave-recheck]: ../../lib/platform/home/room/providers/room_provider.dart
 [lp-leave]: ../../functions/src/liars-poker/leave-game.ts
 [fc-leave]: ../../functions/src/final-call/leave-game.ts
-[mafia-leave]: ../../functions/src/mafia/end-game.ts
 [expire-resolution]: ../../functions/src/game-interruption/expire-resolution.ts
 [finish-now-resolution]: ../../functions/src/game-interruption/finish-now-resolution.ts
 [expire-test]: ../../functions/test/game-interruption-expire-resolution.test.mjs

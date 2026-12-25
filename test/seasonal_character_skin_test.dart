@@ -22,24 +22,30 @@ String? _shownAsset(WidgetTester tester) {
 }
 
 void main() {
-  test('기본 그림은 그대로이고 크리스마스 스킨은 같은 ID의 다른 그림이다', () {
+  test('행사 중에도 고른 캐릭터의 그림과 이름이 바뀌지 않는다', () {
+    // 예전 크리스마스 그림은 다른 캐릭터라서, 새 캐릭터용 행사 그림이 생길
+    // 때까지 모든 스킨에서 기본 그림을 씁니다.
     for (final character in roomCharacters) {
       expect(character.assetPathFor(null), character.assetPath);
-      expect(character.assetPathFor('halloween'), character.assetPath);
-      final skinned = character.assetPathFor('christmas');
-      expect(skinned, isNot(character.assetPath));
-      expect(skinned, contains('/character/christmas/'));
+      expect(character.assetPathFor('christmas'), character.assetPath);
+      expect(
+        character.localizedLabelFor('christmas'),
+        character.localizedLabel,
+      );
+      expect(character.floatAssetPath, isNotNull);
     }
-    // 저장 ID는 스킨과 무관하게 같은 캐릭터를 가리킵니다.
-    expect(roomCharacterById('cat').id, 'cat');
     expect(
-      [
-        for (final character in roomCharacters)
-          character.localizedLabelFor('christmas'),
-      ],
-      ['후드', '로봇', '쿠키', '크리스마스 상자', '북극곰', '팽궨', '눈사람', '흑곰'],
+      [for (final character in roomCharacters) character.label],
+      ['포니', '사르르', '팔랑', '또르', '꼭이', '모야', '빙그르', '땡땡'],
     );
-    expect(roomCharacterById('bear').localizedLabelFor(null), '양동이');
+  });
+
+  test('예전 그림 이름으로 저장된 값도 같은 저장 ID의 새 캐릭터로 읽는다', () {
+    expect(roomCharacterById('popcorn').id, 'cat');
+    expect(roomCharacterById('goggles').id, 'owl');
+    expect(roomCharacterById('pawn').id, 'cat');
+    expect(roomCharacterById('burger').id, 'frog');
+    expect(roomCharacterById('burger').floatAssetPath, isNull);
   });
 
   test('스킨이 없는 예전 캐릭터는 스킨이 켜져도 기본 그림을 쓴다', () {
@@ -47,7 +53,7 @@ void main() {
     expect(legacy.assetPathFor('christmas'), legacy.assetPath);
   });
 
-  testWidgets('서버 행사 일정이 활성인 날짜에만 로비 캐릭터가 바뀐다', (tester) async {
+  testWidgets('행사 일정이 켜져도 로비 캐릭터는 그대로다', (tester) async {
     Future<String?> pumpAt(DateTime now) async {
       final theme = SeasonalThemeSchedule.activeTheme(_document, now);
       await tester.pumpWidget(
@@ -85,7 +91,7 @@ void main() {
     expect(_shownAsset(tester), roomCharacterById('cat').assetPath);
   });
 
-  testWidgets('크리스마스 프로필 이미지 선택 시트도 시즌 그림을 사용한다', (tester) async {
+  testWidgets('크리스마스 프로필 이미지 선택 시트는 키컬러만 바뀐다', (tester) async {
     await tester.pumpWidget(
       SpecialDayThemeScope(
         data: const SpecialDayThemeData(id: 'christmas', enabled: true),
@@ -111,7 +117,7 @@ void main() {
     // The bottom sheet intentionally scrolls on short devices, so only the
     // currently laid-out cells are visible to the widget test.
     expect(assets, isNotEmpty);
-    expect(assets, everyElement(contains('/character/christmas/')));
+    expect(assets, everyElement(isNot(contains('/christmas/'))));
 
     final saveButton = tester.widget<Container>(
       find

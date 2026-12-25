@@ -37,9 +37,9 @@ class RoomCodeBoxes extends StatelessWidget {
       RoomJoinFeedbackTone.danger => context.mosiColor(MosiColors.red),
       null => null,
     };
-    final white = context.mosiColor(MosiColors.white);
-    final navy = context.mosiColor(MosiColors.navy);
-    final lime = context.mosiColor(MosiColors.lime);
+    final white = PlatformPaints.lobbySurface;
+    final navy = PlatformPaints.lobbyText;
+    final lime = PlatformPaints.lobbyPrimary;
     return GestureDetector(
       onTap: focusNode.requestFocus,
       child: Stack(
@@ -61,7 +61,9 @@ class RoomCodeBoxes extends StatelessWidget {
                                 MosiColorTheme.of(context),
                                 PlatformPaints.whiteAlphaE0,
                               ),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(
+                          PlatformUiDimensions.newLobbyCodeBoxRadius,
+                        ),
                         boxShadow: [
                           BoxShadow(
                             color: navy,

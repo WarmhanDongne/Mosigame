@@ -1,4 +1,3 @@
-import 'package:project00/preview/platform_help_theme_preview.dart' as help;
 import 'package:project00/preview/platform_analytics_theme_preview.dart'
     as analytics;
 import 'package:project00/preview/tablet_room_panel_preview.dart' as room;
@@ -11,14 +10,13 @@ import 'package:project00/preview/platform_controls_theme_preview.dart'
     as controls;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project00/preview/platform_profile_theme_preview.dart'
-    as profile;
 import 'package:project00/preview/platform_first_launch_theme_preview.dart'
     as guide;
 import 'package:project00/preview/platform_auth_theme_preview.dart' as auth;
+import 'package:project00/preview/tablet_connection_error_preview.dart'
+    as connection;
 import 'package:project00/preview/platform_announcement_theme_preview.dart'
     as announcement;
-import 'package:project00/preview/platform_store_theme_preview.dart' as store;
 import 'package:project00/preview/platform_room_code_theme_preview.dart'
     as code;
 import 'package:project00/preview/platform_kick_theme_preview.dart' as kick;
@@ -46,17 +44,15 @@ void main() {
 
   final entries = <String, Widget Function()>{
     'controls': controls.buildPlatformControlsThemePreview,
-    'profile': profile.buildPlatformProfileThemePreview,
     'guide': guide.buildPlatformFirstLaunchThemePreview,
     'auth': auth.buildPlatformAuthThemePreview,
     'announcement': announcement.buildPlatformAnnouncementThemePreview,
-    'store': store.buildPlatformStoreThemePreview,
     'code': code.buildPlatformRoomCodeThemePreview,
     'kick': kick.buildPlatformKickThemePreview,
-    'help': help.buildPlatformHelpThemePreview,
     'analytics': analytics.buildPlatformAnalyticsThemePreview,
     'room': room.buildTabletRoomPanelPreview,
     'startup': startup.buildAppStartAnimationPreview,
+    'connection': connection.buildTabletConnectionErrorPreview,
   };
   for (final entry in entries.entries) {
     for (final size in [const Size(390, 844), const Size(1194, 834)]) {

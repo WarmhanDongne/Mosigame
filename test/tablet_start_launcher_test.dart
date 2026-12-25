@@ -83,7 +83,7 @@ void main() {
   });
 
   testWidgets('참가자가 바뀌어도 기존 자리를 유지하고 새 참가자는 빈 자리에 둔다', (tester) async {
-    final game = _Game('holdem');
+    final game = _Game('russian_roulette');
     final room = _Room(game)
       ..players = [
         RoomPlayer(
@@ -158,8 +158,8 @@ void main() {
   for (final id in [
     'liars_poker',
     'final_call',
-    'holdem',
-    'mafia',
+    'russian_roulette',
+    'eleven',
     'yut',
     'strategy_yut',
     'strategy_yut_edition',

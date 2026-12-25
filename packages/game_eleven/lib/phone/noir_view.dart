@@ -95,8 +95,9 @@ class ElevenPhoneNoirView extends StatelessWidget {
       builder: (context, constraints) => ColoredBox(
         color: isTurnStage && !isEnd
             ? turnBackground
-            : MosiColorTheme.of(context)
-                  .pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
+            : MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
         child: Center(
           child: FittedBox(
             fit: BoxFit.contain,
@@ -1332,9 +1333,9 @@ class ElevenPhoneStatusText extends StatelessWidget {
     double size,
     int lines, {
     Color color = ElevenNoirColors.ink,
-  }) =>
-      ElevenNoirText.topBar(color: color)
-          .copyWith(fontSize: size, height: lines > 1 ? 1.15 : null);
+  }) => ElevenNoirText.topBar(
+    color: color,
+  ).copyWith(fontSize: size, height: lines > 1 ? 1.15 : null);
 
   /// 주어진 칸에서 쓸 (글자 크기, 줄 수). 테스트도 이 계산을 그대로 쓴다.
   static (double, int) fit(

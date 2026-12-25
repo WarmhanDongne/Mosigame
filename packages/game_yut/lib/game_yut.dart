@@ -6,6 +6,8 @@ import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/recovery/widgets/critical_network_guard.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
 import 'package:game_kit/template_game.dart';
+import 'package:game_yut/src/hanok/phone.dart';
+import 'package:game_yut/src/hanok/tablet.dart';
 import 'package:game_yut/src/phone.dart';
 import 'package:game_yut/src/tablet.dart';
 import 'package:game_yut/src/service.dart';
@@ -58,12 +60,7 @@ class YutGame extends TemplateGame {
     builder: (context) => CriticalNetworkGuard(
       provider: provider,
       onExit: () => exitGameRoute(context),
-      child: YutPhoneScreen(
-        roomCode: roomCode,
-        provider: provider,
-        gameId: id,
-        onExitRoom: onExitRoom,
-      ),
+      child: buildYutPhone(roomCode, provider, onExitRoom),
     ),
   );
   @override
@@ -81,12 +78,33 @@ class YutGame extends TemplateGame {
         zhHant: '返回大廳',
       ),
       onExit: () => exitGameRoute(context),
-      child: YutTabletScreen(
-        roomCode: roomCode,
-        provider: provider,
-        gameId: id,
-      ),
+      child: buildYutTablet(roomCode, provider, playerLayout),
     ),
+  );
+
+  /// 연결 보호막 안에 들어가는 게임 화면입니다. 에디션은 자기 화면으로 바꿉니다.
+  @protected
+  Widget buildYutPhone(
+    String roomCode,
+    GameRoomContext provider,
+    Future<bool> Function() onExitRoom,
+  ) => HanokPhoneScreen(
+    roomCode: roomCode,
+    provider: provider,
+    gameId: id,
+    onExitRoom: onExitRoom,
+  );
+
+  @protected
+  Widget buildYutTablet(
+    String roomCode,
+    GameRoomContext provider,
+    PlayerLayoutModel playerLayout,
+  ) => HanokTabletScreen(
+    roomCode: roomCode,
+    provider: provider,
+    gameId: id,
+    seatLayoutMode: playerLayout.seatLayoutMode,
   );
 }
 
@@ -116,4 +134,22 @@ class StrategyYutEditionGame extends StrategyYutGame {
     zhHans: '策略掷柶·典藏版',
     zhHant: '策略擲柶·典藏版',
   );
+
+  @override
+  Widget buildYutPhone(
+    String roomCode,
+    GameRoomContext provider,
+    Future<bool> Function() onExitRoom,
+  ) => YutPhoneScreen(
+    roomCode: roomCode,
+    provider: provider,
+    gameId: id,
+    onExitRoom: onExitRoom,
+  );
+  @override
+  Widget buildYutTablet(
+    String roomCode,
+    GameRoomContext provider,
+    PlayerLayoutModel playerLayout,
+  ) => YutTabletScreen(roomCode: roomCode, provider: provider, gameId: id);
 }

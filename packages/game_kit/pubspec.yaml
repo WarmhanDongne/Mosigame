@@ -31,13 +31,14 @@ dev_dependencies:
   flutter_gen_runner: ^5.15.0
 flutter:
   assets:
+    - assets/images/character_move/
+    - assets/images/character_top/
     - assets/images/phone_result/
     - assets/sounds/
     - assets/images/reconnect/
-    - assets/images/patch/
-    - assets/images/others/
     - assets/images/character/
     - assets/images/character/christmas/
+    - assets/images/character_float/
     - assets/images/covers/
   fonts:
     - family: IBMPlexSansKR

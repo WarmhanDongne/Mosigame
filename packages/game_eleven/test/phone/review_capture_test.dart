@@ -35,17 +35,17 @@ void main() {
             children: [
               Positioned.fill(
                 child: ElevenPhoneNoirView(
-            game: fixture.game,
-            uid: fixture.uid,
-            screen: fixture.screen,
-            stage: fixture.stage,
-            selected: fixture.selected,
-            submitting: false,
-            onSelect: (_) {},
-            onSubmit: () {},
-            onExit: () {},
-            onRules: () {},
-            turnProgress: turnProgress,
+                  game: fixture.game,
+                  uid: fixture.uid,
+                  screen: fixture.screen,
+                  stage: fixture.stage,
+                  selected: fixture.selected,
+                  submitting: false,
+                  onSelect: (_) {},
+                  onSubmit: () {},
+                  onExit: () {},
+                  onRules: () {},
+                  turnProgress: turnProgress,
                 ),
               ),
               // 규칙(?) 버튼으로 연 상태: 딤 .86 위 가운데 요약판입니다.
@@ -104,8 +104,14 @@ void main() {
   for (final (locale, tag) in [
     (const Locale('ko'), 'ko'),
     (const Locale('en'), 'en'),
-    (const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'), 'zhHans'),
-    (const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'), 'zhHant'),
+    (
+      const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+      'zhHans',
+    ),
+    (
+      const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+      'zhHant',
+    ),
   ]) {
     for (final id in ['P05', 'P06', 'P07']) {
       testWidgets('$id-topbar-$tag review', (tester) async {
@@ -133,7 +139,10 @@ void main() {
   }
 
   // 휴대폰 규칙 요약판(룰북 B안)을 게임 화면 844×390 위에 연 상태입니다.
-  for (final (id, name) in [('P02', 'P-Rules-my-turn'), ('P04', 'P-Rules-their-turn')]) {
+  for (final (id, name) in [
+    ('P02', 'P-Rules-my-turn'),
+    ('P04', 'P-Rules-their-turn'),
+  ]) {
     testWidgets('$name review', (tester) async {
       await capture(
         tester,

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/analytics/usage_telemetry.dart';
+import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_yut/src/hanji.dart';
 import 'package:game_yut/src/rules.dart';
@@ -927,7 +929,7 @@ class _YutTimerRingState extends State<YutTimerRing> {
   Widget build(BuildContext context) {
     final left = widget.deadlineAt <= 0
         ? 0
-        : (widget.deadlineAt - DateTime.now().millisecondsSinceEpoch).clamp(
+        : (widget.deadlineAt - ServerClock.nowMillis()).clamp(
             0,
             widget.total.inMilliseconds,
           );
@@ -1133,3 +1135,13 @@ class _ConfettiPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ConfettiPainter old) => old.t != t;
 }
+
+/// 끝까지 한 판의 결과 화면만 셉니다. 중간에 끝낸 판은 결과로 세지 않습니다.
+Widget yutResultTelemetry(YutGameView game, Widget child) =>
+    game.finishReason == 'winner'
+    ? UsageTelemetryView.result(
+        gameId: game.gameId,
+        instance: game.startedAt,
+        child: child,
+      )
+    : child;

@@ -51,26 +51,6 @@ abstract final class PhoneProfileSetup {
       // 기록하지 못해도 서버 이름이 생겼으므로 다음 실행에 다시 뜨지 않습니다.
     }
   }
-
-  /// 설정 창을 화면 가운데에서 원으로 퍼지며 엽니다. 바깥을 눌러도, 뒤로가기로도
-  /// 닫히지 않고 두 단계를 마쳐야 닫힙니다.
-  static Future<void> show(
-    BuildContext context, {
-    FirebaseAuthService? authService,
-    User? Function()? readUser,
-  }) => showMosiRippleDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: PhoneProfileSetupDialog(
-          authService: authService,
-          readUser: readUser,
-        ),
-      ),
-    ),
-  );
 }
 
 /// 닉네임(1/2) → 캐릭터(2/2) 설정 카드입니다.

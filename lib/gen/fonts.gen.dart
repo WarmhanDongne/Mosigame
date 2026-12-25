@@ -18,9 +18,6 @@ abstract final class FontFamily {
   /// Font family: BodoniModa
   static const String bodoniModa = 'BodoniModa';
 
-  /// Font family: Caprasimo
-  static const String caprasimo = 'Caprasimo';
-
   /// Font family: DigitalTimer
   static const String digitalTimer = 'DigitalTimer';
 

@@ -75,8 +75,6 @@ russian_roulette
 보류:
 
 ```text
-mafia
-holdem
 strategy_yut_edition
 ```
 
