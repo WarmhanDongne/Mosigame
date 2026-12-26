@@ -7,8 +7,8 @@ import 'package:project00/platform/announcements/models/platform_announcement.da
 import 'package:project00/platform/announcements/widgets/platform_announcement_dialog.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_account_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_camera_permission_dialog.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_pay_request_dialog.dart';
-import 'package:project00/platform/home/phone/widgets/phone_join_scanner.dart';
 import 'package:project00/platform/widgets/platform_confirm_dialog.dart';
 import 'package:project00/preview/new_gui_tablet_lobby_preview.dart';
 import 'support/palette_preview_app.dart';

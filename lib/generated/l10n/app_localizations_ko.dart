@@ -166,9 +166,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get howToPlay => '플레이 방법';
 
   @override
-  String get joinGroup => '그룹 참여';
-
-  @override
   String get reconnecting => '재접속 중';
 
   @override

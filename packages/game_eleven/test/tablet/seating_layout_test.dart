@@ -68,7 +68,6 @@ void main() {
             _Player('Pot', 0),
             _Player('김하준', 1),
           ]),
-          tableColor: game.tableColor,
           seatTheme: MosiSeatTheme.of(game.id),
           slotPositionsBuilder: game.layoutSeatPositionsBuilder,
           tabletMarkerQuarterTurns: game.layoutTabletMarkerQuarterTurns,
@@ -97,8 +96,7 @@ void main() {
     testWidgets('${entry.key}: 시안대로 놓이고 잘리거나 겹치지 않는다', (tester) async {
       await pumpSeating(tester, screen);
 
-      // 1. 섞기·모서리 자리 버튼이 없다.
-      expect(find.text('섞기'), findsNothing);
+      // 1. 모서리 자리 버튼이 없다.
       expect(find.text('모서리 자리'), findsNothing);
       expect(find.byKey(const Key('seat-layout-mode-toggle')), findsNothing);
 

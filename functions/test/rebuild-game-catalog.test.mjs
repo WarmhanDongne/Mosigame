@@ -49,12 +49,12 @@ test("dry-run reports the replacement without changing Firestore", async () => {
   assert.deepEqual(result.removedIds, ["liars_poker", "extra"]);
   assert.deepEqual(result.documentIds, [
     "liars", "final_call",
-    "yut", "strategy_yut", "strategy_yut_edition", "russian_roulette",
+    "yut", "strategy_yut", "russian_roulette",
   ]);
-  for (const id of ["yut", "strategy_yut", "strategy_yut_edition"]) {
+  for (const id of ["yut", "strategy_yut"]) {
     assert.deepEqual(result.availability[id], {
       enabled: false,
-      accessType: id === "strategy_yut_edition" ? "paid" : "free",
+      accessType: "free",
       storeVisible: true,
     });
   }
@@ -83,15 +83,15 @@ test("apply backs up, removes old documents, and writes only the minimal schema"
     [...db.records.keys()].sort(),
     [
       "games/final_call", "games/liars",
-      "games/russian_roulette", "games/strategy_yut", "games/strategy_yut_edition", "games/yut",
+      "games/russian_roulette", "games/strategy_yut", "games/yut",
     ],
   );
   assert.equal(backup.documents.length, 3);
   assert.equal(backup.projectId, "mosigame-test-project");
-  for (const id of ["yut", "strategy_yut", "strategy_yut_edition"]) {
+  for (const id of ["yut", "strategy_yut"]) {
     assert.deepEqual(db.records.get(`games/${id}`), minimalGameCatalog[id]);
     assert.equal(db.records.get(`games/${id}`).enabled, false);
-    assert.equal(db.records.get(`games/${id}`).accessType, id === "strategy_yut_edition" ? "paid" : "free");
+    assert.equal(db.records.get(`games/${id}`).accessType, "free");
   }
   assert.deepEqual(db.records.get("games/liars"), minimalGameCatalog.liars);
   assert.equal(db.records.get("games/final_call").unnecessary, undefined);

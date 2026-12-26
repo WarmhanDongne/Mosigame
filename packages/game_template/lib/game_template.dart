@@ -14,7 +14,6 @@ import 'package:game_template/shared/services/game_service.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/models/game_room_context.dart';
-import 'package:game_template/game_theme.dart';
 
 // ============================================================
 
@@ -38,11 +37,6 @@ class TemplateExampleGame extends TemplateGame {
   // 태블릿 게임은 이 값과 관계없이 공용 정책에서 항상 가로 고정됩니다.
   PhoneGameOrientation get phoneOrientation =>
       PhoneGameOrientation.portraitOnly;
-  @override
-  Color get tableColor => TemplateColors.primary;
-  @override
-  ImageProvider? get tableBackgroundImage => null;
-
   @override
   Future<void> startGame(String roomCode, {Map<String, Object?>? options}) =>
       TemplateService().command.startGame(roomCode: roomCode);

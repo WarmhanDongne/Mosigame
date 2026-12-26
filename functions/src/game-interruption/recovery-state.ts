@@ -143,7 +143,7 @@ export function beginRecoveryPause(
     (game.public.phase === "playing" ? TURN_DURATION_MS :
       game.public.phase === "lastCardChallenge" ? LAST_CARD_CHALLENGE_DURATION_MS : undefined) :
     game.public.gameType === "final_call" ? FINAL_CALL_TURN_MS :
-      ["yut", "strategy_yut", "strategy_yut_edition"].includes(String(game.public.gameType)) ? YUT_TURN_MS : undefined;
+      ["yut", "strategy_yut"].includes(String(game.public.gameType)) ? YUT_TURN_MS : undefined;
   // 러시안 룰렛 첫 턴은 준비가 끝난 뒤 시작 연출이 먼저 나오므로, 처음 준비
   // 대기에서만 연출 길이만큼 더 보관해 재개 뒤 연출이 끝나야 30초가 흐릅니다.
   const rouletteFirstTurn = purpose === "initialReadiness" && game.public.round === 1 &&

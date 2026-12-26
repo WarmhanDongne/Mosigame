@@ -121,17 +121,17 @@ class _RussianRouletteTabletScreenState
     super.dispose();
   }
 
-  /// 창호문이 완전히 열린 뒤부터 러시안 룰렛 자체 시작 연출 시간을 셉니다.
+  /// 표지가 다 걷힌 뒤부터 러시안 룰렛 자체 시작 연출 시간을 셉니다.
   ///
-  /// 라우트 아래의 게임 화면은 문이 닫힌 동안에도 먼저 만들어집니다. 이 시점을
-  /// 그대로 세면 총이 눕고 일어서는 앞부분이 문 뒤에서 소비되므로, 진입 전환이
+  /// 라우트 아래의 게임 화면은 표지에 덮인 동안에도 먼저 만들어집니다. 이 시점을
+  /// 그대로 세면 총이 눕고 일어서는 앞부분이 표지 뒤에서 소비되므로, 진입 전환이
   /// 끝나는 순간 연출 시계를 새 프레임에 다시 붙입니다. 전환이 없는 일반 라우트는
   /// 처음부터 [AnimationStatus.completed]라 기존 동작을 유지합니다.
   void _onRouteAnimationStatus(AnimationStatus status) {
     final completed = status == AnimationStatus.completed;
     if (_routeEntranceCompleted == completed) return;
     _routeEntranceCompleted = completed;
-    // 문이 닫히기 시작할 때만 기준 시각을 버립니다. 문이 완전히 열린
+    // 표지가 걷히기 시작할 때만 기준 시각을 버립니다. 다 걷힌
     // 순간에도 detach하면 다음 ticker 프레임은 기준 설정에만 쓰여 총 등장
     // 연출이 한 프레임 늦게 시작합니다. 전환 중에도 clock은 마지막 ticker
     // 시각을 기억하므로 완료 뒤 첫 프레임부터 안전하게 이어갈 수 있습니다.

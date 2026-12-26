@@ -17,7 +17,6 @@
 | `strategy_yut` | 전략 윷놀이 | 공개 예정 |
 | `russian_roulette` | 러시안 룰렛 | 공개 예정 |
 | `eleven` | 일레븐 | 공개 계획 미정 |
-| `strategy_yut_edition` | 전략 윷놀이 에디션 | 보류 |
 
 현재 앱 registry에는 위 게임이 모두 등록되어 있지만 Firestore `enabled`와 실제 배포 상태는
 별도입니다. 공개 예정이라는 표현은 운영 카탈로그가 이미 활성화됐다는 뜻이 아닙니다.

@@ -58,29 +58,6 @@ String _seatCardLabel(
         zhHant: '${team.name} $teamSeatNumber 號座位，${player.nickname}',
       );
 
-/// 자리 배치 완료 연출에서 의자가 좌석 순서대로 진입하도록 만든 진행률입니다.
-///
-/// 각 의자는 전체 타임라인의 24% 동안 이동하고, 남은 의자 구간을 좌석 수에
-/// 맞춰 시작 시간차로 나눕니다. 마지막 의자는 타임라인 1.0에 도착합니다.
-double chairEntranceProgress({
-  required double timeline,
-  required int seatIndex,
-  required int seatCount,
-}) {
-  if (seatCount <= 0 || seatIndex < 0 || seatIndex >= seatCount) return 0;
-  const sequenceStart = 0.52;
-  const moveDuration = 0.24;
-  final stagger = seatCount == 1
-      ? 0.0
-      : (1 - sequenceStart - moveDuration) / (seatCount - 1);
-  final start = sequenceStart + stagger * seatIndex;
-  return Interval(
-    start,
-    start + moveDuration,
-    curve: Curves.easeOutCubic,
-  ).transform(timeline.clamp(0.0, 1.0));
-}
-
 /// 2~6명의 플레이어 자리를 하나의 화면에서 배치하는 편집기입니다.
 class PlayerLayoutEditor extends StatefulWidget {
   PlayerLayoutEditor({
@@ -89,21 +66,13 @@ class PlayerLayoutEditor extends StatefulWidget {
     required this.onPrepare,
     required this.onComplete,
     required this.onCancel,
-    required this.tableColor,
-    this.tableBackgroundImage,
-    this.tableImage,
-    this.chairImage,
-    this.tableBuilder,
-    this.chairBuilder,
     this.seatTheme = MosiSeatTheme.fallback,
-    this.zoomHandoff = true,
     this.tabletMarkerQuarterTurns = 0,
     this.showSeatLayoutTools = true,
     this.edgeMargin,
     this.previousLayout,
     this.slotPositionsBuilder,
     this.tourViewerUid,
-    this.showShuffleButton = true,
     this.showSeatLayoutModeButton = true,
     this.skin,
   }) : assert(
@@ -125,11 +94,6 @@ class PlayerLayoutEditor extends StatefulWidget {
   /// 않습니다.
   final String? tourViewerUid;
 
-  /// 자리 배치 상단의 `섞기` 버튼을 표시할지입니다.
-  ///
-  /// 게임별 자리 규칙에서 임의 섞기를 허용하지 않을 때 false로 끕니다.
-  final bool showShuffleButton;
-
   /// 자리 배치 상단의 `모서리 자리 / 면 자리` 전환 버튼을 표시할지입니다.
   ///
   /// false여도 전달받은 초기 [PlayerLayoutModel.seatLayoutMode]는 유지됩니다.
@@ -139,16 +103,12 @@ class PlayerLayoutEditor extends StatefulWidget {
   final PlayerLayoutCompleted onComplete;
   final PlayerLayoutCancelled onCancel;
 
-  /// false면 착석 연출 뒤 테이블 확대(줌) 없이 바로 [onComplete]를 부릅니다.
-  /// 게임이 자기 입장 연출(예: 윷놀이 창호문)을 따로 쓸 때 끕니다.
-  final bool zoomHandoff;
-
   /// 가운데 '태블릿' 표시를 시계 방향으로 돌릴 횟수(90도 단위)입니다.
   final int tabletMarkerQuarterTurns;
 
-  /// 상단의 '섞기'·'모서리 자리' 버튼을 보일지입니다. 기본값은 보임입니다.
+  /// 상단의 '모서리 자리' 버튼을 보일지입니다. 기본값은 보임입니다.
   ///
-  /// false면 두 버튼을 숨기고 자리 방식도 바꿀 수 없으므로, 지난 게임에 저장된
+  /// false면 버튼을 숨기고 자리 방식도 바꿀 수 없으므로, 지난 게임에 저장된
   /// 방식 대신 게임 기본 방식([slotPositionsBuilder]가 있으면 면 자리)으로
   /// 고정합니다. 안내 알약은 대기실 버튼 폭만큼 양쪽을 똑같이 비워 화면
   /// 가운데에 두고, 좁은 화면에서는 문구를 자르지 않고 글자를 줄입니다.
@@ -160,29 +120,6 @@ class PlayerLayoutEditor extends StatefulWidget {
   /// 값을 주면 두 버튼 모두 화면 가장자리에서 이 값만큼 떨어지고, 시스템
   /// 영역(홈 바 등)이 더 크면 그만큼 띄웁니다.
   final double? edgeMargin;
-
-  /// 설정 완료 연출에서 중앙 테이블에 쓰는 바탕색입니다. [tableBackgroundImage]가
-  /// 없거나 아직 안 그려졌을 때를 대비한 입장할 게임의 배경 이미지와 같은 톤입니다.
-  final Color tableColor;
-
-  /// 테이블에 입힐 게임 배경 이미지입니다. 다음 게임 화면과 같은 이미지를 넘기면
-  /// 테이블이 확대될 때 이질감 없이 게임 화면으로 이어집니다.
-  final ImageProvider? tableBackgroundImage;
-
-  /// 위에서 내려다본 테이블 이미지입니다. 주어지면 [tableColor]로 그리던 원형
-  /// 테이블 대신 이 이미지를 씁니다.
-  final ImageProvider? tableImage;
-
-  /// 위에서 내려다본 의자 이미지입니다. 등받이가 위, 앉는 방향이 아래를 향하는
-  /// 그림을 기준으로 각 자리에서 테이블 중심을 바라보도록 회전시킵니다.
-  final ImageProvider? chairImage;
-
-  /// 테이블을 위젯으로 그립니다. null을 돌려주면 [tableImage]·[tableColor]를 씁니다.
-  final Widget? Function(BuildContext context)? tableBuilder;
-
-  /// 각 자리의 의자를 위젯으로 그립니다(회전 없음). null을 돌려주면
-  /// [chairImage] 또는 기본 의자 아이콘을 씁니다.
-  final Widget? Function(BuildContext context, int seatIndex)? chairBuilder;
 
   /// 시안(SeatSync)의 게임별 색입니다. 플랫폼이 게임 id로 골라 넘깁니다.
   final MosiSeatTheme seatTheme;
@@ -252,48 +189,22 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
   /// 자리 간격도 좁아지므로 카드 너비에 비례합니다.
   double _swapTriggerDistance(Size cardSize) => cardSize.width * 0.6;
 
-  /// 테이블 크기에 비례해 어느 화면에서도 같은 비율로 보이게 합니다.
-  double _chairSizeFor(Size boardSize) =>
-      (_tableDiameter(boardSize) * 0.34).clamp(72.0, 170.0);
-  static const Duration _zoomHold = Duration(milliseconds: 250);
-
   /// 모서리·면 배치를 바꿀 때 이름 카드가 테이블 둘레를 따라 도는 시간입니다.
   static const Duration _layoutModeTransitionDuration = Duration(
     milliseconds: 650,
   );
 
-  // 입장 연출(블록 퇴장 → 테이블 등장 → 의자 착석)은 [_entranceController]로,
-  // 그 뒤 테이블로 카메라가 줌인해 화면이 게임 배경색으로 가득 차는 연출은
-  // 별도의 [_zoomController]로 재생합니다. 둘을 분리해야 착석이 끝난 뒤 잠깐
-  // 멈춰 있다가(=_zoomHold) 줌인을 시작할 수 있습니다.
-  /// 입장 연출 2.3초 안의 시각(초)입니다. 시안 SeatSync의 타임라인을 따릅니다.
-  static const double _entranceSeconds = 1.6;
-
-  /// [start]초부터 [duration]초 동안의 진행률(0~1)입니다.
-  double _phase(
-    double t,
-    double start,
-    double duration, [
-    Curve curve = Curves.linear,
-  ]) {
-    final seconds = t * _entranceSeconds;
-    return curve.transform(((seconds - start) / duration).clamp(0.0, 1.0));
-  }
-
-  /// 좌석 순서에 따른 시간차(초)입니다. 첫 의자는 0.4초, 마지막 의자는 0.95초에
-  /// 나타나기 시작해 1.5초 안에 모두 자리를 잡습니다.
-  double _seatDelay(int seatIndex) {
-    if (_playerCount <= 1) return 0.4;
-    return 0.4 + 0.55 * seatIndex / (_playerCount - 1);
-  }
+  /// 플랫폼 디자인이 시작 연출을 주지 않을 때 버튼과 카드가 사라지는 시간입니다.
+  static const Duration _plainStart = Duration(milliseconds: 300);
 
   late List<int> _playerSlotIndexes;
   late SeatLayoutMode _seatLayoutMode;
 
   List<Offset> _slotPositions = const [];
   final Map<int, Offset> _draggingPositions = {};
-  late final AnimationController _entranceController;
-  late final AnimationController _zoomController;
+
+  /// 설정 완료 뒤 게임으로 넘어가는 진행률입니다. 1이면 화면이 다 가려졌습니다.
+  late final AnimationController _startController;
   late final AnimationController _layoutModeController;
   late final Listenable _transitionAnimation;
 
@@ -306,7 +217,6 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
 
   /// 눌러서 고른 자리입니다. 다른 자리를 누르면 두 자리를 맞바꿉니다.
   int? _selectedSlotIndex;
-  final math.Random _random = math.Random();
   bool _isCompleting = false;
   bool _isCancelling = false;
   bool _handedOffToGame = false;
@@ -334,14 +244,9 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       _resolvePreviousSlots() ?? widget.initialLayout.seatIndexes,
     );
     _seatLayoutMode = _resolveSeatLayoutMode();
-    _entranceController = AnimationController(
+    _startController = AnimationController(
       vsync: this,
-      // 테이블 뒤에 의자가 좌석 순서대로 충분한 시간차를 두고 들어옵니다.
-      duration: const Duration(milliseconds: 1600),
-    );
-    _zoomController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: widget.skin?.startDuration ?? _plainStart,
     );
     _layoutModeController = AnimationController(
       vsync: this,
@@ -349,8 +254,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       value: 1,
     );
     _transitionAnimation = Listenable.merge([
-      _entranceController,
-      _zoomController,
+      _startController,
       _layoutModeController,
     ]);
     unawaited(_maybeStartSeatTour());
@@ -378,8 +282,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
   @override
   void dispose() {
     _tour.dispose();
-    _entranceController.dispose();
-    _zoomController.dispose();
+    _startController.dispose();
     _layoutModeController.dispose();
     if (!_handedOffToGame) {
       //================상태바 표시=================
@@ -498,16 +401,6 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       return null;
     }
     return List<int>.unmodifiable(slots);
-  }
-
-  void _shuffle() {
-    if (_isCompleting || _layoutModeController.isAnimating) return;
-    final slots = List<int>.generate(_playerCount, (index) => index)
-      ..shuffle(_random);
-    setState(() {
-      _playerSlotIndexes = slots;
-      _selectedSlotIndex = null;
-    });
   }
 
   void _toggleSeatLayoutMode() {
@@ -660,31 +553,20 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       _selectedSlotIndex = null;
     });
 
-    try {
-      // 게임 화면의 첫 프레임에서 배경 디코딩을 기다리며 검게 보이지 않도록,
-      // 자리 배치 연출과 동시에 다음 화면 배경을 메모리에 준비합니다.
-      final backgroundReady = _precacheGameBackground();
+    _play(AppSounds.start);
 
-      // 확정한 좌석의 서버 준비를 착석 연출과 함께 시작합니다. 두 작업의 오류를
-      // 즉시 구독하고, 모두 끝나기 전에는 줌이나 게임 화면 전환을 시작하지 않습니다.
+    try {
+      // 확정한 좌석의 서버 준비를 시작 연출과 함께 진행합니다. 화면이 다 가려져도
+      // 서버가 끝나기 전에는 게임 화면으로 넘어가지 않고 그 모습으로 기다립니다.
       final ready = await Future.wait<bool>([
         Future<bool>.sync(() => widget.onPrepare(completedLayout)),
         () async {
-          await _entranceController.forward(from: 0).orCancel;
-          if (!mounted) return false;
-          await Future<void>.delayed(_zoomHold);
+          await _startController.forward(from: 0).orCancel;
           return mounted;
         }(),
-        backgroundReady.then((_) => true),
       ]);
       if (!mounted || ready.any((value) => !value)) return;
 
-      // 4) 서버 상태와 배경이 준비된 뒤에만 줌인하고, 완료 즉시 게임 화면으로
-      // 교체합니다. 줌 완료 프레임에서는 네트워크 작업을 절대 기다리지 않습니다.
-      if (widget.zoomHandoff) {
-        await _zoomController.forward(from: 0).orCancel;
-      }
-      if (!mounted) return;
       handedOffToGame = true;
       _handedOffToGame = true;
       widget.onComplete(completedLayout);
@@ -693,28 +575,15 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     } finally {
       // 준비가 실패한 경우만 다시 배치할 수 있도록 연출을 되돌립니다.
       // pushReplacement를 호출한 직후에는 기존 route가 아직 mounted일 수 있으므로,
-      // mounted만 보고 reverse하면 성공한 줌인을 다시 되감아 검은 전환을 만들게 됩니다.
+      // mounted만 보고 reverse하면 다 가린 화면이 되감겨 자리 배치가 다시 보입니다.
       if (!handedOffToGame && mounted) {
-        await _zoomController.reverse();
-        if (mounted) await _entranceController.reverse();
+        await _startController.reverse();
         if (mounted) {
           setState(() {
             _isCompleting = false;
           });
         }
       }
-    }
-  }
-
-  Future<void> _precacheGameBackground() async {
-    final background = widget.tableBackgroundImage;
-    if (background == null) return;
-    try {
-      await precacheImage(background, context);
-    } catch (error) {
-      // 게임 화면 자체에도 배경의 대체 색상이 있으므로 이미지 캐시 실패만으로
-      // 서버 게임 시작이나 화면 전환을 막지 않습니다.
-      debugPrint('게임 배경 이미지를 미리 준비하지 못했습니다: $error');
     }
   }
 
@@ -727,18 +596,6 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
   }
 
   double _tableDiameter(Size boardSize) => seatingTableDiameter(boardSize);
-
-  /// 테이블 원이 화면 대각선을 완전히 덮을 때까지 확대하는 데 필요한 배율입니다.
-  /// boardSize는 안내 문구·세이프 영역을 뺀 콘텐츠 영역이라, 화면 전체를
-  /// 확실히 덮도록 여유를 넉넉히 둡니다.
-  double _maxZoomScale(Size boardSize) {
-    final diameter = _tableDiameter(boardSize);
-    if (diameter <= 0) return 1;
-    final diagonal = math.sqrt(
-      boardSize.width * boardSize.width + boardSize.height * boardSize.height,
-    );
-    return (diagonal * 1.35) / diameter;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -779,9 +636,10 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
         return AnimatedBuilder(
           animation: _transitionAnimation,
           builder: (context, _) {
-            final t = _entranceController.value;
-            final uiOpacity = _isCompleting
-                ? 1 - _phase(t, 0, 0.3, Curves.easeIn)
+            // 플랫폼 디자인은 커지는 표지가 화면을 덮으므로 버튼과 카드를 그대로
+            // 둡니다. 디자인이 없으면 함께 옅어집니다.
+            final uiOpacity = _isCompleting && skin == null
+                ? 1 - Curves.easeIn.transform(_startController.value)
                 : 1.0;
             // 배경은 상단 안내줄·안전 여백까지 화면 전체에 그립니다.
             // 버튼과 좌석은 기존 안전 영역과 위치를 유지합니다.
@@ -791,23 +649,16 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                 if (skin == null)
                   Positioned.fromRect(
                     rect: boardRect,
-                    child: Transform.scale(
-                      scale: _zoomScaleFor(boardRect.size),
-                      child: IgnorePointer(
-                        ignoring: true,
-                        child: CustomPaint(
-                          painter: _DotGridPainter(theme.dots),
-                        ),
-                      ),
+                    child: IgnorePointer(
+                      child: CustomPaint(painter: _DotGridPainter(theme.dots)),
                     ),
                   ),
                 if (skin == null && theme.teams != null && _playerCount == 4)
                   _buildTeamBackground(boardRect, theme.teams!),
-                _buildWorldBackground(viewport, boardRect, t),
                 if (skin != null) ...[
                   Positioned.fromRect(
                     rect: boardRect,
-                    child: _buildBoard(boardRect.size, t, uiOpacity),
+                    child: _buildBoard(boardRect.size, uiOpacity),
                   ),
                   Positioned.fill(
                     child: Align(
@@ -821,6 +672,10 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                       ),
                     ),
                   ),
+                  if (_isCompleting)
+                    Positioned.fill(
+                      child: skin.buildStart(context, _startController),
+                    ),
                 ] else
                   SafeArea(
                     child: Column(
@@ -833,9 +688,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Expanded(
-                          child: _buildBoard(boardRect.size, t, uiOpacity),
-                        ),
+                        Expanded(child: _buildBoard(boardRect.size, uiOpacity)),
                       ],
                     ),
                   ),
@@ -854,10 +707,8 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       hint: _hint,
       playerCount: _playerCount,
       mode: _seatLayoutMode,
-      showShuffle: tools && widget.showShuffleButton,
       showModes: tools && widget.showSeatLayoutModeButton,
       onBack: _isCancelling ? null : () => unawaited(_cancel()),
-      onShuffle: locked ? null : _shuffle,
       onMode: locked
           ? null
           : (mode) {
@@ -971,53 +822,31 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
               child: pill,
             ),
             Align(alignment: Alignment.centerLeft, child: backButton),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (widget.showShuffleButton)
-                    MosiButton(
-                      key: const Key('seat-layout-shuffle'),
-                      label: '섞기'.localized,
-                      variant: MosiButtonVariant.outline,
-                      foreground: MosiColors.white,
-                      height: 44,
-                      fontSize: 15,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      leading: const Icon(Icons.shuffle_rounded),
-                      onPressed: _layoutModeController.isAnimating
-                          ? null
-                          : _shuffle,
-                    ),
-                  if (widget.showShuffleButton &&
-                      widget.showSeatLayoutModeButton)
-                    const SizedBox(width: 10),
-                  if (widget.showSeatLayoutModeButton)
-                    MosiButton(
-                      key: const Key('seat-layout-mode-toggle'),
-                      label:
-                          (_seatLayoutMode == SeatLayoutMode.corners
-                                  ? (_playerCount == 2 ? '가로배치' : '면 자리')
-                                  : (_playerCount == 2 ? '세로배치' : '모서리 자리'))
-                              .localized,
-                      variant: MosiButtonVariant.outline,
-                      foreground: MosiColors.white,
-                      height: 44,
-                      fontSize: 15,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      leading: Icon(
-                        _seatLayoutMode == SeatLayoutMode.corners
-                            ? Icons.splitscreen_rounded
-                            : Icons.crop_free_rounded,
-                      ),
-                      onPressed: _layoutModeController.isAnimating
-                          ? null
-                          : _toggleSeatLayoutMode,
-                    ),
-                ],
+            if (widget.showSeatLayoutModeButton)
+              Align(
+                alignment: Alignment.centerRight,
+                child: MosiButton(
+                  key: const Key('seat-layout-mode-toggle'),
+                  label:
+                      (_seatLayoutMode == SeatLayoutMode.corners
+                              ? (_playerCount == 2 ? '가로배치' : '면 자리')
+                              : (_playerCount == 2 ? '세로배치' : '모서리 자리'))
+                          .localized,
+                  variant: MosiButtonVariant.outline,
+                  foreground: MosiColors.white,
+                  height: 44,
+                  fontSize: 15,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  leading: Icon(
+                    _seatLayoutMode == SeatLayoutMode.corners
+                        ? Icons.splitscreen_rounded
+                        : Icons.crop_free_rounded,
+                  ),
+                  onPressed: _layoutModeController.isAnimating
+                      ? null
+                      : _toggleSeatLayoutMode,
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -1035,43 +864,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     );
   }
 
-  double _zoomScaleFor(Size boardSize) {
-    final zoomT = Curves.easeInOutCubic.transform(_zoomController.value);
-    return 1 + (_maxZoomScale(boardSize) - 1) * zoomT;
-  }
-
-  Widget _buildWorldBackground(Size viewport, Rect boardRect, double t) {
-    // 원의 시작점과 줌 축을 실제 테이블 중심에 맞춥니다. 배경 이미지의
-    // cover 기준만 콘텐츠 판에서 화면 전체로 넓혀 위아래 띠를 없앱니다.
-    final center = boardRect.center;
-    final farthestX = math.max(center.dx, viewport.width - center.dx);
-    final farthestY = math.max(center.dy, viewport.height - center.dy);
-    final radius = math.sqrt(farthestX * farthestX + farthestY * farthestY) + 1;
-    final worldT = _phase(t, 0.2, 0.6, const Cubic(0.6, 0, 0.3, 1));
-    return Transform.scale(
-      scale: _zoomScaleFor(boardRect.size),
-      alignment: Alignment(
-        2 * center.dx / viewport.width - 1,
-        2 * center.dy / viewport.height - 1,
-      ),
-      child: ClipPath(
-        clipper: _CircleRevealClipper(center: center, radius: radius * worldT),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: widget.tableColor,
-            image: widget.tableBackgroundImage == null
-                ? null
-                : DecorationImage(
-                    image: widget.tableBackgroundImage!,
-                    fit: BoxFit.cover,
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBoard(Size boardSize, double t, double uiOpacity) {
+  Widget _buildBoard(Size boardSize, double uiOpacity) {
     final theme = widget.seatTheme;
     final metrics = _metricsFor(boardSize);
     final skin = widget.skin;
@@ -1109,117 +902,103 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
             _seatLayoutMode == SeatLayoutMode.corners
         ? [positions[0], positions[1], positions[3], positions[2]]
         : positions;
-    final chairSize = _chairSizeFor(boardSize);
-    // 배경과 같은 테이블 중심·배율로 확대해 하나의 화면으로 이어집니다.
-    return Transform.scale(
-      scale: _zoomScaleFor(boardSize),
-      child: AnimatedBuilder(
-        animation: _tour,
-        builder: (context, _) => Stack(
-          children: [
-            // 마주 앉는 면 자리에서는 카드마다 팀 이름이 있어 묶음 제목을 뺍니다.
-            if (theme.teams != null &&
-                _playerCount == 4 &&
-                _seatLayoutMode == SeatLayoutMode.corners)
-              ..._buildTeamHeadings(
-                boardSize,
-                metrics,
-                theme.teams!,
-                uiOpacity,
-              ),
-            if (skin == null) _buildFlatTable(boardSize: boardSize, t: t),
-            _buildTable(boardSize: boardSize, t: t),
-            if (skin == null)
-              _buildTabletMarker(boardSize: boardSize, metrics: metrics, t: t),
-            // 자리 바꾸기 안내의 어둠입니다. 카드보다 아래에 깔아, 카드와
-            // 불빛이 그 위에서 함께 움직이고 떠난 자리에는 빛이 남지 않습니다.
-            if (skin == null && _tourShade > 0)
-              Positioned(
-                key: const Key('seat-layout-tour-shade'),
-                left: 0,
-                top: 0,
-                width: boardSize.width,
-                height: boardSize.height,
-                child: IgnorePointer(
-                  child: ColoredBox(
-                    color: const Color(
-                      0xFF080402,
-                    ).withValues(alpha: .78 * _tourShade),
-                  ),
-                ),
-              ),
-            _buildSeatTourArrow(
+    return AnimatedBuilder(
+      animation: _tour,
+      builder: (context, _) => Stack(
+        children: [
+          // 마주 앉는 면 자리에서는 카드마다 팀 이름이 있어 묶음 제목을 뺍니다.
+          if (theme.teams != null &&
+              _playerCount == 4 &&
+              _seatLayoutMode == SeatLayoutMode.corners)
+            ..._buildTeamHeadings(boardSize, metrics, theme.teams!, uiOpacity),
+          if (skin == null) ...[
+            _buildFlatTable(boardSize: boardSize, opacity: uiOpacity),
+            _buildTabletMarker(
               boardSize: boardSize,
-              cardSize: metrics.size,
-              color: skin?.tourColor ?? theme.button,
+              metrics: metrics,
+              opacity: uiOpacity,
             ),
-            for (var seatIndex = 0; seatIndex < _playerCount; seatIndex++)
-              _buildChair(
-                seatIndex: seatIndex,
-                boardSize: boardSize,
-                cardSize: metrics.size,
-                chairSize: chairSize,
-                t: t,
-              ),
-            for (var playerIndex = 0; playerIndex < _playerCount; playerIndex++)
-              _buildPlayer(
-                playerIndex: playerIndex,
-                boardSize: boardSize,
-                metrics: metrics,
-                t: t,
-              ),
-            if (skin != null)
-              Positioned(
-                right: skin.doneInset(boardSize).dx,
-                bottom: skin.doneInset(boardSize).dy,
-                child: IgnorePointer(
-                  ignoring: _isCompleting,
-                  child: Opacity(
-                    opacity: uiOpacity,
-                    child: Builder(
-                      key: const Key('seat-layout-done'),
-                      builder: (context) => skin.buildDoneButton(
-                        context,
-                        _layoutModeController.isAnimating
-                            ? null
-                            : _completeSetting,
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            else
-              Positioned(
-                // 시안: 208x64, radius 12, 오른쪽·아래 28. 가장자리 여백을 받으면
-                // 판(SafeArea 안쪽) 기준이 아니라 화면 가장자리 기준으로 맞춥니다.
-                right: _doneButtonInset.dx,
-                bottom: _doneButtonInset.dy,
-                child: IgnorePointer(
-                  ignoring: _isCompleting,
-                  child: Opacity(
-                    opacity: uiOpacity,
-                    child: SizedBox(
-                      key: const Key('seat-layout-done'),
-                      width: 208,
-                      child: MosiButton(
-                        label: '설정 완료'.localized,
-                        background: theme.button,
-                        foreground: theme.buttonFg,
-                        shadowOffset: 5,
-                        height: 64,
-                        fontSize: 21,
-                        radius: 12,
-                        expand: true,
-                        onPressed: _layoutModeController.isAnimating
-                            ? null
-                            : _completeSetting,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
           ],
-        ),
+          // 자리 바꾸기 안내의 어둠입니다. 카드보다 아래에 깔아, 카드와
+          // 불빛이 그 위에서 함께 움직이고 떠난 자리에는 빛이 남지 않습니다.
+          if (skin == null && _tourShade > 0)
+            Positioned(
+              key: const Key('seat-layout-tour-shade'),
+              left: 0,
+              top: 0,
+              width: boardSize.width,
+              height: boardSize.height,
+              child: IgnorePointer(
+                child: ColoredBox(
+                  color: const Color(
+                    0xFF080402,
+                  ).withValues(alpha: .78 * _tourShade),
+                ),
+              ),
+            ),
+          _buildSeatTourArrow(
+            boardSize: boardSize,
+            cardSize: metrics.size,
+            color: skin?.tourColor ?? theme.button,
+          ),
+          for (var playerIndex = 0; playerIndex < _playerCount; playerIndex++)
+            _buildPlayer(
+              playerIndex: playerIndex,
+              boardSize: boardSize,
+              metrics: metrics,
+              opacity: uiOpacity,
+            ),
+          if (skin != null)
+            Positioned(
+              right: skin.doneInset(boardSize).dx,
+              bottom: skin.doneInset(boardSize).dy,
+              child: IgnorePointer(
+                ignoring: _isCompleting,
+                child: Opacity(
+                  opacity: uiOpacity,
+                  child: Builder(
+                    key: const Key('seat-layout-done'),
+                    builder: (context) => skin.buildDoneButton(
+                      context,
+                      _layoutModeController.isAnimating
+                          ? null
+                          : _completeSetting,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            Positioned(
+              // 시안: 208x64, radius 12, 오른쪽·아래 28. 가장자리 여백을 받으면
+              // 판(SafeArea 안쪽) 기준이 아니라 화면 가장자리 기준으로 맞춥니다.
+              right: _doneButtonInset.dx,
+              bottom: _doneButtonInset.dy,
+              child: IgnorePointer(
+                ignoring: _isCompleting,
+                child: Opacity(
+                  opacity: uiOpacity,
+                  child: SizedBox(
+                    key: const Key('seat-layout-done'),
+                    width: 208,
+                    child: MosiButton(
+                      label: '설정 완료'.localized,
+                      background: theme.button,
+                      foreground: theme.buttonFg,
+                      shadowOffset: 5,
+                      height: 64,
+                      fontSize: 21,
+                      radius: 12,
+                      expand: true,
+                      onPressed: _layoutModeController.isAnimating
+                          ? null
+                          : _completeSetting,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1507,7 +1286,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     required int playerIndex,
     required Size boardSize,
     required _SeatCardMetrics metrics,
-    required double t,
+    required double opacity,
   }) {
     final player = widget.initialLayout.players[playerIndex];
     final slotIndex = _playerSlotIndexes[playerIndex];
@@ -1545,18 +1324,13 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     );
 
     if (_isCompleting) {
-      // 시안: 카드는 제자리에서 작아지며 사라지고, 같은 중심에 의자가 나타납니다.
-      final cardT = _phase(t, _seatDelay(slotIndex) - 0.1, 0.5, Curves.easeIn);
       final position = _slotPositions[slotIndex];
       return Positioned(
         key: ValueKey(player.uid),
         left: position.dx * boardSize.width,
         top: position.dy * boardSize.height,
         child: IgnorePointer(
-          child: Opacity(
-            opacity: 1 - cardT,
-            child: Transform.scale(scale: 1 - 0.45 * cardT, child: child),
-          ),
+          child: Opacity(opacity: opacity, child: child),
         ),
       );
     }
@@ -1598,13 +1372,11 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     );
   }
 
-  /// 자리 배치 중 보이는 플랫 테이블입니다. 실제 테이블 그림의 보이는 원과
-  /// 같은 크기·위치로 그려, 전환 때 그림만 바뀐 것처럼 보이게 합니다.
-  Widget _buildFlatTable({required Size boardSize, required double t}) {
+  /// 자리 배치 중 보이는 플랫 테이블입니다.
+  Widget _buildFlatTable({required Size boardSize, required double opacity}) {
     final theme = widget.seatTheme;
     final diameter = _tableDiameter(boardSize);
     final flat = diameter * theme.tableFit;
-    final fade = _isCompleting ? _phase(t, 0.25, 0.6, Curves.easeIn) : 0.0;
     return Positioned(
       left: boardSize.width / 2 - flat / 2,
       top: boardSize.height / 2 + diameter * theme.tableDy - flat / 2,
@@ -1612,7 +1384,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       height: flat,
       child: IgnorePointer(
         child: Opacity(
-          opacity: 1 - fade,
+          opacity: opacity,
           child: Container(
             decoration: BoxDecoration(
               color: theme.table,
@@ -1633,66 +1405,15 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     );
   }
 
-  // Stack의 다른 자식은 전부 Positioned/AnimatedPositioned라 "위치 없는" 자식이
-  // 하나도 없어야 합니다. 가로 제약이 loose이기 때문에, 여기서 Positioned가
-  // 아닌 위젯(SizedBox.shrink() 등)을 반환하면 Stack 전체 너비가 0으로
-  // 줄어들어 자리 배치 블록·버튼이 통째로 사라집니다. 그래서 안 보일 때도
-  // Opacity로 숨기지, 위젯 자체를 빼지 않습니다.
-  Widget _buildTable({required Size boardSize, required double t}) {
-    final tableT = _isCompleting
-        ? _phase(t, 0.25, 0.6, const Cubic(0.3, 1.4, 0.5, 1))
-        : 0.0;
-    final diameter = _tableDiameter(boardSize);
-    final customTable = widget.tableBuilder?.call(context);
-    return Positioned(
-      left: boardSize.width / 2 - diameter / 2,
-      top: boardSize.height / 2 - diameter / 2,
-      width: diameter,
-      height: diameter,
-      child: IgnorePointer(
-        child: Opacity(
-          opacity: tableT.clamp(0.0, 1.0),
-          child: Transform.scale(
-            scale: 0.94 + 0.06 * tableT,
-            child:
-                customTable ??
-                (widget.tableImage != null
-                    // 테이블 이미지는 이미 원형과 그림자를 포함하므로 그대로 그립니다.
-                    ? Image(image: widget.tableImage!, fit: BoxFit.contain)
-                    : DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: widget.tableColor,
-                          image: widget.tableBackgroundImage == null
-                              ? null
-                              : DecorationImage(
-                                  image: widget.tableBackgroundImage!,
-                                  fit: BoxFit.cover,
-                                ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x40000000),
-                              blurRadius: 24,
-                              offset: Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                      )),
-          ),
-        ),
-      ),
-    );
-  }
-
   //=======================태블릿 자리 표시==============================
   /// 시안의 가운데 안내 상자입니다(크림 바탕, 남색 점선).
   ///
   /// 실제 태블릿이 놓이는 자리를 알려 주어, 참가자들이 자기 자리를 태블릿을
-  /// 기준으로 맞출 수 있게 합니다. 설정 완료 연출이 시작되면 사라집니다.
+  /// 기준으로 맞출 수 있게 합니다. 설정 완료를 누르면 사라집니다.
   Widget _buildTabletMarker({
     required Size boardSize,
     required _SeatCardMetrics metrics,
-    required double t,
+    required double opacity,
   }) {
     // 시안: 앱 기본(300×200)보다 작게 그려 테이블 안에 여유가 보이게 합니다.
     final scale = metrics.size.width / _SeatCardMetrics.large.size.width * 0.58;
@@ -1703,7 +1424,6 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     );
     // 90·270도로 돌리면 화면에서 차지하는 가로·세로가 바뀝니다.
     final size = quarterTurns.isOdd ? markerSize.flipped : markerSize;
-    final fade = _isCompleting ? _phase(t, 0, 0.35, Curves.easeIn) : 0.0;
     return Positioned(
       left: boardSize.width / 2 - size.width / 2,
       top: boardSize.height / 2 - size.height / 2,
@@ -1711,131 +1431,57 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       height: size.height,
       child: IgnorePointer(
         child: Opacity(
-          opacity: 1 - fade,
-          child: Transform.scale(
-            scale: 1 - 0.1 * fade,
-            child: RotatedBox(
-              quarterTurns: quarterTurns,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: MosiColors.cream,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: _DashedRoundedRect(
-                  color: MosiColors.navy,
-                  radius: 12,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            GameLocale.select(
-                              ko: '태블릿',
-                              en: 'TABLET',
-                              zhHans: '平板',
-                              zhHant: '平板',
-                            ),
-                            style: MosiFonts.sans(
-                              color: MosiColors.muted,
-                              size: 15,
-                              weight: FontWeight.w700,
-                            ),
+          opacity: opacity,
+          child: RotatedBox(
+            quarterTurns: quarterTurns,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: MosiColors.cream,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: _DashedRoundedRect(
+                color: MosiColors.navy,
+                radius: 12,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          GameLocale.select(
+                            ko: '태블릿',
+                            en: 'TABLET',
+                            zhHans: '平板',
+                            zhHant: '平板',
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            GameLocale.select(
-                              ko: '테이블 중앙',
-                              en: 'TABLE CENTER',
-                              zhHans: '桌面中央',
-                              zhHant: '桌面中央',
-                            ),
-                            style: MosiFonts.sans(
-                              color: MosiColors.muted,
-                              size: 12,
-                            ),
+                          style: MosiFonts.sans(
+                            color: MosiColors.muted,
+                            size: 15,
+                            weight: FontWeight.w700,
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          GameLocale.select(
+                            ko: '테이블 중앙',
+                            en: 'TABLE CENTER',
+                            zhHans: '桌面中央',
+                            zhHant: '桌面中央',
+                          ),
+                          style: MosiFonts.sans(
+                            color: MosiColors.muted,
+                            size: 12,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildChair({
-    required int seatIndex,
-    required Size boardSize,
-    required Size cardSize,
-    required double chairSize,
-    required double t,
-  }) {
-    final seatCenter = _slotCenterPixel(seatIndex, boardSize, cardSize);
-    final delay = _seatDelay(seatIndex);
-    final chairT = _isCompleting
-        ? _phase(t, delay, 0.55, const Cubic(0.3, 1.4, 0.5, 1))
-        : 0.0;
-    //=======================의자 방향==============================
-    // 의자 이미지는 등받이가 위, 앉는 방향이 아래(+Y, 각도 pi/2)입니다. 자리에서
-    // 테이블 중심을 바라보는 각도로 돌려, 어느 자리든 책상을 향해 앉습니다.
-    final boardCenter = Offset(boardSize.width / 2, boardSize.height / 2);
-    var towardTable = boardCenter - seatCenter;
-    if (towardTable.distance < 1) towardTable = const Offset(0, 1);
-    final rotation = math.atan2(towardTable.dy, towardTable.dx) - math.pi / 2;
-    final chairImage = widget.chairImage;
-    final customChair = widget.chairBuilder?.call(context, seatIndex);
-
-    return Positioned(
-      left: seatCenter.dx - chairSize / 2,
-      top: seatCenter.dy - chairSize / 2,
-      width: chairSize,
-      height: chairSize,
-      child: IgnorePointer(
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            Opacity(
-              opacity: chairT.clamp(0.0, 1.0),
-              child: Transform.scale(
-                scale: 0.55 + 0.45 * chairT,
-                child:
-                    customChair ??
-                    (chairImage == null
-                        ? DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: widget.tableColor,
-                                width: 3,
-                              ),
-                            ),
-                            child: SizedBox.expand(
-                              child: Icon(
-                                Icons.event_seat,
-                                color: widget.tableColor,
-                                size: 40,
-                              ),
-                            ),
-                          )
-                        : Transform.rotate(
-                            angle: rotation,
-                            child: Image(
-                              image: chairImage,
-                              fit: BoxFit.contain,
-                            ),
-                          )),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -1901,21 +1547,6 @@ class _DotGridPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _DotGridPainter oldDelegate) =>
       oldDelegate.color != color;
-}
-
-class _CircleRevealClipper extends CustomClipper<Path> {
-  const _CircleRevealClipper({required this.center, required this.radius});
-
-  final Offset center;
-  final double radius;
-
-  @override
-  Path getClip(Size size) =>
-      Path()..addOval(Rect.fromCircle(center: center, radius: radius));
-
-  @override
-  bool shouldReclip(covariant _CircleRevealClipper oldClipper) =>
-      oldClipper.center != center || oldClipper.radius != radius;
 }
 
 class _SeatCardMetrics {

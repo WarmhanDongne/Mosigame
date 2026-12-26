@@ -13,16 +13,14 @@ import 'package:project00/platform/theme/lobby_float_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/theme/lobby_seat_tokens.dart';
 
-/// 자리 배치의 위쪽 줄입니다. 대기실 · 안내 · 섞기 · 면/모서리.
+/// 자리 배치의 위쪽 줄입니다. 대기실 · 안내 · 면/모서리.
 class LobbySeatTopBar extends StatelessWidget {
   const LobbySeatTopBar({
     super.key,
     required this.hint,
     required this.mode,
     this.onBack,
-    this.onShuffle,
     this.onMode,
-    this.showShuffle = false,
     this.showModes = true,
     this.sideLabel,
     this.cornerLabel,
@@ -31,9 +29,7 @@ class LobbySeatTopBar extends StatelessWidget {
   final String hint;
   final SeatArrangement mode;
   final VoidCallback? onBack;
-  final VoidCallback? onShuffle;
   final ValueChanged<SeatArrangement>? onMode;
-  final bool showShuffle;
   final bool showModes;
   final String? sideLabel;
   final String? cornerLabel;
@@ -100,36 +96,17 @@ class LobbySeatTopBar extends StatelessWidget {
                 ),
               ),
             ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (showShuffle)
-                    Tooltip(
-                      message: TabletLobbyText.shuffle,
-                      excludeFromSemantics: true,
-                      child: LobbyCircleButton(
-                        key: const Key('seat-layout-shuffle'),
-                        icon: Icons.shuffle_rounded,
-                        semanticLabel: TabletLobbyText.shuffle,
-                        diameter: 48,
-                        onPressed: onShuffle,
-                      ),
-                    ),
-                  if (showShuffle && showModes)
-                    SizedBox(width: m.px(LobbySeatSpec.barGap)),
-                  if (showModes)
-                    LobbySeatModeToggle(
-                      key: const Key('seat-layout-mode-toggle'),
-                      mode: mode,
-                      onMode: onMode,
-                      sideLabel: sideLabel,
-                      cornerLabel: cornerLabel,
-                    ),
-                ],
+            if (showModes)
+              Align(
+                alignment: Alignment.centerRight,
+                child: LobbySeatModeToggle(
+                  key: const Key('seat-layout-mode-toggle'),
+                  mode: mode,
+                  onMode: onMode,
+                  sideLabel: sideLabel,
+                  cornerLabel: cornerLabel,
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -415,8 +392,10 @@ class _LobbySeatCharacterState extends State<LobbySeatCharacter>
     _sync();
   }
 
+  /// 보이지 않는 동안에는 큰 그림을 쥐고 있지 않습니다. 로비 안에도 숨은 자리 배치
+  /// 층이 있어, 여기서 놓지 않으면 게임 중에도 메모리에 남습니다.
   void _sync() => _images.sync(<LobbyPlayerView>[
-    widget.player,
+    if (TickerMode.valuesOf(context).enabled) widget.player,
   ], createLocalImageConfiguration(context));
 
   @override

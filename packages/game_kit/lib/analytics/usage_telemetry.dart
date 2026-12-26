@@ -46,7 +46,6 @@ abstract final class UsageTelemetry {
     'eleven',
     'yut',
     'strategy_yut',
-    'strategy_yut_edition',
   };
 
   /// 끝까지 한 판의 종료 사유입니다. 서버 `SETTLED_REASONS`와 같습니다.

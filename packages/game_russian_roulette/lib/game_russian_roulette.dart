@@ -15,18 +15,6 @@ import 'package:game_russian_roulette/src/tutorial.dart';
 class RussianRouletteGame extends TemplateGame {
   const RussianRouletteGame();
 
-  static const _layoutChairImage = AssetImage(
-    'assets/games/russian_roulette/images/layout_chair.webp',
-    package: 'game_russian_roulette',
-  );
-
-  /// 자리 배치(게임 진입) 화면의 원탁입니다. 디자인의 '테이블 · 의자' 원탁:
-  /// 어두운 테두리에 실린더 홈 6개, 붉은 펠트, 크림 선.
-  static const _layoutTableImage = AssetImage(
-    'assets/games/russian_roulette/images/layout_table.webp',
-    package: 'game_russian_roulette',
-  );
-
   @override
   String get id => 'russian_roulette';
 
@@ -50,21 +38,6 @@ class RussianRouletteGame extends TemplateGame {
   @override
   PhoneGameOrientation get phoneOrientation =>
       PhoneGameOrientation.portraitOnly;
-
-  @override
-  Color get tableColor => const Color(0xFFB3201F);
-
-  @override
-  ImageProvider? get tableBackgroundImage => null;
-
-  @override
-  ImageProvider get layoutTableImage => _layoutTableImage;
-
-  @override
-  ImageProvider get layoutChairImage => _layoutChairImage;
-
-  @override
-  bool get usesDoorEntrance => true;
 
   @override
   GameTutorial get tutorial => const RussianRouletteTutorial();

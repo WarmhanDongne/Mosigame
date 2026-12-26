@@ -414,12 +414,6 @@ abstract class AppLocalizations {
   /// **'플레이 방법'**
   String get howToPlay;
 
-  /// No description provided for @joinGroup.
-  ///
-  /// In ko, this message translates to:
-  /// **'그룹 참여'**
-  String get joinGroup;
-
   /// No description provided for @reconnecting.
   ///
   /// In ko, this message translates to:

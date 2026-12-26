@@ -14,7 +14,7 @@ import {ElevenGameState} from "../eleven/types.js";
 
 const RECOVERY_EXCLUSION_GAMES = new Set([
   "liars_poker", "final_call", "yut",
-  "strategy_yut", "strategy_yut_edition", "russian_roulette", "eleven",
+  "strategy_yut", "russian_roulette", "eleven",
 ]);
 
 export function supportsRecoveryExclusion(gameId: unknown): boolean {
@@ -27,7 +27,7 @@ export function excludeRecoveryPlayer(room: RecoveryRoom, uid: string, now: numb
   switch (room.selectedGame) {
   case "liars_poker": excludeLiarsPokerPlayer(game as unknown as LiarsPokerGameState, uid, now); break;
   case "final_call": excludeFinalCallPlayer(game as unknown as FinalCallGameState, uid, now); break;
-  case "yut": case "strategy_yut": case "strategy_yut_edition":
+  case "yut": case "strategy_yut":
     markPlayerEliminated(game as unknown as YutGameState, uid, now); break;
   case "russian_roulette":
     excludeRussianRoulettePlayer(game as unknown as RussianRouletteGameState, uid, now); break;

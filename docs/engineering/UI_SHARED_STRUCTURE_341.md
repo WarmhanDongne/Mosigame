@@ -49,7 +49,7 @@
 | 첫 실행 안내 | [platform_first_launch_theme_preview.dart](../../lib/preview/platform_first_launch_theme_preview.dart) | `flutter run -t lib/preview/platform_first_launch_theme_preview.dart` |
 | 공지·점검 | [platform_announcement_theme_preview.dart](../../lib/preview/platform_announcement_theme_preview.dart) | `flutter run -t lib/preview/platform_announcement_theme_preview.dart` |
 | 상점 | 새 로비 상점(구를 위로 굴려 들어감) · [new_gui_tablet_lobby_preview.dart](../../lib/preview/new_gui_tablet_lobby_preview.dart) | `flutter run -t lib/preview/new_gui_tablet_lobby_preview.dart` |
-| 방 코드 입력 | [platform_room_code_theme_preview.dart](../../lib/preview/platform_room_code_theme_preview.dart) | `flutter run -t lib/preview/platform_room_code_theme_preview.dart` |
+| 휴대폰 QR 네모 | [phone_scanner_preview.dart](../../lib/preview/phone_scanner_preview.dart) | `flutter run -t lib/preview/phone_scanner_preview.dart` |
 | 강퇴 안내 | [platform_kick_theme_preview.dart](../../lib/preview/platform_kick_theme_preview.dart) | `flutter run -t lib/preview/platform_kick_theme_preview.dart` |
 | 통계 동의 | [platform_analytics_theme_preview.dart](../../lib/preview/platform_analytics_theme_preview.dart) | `flutter run -t lib/preview/platform_analytics_theme_preview.dart` |
 | 태블릿 방 패널 | [tablet_room_panel_preview.dart](../../lib/preview/tablet_room_panel_preview.dart) | `flutter run -t lib/preview/tablet_room_panel_preview.dart` |

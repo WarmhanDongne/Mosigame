@@ -63,40 +63,6 @@ void main() {
     );
   });
 
-  testWidgets('ELEVEN seat layout table and seats render', (tester) async {
-    final game = const GameRegistry().find('eleven')!;
-    late BuildContext captured;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) {
-            captured = context;
-            return const SizedBox();
-          },
-        ),
-      ),
-    );
-    final table = game.buildLayoutTable(captured);
-    final seats = [
-      for (final seat in [0, 1]) game.buildLayoutChair(captured, seat),
-    ];
-    expect(table, isNotNull);
-    expect(seats, everyElement(isNotNull));
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Row(
-          children: [
-            SizedBox.square(dimension: 90, child: seats[0]),
-            SizedBox.square(dimension: 300, child: table),
-            SizedBox.square(dimension: 90, child: seats[1]),
-          ],
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 800));
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('ELEVEN shelf cover and spine render at shelf sizes', (
     tester,
   ) async {

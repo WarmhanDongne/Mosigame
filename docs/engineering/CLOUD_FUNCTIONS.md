@@ -290,8 +290,8 @@ Firebase `emailVerified`가 true가 될 때까지 앱은 인증 대기 화면을
 | ELEVEN (7) | start_game, pick_draw_tile, submit_tile, timeout_turn, complete_phase, end_game, leave_game |
 
 각 이름 앞에 `game_liars_poker_`, `game_final_call_`,
-`game_yut_`, `game_russian_roulette_`, `game_eleven_`를 붙인다. `yut`, `strategy_yut`,
-`strategy_yut_edition`은 같은 `game_yut` Functions를 사용한다.
+`game_yut_`, `game_russian_roulette_`, `game_eleven_`를 붙인다. `yut`, `strategy_yut`은
+같은 `game_yut` Functions를 사용한다.
 complete_*는 연출 완료, timeout_*는 서버 deadline 확인을 요청한다.
 모든 현재 명령은 공용 transaction/context/ledger 검증을 사용한다.
 네트워크 제외 투표는 없다. 자기 퇴장은 원래 membership만 제거한다.

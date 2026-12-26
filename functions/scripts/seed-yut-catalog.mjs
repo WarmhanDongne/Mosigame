@@ -3,16 +3,13 @@
 import {getApps, initializeApp} from "firebase-admin/app";
 import {getFirestore} from "firebase-admin/firestore";
 import {pathToFileURL} from "node:url";
-import {yutGameBundles, yutGameCatalog} from "./yut-game-catalog.mjs";
+import {yutGameCatalog} from "./yut-game-catalog.mjs";
 
 const PROJECT = "ban-pick-simulator";
 
 /** Plan or upsert Yut catalog documents; never deletes existing documents. */
 export async function seedYutCatalog(firestore, {apply = false} = {}) {
-  const planned = [
-    ...Object.entries(yutGameCatalog).map(([id, data]) => ({collection: "games", id, data})),
-    ...Object.entries(yutGameBundles).map(([id, data]) => ({collection: "gameBundles", id, data})),
-  ];
+  const planned = Object.entries(yutGameCatalog).map(([id, data]) => ({collection: "games", id, data}));
   const result = {
     status: apply ? "upserted" : "dry-run",
     documents: planned.map(({collection, id, data}) => ({
@@ -21,7 +18,6 @@ export async function seedYutCatalog(firestore, {apply = false} = {}) {
       fields: Object.keys(data).sort(),
       enabled: data.enabled,
       storeVisible: data.storeVisible,
-      gameIds: data.gameIds,
     })),
   };
   if (!apply) return result;

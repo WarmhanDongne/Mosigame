@@ -11,7 +11,7 @@ import {
 import {YutGameId, YutGameState, YutRoom} from "./types.js";
 
 const REGION = "asia-northeast3";
-const IDS = new Set<YutGameId>(["yut", "strategy_yut", "strategy_yut_edition"]);
+const IDS = new Set<YutGameId>(["yut", "strategy_yut"]);
 type Data = {roomCode?: unknown; gameId?: unknown; restart?: unknown; commandId?: unknown; front?: unknown; pieceId?: unknown; poolIndex?: unknown; heldMs?: unknown; controllerSessionId?: unknown};
 
 export const game_yut_start_game = onCall<Data>({region: REGION}, async (request) => {
@@ -71,7 +71,7 @@ export const game_yut_submit_choice = onCall<Data>({region: REGION}, (request) =
   return {success: true, submitted: true};
 }));
 
-/** 차례인 사람의 휴대폰에서 옮깁니다. 에디션처럼 태블릿에서 끌어 옮기는 화면은 controller 세션으로 부릅니다. */
+/** 차례인 사람의 휴대폰에서 옮깁니다. controller 세션을 함께 보내면 진행용 태블릿도 옮길 수 있습니다. */
 export const game_yut_move_piece = onCall<Data>({region: REGION}, (request) => mutate(request, "game_yut_move_piece", (room, uid, now, data) => {
   if (!Number.isInteger(data.pieceId) || !Number.isInteger(data.poolIndex)) {
     throw new HttpsError("invalid-argument", "말과 윷을 골라주세요.");

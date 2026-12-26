@@ -93,7 +93,7 @@ UI는 결과를 미리 확정하지 않으며, 빠른 응답도 카드 연출을
 | --- | --- | --- |
 | 생성/초기화/퇴장/참가 | [room_service.dart](../../lib/platform/home/room/services/room_service.dart) | [room_action_fast_path_test.dart](../../test/room_action_fast_path_test.dart), [room_join_recovery_test.dart](../../test/room_join_recovery_test.dart) |
 | 목록 조회 | [game_list_service.dart](../../lib/platform/home/gamelist/service/game_list_service.dart), [provider](../../lib/platform/home/gamelist/provider/game_list_provider.dart) | [game_list_latency_test.dart](../../test/game_list_latency_test.dart) |
-| 자리 배치 | [player_layout_editor.dart](../../packages/game_kit/lib/player_layouts/widgets/player_layout_editor.dart) | [table_background_transition_test.dart](../../test/table_background_transition_test.dart) |
+| 자리 배치 | [player_layout_editor.dart](../../packages/game_kit/lib/player_layouts/widgets/player_layout_editor.dart) | [seat_start_cover_test.dart](../../test/seat_start_cover_test.dart) |
 | Final Call | [board_state.dart](../../packages/game_final_call/lib/phone/src/board_state.dart) | [final_call_action_latency_test.dart](../../test/final_call_action_latency_test.dart) |
 | 다운로드 | [game_asset_cache.dart](../../packages/game_kit/lib/core/assets/game_asset_cache.dart) | [병행 설치](../../test/game_asset_parallel_install_test.dart), [설치 준비](../../test/game_asset_prepare_test.dart), [손상 검증](../../test/local_game_assets_test.dart) |
 | 성공 후 추가 정지 | [phone_room_join.dart](../../lib/platform/home/phone/screens/phone_room_join.dart), [tablet_profile_modal.dart](../../lib/platform/profile/widgets/tablet_profile_modal.dart) | [기존 GUI 회귀](../../test/store_profile_gui_test.dart)와 기기 UX 확인 |

@@ -97,8 +97,6 @@ class YutRollView {
   /// 전략 윷놀이에서 사람마다 고른 면입니다. true가 앞면입니다.
   final Map<String, bool> revealed;
   final int createdAt;
-
-  int get frontCount => stickUps.where((up) => up).length;
 }
 
 @immutable
@@ -285,7 +283,6 @@ class YutGameView {
 
   bool get loaded => status.isNotEmpty;
   bool get strategy => gameId != 'yut';
-  bool get edition => gameId == 'strategy_yut_edition';
   bool get finished => status == 'finished';
   bool get selecting => !finished && phase == 'selecting';
   bool get rolling => !finished && phase == 'rolling';

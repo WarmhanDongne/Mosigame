@@ -197,9 +197,7 @@ class _OptionsState extends State<_Options>
                     ),
                   ),
                 ),
-                tableColor: MosiSeatTheme.finalCall.table,
                 seatTheme: MosiSeatTheme.finalCall,
-                zoomHandoff: false,
                 onPrepare: (_) async => true,
                 onComplete: (_) => setState(() {
                   _revision++;

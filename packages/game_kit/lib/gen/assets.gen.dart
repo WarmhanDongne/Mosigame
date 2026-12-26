@@ -860,6 +860,38 @@ class $AssetsImagesCharacterTopGen {
 class $AssetsImagesCoversGen {
   const $AssetsImagesCoversGen();
 
+  /// File path: assets/images/covers/lobby_final_call.mp4
+  String get lobbyFinalCallMp4 =>
+      'packages/game_kit/assets/images/covers/lobby_final_call.mp4';
+
+  /// File path: assets/images/covers/lobby_final_call.webp
+  AssetGenImage get lobbyFinalCallWebp =>
+      const AssetGenImage('assets/images/covers/lobby_final_call.webp');
+
+  /// File path: assets/images/covers/lobby_russian_roulette.mp4
+  String get lobbyRussianRouletteMp4 =>
+      'packages/game_kit/assets/images/covers/lobby_russian_roulette.mp4';
+
+  /// File path: assets/images/covers/lobby_russian_roulette.webp
+  AssetGenImage get lobbyRussianRouletteWebp =>
+      const AssetGenImage('assets/images/covers/lobby_russian_roulette.webp');
+
+  /// File path: assets/images/covers/lobby_strategy_yut.mp4
+  String get lobbyStrategyYutMp4 =>
+      'packages/game_kit/assets/images/covers/lobby_strategy_yut.mp4';
+
+  /// File path: assets/images/covers/lobby_strategy_yut.webp
+  AssetGenImage get lobbyStrategyYutWebp =>
+      const AssetGenImage('assets/images/covers/lobby_strategy_yut.webp');
+
+  /// File path: assets/images/covers/lobby_yut.mp4
+  String get lobbyYutMp4 =>
+      'packages/game_kit/assets/images/covers/lobby_yut.mp4';
+
+  /// File path: assets/images/covers/lobby_yut.webp
+  AssetGenImage get lobbyYutWebp =>
+      const AssetGenImage('assets/images/covers/lobby_yut.webp');
+
   /// File path: assets/images/covers/strategy_yut_cover.png
   AssetGenImage get strategyYutCoverPng =>
       const AssetGenImage('assets/images/covers/strategy_yut_cover.png');
@@ -867,15 +899,6 @@ class $AssetsImagesCoversGen {
   /// File path: assets/images/covers/strategy_yut_cover.svg
   String get strategyYutCoverSvg =>
       'packages/game_kit/assets/images/covers/strategy_yut_cover.svg';
-
-  /// File path: assets/images/covers/strategy_yut_edition_cover.svg
-  String get strategyYutEditionCoverSvg =>
-      'packages/game_kit/assets/images/covers/strategy_yut_edition_cover.svg';
-
-  /// File path: assets/images/covers/strategy_yut_edition_cover.webp
-  AssetGenImage get strategyYutEditionCoverWebp => const AssetGenImage(
-    'assets/images/covers/strategy_yut_edition_cover.webp',
-  );
 
   /// File path: assets/images/covers/yut_cover.svg
   String get yutCoverSvg =>
@@ -887,10 +910,16 @@ class $AssetsImagesCoversGen {
 
   /// List of all assets
   List<dynamic> get values => [
+    lobbyFinalCallMp4,
+    lobbyFinalCallWebp,
+    lobbyRussianRouletteMp4,
+    lobbyRussianRouletteWebp,
+    lobbyStrategyYutMp4,
+    lobbyStrategyYutWebp,
+    lobbyYutMp4,
+    lobbyYutWebp,
     strategyYutCoverPng,
     strategyYutCoverSvg,
-    strategyYutEditionCoverSvg,
-    strategyYutEditionCoverWebp,
     yutCoverSvg,
     yutCoverWebp,
   ];

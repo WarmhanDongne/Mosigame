@@ -14,7 +14,6 @@ final class GameRegistry implements GameCatalog {
     FinalCallGame(),
     YutGame(),
     StrategyYutGame(),
-    StrategyYutEditionGame(),
     RussianRouletteGame(),
     ElevenGame(),
   ];

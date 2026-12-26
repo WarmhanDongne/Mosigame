@@ -1,7 +1,7 @@
 /* eslint-disable max-len */
 import {PublicGameInterruption, ServerGameInterruption} from "../game-interruption/types.js";
 
-export type YutGameId = "yut" | "strategy_yut" | "strategy_yut_edition";
+export type YutGameId = "yut" | "strategy_yut";
 export type YutTeam = "blue" | "white" | "east" | "south" | "west" | "north";
 export type YutPhase = "rolling" | "selecting" | "moving" | "finished";
 export type YutResultName = "backDo" | "do" | "gae" | "geol" | "yut" | "mo";

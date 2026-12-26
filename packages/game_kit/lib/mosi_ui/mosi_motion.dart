@@ -53,12 +53,6 @@ abstract final class MosiMotion {
   /// 특수 연출에 사용하는 길이입니다.
   static const special = Duration(milliseconds: 1200);
 
-  /// 방 코드 입력 자판이 닫히는 시간입니다.
-  ///
-  /// 참여 요청 직후 본문과 다음 상태가 바로 이어지도록 일반 내용 교체보다
-  /// 짧게 마무리합니다.
-  static const keypadDismiss = Duration(milliseconds: 100);
-
   /// 흔들기·들림·굴림·체크 같은 강조 반응 시간입니다.
   static const emphasis = Duration(milliseconds: 360);
 
@@ -77,9 +71,6 @@ abstract final class MosiMotion {
 
   /// 잘못된 칸이 흔들리는 시간입니다.
   static const shake = emphasis;
-
-  /// 오류 설명이 펼쳐지는 시간입니다.
-  static const reveal = appear;
 
   /// 버튼이 준비되어 한 번 들리는 시간입니다.
   static const lift = emphasis;
@@ -389,7 +380,7 @@ class MosiPopBadge extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// 3·10. 흔들림과 펼쳐지는 안내
+// 3·10. 흔들림
 // ---------------------------------------------------------------------------
 /// [trigger]가 바뀔 때마다 좌우로 짧게 흔들립니다. null이면 흔들지 않습니다.
 ///
@@ -434,33 +425,6 @@ class _MosiShakeState extends State<MosiShake>
       return Transform.translate(offset: Offset(dx, 0), child: child);
     },
   );
-}
-
-/// 보일 때 자리를 부드럽게 펼치며 나타나고, 사라질 때 접히는 안내입니다.
-class MosiReveal extends StatelessWidget {
-  const MosiReveal({super.key, required this.visible, required this.child});
-
-  final bool visible;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final duration = MosiMotion.of(context, MosiMotion.reveal);
-    return AnimatedSize(
-      duration: duration,
-      curve: MosiMotion.curve,
-      alignment: Alignment.topCenter,
-      child: visible
-          ? TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: duration,
-              builder: (context, value, child) =>
-                  Opacity(opacity: value, child: child),
-              child: child,
-            )
-          : const SizedBox(width: double.infinity),
-    );
-  }
 }
 
 // ---------------------------------------------------------------------------

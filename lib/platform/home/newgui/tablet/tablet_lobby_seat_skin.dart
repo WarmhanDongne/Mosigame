@@ -13,15 +13,17 @@ import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere_view.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_seat_parts.dart';
+import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_start_cover.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_controller.dart';
+import 'package:project00/platform/theme/lobby_cover_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/theme/lobby_seat_tokens.dart';
 
 /// 공용 자리 배치 편집기에 입히는 새 로비 디자인입니다.
 ///
 /// 배경은 로비에서 고른 게임이 가운데로 온 모습 그대로라, 로비에서 넘어올 때
-/// 표지와 빈 판이 같은 자리에서 이어집니다. 끌기·맞바꾸기·저장·착석 연출은
-/// 편집기가 맡습니다.
+/// 표지와 빈 판이 같은 자리에서 이어집니다. 설정을 마치면 그 표지가 커져
+/// 화면을 덮고 게임으로 이어집니다. 끌기·맞바꾸기·저장은 편집기가 맡습니다.
 class LobbySeatSkin extends PlayerLayoutSkin {
   const LobbySeatSkin({required this.game, this.waving});
 
@@ -150,12 +152,10 @@ class LobbySeatSkin extends PlayerLayoutSkin {
         mode: data.mode == SeatLayoutMode.sides
             ? SeatArrangement.side
             : SeatArrangement.corner,
-        showShuffle: data.showShuffle,
         showModes: data.showModes,
         sideLabel: pair ? '가로배치'.localized : null,
         cornerLabel: pair ? '세로배치'.localized : null,
         onBack: data.onBack,
-        onShuffle: data.onShuffle,
         onMode: onMode == null
             ? null
             : (mode) => onMode(
@@ -194,6 +194,13 @@ class LobbySeatSkin extends PlayerLayoutSkin {
   @override
   Widget buildDoneButton(BuildContext context, VoidCallback? onPressed) =>
       LobbySeatDoneButton(onPressed: onPressed);
+
+  @override
+  Duration get startDuration => LobbyCoverSpec.grow;
+
+  @override
+  Widget buildStart(BuildContext context, Animation<double> progress) =>
+      LobbyStartCover(game: game, progress: progress);
 
   /// 팀은 이름표의 점 색으로만 알립니다. 자리 위에 팀 이름을 따로 쓰지 않습니다.
   @override

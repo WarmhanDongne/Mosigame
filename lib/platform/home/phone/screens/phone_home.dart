@@ -8,6 +8,7 @@ import 'package:game_kit/core/layout/app_system_ui.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/phone/screens/phone_room_waiting.dart';
 import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_scanner_view.dart';
 import 'package:project00/platform/home/newgui/phone/phone_lobby_connector.dart';
 import 'package:project00/platform/home/phone/widgets/session_return_prompt.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
@@ -74,6 +75,9 @@ class _PhoneHomeState extends State<PhoneHome> {
 
   /// 처음 들어온 사람이라 새 로비에서 프로필을 정해야 합니다.
   bool _profileSetupRequired = false;
+
+  /// 방에서 돌아오면 로비가 새로 만들어지므로 마지막 QR은 여기서 기억합니다.
+  final PhoneScanMemory _scanMemory = PhoneScanMemory();
 
   @override
   void initState() {
@@ -345,6 +349,7 @@ class _PhoneHomeState extends State<PhoneHome> {
                 roomProvider: _restoredRoomProvider,
                 busy: _restoreInFlight || _waitingRoomOpen,
                 onJoinFinished: _handleJoinFinished,
+                scanMemory: _scanMemory,
                 requireProfileSetup: _profileSetupRequired,
                 onProfileSetupDone: () =>
                     setState(() => _profileSetupRequired = false),

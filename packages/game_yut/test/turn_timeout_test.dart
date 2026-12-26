@@ -7,7 +7,6 @@ import 'package:game_kit/recovery/models/game_recovery_context.dart';
 import 'package:game_yut/src/hanok/parts.dart';
 import 'package:game_yut/src/hanok/tablet.dart';
 import 'package:game_yut/src/session.dart';
-import 'package:game_yut/src/tablet.dart';
 import 'package:game_yut/src/timing.dart';
 import 'package:game_yut/src/turn_timeout.dart';
 import 'package:game_yut/src/view.dart';
@@ -104,7 +103,7 @@ void main() {
     });
   });
 
-  for (final gameId in ['yut', 'strategy_yut_edition']) {
+  for (final gameId in ['yut', 'strategy_yut']) {
     testWidgets('$gameId 태블릿은 빠른 시계에서도 서버 마감 전에 시간 초과를 보내지 않는다', (
       tester,
     ) async {
@@ -167,17 +166,11 @@ Future<_Session> _pumpTablet(
         yutSessionProvider(args).overrideWith(() => session),
       ],
       child: MaterialApp(
-        home: gameId == 'strategy_yut_edition'
-            ? YutTabletScreen(
-                roomCode: 'CLOCK',
-                provider: _Room(),
-                gameId: gameId,
-              )
-            : HanokTabletScreen(
-                roomCode: 'CLOCK',
-                provider: _Room(),
-                gameId: gameId,
-              ),
+        home: HanokTabletScreen(
+          roomCode: 'CLOCK',
+          provider: _Room(),
+          gameId: gameId,
+        ),
       ),
     ),
   );

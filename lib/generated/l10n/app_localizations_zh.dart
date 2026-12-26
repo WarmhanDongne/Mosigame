@@ -165,9 +165,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get howToPlay => '玩法说明';
 
   @override
-  String get joinGroup => '加入房间';
-
-  @override
   String get reconnecting => '正在重新连接';
 
   @override
@@ -463,9 +460,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get howToPlay => '玩法说明';
 
   @override
-  String get joinGroup => '加入房间';
-
-  @override
   String get reconnecting => '正在重新连接';
 
   @override
@@ -759,9 +753,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get howToPlay => '玩法說明';
-
-  @override
-  String get joinGroup => '加入房間';
 
   @override
   String get reconnecting => '正在重新連線';

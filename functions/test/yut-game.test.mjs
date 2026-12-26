@@ -225,13 +225,11 @@ test("classic two-player game rolls, moves and passes the turn in both direction
   assert.equal(pub.phase, "rolling");
 });
 
-test("strategy products still require four players", () => {
-  for (const gameId of ["strategy_yut", "strategy_yut_edition"]) {
-    for (const count of [2, 3]) {
-      assert.throws(() => createYutGame(gameId, players.slice(0, count), 1000), {
-        code: "failed-precondition",
-      });
-    }
+test("strategy still requires four players", () => {
+  for (const count of [2, 3]) {
+    assert.throws(() => createYutGame("strategy_yut", players.slice(0, count), 1000), {
+      code: "failed-precondition",
+    });
   }
 });
 

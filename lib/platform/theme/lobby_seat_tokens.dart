@@ -7,7 +7,6 @@ abstract final class LobbySeatSpec {
   static const double barTop = 32;
   static const double barSide = 48;
   static const double barHeight = 54;
-  static const double barGap = 10;
   static const double hintFont = 16;
   static const EdgeInsets hintPadding = EdgeInsets.symmetric(
     horizontal: 22,

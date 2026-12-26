@@ -7,9 +7,13 @@ import 'package:project00/generated/l10n/app_localizations.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_challenge_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_enter_button.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_scanner_view.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_store_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/phone_lobby_prototype.dart';
+import 'package:project00/platform/home/phone/models/room_join_feedback.dart';
 import 'package:project00/platform/localization/locale_settings.dart';
+import 'package:project00/platform/theme/lobby_enter_button_tokens.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 import 'package:project00/preview/new_gui_tablet_lobby_preview.dart';
 
@@ -32,6 +36,9 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
   AppLanguage _language = AppLanguage.korean;
   PhoneLobbyStep _step = PhoneLobbyStep.boot;
   bool _profile = false;
+  PhoneEnterStatus _enter = PhoneEnterStatus.idle;
+  bool _enterFailed = false;
+  bool _enterCheckCode = true;
   String _nickname = '현서';
   String _character = roomCharacters.first.id;
 
@@ -68,6 +75,41 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
   }
 
   void _go(PhoneLobbyStep step) => setState(() => _step = step);
+
+  /// 입장하기 버튼의 상태를 차례로 보여 줍니다. X로 시작하는 코드는 없는 방,
+  /// N으로 시작하는 코드는 연결 실패입니다.
+  Future<void> _submitCode(String code) async {
+    Future<bool> show(PhoneEnterStatus status, Duration hold) async {
+      if (!mounted) return false;
+      setState(() => _enter = status);
+      await Future<void>.delayed(hold);
+      return mounted;
+    }
+
+    const wait = Duration(milliseconds: 1200);
+    setState(() => _enterFailed = false);
+    if (!await show(PhoneEnterStatus.finding, wait)) return;
+    if (code.startsWith(RegExp('[XN]'))) {
+      setState(() {
+        _enterFailed = true;
+        _enterCheckCode = code.startsWith('X');
+      });
+      if (!await show(PhoneEnterStatus.error, LobbyEnterButtonSpec.errorHold)) {
+        return;
+      }
+      setState(() => _enter = PhoneEnterStatus.idle);
+      return;
+    }
+    if (!await show(PhoneEnterStatus.joining, wait)) return;
+    if (!await show(
+      PhoneEnterStatus.success,
+      LobbyEnterButtonSpec.successHold,
+    )) {
+      return;
+    }
+    _go(PhoneLobbyStep.wait);
+    setState(() => _enter = PhoneEnterStatus.idle);
+  }
 
   Future<void> _openChallenges(BuildContext context) => showPhoneChallengeSheet(
     context: context,
@@ -141,10 +183,22 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
         showProfile: _profile,
         profileRequired: _nickname.isEmpty,
         onAgreeTerms: () => _go(PhoneLobbyStep.home),
-        onScan: () => _go(PhoneLobbyStep.wait),
+        // 카메라 대신 그림을 두고, 누르면 QR을 읽은 것처럼 대기실로 갑니다.
+        scanner: GestureDetector(
+          onTap: () => _go(PhoneLobbyStep.wait),
+          child: const PhoneScannerArt(),
+        ),
         onOpenCode: () => _go(PhoneLobbyStep.code),
         onBackToScan: () => _go(PhoneLobbyStep.home),
-        onSubmitCode: (_) => _go(PhoneLobbyStep.wait),
+        enterStatus: _enter,
+        enterCheckCode: _enterCheckCode,
+        enterError: _enterFailed
+            ? roomJoinFeedbackFor(
+                _enterCheckCode ? 'not-found' : 'network',
+              ).message
+            : null,
+        onSubmitCode: (code) => unawaited(_submitCode(code)),
+        onCodeChanged: () => setState(() => _enterFailed = false),
         onTapWaitCard: () => _go(PhoneLobbyStep.seat),
         onLeave: () => _go(PhoneLobbyStep.home),
         onOpenProfile: () => setState(() => _profile = true),

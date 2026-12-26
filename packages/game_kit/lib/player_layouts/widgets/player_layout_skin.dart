@@ -3,7 +3,7 @@
 // - [Package] : 게임 공통 기반
 // - [PlayerLayout] : 태블릿의 플레이어 자리 배치와 편집 규칙을 관리함
 //
-// 즉, 끌기·맞바꾸기·착석 연출은 그대로 두고 플랫폼이 자기 디자인으로 화면을
+// 즉, 끌기·맞바꾸기는 그대로 두고 플랫폼이 자기 디자인으로 화면을
 // 그릴 수 있게 하기 위해 필요한 파일이다.
 
 // ========================[ import ]==========================
@@ -20,20 +20,16 @@ class PlayerLayoutTopBarData {
     required this.hint,
     required this.playerCount,
     required this.mode,
-    required this.showShuffle,
     required this.showModes,
     this.onBack,
-    this.onShuffle,
     this.onMode,
   });
 
   final String hint;
   final int playerCount;
   final SeatLayoutMode mode;
-  final bool showShuffle;
   final bool showModes;
   final VoidCallback? onBack;
-  final VoidCallback? onShuffle;
   final ValueChanged<SeatLayoutMode>? onMode;
 }
 
@@ -94,6 +90,13 @@ abstract class PlayerLayoutSkin {
   Widget buildTopBar(BuildContext context, PlayerLayoutTopBarData data);
   Widget buildCard(BuildContext context, PlayerLayoutCardData data);
   Widget buildDoneButton(BuildContext context, VoidCallback? onPressed);
+
+  /// 설정 완료를 누른 뒤 화면을 다 가리기까지의 시간입니다.
+  Duration get startDuration;
+
+  /// 설정 완료를 누르면 화면 맨 위에 올리는 시작 연출입니다. [progress]가 1이면
+  /// 화면 전체를 가려야 하고, 준비에 실패하면 거꾸로 돌아갑니다.
+  Widget buildStart(BuildContext context, Animation<double> progress);
 
   /// 팀 게임에서 양쪽 팀 카드 위에 붙는 이름입니다.
   Widget buildTeamHeading(BuildContext context, MosiSeatTeamSide team);

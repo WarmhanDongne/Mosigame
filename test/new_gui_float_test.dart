@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:project00/generated/l10n/app_localizations.dart';
 import 'package:project00/platform/home/newgui/common/lobby_float_field.dart';
+import 'package:project00/platform/home/newgui/common/lobby_float_painter.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_float_layer.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_prototype.dart';
@@ -186,5 +187,107 @@ void main() {
     expect(tag('사람a'), findsNothing);
     expect(tag('사람b'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('큰 캐릭터 그림', () {
+    final player = _player('a');
+    final provider = AssetImage(player.floatAsset!);
+
+    setUp(() => imageCache.clear());
+    tearDown(() => imageCache.clear());
+
+    /// 그림이 메모리에 남아 있는지입니다.
+    Future<bool> kept(WidgetTester tester) async {
+      final key = await tester.runAsync(
+        () => provider.obtainKey(ImageConfiguration.empty),
+      );
+      final status = imageCache.statusForKey(key!);
+      return status.live || status.keepAlive || status.pending;
+    }
+
+    /// 그림 파일을 실제로 읽을 시간을 줍니다.
+    Future<void> load(WidgetTester tester, bool Function() ready) async {
+      for (var i = 0; i < 50 && !ready(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(ready(), isTrue);
+    }
+
+    LobbyFloatImages lobbyImages(WidgetTester tester) => tester
+        .widget<TabletLobbyFloatLayer>(find.byType(TabletLobbyFloatLayer))
+        .images;
+
+    testWidgets('게임이 로비를 덮으면 놓고, 돌아오면 다시 보인다', (tester) async {
+      tester.view.physicalSize = _size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_lobby(<LobbyPlayerView>[player]));
+      final images = lobbyImages(tester);
+      await load(tester, () => images.imageOf(player) != null);
+      expect(await kept(tester), isTrue);
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push(
+        PageRouteBuilder<void>(
+          pageBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF000000)),
+        ),
+      );
+      await tester.pump();
+      expect(images.imageOf(player), isNotNull, reason: '아직 로비가 보이는 중');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(images.imageOf(player), isNull);
+      expect(await kept(tester), isFalse, reason: '보관함에도 남지 않는다');
+
+      navigator.pop();
+      await tester.pump();
+      await load(tester, () => images.imageOf(player) != null);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('창처럼 로비가 비치는 화면이 뜨면 놓지 않는다', (tester) async {
+      tester.view.physicalSize = _size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_lobby(<LobbyPlayerView>[player]));
+      final images = lobbyImages(tester);
+      await load(tester, () => images.imageOf(player) != null);
+      showDialog<void>(
+        context: tester.element(find.byType(TabletLobbyPrototype)),
+        builder: (_) => const SizedBox.shrink(),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(images.imageOf(player), isNotNull);
+    });
+
+    testWidgets('같은 그림을 쓰는 화면이 남아 있으면 함께 쓰다가 마지막에 놓는다', (tester) async {
+      final lobby = LobbyFloatImages();
+      final seat = LobbyFloatImages();
+      lobby.sync(<LobbyPlayerView>[player], ImageConfiguration.empty);
+      seat.sync(<LobbyPlayerView>[player], ImageConfiguration.empty);
+      await load(
+        tester,
+        () => lobby.imageOf(player) != null && seat.imageOf(player) != null,
+      );
+      expect(lobby.imageOf(player)!.isCloneOf(seat.imageOf(player)!), isTrue);
+
+      lobby.sync(const <LobbyPlayerView>[], ImageConfiguration.empty);
+      await tester.pump();
+      expect(lobby.imageOf(player), isNull);
+      expect(await kept(tester), isTrue);
+
+      // 로비가 다시 보이면 새로 읽지 않고 남아 있는 그림을 바로 씁니다.
+      lobby.sync(<LobbyPlayerView>[player], ImageConfiguration.empty);
+      expect(lobby.imageOf(player)!.isCloneOf(seat.imageOf(player)!), isTrue);
+
+      lobby.dispose();
+      seat.dispose();
+      await tester.pump();
+      expect(await kept(tester), isFalse);
+    });
   });
 }

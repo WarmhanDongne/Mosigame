@@ -22,11 +22,11 @@ import 'package:game_yut/src/hanok/rule_summary.dart';
 import 'package:game_yut/src/hanok/stage.dart';
 import 'package:game_yut/src/hanok/theme.dart';
 import 'package:game_yut/src/hanok/yard.dart';
+import 'package:game_yut/src/result_telemetry.dart';
 import 'package:game_yut/src/session.dart';
 import 'package:game_yut/src/theme.dart';
 import 'package:game_yut/src/turn_timeout.dart';
 import 'package:game_yut/src/view.dart';
-import 'package:game_yut/src/widgets.dart' show yutResultTelemetry;
 
 /// 윷놀이·전략 윷놀이의 태블릿 화면입니다. 가운데 윷판을 두고 네 변에 사람이 앉습니다.
 class HanokTabletScreen extends ConsumerStatefulWidget {

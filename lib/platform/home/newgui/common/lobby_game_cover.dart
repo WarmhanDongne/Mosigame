@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
+import 'package:project00/platform/home/newgui/common/lobby_cover_art.dart';
+import 'package:project00/platform/home/newgui/common/lobby_cover_motion.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
+import 'package:project00/platform/home/newgui/common/lobby_sphere.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 
 /// 시안의 정사각 표지입니다. 구체·대기 화면·결제 화면이 모두 이 표지를 씁니다.
@@ -17,6 +20,7 @@ class LobbyGameCover extends StatelessWidget {
     this.showTitle = true,
     this.showPrice = false,
     this.ringWidth = 0,
+    this.motion = LobbyCoverMotionPhase.still,
     this.shadow,
   });
 
@@ -34,6 +38,9 @@ class LobbyGameCover extends StatelessWidget {
 
   /// 직접 지정하는 테두리 두께입니다. 0이면 [selected]를 따릅니다.
   final double ringWidth;
+
+  /// 설명 보기로 커졌을 때만 표지가 움직입니다. 영상이 있는 게임에만 듣습니다.
+  final LobbyCoverMotionPhase motion;
   final List<BoxShadow>? shadow;
 
   @override
@@ -74,46 +81,11 @@ class LobbyGameCover extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: <Widget>[
-                  _artwork(side),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.center,
-                        colors: <Color>[
-                          Colors.black.withValues(alpha: .6),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
+                  LobbyCoverArtwork(game: game, motion: motion),
+                  LobbyCoverHeading(
+                    title: showTitle ? game.title : null,
+                    titleSize: titleSize,
                   ),
-                  if (showTitle)
-                    Positioned(
-                      left: m.px(18),
-                      right: m.px(18),
-                      top: m.px(16),
-                      child: Text(
-                        game.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            LobbyProtoStyle.title(
-                              m.px(titleSize),
-                              color: LobbyProtoStyle.surface,
-                              height: 1.05,
-                              locale: locale,
-                              letterSpacing: 0,
-                            ).copyWith(
-                              shadows: <Shadow>[
-                                Shadow(
-                                  color: Colors.black.withValues(alpha: .5),
-                                  blurRadius: m.px(6),
-                                  offset: Offset(0, m.px(2)),
-                                ),
-                              ],
-                            ),
-                      ),
-                    ),
                   if (showPrice && (game.owned || game.price != null))
                     Positioned(
                       right: m.px(14),
@@ -167,22 +139,107 @@ class LobbyGameCover extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _artwork(double side) {
+/// 표지 그림입니다. 주어진 자리를 넘치지 않게 가득 채웁니다.
+class LobbyCoverArtwork extends StatelessWidget {
+  const LobbyCoverArtwork({
+    super.key,
+    required this.game,
+    this.motion = LobbyCoverMotionPhase.still,
+  });
+
+  final LobbyGameView game;
+  final LobbyCoverMotionPhase motion;
+
+  @override
+  Widget build(BuildContext context) {
+    // 앱에 넣어 둔 표지가 서버 그림보다 먼저입니다. 영상 첫 장면과 같아야 합니다.
+    final art = LobbyCoverArt.of(game.id);
+    if (art != null) {
+      return Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          art.image.image(fit: BoxFit.cover),
+          LobbyCoverMotion(asset: art.preview, phase: motion),
+        ],
+      );
+    }
     if (game.imageUrl.isNotEmpty) {
       return Image.network(
         game.imageUrl,
         fit: BoxFit.cover,
-        errorBuilder: (context, _, _) => _fallback(side),
+        errorBuilder: (context, _, _) => _fallback,
       );
     }
-    return _fallback(side);
+    return _fallback;
   }
 
-  Widget _fallback(double side) => FittedBox(
+  Widget get _fallback => FittedBox(
     fit: BoxFit.cover,
-    child: MosiGameCover(gameId: game.id, width: side, displayName: game.name),
+    clipBehavior: Clip.hardEdge,
+    child: MosiGameCover(
+      gameId: game.id,
+      width: LobbySphereGeometry.tile,
+      displayName: game.name,
+    ),
   );
+}
+
+/// 표지 위쪽의 어둠과 게임 이름입니다.
+class LobbyCoverHeading extends StatelessWidget {
+  const LobbyCoverHeading({super.key, this.title, this.titleSize = 40});
+
+  final String? title;
+  final double titleSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final title = this.title;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.center,
+          colors: <Color>[
+            Colors.black.withValues(alpha: .6),
+            Colors.transparent,
+          ],
+        ),
+      ),
+      child: title == null
+          ? null
+          : Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: m.insets(left: 18, right: 18, top: 16),
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      LobbyProtoStyle.title(
+                        m.px(titleSize),
+                        color: LobbyProtoStyle.surface,
+                        height: 1.05,
+                        locale: locale,
+                        letterSpacing: 0,
+                      ).copyWith(
+                        shadows: <Shadow>[
+                          Shadow(
+                            color: Colors.black.withValues(alpha: .5),
+                            blurRadius: m.px(6),
+                            offset: Offset(0, m.px(2)),
+                          ),
+                        ],
+                      ),
+                ),
+              ),
+            ),
+    );
+  }
 }
 
 /// 구체에서 게임이 없는 자리를 채우는 빈 판입니다.

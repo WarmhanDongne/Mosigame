@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:game_kit/characters/character_top_art.dart';
+import 'package:game_kit/tablet/settled_picture.dart';
 import 'package:game_russian_roulette/src/show_tokens.dart';
 import 'package:game_russian_roulette/src/stage.dart';
 import 'package:game_russian_roulette/src/theme.dart';
@@ -60,6 +61,10 @@ class RouletteShowLayout {
     );
     return center + d * k;
   }
+
+  /// 방패를 그릴 각도입니다. 캐릭터 머리가 바깥을 보므로 방패 윗면도 바깥,
+  /// 뾰족한 끝은 가운데를 향합니다.
+  double shieldTurn(double theta) => direction(theta) + math.pi / 2;
 
   static bool isCorner(double theta) =>
       (math.cos(theta).abs() - math.sqrt1_2).abs() < .12;
@@ -125,10 +130,15 @@ class _RouletteShowStageState extends State<RouletteShowStage>
   });
   final _clock = ValueNotifier<double>(0);
   late final _repaint = Listenable.merge([_clock, CharacterTopArt.instance]);
+  final _backdrop = SettledPicture();
+
+  /// 앱을 나갔다 오면 화면에 남겨 둔 그림이 사라질 수 있어 새로 만듭니다.
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _backdrop.clear);
     CharacterTopArt.instance
       ..image(_gunAsset)
       ..image(_baseAsset)
@@ -138,14 +148,17 @@ class _RouletteShowStageState extends State<RouletteShowStage>
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _ticker.dispose();
     _clock.dispose();
+    _backdrop.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final density = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     return LayoutBuilder(
       builder: (context, constraints) {
         final layout = RouletteShowLayout(constraints.biggest);
@@ -157,14 +170,19 @@ class _RouletteShowStageState extends State<RouletteShowStage>
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
+                  // 매 프레임 바뀌는 무대와 가만히 있는 이름표·글자를 나눕니다.
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: _ShowPainter(
-                        widget,
-                        layout,
-                        _repaint,
-                        _clock,
-                        still,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _ShowPainter(
+                          widget,
+                          layout,
+                          _repaint,
+                          _clock,
+                          still,
+                          _backdrop,
+                          layout.scale * density,
+                        ),
                       ),
                     ),
                   ),
@@ -509,13 +527,22 @@ class _IntroTitle extends StatelessWidget {
 }
 
 class _ShowPainter extends CustomPainter {
-  _ShowPainter(this.w, this.layout, Listenable repaint, this.clock, this.still)
-    : super(repaint: repaint);
+  _ShowPainter(
+    this.w,
+    this.layout,
+    Listenable repaint,
+    this.clock,
+    this.still,
+    this.backdrop,
+    this.pixelRatio,
+  ) : super(repaint: repaint);
 
   final RouletteShowStage w;
   final RouletteShowLayout layout;
   final ValueNotifier<double> clock;
   final bool still;
+  final SettledPicture backdrop;
+  final double pixelRatio;
 
   static const _u = RouletteShowSpec.unit;
   RouletteStageModel get m => w.model;
@@ -573,12 +600,22 @@ class _ShowPainter extends CustomPainter {
         ..scale(scale)
         ..translate(-from.dx, -from.dy);
     }
-    _floor(canvas);
-    if (winner != null) _rays(canvas, layout.seat(winner.theta), zoom);
-    _beam(canvas);
-    _disc(canvas);
+    // 화면이 흔들리면 바탕의 바깥쪽이 드러나고, 승리 장면은 바탕을 확대합니다.
+    // 둘 다 화면 크기로 남긴 그림으로는 모자라므로 직접 그립니다.
+    if (winner == null && m.shake == Offset.zero) {
+      backdrop.paint(
+        canvas,
+        bounds: Offset.zero & size,
+        pixelRatio: pixelRatio,
+        look: _boardLook(),
+        draw: _board,
+      );
+    } else {
+      if (winner != null) backdrop.clear();
+      _board(canvas, winner: winner, zoom: zoom);
+    }
     for (final s in m.seats) {
-      if (s.key != w.winnerKey) _seat(canvas, s);
+      if (s.key != w.winnerKey) _character(canvas, s);
     }
     _gun(canvas, 1 - zoom);
     for (final s in m.seats) {
@@ -601,7 +638,37 @@ class _ShowPainter extends CustomPainter {
     }
   }
 
-  //=======================바닥==============================
+  //=======================바탕==============================
+  /// 캐릭터와 총 아래에 깔리는 판입니다. 그리는 데 쓰는 값은 모두 [_boardLook]에
+  /// 넣어야 합니다. 빠뜨리면 값이 바뀌어도 앞서 남긴 그림이 그대로 보입니다.
+  void _board(Canvas canvas, {RouletteSeatModel? winner, double zoom = 0}) {
+    _floor(canvas);
+    if (winner != null) _rays(canvas, layout.seat(winner.theta), zoom);
+    _beam(canvas);
+    _disc(canvas);
+    for (final s in m.seats) {
+      if (s.key != w.winnerKey) _pad(canvas, s);
+    }
+  }
+
+  List<Object?> _boardLook() {
+    final beam = (_beamAlpha * 255).round();
+    return [
+      beam,
+      if (beam > 0) _aim,
+      m.showCylinder,
+      m.discBump,
+      for (final s in m.seats)
+        (
+          s.theta,
+          s.characterId,
+          s.state == RouletteSeatState.out,
+          s.state == RouletteSeatState.dead ? s.hitMs?.clamp(0, 900) : -1,
+          _aimed(s),
+        ),
+    ];
+  }
+
   void _floor(Canvas canvas) {
     final c = layout.center;
     final seats = [...m.seats]
@@ -664,11 +731,16 @@ class _ShowPainter extends CustomPainter {
 
   static double _norm(double a) => (a % (math.pi * 2));
 
-  void _beam(Canvas canvas) {
+  double get _beamAlpha {
     final power = w.winnerKey != null || w.introMs != null
         ? 0.0
         : m.wedgeOpacity.clamp(0.0, 1.0);
-    if (power <= .01) return;
+    return power <= .01 ? 0 : .42 * power;
+  }
+
+  void _beam(Canvas canvas) {
+    final alpha = _beamAlpha;
+    if (alpha <= 0) return;
     const s = RouletteShowSpec.beamStart * _u,
         e = RouletteShowSpec.beamEnd * _u;
     const a = RouletteShowSpec.beamStartHalf * _u;
@@ -684,7 +756,7 @@ class _ShowPainter extends CustomPainter {
           Offset(e, b),
           Offset(s, a),
         ], true),
-        Paint()..color = RouletteShowColors.beam.withValues(alpha: .42 * power),
+        Paint()..color = RouletteShowColors.beam.withValues(alpha: alpha),
       )
       ..restore();
   }
@@ -805,19 +877,34 @@ class _ShowPainter extends CustomPainter {
     return (t + s) % cycle < .13;
   }
 
-  void _seat(Canvas canvas, RouletteSeatModel s) {
+  bool _aimed(RouletteSeatModel s) =>
+      s.state != RouletteSeatState.dead &&
+      s.state != RouletteSeatState.out &&
+      w.introMs == null &&
+      w.winnerKey == null &&
+      m.wedgeOpacity > .4 &&
+      _near(_aim, layout.direction(s.theta));
+
+  /// 총에 맞아 쓰러지는 정도(0 → 1)입니다.
+  double _knocked(RouletteSeatModel s) => s.state == RouletteSeatState.dead
+      ? ((s.hitMs ?? 0) / 520).clamp(0.0, 1.0)
+      : 1;
+
+  double _fall(RouletteSeatModel s) =>
+      s.state == RouletteSeatState.dead || s.state == RouletteSeatState.out
+      ? Curves.easeOutCubic.transform(_knocked(s))
+      : 0;
+
+  Offset _foot(RouletteSeatModel s) =>
+      layout.seat(s.theta) +
+      Offset.fromDirection(layout.direction(s.theta)) *
+          ((_fall(s) * .55 - RouletteShowSpec.footInset) * _u);
+
+  /// 자리 원판과 캐릭터 그림자입니다.
+  void _pad(Canvas canvas, RouletteSeatModel s) {
     final at = layout.seat(s.theta);
     final dir = layout.direction(s.theta);
-    final out = Offset.fromDirection(dir);
-    final dead = s.state == RouletteSeatState.dead;
-    final gone = s.state == RouletteSeatState.out;
-    final aimed =
-        !dead &&
-        !gone &&
-        w.introMs == null &&
-        w.winnerKey == null &&
-        m.wedgeOpacity > .4 &&
-        _near(_aim, dir);
+    final aimed = _aimed(s);
     canvas
       ..drawCircle(
         at,
@@ -830,22 +917,30 @@ class _ShowPainter extends CustomPainter {
         Paint()
           ..color = aimed
               ? RouletteShowColors.targetRing
-              : RouletteShowColors.cream.withValues(alpha: gone ? .3 : .9)
+              : RouletteShowColors.cream.withValues(
+                  alpha: s.state == RouletteSeatState.out ? .3 : .9,
+                )
           ..style = PaintingStyle.stroke
           ..strokeWidth = aimed
               ? 6
               : (RouletteShowSpec.padRingOut - RouletteShowSpec.padRingIn) * _u,
       );
-    final knocked = dead ? ((s.hitMs ?? 0) / 520).clamp(0.0, 1.0) : 1.0;
-    final fall = dead || gone ? Curves.easeOutCubic.transform(knocked) : 0.0;
-    final foot =
-        at - out * (RouletteShowSpec.footInset * _u) + out * (fall * .55 * _u);
+    _shadow(canvas, _foot(s) + Offset.fromDirection(dir, 1.05 * _u), dir);
+  }
+
+  void _character(Canvas canvas, RouletteSeatModel s) {
+    final dir = layout.direction(s.theta);
+    final dead = s.state == RouletteSeatState.dead;
+    final gone = s.state == RouletteSeatState.out;
+    final aimed = _aimed(s);
+    final knocked = _knocked(s);
+    final fall = _fall(s);
+    final foot = _foot(s);
     final swing = _phase(s.key);
     final fear = aimed ? math.sin(t * 34) * .018 : 0.0;
     final flinch = dead && knocked < 1
         ? math.sin(knocked * math.pi) * .16
         : 0.0;
-    _shadow(canvas, foot + out * (1.05 * _u), dir);
     CharacterTopArt.instance.paint(
       canvas,
       characterId: s.characterId,
@@ -866,7 +961,9 @@ class _ShowPainter extends CustomPainter {
       gray: gone ? 1 : (dead ? knocked : 0),
       scale: .96,
     );
-    if (dead || gone) _stars(canvas, foot + out * (2.1 * _u), swing);
+    if (dead || gone) {
+      _stars(canvas, foot + Offset.fromDirection(dir, 2.1 * _u), swing);
+    }
   }
 
   static bool _near(double a, double b) {
@@ -915,11 +1012,7 @@ class _ShowPainter extends CustomPainter {
             ((RouletteShowSpec.shieldInset - push) * _u);
     final k = Curves.easeOutBack.transform(s.shield.clamp(0.0, 1.0)) * .92 * _u;
     if (k <= 0) return;
-    canvas
-      ..save()
-      ..translate(at.dx, at.dy)
-      ..rotate(dir - math.pi / 2)
-      ..scale(k, k * .78);
+    final turn = layout.shieldTurn(s.theta);
     Path crest(double q) {
       final p = Path()
         ..moveTo(0, 1.12)
@@ -931,11 +1024,19 @@ class _ShowPainter extends CustomPainter {
       return p.transform((Matrix4.diagonal3Values(q, q, 1)).storage);
     }
 
+    void place(Offset shift) => canvas
+      ..save()
+      ..translate(at.dx + shift.dx * k, at.dy + shift.dy * k)
+      ..rotate(turn)
+      ..scale(k, k * .78);
+
+    // 빛은 항상 왼쪽 위에서 오므로 그림자는 자리와 상관없이 같은 쪽으로 집니다.
+    place(const Offset(.1, .11));
     canvas
-      ..drawPath(
-        crest(1.02).shift(const Offset(.1, .14)),
-        Paint()..color = const Color(0x4D000000),
-      )
+      ..drawPath(crest(1.02), Paint()..color = const Color(0x4D000000))
+      ..restore();
+    place(Offset.zero);
+    canvas
       ..drawPath(crest(1), Paint()..color = RouletteShowColors.cream)
       ..drawPath(crest(.84), Paint()..color = RouletteShowColors.ink)
       ..drawPath(
