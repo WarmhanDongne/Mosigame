@@ -2,7 +2,15 @@ const THEMES = [
   {id:'christmas', name:'크리스마스', date:'12월 25일', className:'christmas',preview:'seasonal-christmas.png'},
   {id:'halloween', name:'할로윈', date:'10월 31일', className:'halloween',preview:'seasonal-halloween.png'},
   {id:'new-year', name:'새해', date:'1월 1일', className:'new-year',preview:'seasonal-new-year.png'},
+  {id:'seollal', name:'설날', date:'음력 1월 1일', className:'seollal',preview:'seasonal-seollal.png'},
+  {id:'spring', name:'벚꽃 봄', date:'4월 5일', className:'spring',preview:'seasonal-spring.png'},
+  {id:'chuseok', name:'추석', date:'음력 8월 15일', className:'chuseok',preview:'seasonal-chuseok.png'},
 ];
+
+// 지정 연도 기간을 처음 켤 때 채우는 날짜입니다. functions의 표와 같습니다.
+const FIXED={christmas:[12,25],halloween:[10,31],'new-year':[1,1],spring:[4,5]};
+const LUNAR={seollal:{2026:[2,17],2027:[2,7],2028:[1,27],2029:[2,13],2030:[2,3],2031:[1,23],2032:[2,11],2033:[1,31],2034:[2,19],2035:[2,8]},chuseok:{2026:[9,25],2027:[9,15],2028:[10,3],2029:[9,22],2030:[9,12],2031:[10,1],2032:[9,19],2033:[9,8],2034:[9,27],2035:[9,16]}};
+const centerOf=(id,year)=>FIXED[id]??LUNAR[id]?.[year]??null;
 
 const empty = () => Object.fromEntries(THEMES.map(({id}) => [id,{enabled:false,override:null}]));
 const copy = value => structuredClone(value);
@@ -28,7 +36,7 @@ export function createSeasonalPanel(host,{save}) {
       const override=section.querySelector('.seasonal-override-toggle');
       const year=section.querySelector('.seasonal-year');const start=section.querySelector('.seasonal-start');const end=section.querySelector('.seasonal-end');
       const setOverride=()=>{draft[id].override=override.checked?{year:Number(year.value),startDate:start.value,endDate:end.value}:null;dirty=true;button.disabled=false;status.textContent='저장되지 않은 변경이 있습니다.';};
-      override.addEventListener('change',()=>{if(override.checked&&!start.value){const y=Number(year.value);const [month,day]=id==='christmas'?[12,25]:id==='halloween'?[10,31]:[1,1];const center=new Date(Date.UTC(y,month-1,day));const fmt=d=>d.toISOString().slice(0,10);start.value=fmt(new Date(center.getTime()-3*86400000));end.value=fmt(new Date(center.getTime()+3*86400000));}setOverride();render();});
+      override.addEventListener('change',()=>{if(override.checked&&!start.value){const y=Number(year.value);const [month,day]=centerOf(id,y)??[1,1];const center=new Date(Date.UTC(y,month-1,day));const fmt=d=>d.toISOString().slice(0,10);start.value=fmt(new Date(center.getTime()-3*86400000));end.value=fmt(new Date(center.getTime()+3*86400000));}setOverride();render();});
       [year,start,end].forEach(input=>input.addEventListener('change',setOverride));
       section.querySelector('.seasonal-dates').hidden=!data.override;
       return section;

@@ -100,6 +100,7 @@ export function createRussianRouletteGame(
       turnDeadlineAt: now + russianRouletteFirstTurnMs(ordered.length),
       phaseStartedAt: now,
       choiceCount: 0,
+      choiceUids: [],
       revealedActions: {},
       spinCount: 0,
       shotBlocked: null,
@@ -132,6 +133,11 @@ export function canRestartRussianRouletteGame(
     (game.public.status === "playing" || game.public.status === "finished");
 }
 
+/** 이번 턴에 고르기를 마친 생존자입니다. */
+function submittedUids(game: RussianRouletteGameState): string[] {
+  return alivePlayers(game).filter((entry) => game.private[entry.uid]?.choiceSubmitted).map((entry) => entry.uid);
+}
+
 export function submitRussianRouletteAction(
   game: RussianRouletteGameState,
   uid: string,
@@ -156,7 +162,8 @@ export function submitRussianRouletteAction(
   }
   privatePlayer.action = action;
   privatePlayer.choiceSubmitted = true;
-  pub.choiceCount = alivePlayers(game).filter((entry) => game.private[entry.uid]?.choiceSubmitted).length;
+  pub.choiceUids = submittedUids(game);
+  pub.choiceCount = pub.choiceUids.length;
   if (pub.choiceCount === alivePlayers(game).length) revealActions(game, now);
   else touch(game, now);
 }
@@ -186,6 +193,7 @@ function revealActions(game: RussianRouletteGameState, now: number): void {
   }
   pub.revealedActions = actions;
   pub.choiceCount = Object.keys(actions).length;
+  pub.choiceUids = [];
   pub.spinCount = Object.values(actions).filter((action) => action === "spin").length;
   enterPhase(game, "revealing", now);
   pub.turnDeadlineAt = null;
@@ -248,6 +256,7 @@ function beginNextTurn(game: RussianRouletteGameState, now: number): void {
   enterPhase(game, "selecting", now);
   pub.round += 1;
   pub.choiceCount = 0;
+  pub.choiceUids = [];
   pub.revealedActions = {};
   pub.spinCount = 0;
   pub.shotBlocked = null;
@@ -275,7 +284,8 @@ export function excludeRussianRoulettePlayer(game: RussianRouletteGameState, uid
     return;
   }
   if (pub.phase === "selecting") {
-    pub.choiceCount = alive.filter((entry) => game.private[entry.uid]?.choiceSubmitted).length;
+    pub.choiceUids = submittedUids(game);
+    pub.choiceCount = pub.choiceUids.length;
     if (pub.choiceCount === alive.length) revealActions(game, now);
   } else if (pub.phase === "revealing") {
     // 나간 사람의 돌리기는 총구를 움직이지 않습니다.

@@ -60,7 +60,7 @@ class GameTurnCountdown extends StatefulWidget {
   /// 모습을 확인할 수 없습니다.
   final int Function()? nowMillis;
 
-  /// 남은 시간이 [warnThreshold](기본 5초) 이하일 때 화면 전체에 빨간 경고를
+  /// 남은 시간이 [warnThreshold](기본 10초) 이하일 때 화면 전체에 빨간 경고를
   /// 깔지입니다.
   ///
   /// **휴대폰에서는 내 차례 타이머에만 켭니다.** 남의 차례를 구경하는 동안
@@ -70,9 +70,9 @@ class GameTurnCountdown extends StatefulWidget {
   /// 분명히 구분되는 게임(예: ELEVEN 2인 대결의 차례 링)만 예외로 켭니다.
   final bool warnsTimeUp;
 
-  /// [warnsTimeUp] 경고가 켜지는 남은 시간입니다. 기본값은 공용 5초입니다.
+  /// [warnsTimeUp] 경고가 켜지는 남은 시간입니다. 기본값은 공용 10초입니다.
   ///
-  /// 게임 디자인이 다른 시점을 정한 경우에만 바꿉니다(예: ELEVEN 10초).
+  /// 게임 디자인이 다른 시점을 정한 경우에만 바꿉니다.
   final Duration warnThreshold;
 
   /// [warnsTimeUp] 경고를 공용 연출 대신 이 위젯으로 그립니다. null이면

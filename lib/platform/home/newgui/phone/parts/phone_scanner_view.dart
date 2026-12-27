@@ -421,7 +421,7 @@ class _JoinProgress extends StatelessWidget {
                 key: const ValueKey('phone-scan-found'),
                 width: m.px(LobbyScannerSpec.foundBadge),
                 height: m.px(LobbyScannerSpec.foundBadge),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: LobbyProtoStyle.primary,
                   shape: BoxShape.circle,
                 ),

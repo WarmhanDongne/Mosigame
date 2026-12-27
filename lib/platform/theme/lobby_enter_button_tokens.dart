@@ -1,4 +1,5 @@
 import 'package:flutter/painting.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/theme/platform_paints.dart';
 
 /// 휴대폰 방 코드 '입장하기' 버튼의 치수·시간입니다(시안 px, 390×844).
@@ -41,7 +42,7 @@ final class LobbyEnterButtonLook {
   const LobbyEnterButtonLook._({
     required this.background,
     required this.foreground,
-    this.border = const Color(0x005B47E0),
+    this.border = const Color(0x00000000),
     this.shadow,
     this.shadowAlpha = .28,
   });
@@ -52,22 +53,22 @@ final class LobbyEnterButtonLook {
   final Color? shadow;
   final double shadowAlpha;
 
-  static const typing = LobbyEnterButtonLook._(
-    background: Color(0x0F5B47E0),
-    foreground: PlatformPaints.lobbyPrimaryDeep,
-    border: Color(0x385B47E0),
+  static LobbyEnterButtonLook get typing => LobbyEnterButtonLook._(
+    background: LobbyProtoStyle.primaryA(0.059),
+    foreground: LobbyProtoStyle.primaryDeep,
+    border: LobbyProtoStyle.primaryA(0.22),
   );
 
-  static const ready = LobbyEnterButtonLook._(
-    background: PlatformPaints.lobbyPrimary,
+  static LobbyEnterButtonLook get ready => LobbyEnterButtonLook._(
+    background: LobbyProtoStyle.primary,
     foreground: PlatformPaints.lobbySurface,
-    shadow: PlatformPaints.lobbyPrimary,
+    shadow: LobbyProtoStyle.primary,
   );
 
-  static const progress = LobbyEnterButtonLook._(
-    background: PlatformPaints.lobbyPrimaryDeep,
+  static LobbyEnterButtonLook get progress => LobbyEnterButtonLook._(
+    background: LobbyProtoStyle.primaryDeep,
     foreground: PlatformPaints.lobbySurface,
-    shadow: PlatformPaints.lobbyPrimary,
+    shadow: LobbyProtoStyle.primary,
     shadowAlpha: .24,
   );
 
@@ -86,6 +87,6 @@ final class LobbyEnterButtonLook {
   );
 
   /// 아직 넣지 않은 글자의 점입니다.
-  static const Color pipEmpty = Color(0x385B47E0);
-  static const Color pipFilled = PlatformPaints.lobbyPrimary;
+  static Color get pipEmpty => LobbyProtoStyle.primaryA(0.22);
+  static Color get pipFilled => LobbyProtoStyle.primary;
 }

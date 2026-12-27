@@ -128,6 +128,9 @@ class FinalCallShowPlace {
   /// 앉은 사람이 똑바로 읽는 각도입니다.
   double get turn => math.atan2(-out.dx, out.dy);
 
+  /// 맞은편 사람들이 똑바로 읽는 각도입니다. 이름·점수·풍선에 씁니다.
+  double get facing => turn + math.pi;
+
   Offset plus(double toOut, double toRight) =>
       at + (out * toOut + right * toRight) * FinalCallShowSpec.unit;
 }
@@ -708,6 +711,7 @@ class _FinalCallShowButtonState extends State<FinalCallShowButton> {
   );
 }
 
+/// 발밑의 이름표와, 옆에 뜨는 CALL!·점수입니다. 모두 맞은편을 향합니다.
 class _SeatTag extends StatelessWidget {
   const _SeatTag({
     super.key,
@@ -724,22 +728,32 @@ class _SeatTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final at = place.plus(.35 * scale, -FinalCallShowSpec.tagOut * scale);
     final score = seat.score;
-    final big = score != null || seat.called;
-    return Positioned(
-      left: at.dx - 150,
-      top: at.dy - 120,
-      width: 300,
-      height: 240,
+    return Positioned.fill(
       child: IgnorePointer(
-        child: Transform.rotate(
-          angle: place.turn,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              if (big)
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _at(
+              place.plus(-FinalCallShowSpec.nameIn * scale, 0),
+              AnimatedScale(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOut,
+                scale: (turn ? 1.15 : 1) * scale,
+                child: Opacity(
+                  opacity: seat.out ? .55 : 1,
+                  child: FinalCallShowTag(
+                    text: seat.player.nickname,
+                    size: 18,
+                    drop: 0,
+                    back: turn ? FinalCallShowColors.turn : Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            if (score != null || seat.called)
+              _at(
+                place.plus(.2 * scale, -FinalCallShowSpec.tagSide * scale),
                 TweenAnimationBuilder<double>(
                   key: ValueKey(score == null),
                   tween: Tween(begin: 0, end: 1),
@@ -765,34 +779,23 @@ class _SeatTag extends StatelessWidget {
                     fore: seat.lost ? Colors.white : FinalCallColors.ink,
                   ),
                 ),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOut,
-                transformAlignment: Alignment.center,
-                transform:
-                    Matrix4.translationValues(0, big ? -54 * scale : 0, 0)
-                      ..scaleByDouble(
-                        (turn ? 1.25 : 1) * scale,
-                        (turn ? 1.25 : 1) * scale,
-                        1,
-                        1,
-                      ),
-                child: Opacity(
-                  opacity: seat.out ? .55 : 1,
-                  child: FinalCallShowTag(
-                    text: seat.player.nickname,
-                    size: 18,
-                    drop: 0,
-                    back: turn ? FinalCallShowColors.turn : Colors.white,
-                  ),
-                ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
   }
+
+  Widget _at(Offset at, Widget child) => Positioned(
+    left: at.dx - 150,
+    top: at.dy - 60,
+    width: 300,
+    height: 120,
+    child: Transform.rotate(
+      angle: place.facing,
+      child: Center(child: child),
+    ),
+  );
 }
 
 //=======================그리기==============================
@@ -1552,7 +1555,7 @@ class _ShowPainter extends CustomPainter {
         void heart(Offset c, double q, Color fill) => canvas
           ..save()
           ..translate(c.dx, c.dy)
-          ..rotate(p.turn + sway)
+          ..rotate(p.facing + sway)
           ..scale(r * q)
           ..drawPath(_heart, Paint()..color = fill)
           ..restore();
@@ -1562,7 +1565,7 @@ class _ShowPainter extends CustomPainter {
         canvas
           ..save()
           ..translate(at.dx, at.dy)
-          ..rotate(p.turn)
+          ..rotate(p.facing)
           ..drawOval(
             Rect.fromCenter(
               center: Offset(-r * .42, -r * .5),

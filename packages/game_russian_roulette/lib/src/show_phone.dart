@@ -9,9 +9,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/sound/app_sounds.dart';
+import 'package:game_kit/characters/character_top_art.dart';
 import 'package:game_kit/core/time/server_clock.dart';
+import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/phone/widgets/show_header.dart';
+import 'package:game_russian_roulette/src/action_art.dart';
 import 'package:game_russian_roulette/src/show_tokens.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';
@@ -45,12 +48,6 @@ String _actionHint(RouletteAction action) => switch (action) {
   ),
 };
 
-IconData rouletteShowActionIcon(RouletteAction action) => switch (action) {
-  RouletteAction.spin => Icons.refresh_rounded,
-  RouletteAction.shield => Icons.shield_outlined,
-  RouletteAction.none => Icons.do_not_disturb_on_outlined,
-};
-
 /// 지금 상태에서 화면이 무엇을 말할지 정한 결과입니다.
 class RoulettePhoneCue {
   const RoulettePhoneCue({
@@ -59,7 +56,7 @@ class RoulettePhoneCue {
     required this.sub,
     this.characterId,
     this.action,
-    this.background = RouletteShowColors.phoneBase,
+    required this.background,
     this.ring = RouletteShowColors.cream,
     this.ringWidth = 6,
     this.out = false,
@@ -76,7 +73,7 @@ class RoulettePhoneCue {
   final Color ring;
   final double ringWidth;
 
-  /// 탈락해 회색으로 누운 얼굴입니다.
+  /// 탈락해 회색이 된 얼굴입니다.
   final bool out;
 
   /// 심장처럼 뛰는 얼굴입니다.
@@ -95,10 +92,12 @@ RoulettePhoneCue roulettePhoneCue(
   final me = game.players[meUid];
   String name(String? uid) => game.players[uid]?.nickname ?? '';
   String? art(String? uid) => game.players[uid]?.characterId;
+  Color zone(String? uid) => rouletteZoneColor(game.players[uid]);
   if (game.finished) {
     final won = game.winnerUid == meUid;
     return RoulettePhoneCue(
       key: 'end',
+      background: characterZoneColor(art(game.winnerUid) ?? ''),
       characterId: art(game.winnerUid),
       ring: RouletteShowColors.shieldGold,
       title: won
@@ -128,7 +127,7 @@ RoulettePhoneCue roulettePhoneCue(
     return RoulettePhoneCue(
       key: 'intro',
       characterId: me?.characterId,
-      background: RouletteShowColors.phoneIntro,
+      background: zone(meUid),
       beat: true,
       title: rouletteText(
         '나는 ${me?.nickname ?? ''}예요',
@@ -200,6 +199,7 @@ RoulettePhoneCue roulettePhoneCue(
     return blocked
         ? RoulettePhoneCue(
             key: 'other-saved',
+            background: zone(hitUid),
             characterId: art(hitUid),
             title: rouletteText(
               '${name(hitUid)}, 막았어요',
@@ -216,6 +216,7 @@ RoulettePhoneCue roulettePhoneCue(
           )
         : RoulettePhoneCue(
             key: 'other-out',
+            background: RouletteShowColors.phoneOut,
             characterId: art(hitUid),
             out: true,
             title: rouletteText('살았어요!', 'You survived!', '你活下来了！', '你活下來了！'),
@@ -232,6 +233,7 @@ RoulettePhoneCue roulettePhoneCue(
     final waiting = game.phase == 'selecting';
     return RoulettePhoneCue(
       key: waiting ? 'wait' : 'reveal',
+      background: zone(meUid),
       action: mine,
       dots: waiting,
       title: rouletteShowActionName(mine),
@@ -280,9 +282,7 @@ RoulettePhoneCue roulettePhoneCue(
   return RoulettePhoneCue(
     key: 'gun-$at-$firing',
     characterId: art(at),
-    background: onMe
-        ? RouletteShowColors.phoneAim
-        : RouletteShowColors.phoneBase,
+    background: onMe ? RouletteShowColors.phoneAim : zone(at),
     ring: onMe ? RouletteShowColors.targetRing : RouletteShowColors.cream,
     ringWidth: onMe ? 8 : 6,
     title: firing
@@ -310,6 +310,12 @@ RoulettePhoneCue roulettePhoneCue(
           ),
   );
 }
+
+/// 그 사람 자리의 바닥 색입니다. 태블릿과 같은 색이고, 탈락하면 어두운 회색입니다.
+Color rouletteZoneColor(RoulettePlayerView? player) =>
+    player == null || !player.alive
+    ? RouletteShowColors.phoneOut
+    : characterZoneColor(player.characterId);
 
 /// 회전 단계에서 지금 총구 앞에 있는 사람입니다.
 ///
@@ -429,314 +435,428 @@ class _RouletteShowPhoneState extends State<RouletteShowPhone> {
             intro: intro,
             action: widget.action,
           );
+    final seats = game.orderedPlayers;
+    final mine = seats.indexWhere((p) => p.uid == widget.meUid);
+    RoulettePlayerView? beside(int step) =>
+        mine < 0 ? null : seats[(mine + step) % seats.length];
+    final aimed = choosing && game.targetUid == widget.meUid;
     return MosiTapSound(
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 350),
-        color: cue?.background ?? RouletteShowColors.phoneBase,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        color: cue?.background ?? rouletteZoneColor(me),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final inset = MediaQuery.paddingOf(context);
+            final table = _TableLayout(box.biggest, inset.bottom);
+            return Stack(
               children: [
-                ShowPhoneHeader(
-                  characterId: me?.characterId,
-                  nickname: me?.nickname ?? '',
-                  style: const ShowPhoneHeaderStyle(
-                    foreground: RouletteShowColors.cream,
-                    exitBack: RouletteShowColors.tile,
-                    exitTile: RouletteShowColors.cream,
-                    exitIcon: RouletteShowColors.red,
+                Positioned.fill(
+                  child: _PhoneTable(
+                    layout: table,
+                    lowered: !choosing,
+                    left: rouletteZoneColor(beside(1)),
+                    right: rouletteZoneColor(beside(-1)),
+                    beam: aimed,
                   ),
-                  showTimer:
-                      game.phase == 'selecting' &&
-                      !intro &&
-                      !game.finished &&
-                      (me?.alive ?? false),
-                  expiresAt: game.deadlineAt == 0 ? null : game.deadlineAt,
-                  totalSeconds: RussianRouletteTiming.turn.inSeconds,
-                  warnsTimeUp: choosing,
-                  onExit: widget.onExit,
                 ),
-                const SizedBox(height: 10),
-                if (!game.finished)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _small(
-                        rouletteText(
-                          '${game.round}턴',
-                          'Turn ${game.round}',
-                          '第${game.round}回合',
-                          '第${game.round}回合',
-                        ),
-                      ),
-                      _small(
-                        rouletteText(
-                          '${game.aliveCount}명 생존',
-                          '${game.aliveCount} alive',
-                          '${game.aliveCount}人存活',
-                          '${game.aliveCount}人存活',
-                        ),
-                      ),
-                    ],
-                  ),
-                Expanded(
+                Positioned.fill(
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 320),
                     switchInCurve: Curves.easeOutCubic,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween(
-                          begin: const Offset(0, .03),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    ),
                     child: cue == null
-                        ? _choose(me!)
-                        : _CueBody(key: ValueKey(cue.key), cue: cue),
+                        ? _choose(me!, table, inset.top, aimed)
+                        : Padding(
+                            key: ValueKey(cue.key),
+                            padding: EdgeInsets.fromLTRB(
+                              22,
+                              inset.top + _TableLayout.header,
+                              22,
+                              _TableLayout.loweredPeek(inset.bottom),
+                            ),
+                            child: _CueBody(cue: cue),
+                          ),
                   ),
                 ),
+                Positioned(
+                  left: 22,
+                  right: 22,
+                  top: inset.top + 20,
+                  child: ShowPhoneHeader(
+                    characterId: me?.characterId,
+                    nickname: me?.nickname ?? '',
+                    style: const ShowPhoneHeaderStyle(
+                      foreground: RouletteShowColors.cream,
+                      exitTile: RouletteShowColors.cream,
+                      exitIcon: RouletteShowColors.red,
+                    ),
+                    showTimer:
+                        game.phase == 'selecting' &&
+                        !intro &&
+                        !game.finished &&
+                        (me?.alive ?? false),
+                    expiresAt: game.deadlineAt == 0 ? null : game.deadlineAt,
+                    totalSeconds: RussianRouletteTiming.turn.inSeconds,
+                    warnsTimeUp: choosing,
+                    onExit: widget.onExit,
+                  ),
+                ),
+                if (game.finished)
+                  Positioned(
+                    left: 22,
+                    right: 22,
+                    bottom: inset.bottom + 40,
+                    child: Text(
+                      GameFlowCopy.resultButtonsOnTablet,
+                      textAlign: TextAlign.center,
+                      style: RouletteType.body(
+                        17,
+                        RouletteShowColors.ink,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
               ],
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _small(String text) => Text(
-    text,
-    style: RouletteType.body(
-      16,
-      RouletteShowColors.cream,
-      weight: FontWeight.w700,
-    ),
-  );
-
-  Widget _choose(RoulettePlayerView me) {
+  Widget _choose(
+    RoulettePlayerView me,
+    _TableLayout table,
+    double top,
+    bool aimed,
+  ) {
     final picked = _picked;
     final ready = picked != null && !widget.busy;
-    return LayoutBuilder(
+    final head = top + _TableLayout.header;
+    // 작은 휴대폰에서는 얼굴부터 줄여 버튼이 잘리지 않게 합니다.
+    final seat = (table.top - head - 24).clamp(0.0, 220.0);
+    return Stack(
       key: const ValueKey('choose'),
-      builder: (context, box) {
-        // 작은 휴대폰에서는 얼굴부터 줄여 버튼이 잘리지 않게 합니다.
-        final face = (box.maxHeight - 420).clamp(0.0, 200.0);
-        return SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: box.maxHeight),
-            child: IntrinsicHeight(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 14),
-                  if (face >= 72)
-                    Center(
-                      child: ShowPhoneFace(
-                        characterId: me.characterId,
-                        size: face,
-                        ringWidth: 8,
-                        ring: RouletteShowColors.cream,
-                      ),
-                    ),
-                  const SizedBox(height: 20),
-                  Text(
-                    rouletteText(
-                      '이번 턴, 어떻게 할까요?',
-                      'What will you do this turn?',
-                      '这回合怎么做？',
-                      '這回合怎麼做？',
-                    ),
-                    style: RouletteType.body(
-                      25,
-                      RouletteShowColors.cream,
-                      weight: FontWeight.w900,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  for (final action in RouletteAction.values) ...[
-                    _ActionTile(
-                      action: action,
-                      picked: picked == action,
-                      resting:
-                          action == RouletteAction.shield && me.shieldLocked,
-                      onTap: () => setState(() => _picked = action),
-                    ),
-                    if (action != RouletteAction.values.last)
-                      const SizedBox(height: 10),
-                  ],
-                  const Spacer(),
-                  const SizedBox(height: 14),
-                  MosiPressable(
-                    haptic: true,
-                    onPressed: ready ? () => widget.onChoose(picked) : null,
-                    builder: (_, pressed) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      height: 60,
-                      alignment: Alignment.center,
-                      transform: Matrix4.translationValues(
-                        0,
-                        pressed ? 2 : 0,
-                        0,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ready
-                            ? RouletteShowColors.red
-                            : RouletteShowColors.tileIcon,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        picked == null
-                            ? rouletteText(
-                                '하나를 골라 주세요',
-                                'Pick one',
-                                '请选择一个',
-                                '請選擇一個',
-                              )
-                            : rouletteText(
-                                '${rouletteShowActionName(picked)} 확정',
-                                'Confirm ${rouletteShowActionName(picked)}',
-                                '确认${rouletteShowActionName(picked)}',
-                                '確認${rouletteShowActionName(picked)}',
-                              ),
-                        style: RouletteType.body(
-                          18,
-                          ready ? Colors.white : RouletteShowColors.tileOff,
-                          weight: FontWeight.w900,
-                          height: 1.2,
+      children: [
+        if (seat >= 110)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: head,
+            height: table.top - head,
+            child: Center(
+              child: _PhoneSeat(
+                beat: aimed,
+                child: ShowPhoneFace(
+                  characterId: me.characterId,
+                  size: seat - _PhoneSeat.rim * 2,
+                  ringWidth: 6,
+                  ring: aimed
+                      ? RouletteShowColors.targetRing
+                      : RouletteShowColors.cream,
+                ),
+              ),
+            ),
+          ),
+        Positioned(
+          left: 20,
+          right: 20,
+          top: table.top + _TableLayout.textInset,
+          bottom: table.bottomGap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  aimed
+                      ? rouletteText(
+                          '총구가 나를 향해요',
+                          'The gun points at you',
+                          '枪口正对着你',
+                          '槍口正對著你',
+                        )
+                      : rouletteText(
+                          '이번 턴, 어떻게 할까요?',
+                          'What will you do this turn?',
+                          '这回合怎么做？',
+                          '這回合怎麼做？',
                         ),
+                  maxLines: 1,
+                  style: RouletteType.display(
+                    27,
+                    RouletteShowColors.ink,
+                    height: 1.25,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                spacing: 10,
+                children: [
+                  for (final action in RouletteAction.values)
+                    Expanded(
+                      child: _ActionTile(
+                        action: action,
+                        picked: picked == action,
+                        faded: picked != null && picked != action,
+                        resting:
+                            action == RouletteAction.shield && me.shieldLocked,
+                        onTap: () => setState(() => _picked = action),
                       ),
                     ),
-                  ),
                 ],
               ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    required this.action,
-    required this.picked,
-    required this.resting,
-    required this.onTap,
-  });
-
-  final RouletteAction action;
-  final bool picked;
-
-  /// 지난 턴에 써서 이번엔 못 쓰는 방패입니다.
-  final bool resting;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final fore = picked
-        ? RouletteShowColors.ink
-        : resting
-        ? RouletteShowColors.tileOff
-        : RouletteShowColors.cream;
-    return Semantics(
-      selected: picked,
-      child: MosiPressable(
-        haptic: true,
-        onPressed: resting ? null : onTap,
-        builder: (_, pressed) => AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          height: 84,
-          padding: const EdgeInsets.fromLTRB(14, 0, 18, 0),
-          decoration: BoxDecoration(
-            color: picked
-                ? RouletteShowColors.cream
-                : pressed
-                ? RouletteShowColors.tileIcon
-                : RouletteShowColors.tile,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              width: 3,
-              color: picked
-                  ? RouletteShowColors.targetRing
-                  : RouletteShowColors.targetRing.withValues(alpha: 0),
-            ),
-          ),
-          child: Row(
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: picked
-                      ? RouletteShowColors.red
-                      : RouletteShowColors.tileIcon,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  rouletteShowActionIcon(action),
-                  size: 30,
-                  color: picked ? Colors.white : fore,
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 24,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    picked != null
+                        ? _actionHint(picked)
+                        : me.shieldLocked
+                        ? rouletteText(
+                            '방패는 지난 턴에 써서 이번엔 쉬어요',
+                            'Your shield rests this turn',
+                            '护盾上回合用过，本回合休息',
+                            '護盾上回合用過，本回合休息',
+                          )
+                        : '',
+                    style: RouletteType.body(
+                      16,
+                      RouletteShowColors.ink,
+                      weight: FontWeight.w700,
+                      height: 1.4,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      rouletteShowActionName(action),
-                      style: RouletteType.body(
-                        20,
-                        fore,
-                        weight: FontWeight.w900,
-                        height: 1.3,
-                      ),
+              const Spacer(),
+              MosiPressable(
+                haptic: true,
+                onPressed: ready ? () => widget.onChoose(picked) : null,
+                builder: (_, pressed) => AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  height: 60,
+                  alignment: Alignment.center,
+                  transform: Matrix4.translationValues(0, pressed ? 2 : 0, 0),
+                  decoration: BoxDecoration(
+                    color: ready
+                        ? RouletteShowColors.ink
+                        : RouletteShowColors.buttonOff,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    picked == null
+                        ? rouletteText(
+                            '하나를 골라 주세요',
+                            'Pick one',
+                            '请选择一个',
+                            '請選擇一個',
+                          )
+                        : rouletteText(
+                            '${rouletteShowActionName(picked)} 확정',
+                            'Confirm ${rouletteShowActionName(picked)}',
+                            '确认${rouletteShowActionName(picked)}',
+                            '確認${rouletteShowActionName(picked)}',
+                          ),
+                    style: RouletteType.body(
+                      18,
+                      ready ? Colors.white : RouletteShowColors.buttonOffText,
+                      weight: FontWeight.w900,
+                      height: 1.2,
                     ),
-                    Text(
-                      resting
-                          ? rouletteText(
-                              '지난 턴에 써서 이번엔 쉬어요',
-                              'Used last turn, resting now',
-                              '上回合用过，本回合休息',
-                              '上回合用過，本回合休息',
-                            )
-                          : _actionHint(action),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: RouletteType.body(
-                        14,
-                        fore.withValues(alpha: fore.a * .82),
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _CueBody extends StatefulWidget {
-  const _CueBody({super.key, required this.cue});
-  final RoulettePhoneCue cue;
+//=======================아래쪽 둥근 판==============================
+/// 휴대폰 아래에 놓인 둥근 판의 자리입니다. 시안(390×844)의 값을 폭에 맞춥니다.
+@immutable
+class _TableLayout {
+  _TableLayout(this.size, double safeBottom)
+    : scale = size.width / 390,
+      bottomGap = math.max(30, safeBottom + 10) {
+    top = size.height - bottomGap - 328 - textInset;
+  }
+
+  final Size size;
+  final double scale;
+  final double bottomGap;
+
+  /// 판의 가장 높은 곳입니다.
+  late final double top;
+
+  /// 머리줄 아래까지의 높이입니다.
+  static const header = 92.0;
+
+  /// 판 꼭대기에서 글이 시작되는 곳까지입니다. 눈금 아래로 내려옵니다.
+  static const textInset = 74.0;
+  static const _lowered = 214.0;
+
+  /// 지켜보는 동안 내려간 판이 화면에 남는 높이입니다.
+  static double loweredPeek(double safeBottom) =>
+      math.max(30, safeBottom + 10) + 328 + textInset - _lowered;
+
+  double get radius => 496 * scale;
+  Offset get center => Offset(size.width / 2, top + radius);
 
   @override
-  State<_CueBody> createState() => _CueBodyState();
+  bool operator ==(Object other) =>
+      other is _TableLayout &&
+      other.size == size &&
+      other.bottomGap == bottomGap;
+
+  @override
+  int get hashCode => Object.hash(size, bottomGap);
 }
 
-class _CueBodyState extends State<_CueBody>
+class _PhoneTable extends StatelessWidget {
+  const _PhoneTable({
+    required this.layout,
+    required this.lowered,
+    required this.left,
+    required this.right,
+    required this.beam,
+  });
+
+  final _TableLayout layout;
+  final bool lowered;
+  final Color left;
+  final Color right;
+  final bool beam;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: lowered ? 1 : 0),
+    duration: const Duration(milliseconds: 450),
+    curve: Curves.easeOutCubic,
+    builder: (_, down, _) => ClipRect(
+      child: CustomPaint(
+        painter: _TablePainter(layout, down, left, right, beam),
+      ),
+    ),
+  );
+}
+
+class _TablePainter extends CustomPainter {
+  const _TablePainter(this.layout, this.down, this.left, this.right, this.beam);
+
+  final _TableLayout layout;
+  final double down;
+  final Color left;
+  final Color right;
+  final bool beam;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = layout.scale;
+    final c = layout.center;
+    final w = size.width;
+    canvas.translate(0, down * _TableLayout._lowered);
+    // 옆 두 자리의 바닥입니다. 태블릿처럼 총이 있는 가운데에서 갈라집니다.
+    final line = Paint()
+      ..color = RouletteShowColors.cream
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4;
+    for (final (x, color) in [(-30 * k, left), (w + 30 * k, right)]) {
+      final path = Path()
+        ..moveTo(c.dx, c.dy)
+        ..lineTo(x, c.dy - 720 * k)
+        ..lineTo(x, c.dy)
+        ..close();
+      canvas
+        ..drawPath(path, Paint()..color = color)
+        ..drawPath(path, line);
+    }
+    if (beam) {
+      final to = layout.top - 374 * k;
+      final path = Path()
+        ..addPolygon([
+          Offset(c.dx - 14 * k, layout.top + 6),
+          Offset(c.dx - 131 * k, to),
+          Offset(c.dx + 131 * k, to),
+          Offset(c.dx + 14 * k, layout.top + 6),
+        ], true);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.bottomCenter,
+            end: Alignment.topCenter,
+            colors: [
+              RouletteShowColors.beam.withValues(alpha: .62),
+              RouletteShowColors.beam.withValues(alpha: 0),
+            ],
+          ).createShader(Rect.fromLTRB(0, to, w, layout.top)),
+      );
+    }
+    final rim = layout.radius + 26 * k;
+    canvas
+      ..drawCircle(
+        c + const Offset(0, 6),
+        rim,
+        Paint()..color = RouletteShowColors.ink.withValues(alpha: .28),
+      )
+      ..drawCircle(c, rim, Paint()..color = RouletteShowColors.phoneRim)
+      ..drawCircle(
+        c,
+        layout.radius + 11 * k,
+        Paint()..color = RouletteShowColors.phoneTable,
+      );
+    final tick = Paint()
+      ..color = RouletteShowColors.ink
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+    const step = math.pi * 2 / 380;
+    for (var i = -26; i <= 26; i++) {
+      final d = Offset.fromDirection(-math.pi / 2 + i * step);
+      final long = i % 4 == 0;
+      canvas.drawLine(
+        c + d * layout.radius,
+        c + d * (layout.radius - (long ? 20 : 10) * k),
+        tick,
+      );
+    }
+    canvas.drawCircle(
+      c,
+      layout.radius - 34 * k,
+      Paint()
+        ..color = RouletteShowColors.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TablePainter old) =>
+      old.layout != layout ||
+      old.down != down ||
+      old.left != left ||
+      old.right != right ||
+      old.beam != beam;
+}
+
+/// 캐릭터가 앉은 검은 자리입니다. [beat]면 심장처럼 뜁니다.
+class _PhoneSeat extends StatefulWidget {
+  const _PhoneSeat({required this.child, this.beat = false});
+  final Widget child;
+  final bool beat;
+
+  static const rim = 22.0;
+
+  @override
+  State<_PhoneSeat> createState() => _PhoneSeatState();
+}
+
+class _PhoneSeatState extends State<_PhoneSeat>
     with SingleTickerProviderStateMixin {
   late final _beat = AnimationController(
     vsync: this,
@@ -746,8 +866,22 @@ class _CueBodyState extends State<_CueBody>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_PhoneSeat oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.beat != widget.beat) _sync();
+  }
+
+  void _sync() {
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (widget.cue.beat && !still) unawaited(_beat.repeat());
+    if (widget.beat && !still) {
+      unawaited(_beat.repeat());
+    } else {
+      _beat.value = 0;
+    }
   }
 
   @override
@@ -757,49 +891,21 @@ class _CueBodyState extends State<_CueBody>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final cue = widget.cue;
-    final action = cue.action;
-    Widget face = action != null
-        ? Container(
-            width: 148,
-            height: 148,
-            decoration: BoxDecoration(
-              color: RouletteShowColors.cream,
-              borderRadius: BorderRadius.circular(44),
-            ),
-            child: Icon(
-              rouletteShowActionIcon(action),
-              size: 84,
-              color: RouletteShowColors.ink,
-            ),
-          )
-        : ShowPhoneFace(
-            characterId: cue.characterId,
-            size: 148 + cue.ringWidth * 2,
-            ring: cue.ring,
-            ringWidth: cue.ringWidth,
-          );
-    if (cue.out) {
-      face = TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOutBack,
-        builder: (_, value, child) =>
-            Transform.rotate(angle: -math.pi / 2 * value, child: child),
-        child: ColorFiltered(
-          colorFilter: const ColorFilter.matrix([
-            .2126, .7152, .0722, 0, 0, //
-            .2126, .7152, .0722, 0, 0, //
-            .2126, .7152, .0722, 0, 0, //
-            0, 0, 0, 1, 0,
-          ]),
-          child: face,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: RouletteShowColors.phoneSeat,
+      shape: BoxShape.circle,
+      boxShadow: [
+        BoxShadow(
+          color: Color(0x47000000),
+          blurRadius: 30,
+          offset: Offset(0, 16),
         ),
-      );
-    }
-    if (cue.beat) {
-      face = AnimatedBuilder(
+      ],
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(_PhoneSeat.rim),
+      child: AnimatedBuilder(
         animation: _beat,
         builder: (_, child) => Transform.scale(
           scale:
@@ -810,40 +916,210 @@ class _CueBodyState extends State<_CueBody>
                       .toDouble(),
           child: child,
         ),
-        child: face,
+        child: widget.child,
+      ),
+    ),
+  );
+}
+
+/// 행동 타일의 바탕·글자·테두리 색입니다.
+({Color back, Color fore, Color edge}) _tileColors(RouletteAction action) =>
+    switch (action) {
+      RouletteAction.spin => (
+        back: RouletteShowColors.red,
+        fore: Colors.white,
+        edge: RouletteShowColors.spinEdge,
+      ),
+      RouletteAction.shield => (
+        back: RouletteShowColors.cream,
+        fore: RouletteShowColors.ink,
+        edge: RouletteShowColors.ink,
+      ),
+      RouletteAction.none => (
+        back: RouletteShowColors.noneTile,
+        fore: Colors.white,
+        edge: RouletteShowColors.noneEdge,
+      ),
+    };
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.action,
+    required this.picked,
+    required this.faded,
+    required this.resting,
+    required this.onTap,
+  });
+
+  final RouletteAction action;
+  final bool picked;
+
+  /// 다른 행동을 골라 뒤로 물러난 상태입니다.
+  final bool faded;
+
+  /// 지난 턴에 써서 이번엔 못 쓰는 방패입니다.
+  final bool resting;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = _tileColors(action);
+    return Semantics(
+      selected: picked,
+      child: MosiPressable(
+        haptic: true,
+        onPressed: resting ? null : onTap,
+        builder: (_, pressed) => AnimatedOpacity(
+          duration: const Duration(milliseconds: 200),
+          opacity: resting
+              ? .32
+              : faded
+              ? .55
+              : 1,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            height: 126,
+            transform: Matrix4.translationValues(
+              0,
+              picked
+                  ? -6
+                  : pressed
+                  ? 2
+                  : 0,
+              0,
+            ),
+            decoration: BoxDecoration(
+              color: look.back,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(width: 3, color: look.edge),
+              boxShadow: [
+                if (picked) ...const [
+                  BoxShadow(
+                    color: Color(0x52171513),
+                    blurRadius: 22,
+                    offset: Offset(0, 14),
+                  ),
+                  BoxShadow(
+                    color: RouletteShowColors.phonePick,
+                    spreadRadius: 5,
+                  ),
+                ] else
+                  const BoxShadow(
+                    color: Color(0x47171513),
+                    offset: Offset(0, 5),
+                  ),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                RouletteActionIcon(action: action, size: 50, color: look.fore),
+                const SizedBox(height: 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    rouletteShowActionName(action),
+                    maxLines: 1,
+                    style: RouletteType.body(
+                      18,
+                      look.fore,
+                      weight: FontWeight.w900,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CueBody extends StatelessWidget {
+  const _CueBody({required this.cue});
+  final RoulettePhoneCue cue;
+
+  static const _gray = ColorFilter.matrix([
+    .2126, .7152, .0722, 0, 0, //
+    .2126, .7152, .0722, 0, 0, //
+    .2126, .7152, .0722, 0, 0, //
+    0, 0, 0, 1, 0,
+  ]);
+
+  Widget _figure() {
+    final action = cue.action;
+    if (action != null) {
+      final look = _tileColors(action);
+      return Container(
+        width: 156,
+        height: 156,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: look.back,
+          borderRadius: BorderRadius.circular(38),
+          border: Border.all(width: 4, color: look.edge),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x4D000000),
+              blurRadius: 30,
+              offset: Offset(0, 14),
+            ),
+          ],
+        ),
+        child: RouletteActionIcon(action: action, size: 84, color: look.fore),
       );
     }
-    return Align(
-      alignment: const Alignment(0, -.35),
-      child: SingleChildScrollView(
+    final face = ShowPhoneFace(
+      characterId: cue.characterId,
+      size: 148 + cue.ringWidth * 2,
+      ring: cue.ring,
+      ringWidth: cue.ringWidth,
+    );
+    return _PhoneSeat(
+      beat: cue.beat,
+      child: cue.out ? ColorFiltered(colorFilter: _gray, child: face) : face,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: const Alignment(0, -.35),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(
+        width: 330,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(padding: const EdgeInsets.all(10), child: face),
-            const SizedBox(height: 18),
+            const SizedBox(height: 10),
+            _figure(),
+            const SizedBox(height: 24),
             Semantics(
               liveRegion: true,
-              child: Text(
-                cue.title,
-                textAlign: TextAlign.center,
-                style: RouletteType.display(
-                  38,
-                  RouletteShowColors.cream,
-                  height: 1.2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  cue.title,
+                  maxLines: 1,
+                  style: RouletteType.display(
+                    38,
+                    RouletteShowColors.cream,
+                    height: 1.2,
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 10),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 300),
-              child: Text(
-                cue.sub,
-                textAlign: TextAlign.center,
-                style: RouletteType.body(
-                  17,
-                  RouletteShowColors.cream.withValues(alpha: .86),
-                  height: 1.5,
-                ),
+            Text(
+              cue.sub,
+              textAlign: TextAlign.center,
+              style: RouletteType.body(
+                17,
+                RouletteShowColors.cream.withValues(alpha: .86),
+                height: 1.5,
               ),
             ),
             if (cue.dots) ...[
@@ -853,6 +1129,6 @@ class _CueBodyState extends State<_CueBody>
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }

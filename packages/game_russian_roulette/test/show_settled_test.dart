@@ -8,6 +8,7 @@ import 'package:game_kit/characters/character_top_art.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_russian_roulette/src/show_stage.dart';
 import 'package:game_russian_roulette/src/stage.dart';
+import 'package:game_russian_roulette/src/view.dart';
 
 const _cast = ['cat', 'elephant', 'kindbear', 'hedgehog'];
 
@@ -19,6 +20,8 @@ RouletteStageModel _model({
   RouletteSeatState second = RouletteSeatState.waiting,
   int? hitMs,
   String character = 'elephant',
+  bool chosen = false,
+  RouletteAction? pick,
 }) => RouletteStageModel(
   gunAim: aim,
   wedgeOpacity: wedge,
@@ -32,6 +35,9 @@ RouletteStageModel _model({
         theta: math.pi / 2 * i,
         state: i == 1 ? second : RouletteSeatState.waiting,
         hitMs: i == 1 ? hitMs : null,
+        chosen: i == 1 && chosen,
+        pick: i == 1 ? pick : null,
+        pickOn: i == 1 && pick != null ? 1 : 0,
       ),
   ],
 );
@@ -118,6 +124,9 @@ void main() {
       '쓰러짐': _model(second: RouletteSeatState.dead, hitMs: 1200),
       '탈락': _model(second: RouletteSeatState.out),
       '다른 캐릭터': _model(character: 'moai'),
+      '고르기를 마침': _model(chosen: true),
+      for (final action in RouletteAction.values)
+        '공개 ${action.name}': _model(pick: action),
     };
     await show(tester, const ValueKey('reused'), _model());
     final direct = await shot(tester);

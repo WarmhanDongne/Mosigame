@@ -170,7 +170,7 @@ void main() {
     expect(tag('사람a'), findsOneWidget);
     expect(find.bySemanticsLabel('사람a 내보내기'), findsNothing);
 
-    await tester.tap(find.text('K7M2Q').first);
+    await tester.tap(find.byKey(const ValueKey('lobby-room-code')));
     for (var i = 0; i < 80; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }

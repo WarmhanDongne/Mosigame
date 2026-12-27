@@ -47,7 +47,7 @@ class GameTurnCountdownFace extends StatefulWidget {
   /// 마감 순간 한 번 불립니다.
   final VoidCallback? onTimeout;
 
-  /// 남은 5초를 화면 전체 빨간 경고로 알릴지입니다. 휴대폰의 내 차례
+  /// 남은 10초를 화면 전체 빨간 경고로 알릴지입니다. 휴대폰의 내 차례
   /// 타이머에만 켭니다.
   final bool warnsTimeUp;
 

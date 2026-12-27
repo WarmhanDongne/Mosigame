@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:game_kit/shared/widgets/short_handed_notice.dart';
 import 'package:game_yut/src/rules.dart';
 
 Map<String, dynamic> _map(Object? value) => value is Map
@@ -284,6 +285,26 @@ class YutGameView {
   bool get loaded => status.isNotEmpty;
   bool get strategy => gameId != 'yut';
   bool get finished => status == 'finished';
+
+  /// 팀전에서 한 명이라도 나가 끝났는지입니다.
+  bool get shortHanded =>
+      strategy && finished && finishReason == 'insufficientPlayers';
+
+  /// 지금 게임에 있는 사람입니다. 나간 사람을 가려낼 때 씁니다.
+  Iterable<String> get playingUids => [
+    for (final player in players.values)
+      if (player.alive) player.uid,
+  ];
+
+  /// 인원 부족 안내에 보여 줄 사람들입니다.
+  List<ShortHandedPlayer> shortHandedPlayers(Set<String> left) => [
+    for (final player in seated)
+      ShortHandedPlayer(
+        characterId: player.characterId,
+        nickname: player.nickname,
+        left: left.contains(player.uid) || !player.alive,
+      ),
+  ];
   bool get selecting => !finished && phase == 'selecting';
   bool get rolling => !finished && phase == 'rolling';
   bool get moving => !finished && phase == 'moving';

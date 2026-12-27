@@ -16,6 +16,12 @@ abstract final class RussianRouletteTiming {
   /// 행동 공개 카드 하나의 간격입니다.
   static const revealStep = Duration(milliseconds: 800);
 
+  /// 공개한 선택의 색이 자리 바닥에 퍼지거나 걷히는 시간입니다.
+  static const pickFade = Duration(milliseconds: 420);
+
+  /// 회전 단계가 시작된 뒤에도 공개한 색을 남겨 두는 시간입니다.
+  static const pickHold = Duration(milliseconds: 900);
+
   /// 마지막 행동 공개 후 회전으로 넘어가기 전 여운입니다.
   static const revealTail = Duration(milliseconds: 600);
 

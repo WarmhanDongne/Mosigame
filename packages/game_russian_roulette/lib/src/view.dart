@@ -46,6 +46,7 @@ class RussianRouletteView {
     required this.targetUid,
     required this.deadlineAt,
     required this.choiceCount,
+    this.choiceUids = const {},
     required this.spinCount,
     required this.players,
     required this.actions,
@@ -79,6 +80,10 @@ class RussianRouletteView {
       targetUid: pub['targetUid'] as String?,
       deadlineAt: _int(pub['turnDeadlineAt']),
       choiceCount: _int(pub['choiceCount']),
+      choiceUids: {
+        if (pub['choiceUids'] case final List<Object?> uids)
+          for (final uid in uids) '$uid',
+      },
       spinCount: _int(pub['spinCount']),
       players: players,
       actions: _map(pub['revealedActions']).map(
@@ -101,6 +106,9 @@ class RussianRouletteView {
   final String? targetUid;
   final int deadlineAt;
   final int choiceCount;
+
+  /// 이번 턴에 다 고른 사람입니다. 이전 서버는 보내지 않아 비어 있습니다.
+  final Set<String> choiceUids;
   final int spinCount;
   final Map<String, RoulettePlayerView> players;
   final Map<String, RouletteAction> actions;
@@ -124,6 +132,7 @@ class RussianRouletteView {
     targetUid: targetUid,
     deadlineAt: deadlineAt,
     choiceCount: choiceCount,
+    choiceUids: choiceUids,
     spinCount: spinCount,
     players: players,
     actions: actions,

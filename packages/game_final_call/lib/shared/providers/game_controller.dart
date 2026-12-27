@@ -19,6 +19,7 @@ import 'package:game_kit/game_flow/turn_timeout_record.dart';
 import 'package:game_kit/recovery/models/game_interruption.dart';
 import 'package:game_kit/recovery/providers/game_session_controller.dart';
 import 'package:game_kit/services/game_query_service.dart';
+import 'package:game_kit/shared/widgets/short_handed_notice.dart';
 import 'package:game_kit/recovery/services/game_interruption_command_service.dart';
 
 // ============================================================
@@ -169,6 +170,25 @@ class FinalCallController extends GameSessionController<FinalCallGameState> {
         winnerUid: winnerUid,
         finishReason: finishReason,
       );
+
+  /// 누가 나가 팀을 채울 수 없어 끝났는지입니다.
+  bool get isShortHanded => isFinished && finishReason == 'insufficientPlayers';
+
+  /// 지금 게임에 있는 사람입니다. 나간 사람을 가려낼 때 씁니다.
+  Iterable<String> get playingUids => [
+    for (final entry in players.entries)
+      if (entry.value.status == 'alive') entry.key,
+  ];
+
+  /// 인원 부족 안내에 보여 줄 사람들입니다.
+  List<ShortHandedPlayer> shortHandedPlayers(Set<String> left) => [
+    for (final entry in players.entries)
+      ShortHandedPlayer(
+        characterId: entry.value.characterId,
+        nickname: entry.value.nickname,
+        left: left.contains(entry.key),
+      ),
+  ];
   List<FinalCallPlayer> get winners =>
       (winnerUids.isNotEmpty
               ? winnerUids

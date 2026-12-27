@@ -11,6 +11,7 @@ import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_privacy_dialog.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_prototype.dart';
 import 'package:project00/platform/localization/locale_settings.dart';
+import 'package:project00/platform/theme/lobby_season.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 
 /// 새 태블릿 로비(시안) 미리보기입니다.
@@ -42,9 +43,14 @@ class _NewGuiTabletLobbyPreviewState extends State<NewGuiTabletLobbyPreview> {
   final _players = [...previewLobbyPlayers];
   String _selectedId = previewLobbyGames.first.id;
 
+  /// 행사 색으로 바로 보려면 `--dart-define=SEASON=christmas`처럼 실행합니다.
+  /// (christmas·new-year·seollal·spring·chuseok·halloween)
+  static const _season = String.fromEnvironment('SEASON');
+
   @override
   Widget build(BuildContext context) {
     GameLocale.current = _language.locale;
+    LobbySeason.current = LobbySeason.of(_season);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       locale: _language.locale,

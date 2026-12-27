@@ -1,5 +1,6 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/theme/platform_paints.dart';
 
 /// 새 로비 팝업의 치수입니다(디자인 캔버스 '모달 새 디자인').
@@ -198,22 +199,22 @@ final class LobbyModalTone {
   final Color? halo;
 
   /// 기본 보라(공지·카메라·통계).
-  static const primary = LobbyModalTone._(
-    background: PlatformPaints.lobbyPrimarySoft,
-    foreground: PlatformPaints.lobbyPrimary,
+  static LobbyModalTone get primary => LobbyModalTone._(
+    background: LobbyProtoStyle.primarySoft,
+    foreground: LobbyProtoStyle.primary,
   );
 
   /// 캐릭터 얼굴 둘레(나가기 확인).
-  static const avatar = LobbyModalTone._(
+  static LobbyModalTone get avatar => LobbyModalTone._(
     background: PlatformPaints.lobbySurface,
-    foreground: PlatformPaints.lobbyPrimary,
-    halo: PlatformPaints.lobbyPrimarySoft,
+    foreground: LobbyProtoStyle.primary,
+    halo: LobbyProtoStyle.primarySoft,
   );
 
   /// 시즌 공지입니다.
-  static const season = LobbyModalTone._(
+  static LobbyModalTone get season => LobbyModalTone._(
     background: PlatformPaints.lobbyNoticeWarm,
-    foreground: PlatformPaints.lobbyPrimary,
+    foreground: LobbyProtoStyle.primary,
     halo: PlatformPaints.lobbyNoticeRose,
   );
 

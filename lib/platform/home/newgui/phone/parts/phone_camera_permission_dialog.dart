@@ -16,7 +16,7 @@ Future<bool?> showPhoneCameraPermissionDialog(BuildContext context) {
         mainAxisSize: MainAxisSize.min,
         children: [
           LobbyModalHeading(
-            badge: const LobbyModalBadge(
+            badge: LobbyModalBadge(
               tone: LobbyModalTone.primary,
               icon: Icons.photo_camera_outlined,
             ),

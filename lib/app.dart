@@ -25,6 +25,7 @@ import 'package:game_kit/core/update/shorebird_patch_gate.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/games/game_registry.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
+import 'package:project00/platform/theme/lobby_season.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 import 'package:project00/platform/theme/special_day_theme.dart';
 import 'package:project00/platform/theme/seasonal_app_icon_service.dart';
@@ -116,6 +117,9 @@ class _AppState extends State<App> {
       child: LocaleSettingsHost(
         builder: (context, settings) {
           GameLocale.current = settings.language.locale;
+          LobbySeason.current = LobbySeason.of(
+            _specialDayTheme.enabled ? _specialDayTheme.id : null,
+          );
           return SpecialDayThemeScope(
             data: _specialDayTheme,
             child: MaterialApp(

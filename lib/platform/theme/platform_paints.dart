@@ -45,6 +45,9 @@ abstract final class PlatformPaints {
   static const lobbyAwayText = Color(0xFF8A5200);
   static const lobbyFresh = Color(0xFFC81E33);
 
+  /// 키 컬러가 빨강인 행사에서 '시작할 수 없음'을 나타내는 회색입니다.
+  static const lobbyBlocked = Color(0xFF4B4550);
+
   /// 고른 게임 요약의 인원·시간 글자색입니다.
   static const lobbyMetaText = Color(0xFF4A4660);
 

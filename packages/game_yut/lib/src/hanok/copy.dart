@@ -124,6 +124,7 @@ abstract final class HanokCopy {
   static String get newPiece => yutText('새 말', 'New piece', '新棋子', '新棋子');
   static String get boardPiece =>
       yutText('판 위의 말', 'On the board', '棋盘上的棋子', '棋盤上的棋子');
+  static String get movePiece => yutText('옮기기', 'Move', '移动', '移動');
   static String carried(int count) => yutText(
     '업은 말 $count개',
     '$count stacked pieces',

@@ -22,6 +22,7 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
   int revealedRound = 0;
   Timer? callNoticeTimer;
   bool hasScheduledManualExit = false;
+  final _shortHanded = ShortHandedWatch();
   bool gameStartCompleted = false;
   int? previousGameStartedAt;
   int? announcedRound;
@@ -118,9 +119,15 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
     // 나가야 할 종료 사유를 나열하지 않고, '정상 결과가 아니면 나간다'로 뒤집어
     // 판단합니다. 사유 목록 방식은 서버에 종료 사유가 하나만 늘어도 휴대폰이
     // 결과 화면에 갇힙니다. 라이어스포커와 같은 규칙입니다.
+    _shortHanded.update(game.playingUids, finished: game.isFinished);
     final shouldCloseGame = game.isFinished && !game.isNaturalResult;
     if (shouldCloseGame) {
       if (_isLeavingRoom) return;
+      // 인원이 모자라 끝났으면 안내([GameShortHandedNotice])를 본 뒤 나갑니다.
+      if (game.isShortHanded) {
+        setState(() {});
+        return;
+      }
       if (hasScheduledManualExit) return;
       hasScheduledManualExit = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -436,12 +443,32 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
               // 수동 종료나 인원 부족 종료가 phase 분기 오류로 result에 도달해도
               // 승자 없는 결과 화면이 노출되지 않게 하는 마지막 안전장치입니다.
               result: game.isNaturalResult
-                  ? FinalCallPhoneScreens.result(
-                      nickname: resultNickname.isEmpty
-                          ? 'WINNER'
-                          : resultNickname,
-                      characterId: resultProfile?.characterId ?? 'frog',
-                      resultLabel: resultLabel,
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        FinalCallPhoneScreens.result(
+                          nickname: resultNickname.isEmpty
+                              ? 'WINNER'
+                              : resultNickname,
+                          characterId: resultProfile?.characterId ?? 'frog',
+                          resultLabel: resultLabel,
+                        ),
+                        SafeArea(
+                          minimum: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                          child: Align(
+                            alignment: Alignment.topRight,
+                            child: Text(
+                              GameFlowCopy.resultButtonsOnTablet,
+                              textAlign: TextAlign.right,
+                              style: finalCallPopText(
+                                17,
+                                color: Colors.white,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     )
                   : const SizedBox.shrink(),
               content: RepaintBoundary(
@@ -482,6 +509,13 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
               visible:
                   stage == FinalCallPhoneStage.dealing && !game.showsEliminated,
             ),
+            if (game.isShortHanded)
+              GameShortHandedNotice(
+                phone: true,
+                players: game.shortHandedPlayers(_shortHanded.left),
+                need: GameShortHandedNotice.needPlayers(game.players.length),
+                onLobby: () => exitGameRoute(context),
+              ),
           ],
         ),
       ),

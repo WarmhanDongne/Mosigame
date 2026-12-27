@@ -888,7 +888,7 @@ class _BootDotsState extends State<_BootDots>
               child: Container(
                 width: m.px(10),
                 height: m.px(10),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: LobbyProtoStyle.primary,
                   shape: BoxShape.circle,
                 ),

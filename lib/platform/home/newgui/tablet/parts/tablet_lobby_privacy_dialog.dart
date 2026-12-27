@@ -35,7 +35,7 @@ class TabletLobbyPrivacyDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             LobbyModalHeading(
-              badge: const LobbyModalBadge(
+              badge: LobbyModalBadge(
                 tone: LobbyModalTone.primary,
                 icon: Icons.shield_outlined,
               ),

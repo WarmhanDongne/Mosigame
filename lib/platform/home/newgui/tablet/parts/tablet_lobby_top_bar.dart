@@ -6,6 +6,7 @@ import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 /// 로비 맨 위의 줄입니다. 로고 · 메뉴(상점·언어·이용 설명·개인정보) · 방 코드.
 ///
@@ -45,7 +46,11 @@ class TabletLobbyTopBar extends StatelessWidget {
             onHowTo: onHowTo,
             onPrivacy: onPrivacy,
           ),
-          _RoomCodeButton(code: roomCode, onPressed: onRoom),
+          _RoomCodeButton(
+            key: const ValueKey('lobby-room-code'),
+            code: roomCode,
+            onPressed: onRoom,
+          ),
         ],
       ),
     );
@@ -231,65 +236,77 @@ class _MenuItem extends StatelessWidget {
   }
 }
 
+/// 방 코드와 QR입니다. 멀리서도 읽히게 글자마다 칸을 나누고, 누르면 크게 봅니다.
+/// 방이 아직 없으면 더하기만 보입니다.
 class _RoomCodeButton extends StatelessWidget {
-  const _RoomCodeButton({required this.code, required this.onPressed});
+  const _RoomCodeButton({
+    super.key,
+    required this.code,
+    required this.onPressed,
+  });
 
   final String code;
   final VoidCallback onPressed;
 
+  /// 칸과 QR의 높이입니다.
+  static const double _side = 44;
+
   @override
   Widget build(BuildContext context) {
     final m = LobbyMetrics.of(context);
-    final locale = Localizations.maybeLocaleOf(context);
     return MosiPressable(
       onPressed: onPressed,
       haptic: true,
-      semanticLabel: TabletLobbyText.aAdd,
+      semanticLabel: code.isEmpty
+          ? TabletLobbyText.aAdd
+          : '${TabletLobbyText.aAdd} · $code',
       builder: (context, pressed) => AnimatedScale(
         scale: pressed ? .97 : 1,
         duration: MosiPressable.pressDuration,
         curve: MosiPressable.curve,
-        child: Container(
-          height: m.px(48),
-          padding: EdgeInsets.only(left: m.px(6), right: m.px(16)),
-          decoration: BoxDecoration(
-            color: LobbyProtoStyle.surfaceA(.82),
-            borderRadius: BorderRadius.circular(m.px(999)),
-            border: Border.all(color: LobbyProtoStyle.primary, width: m.px(2)),
-            boxShadow: LobbyProtoStyle.glassShadow(m.scale),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Container(
-                width: m.px(32),
-                height: m.px(32),
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: LobbyProtoStyle.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  '+',
-                  style: LobbyProtoStyle.text(
-                    m.px(20),
-                    weight: FontWeight.w700,
-                    color: LobbyProtoStyle.surface,
-                    height: 1,
-                  ),
-                ),
-              ),
-              SizedBox(width: m.px(8)),
-              Text(
-                code,
-                style: LobbyProtoStyle.text(
-                  m.px(15),
-                  weight: FontWeight.w700,
-                  letterSpacing: m.px(2),
-                  locale: locale,
-                ),
-              ),
-            ],
+        child: LobbyGlassPanel(
+          radius: 24,
+          opacity: .88,
+          height: 64,
+          padding: EdgeInsets.symmetric(horizontal: m.px(9)),
+          child: ExcludeSemantics(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: code.isEmpty
+                  ? <Widget>[
+                      Icon(
+                        Icons.add_rounded,
+                        size: m.px(_side),
+                        color: LobbyProtoStyle.primary,
+                      ),
+                    ]
+                  : <Widget>[
+                      LobbyRoomCodeBoxes(
+                        code: code,
+                        boxWidth: 32,
+                        boxHeight: _side,
+                        radius: 11,
+                        fontSize: 20,
+                      ),
+                      SizedBox(width: m.px(18)),
+                      SizedBox.square(
+                        dimension: m.px(_side),
+                        child: QrImageView(
+                          data: code,
+                          padding: EdgeInsets.zero,
+                          eyeStyle: const QrEyeStyle(
+                            eyeShape: QrEyeShape.square,
+                            color: LobbyProtoStyle.ink,
+                          ),
+                          dataModuleStyle: const QrDataModuleStyle(
+                            dataModuleShape: QrDataModuleShape.square,
+                            color: LobbyProtoStyle.ink,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: m.px(7)),
+                    ],
+            ),
           ),
         ),
       ),

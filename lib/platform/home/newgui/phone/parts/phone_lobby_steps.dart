@@ -109,7 +109,7 @@ class _PhoneLoadingDotsState extends State<PhoneLoadingDots>
               child: Container(
                 width: m.px(widget.size),
                 height: m.px(widget.size),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: LobbyProtoStyle.primary,
                   shape: BoxShape.circle,
                 ),
@@ -477,7 +477,7 @@ class PhoneScanStep extends StatelessWidget {
                 TextSpan(text: PhoneLobbyText.homeA),
                 TextSpan(
                   text: 'QR',
-                  style: const TextStyle(color: LobbyProtoStyle.primary),
+                  style: TextStyle(color: LobbyProtoStyle.primary),
                 ),
                 TextSpan(text: PhoneLobbyText.homeB),
               ],

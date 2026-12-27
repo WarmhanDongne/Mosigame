@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 
 /// 시안 캔버스의 한 점을 실제 화면 좌표로 바꾸는 계산기입니다.
 ///
@@ -74,7 +75,7 @@ class LobbyCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: LobbyProtoStyle.canvas),
+      decoration: BoxDecoration(gradient: LobbyProtoStyle.canvas),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final metrics = LobbyMetrics(
@@ -83,7 +84,11 @@ class LobbyCanvas extends StatelessWidget {
           );
           final content = _LobbyMetricsScope(
             metrics: metrics,
-            child: Builder(builder: (context) => builder(context, metrics)),
+            // 행사가 시작되거나 끝나면 색을 이미 읽은 위젯까지 새로 만듭니다.
+            child: Builder(
+              key: ValueKey(SpecialDayThemeScope.of(context).id),
+              builder: (context) => builder(context, metrics),
+            ),
           );
           return clip ? ClipRect(child: content) : content;
         },

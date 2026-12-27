@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/gen/assets.gen.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_season.dart';
 
 /// 로비 맨 위의 모시겜 로고입니다.
 ///
@@ -19,36 +23,112 @@ class LobbyBrandMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = LobbyMetrics.of(context);
     final side = m.px(height);
-    final semantics = label ?? 'MosiGame';
-    if (GameLocale.isKorean) {
-      return Semantics(
-        label: semantics,
-        image: true,
-        child: _Glow(
-          child: Assets.images.logo.mosigameLogoSvg.svg(height: side),
-        ),
-      );
-    }
+    final season = LobbySeason.current;
+    // 행사 기간에는 로고 전체를 키 컬러 한 색으로 칠합니다.
+    final tint = season.isBase
+        ? null
+        : ColorFilter.mode(season.primary, BlendMode.srcIn);
+    final korean = GameLocale.isKorean;
+    final mark = korean
+        ? Assets.images.logo.mosigameLogoSvg.svg(
+            height: side,
+            colorFilter: tint,
+          )
+        : Assets.images.logo.mosigameSymbolSvg.svg(
+            height: side,
+            width: side,
+            colorFilter: tint,
+          );
     return Semantics(
-      label: semantics,
+      label: label ?? 'MosiGame',
       image: true,
       child: _Glow(
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Assets.images.logo.mosigameSymbolSvg.svg(height: side, width: side),
-            SizedBox(width: m.px(height * .25)),
-            Text(
-              'MosiGame',
-              style: LobbyProtoStyle.title(
-                m.px(height * .94),
-                height: 1,
-                letterSpacing: 0,
-              ),
+            _Ornamented(
+              side: side,
+              ornament: season.ornament,
+              wide: korean,
+              child: mark,
             ),
+            if (!korean) ...<Widget>[
+              SizedBox(width: m.px(height * .25)),
+              Text(
+                'MosiGame',
+                style: LobbyProtoStyle.title(
+                  m.px(height * .94),
+                  height: 1,
+                  letterSpacing: 0,
+                  color: season.isBase ? LobbyProtoStyle.ink : season.primary,
+                ),
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 로고 위에 행사 그림을 작게 얹습니다. 로고의 크기와 자리는 바뀌지 않습니다.
+class _Ornamented extends StatelessWidget {
+  const _Ornamented({
+    required this.side,
+    required this.ornament,
+    required this.wide,
+    required this.child,
+  });
+
+  /// 로고 높이입니다.
+  final double side;
+  final LobbyOrnament? ornament;
+
+  /// 글자까지 있는 가로 로고인지입니다.
+  final bool wide;
+  final Widget child;
+
+  /// 오른쪽 위 그림([LobbyOrnament.tail])의 자리·크기입니다. 로고 높이의 배수입니다.
+  static const _tailWidth = .67;
+  static const _tailRight = -.35;
+  static const _tailTop = -.34;
+  static const _tailDegrees = 12;
+
+  @override
+  Widget build(BuildContext context) {
+    final art = ornament;
+    if (art == null) return child;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        child,
+        Positioned(
+          left: art.offset.dx * side,
+          top: art.offset.dy * side,
+          child: Transform.rotate(
+            angle: art.degrees * math.pi / 180,
+            child: SvgPicture.asset(
+              art.asset,
+              width: art.width * side,
+              height: art.height * side,
+              excludeFromSemantics: true,
+            ),
+          ),
+        ),
+        if (wide && art.tail != null)
+          Positioned(
+            right: _tailRight * side,
+            top: _tailTop * side,
+            child: Transform.rotate(
+              angle: _tailDegrees * math.pi / 180,
+              child: SvgPicture.asset(
+                art.tail!,
+                width: _tailWidth * side,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

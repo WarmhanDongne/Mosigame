@@ -1,4 +1,6 @@
 import 'package:flutter/painting.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_season.dart';
 import 'package:project00/platform/theme/platform_paints.dart';
 
 /// 태블릿 시작 버튼의 치수·시간·색입니다(디자인 캔버스 '시작 버튼 · 인원 상태').
@@ -88,29 +90,32 @@ final class LobbyStartButtonLook {
   final double shadowBlur;
   final double shadowY;
 
-  static const waiting = LobbyStartButtonLook._(
-    background: Color(0x0F5B47E0),
-    foreground: PlatformPaints.lobbyPrimaryDeep,
-    border: Color(0x385B47E0),
+  static LobbyStartButtonLook get waiting => LobbyStartButtonLook._(
+    background: LobbyProtoStyle.primaryA(0.059),
+    foreground: LobbyProtoStyle.primaryDeep,
+    border: LobbyProtoStyle.primaryA(0.22),
   );
 
-  static const short = LobbyStartButtonLook._(
-    background: PlatformPaints.lobbyPrimarySoft,
-    foreground: PlatformPaints.lobbyPrimaryDeep,
-    border: Color(0x005B47E0),
+  static LobbyStartButtonLook get short => LobbyStartButtonLook._(
+    background: LobbyProtoStyle.primarySoft,
+    foreground: LobbyProtoStyle.primaryDeep,
+    border: LobbyProtoStyle.primaryA(0),
   );
 
-  static const ready = LobbyStartButtonLook._(
-    background: PlatformPaints.lobbyPrimary,
+  static LobbyStartButtonLook get ready => LobbyStartButtonLook._(
+    background: LobbyProtoStyle.primary,
     foreground: PlatformPaints.lobbySurface,
-    border: Color(0x005B47E0),
-    shadow: PlatformPaints.lobbyPrimary,
+    border: LobbyProtoStyle.primaryA(0),
+    shadow: LobbyProtoStyle.primary,
     shadowAlpha: .38,
     shadowBlur: 30,
     shadowY: 14,
   );
 
-  static const over = LobbyStartButtonLook._(
+  static LobbyStartButtonLook get over =>
+      LobbySeason.current.warmKey ? _overNeutral : _over;
+
+  static const _over = LobbyStartButtonLook._(
     background: PlatformPaints.lobbyFresh,
     foreground: PlatformPaints.lobbySurface,
     border: Color(0x00C81E33),
@@ -120,19 +125,30 @@ final class LobbyStartButtonLook {
     shadowY: 14,
   );
 
-  static const starting = LobbyStartButtonLook._(
-    background: PlatformPaints.lobbyPrimaryDeep,
+  /// 키 컬러가 빨강인 행사에서는 못 여는 상태가 시작 버튼처럼 보이지 않게 회색을 씁니다.
+  static const _overNeutral = LobbyStartButtonLook._(
+    background: PlatformPaints.lobbyBlocked,
     foreground: PlatformPaints.lobbySurface,
-    border: Color(0x005B47E0),
-    shadow: PlatformPaints.lobbyPrimary,
+    border: Color(0x004B4550),
+    shadow: PlatformPaints.lobbyBlocked,
+    shadowAlpha: .32,
+    shadowBlur: 30,
+    shadowY: 14,
+  );
+
+  static LobbyStartButtonLook get starting => LobbyStartButtonLook._(
+    background: LobbyProtoStyle.primaryDeep,
+    foreground: PlatformPaints.lobbySurface,
+    border: LobbyProtoStyle.primaryA(0),
+    shadow: LobbyProtoStyle.primary,
     shadowAlpha: .3,
     shadowBlur: 24,
     shadowY: 10,
   );
 
   /// 빈 점(아직 안 들어온 자리)의 색입니다.
-  static const Color pipEmpty = Color(0x385B47E0);
-  static const Color pipFilled = PlatformPaints.lobbyPrimary;
+  static Color get pipEmpty => LobbyProtoStyle.primaryA(0.22);
+  static Color get pipFilled => LobbyProtoStyle.primary;
 
   /// 지나가는 빛입니다.
   static const Color sweep = Color(0x73FFFFFF);

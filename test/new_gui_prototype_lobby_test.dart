@@ -227,7 +227,7 @@ void main() {
     expect(find.byKey(const ValueKey('lobby-start')), findsOneWidget);
     expect(find.byKey(const ValueKey('lobby-see-info')), findsOneWidget);
     expect(find.byKey(const ValueKey('lobby-menu-store')), findsOneWidget);
-    expect(find.text('K7M2Q'), findsWidgets);
+    expect(find.byKey(const ValueKey('lobby-room-code')), findsOneWidget);
   });
 
   group('게임 설명 전체 보기', () {

@@ -351,14 +351,16 @@ test("classic: a leaver's pieces go away and the next seat plays", () => {
   assert.deepEqual(pub.finishOrder, ["a", "b"]);
 });
 
-test("strategy: when the mover leaves, the teammate takes over the move", () => {
+test("strategy: one leaver ends the game for everyone", () => {
   for (const phase of ["selecting", "moving"]) {
-    const game = strategyGame();
-    if (phase === "moving") reveal(game, 1);
-    assert.equal(game.public.turnUid, "a");
-    markPlayerEliminated(game, "a", 2500);
-    assert.equal(game.public.turnUid, "c");
-    assert.equal(game.public.phase, phase);
+    for (const uid of ["a", "b"]) {
+      const game = strategyGame();
+      if (phase === "moving") reveal(game, 1);
+      markPlayerEliminated(game, uid, 2500);
+      assert.equal(game.public.status, "finished");
+      assert.equal(game.public.finishReason, "insufficientPlayers");
+      assert.equal(game.public.players[uid].status, "eliminated");
+    }
   }
 });
 

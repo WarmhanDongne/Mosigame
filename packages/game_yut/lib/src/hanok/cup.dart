@@ -33,13 +33,9 @@ class CupModel extends ChangeNotifier {
   double _auto = 0;
   bool shaking = false;
   bool pressing = false;
-  double _flight = -1;
   double _sinceKnock = 1;
 
-  bool get flying => _flight >= 0;
-
   void reset() {
-    _flight = -1;
     _push = Offset.zero;
     for (final (i, s) in _sticks.indexed) {
       s
@@ -63,41 +59,10 @@ class CupModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 던져서 위로 날아갑니다.
-  void launch() {
-    if (flying) return;
-    _flight = 0;
-    for (final (i, s) in _sticks.indexed) {
-      s
-        ..spin = i.isOdd ? 2.2 : -2.2
-        ..rollSpeed = 14.0 + i * 3;
-    }
-    notifyListeners();
-  }
-
   bool tick(double dt) {
     dt = dt.clamp(0, .04);
     if (dt == 0) return true;
     _sinceKnock += dt;
-    if (flying) {
-      _flight += dt;
-      for (final (i, s) in _sticks.indexed) {
-        if (_flight > i * .035) {
-          s
-            ..vy += 62 * dt
-            ..vx *= math.exp(-2 * dt)
-            ..vz += 9 * dt;
-        }
-        s
-          ..x += s.vx * dt
-          ..y += s.vy * dt
-          ..z += s.vz * dt
-          ..angle += s.spin * dt
-          ..roll += s.rollSpeed * dt;
-      }
-      notifyListeners();
-      return _flight < .7;
-    }
     if (pressing) {
       _auto += dt;
       _push = Offset(math.sin(_auto * 25) * 118, math.sin(_auto * 17 + 1) * 62);

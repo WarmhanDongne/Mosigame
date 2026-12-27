@@ -84,6 +84,42 @@ class YutPreviewServer extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 한 명이 나가 팀전이 끝난 상태로 만듭니다.
+  void leaveOne() {
+    final people = state['players'] as Map<String, Map<String, dynamic>>;
+    people['b']!['status'] = 'eliminated';
+    state
+      ..['status'] = 'finished'
+      ..['phase'] = 'finished'
+      ..['finishReason'] = 'insufficientPlayers';
+    notifyListeners();
+  }
+
+  /// 말이 겹치거나 옆 칸에 붙은 판을 바로 봅니다.
+  void crowd() {
+    final spots = strategy
+        ? const [5, 5, 6, -1, 12, 12, 12, 13]
+        : const [7, 7, 8, -1, 16, 17, -1, -1];
+    var i = 0;
+    for (final list in _pieces.values) {
+      for (final piece in list) {
+        final at = spots[i++ % spots.length];
+        piece
+          ..['position'] = at
+          ..['path'] = [for (var n = 1; n <= at; n++) n]
+          ..['status'] = at < 0 ? 'ready' : 'onBoard';
+      }
+    }
+    state['turnUid'] = 'a';
+    if (strategy) state['turnTeam'] = 'blue';
+    _pool
+      ..clear()
+      ..add({'index': 0, 'name': 'do', 'steps': 1})
+      ..add({'index': 1, 'name': 'geol', 'steps': 3});
+    _enterMoving(0);
+    notifyListeners();
+  }
+
   void beginThrow() {
     state['throwStartedAt'] = _now;
     notifyListeners();

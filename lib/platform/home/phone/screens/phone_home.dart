@@ -19,8 +19,8 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
 import 'package:project00/platform/profile/widgets/phone_profile_setup_dialog.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/theme/special_day_theme_widgets.dart';
-import 'package:project00/platform/theme/platform_paints.dart';
 
 class PhoneHome extends StatefulWidget {
   const PhoneHome({
@@ -287,9 +287,9 @@ class _PhoneHomeState extends State<PhoneHome> {
 
   @override
   Widget build(BuildContext context) {
-    final lobbyBackground = PlatformPaints.lobbyCanvas;
-    final season = SpecialDayThemeScope.of(context);
-    final seasonal = season.enabled;
+    // 행사가 바뀌면 바탕색도 다시 읽습니다.
+    SpecialDayThemeScope.of(context);
+    final lobbyBackground = LobbyProtoStyle.canvasTint;
     final white = context.mosiColor(MosiColors.white);
     // 복귀 버튼을 누른 뒤에는 서버 복원이 끝나 대기실 route가 화면을 덮을 때까지
     // 같은 안내를 유지합니다. 초기화 배경으로 교체하면 시즌 키 컬러(빨강)가
@@ -333,27 +333,21 @@ class _PhoneHomeState extends State<PhoneHome> {
           child: child!,
         ),
         child: Scaffold(
-          backgroundColor: seasonal ? Colors.transparent : lobbyBackground,
-          body: SeasonalScene(
-            scene: 'lobby',
-            phone: true,
-            // 새 휴대폰 로비도 자체 헤더를 사용하므로 시즌 전구 줄은 숨깁니다.
-            showStringLights: false,
-            child: SafeArea(
-              top: false,
-              bottom: false,
-              // 휴대폰은 방에 참여하는 기기라 보유 게임 책장 대신 시안의 QR·방
-              // 코드 화면을 보여 줍니다. 보유 게임 책장은 태블릿 로비에만 둡니다.
-              child: NewGuiPhoneLobby(
-                gameCatalog: widget.gameCatalog,
-                roomProvider: _restoredRoomProvider,
-                busy: _restoreInFlight || _waitingRoomOpen,
-                onJoinFinished: _handleJoinFinished,
-                scanMemory: _scanMemory,
-                requireProfileSetup: _profileSetupRequired,
-                onProfileSetupDone: () =>
-                    setState(() => _profileSetupRequired = false),
-              ),
+          backgroundColor: lobbyBackground,
+          body: SafeArea(
+            top: false,
+            bottom: false,
+            // 휴대폰은 방에 참여하는 기기라 보유 게임 책장 대신 시안의 QR·방
+            // 코드 화면을 보여 줍니다. 보유 게임 책장은 태블릿 로비에만 둡니다.
+            child: NewGuiPhoneLobby(
+              gameCatalog: widget.gameCatalog,
+              roomProvider: _restoredRoomProvider,
+              busy: _restoreInFlight || _waitingRoomOpen,
+              onJoinFinished: _handleJoinFinished,
+              scanMemory: _scanMemory,
+              requireProfileSetup: _profileSetupRequired,
+              onProfileSetupDone: () =>
+                  setState(() => _profileSetupRequired = false),
             ),
           ),
         ),

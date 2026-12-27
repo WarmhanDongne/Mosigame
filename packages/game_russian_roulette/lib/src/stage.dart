@@ -13,6 +13,7 @@ import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';
+import 'package:game_russian_roulette/src/view.dart';
 import 'package:game_russian_roulette/src/widgets.dart';
 
 abstract final class RouletteStageGeometry {
@@ -108,7 +109,17 @@ class RouletteSeatModel {
     this.dim = false,
     this.glow = 1,
     this.hitMs,
+    this.chosen = false,
+    this.pick,
+    this.pickOn = 0,
   });
+
+  /// 이번 턴의 행동을 다 골랐고 아직 공개하지 않았는지입니다.
+  final bool chosen;
+
+  /// 공개한 행동과, 그 색이 자리 바닥에 퍼진 정도(0 → 1)입니다.
+  final RouletteAction? pick;
+  final double pickOn;
 
   /// 총에 맞은 자리라면 발포 뒤 흐른 시간(ms)입니다. 맞음 연출에 씁니다.
   final int? hitMs;

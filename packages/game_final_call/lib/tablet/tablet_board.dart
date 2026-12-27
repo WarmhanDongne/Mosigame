@@ -46,6 +46,7 @@ import 'package:game_kit/sound/game_background_music.dart';
 import 'package:game_kit/shared/widgets/game_announcement_layer.dart';
 import 'package:game_kit/recovery/widgets/game_recovery_layer.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
+import 'package:game_kit/shared/widgets/short_handed_notice.dart';
 
 part 'src/board_state.dart';
 part 'screens/game_layer.dart';

@@ -10,6 +10,7 @@ import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
+import 'package:game_kit/shared/widgets/short_handed_notice.dart';
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/game_background_music.dart';
 import 'package:game_kit/sound/sound_effects.dart';
@@ -49,6 +50,7 @@ class HanokTabletScreen extends ConsumerStatefulWidget {
 }
 
 class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
+  final _shortHanded = ShortHandedWatch();
   late final _service = ref.read(yutServiceProvider);
   final _music = GameBackgroundMusic();
   late final _stage = YardStage(
@@ -198,6 +200,9 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
       _music.stop();
     }
     _timeout.sync(game);
+    if (game.loaded) {
+      _shortHanded.update(game.playingUids, finished: game.finished);
+    }
     final shown = _stage.shown;
     return Scaffold(
       backgroundColor: HanokColors.sand,
@@ -260,6 +265,18 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
         ),
       ];
     }
+    if (shown.shortHanded && !_stage.playing) {
+      return [
+        Positioned.fill(child: YutYardPieces(stage: _stage)),
+        Positioned.fill(
+          child: GameShortHandedNotice(
+            players: shown.shortHandedPlayers(_shortHanded.left),
+            need: GameShortHandedNotice.needPlayers(shown.players.length),
+            onLobby: () => unawaited(_endAndExit(live)),
+          ),
+        ),
+      ];
+    }
     final word = _stage.word;
     final banner = shown.player(_banner);
     final celebrating = _stage.celebrating;
@@ -281,12 +298,13 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
         ),
       for (final player in shown.seated)
         ..._seat(size, unit, player, shown, live),
+      Positioned.fill(child: YutYardPieces(stage: _stage)),
       if (banner != null && word == null && !shown.finished)
         Positioned.fill(
           child: _TurnFace(
             key: ValueKey(_turnKey),
             player: banner,
-            angle: _readable(_stage.spotOf(banner.uid)),
+            angle: _inward(_stage.spotOf(banner.uid)),
             to: _anchor(size, unit, _stage.spotOf(banner.uid)),
             unit: unit,
           ),
@@ -322,8 +340,9 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
     ];
   }
 
-  /// 그 자리에 앉은 사람이 똑바로 읽는 글자 각도(45° 단위)입니다.
-  static double _readable(int spot) => (2 - spot) * math.pi / 4;
+  /// 이름과 얼굴의 각도입니다. 맞은편에 앉은 사람들이 바로 읽도록 위쪽이 자리
+  /// 바깥을 향합니다. 말([YardStage.upOf])과 같은 방향입니다.
+  static double _inward(int spot) => YardStage.upOf(spot) + math.pi / 2;
 
   /// 이름표의 가운데입니다. 띠의 한가운데이거나 모서리 안쪽입니다.
   Offset _anchor(Size size, double unit, int spot) {
@@ -373,7 +392,7 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
       busy: _stage.playing,
       unit: unit,
     );
-    final angle = _readable(spot);
+    final angle = _inward(spot);
     // 옆에 붙는 표시는 이름을 가리지 않게 띠를 따라 비켜 놓습니다.
     final down = at.dy > size.height / 2;
     final side = spot.isEven
@@ -392,10 +411,11 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
           player: player,
           turn: turn,
           chose: shown.selecting && live.choiceUids.contains(player.uid),
+          corner: spot.isOdd,
           unit: unit,
         ),
       ),
-      placed(chipsAt, spot.isEven ? angle : (down ? 0 : math.pi), chips),
+      placed(chipsAt, spot.isEven ? angle : (down ? math.pi : 0), chips),
     ];
   }
 }
@@ -406,11 +426,15 @@ class _SeatName extends StatefulWidget {
     required this.player,
     required this.turn,
     required this.chose,
+    required this.corner,
     required this.unit,
   });
   final YutPlayerView player;
   final bool turn;
   final bool chose;
+
+  /// 모서리 자리인지입니다. 고름 표시가 화면 밖으로 나가지 않게 안쪽에 답니다.
+  final bool corner;
   final double unit;
 
   @override
@@ -461,7 +485,7 @@ class _SeatNameState extends State<_SeatName>
       child: AnimatedBuilder(
         animation: _bob,
         builder: (_, child) => Transform.translate(
-          offset: Offset(0, -5 * unit * math.sin(_bob.value * math.pi)),
+          offset: Offset(0, 5 * unit * math.sin(_bob.value * math.pi)),
           child: child,
         ),
         child: Stack(
@@ -494,9 +518,10 @@ class _SeatNameState extends State<_SeatName>
             ),
             if (widget.chose)
               Positioned(
-                left: 0,
-                right: 0,
-                top: -24 * unit,
+                left: widget.corner ? -10 * unit : null,
+                right: widget.corner ? null : -31 * unit,
+                top: widget.corner ? null : 4 * unit,
+                bottom: widget.corner ? -24 * unit : null,
                 child: Center(
                   child: _Appear(
                     child: Container(

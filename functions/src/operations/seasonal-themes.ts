@@ -3,7 +3,11 @@ import {FieldValue, getFirestore} from "firebase-admin/firestore";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {requireOperationsAdmin} from "./announcements.js";
 
-const IDS = ["christmas", "halloween", "new-year"] as const;
+const IDS = [
+  "christmas", "halloween", "new-year", "seollal", "chuseok", "spring",
+] as const;
+/** 먼저 배포된 운영 화면은 세 행사만 보냅니다. 없으면 꺼진 것으로 봅니다. */
+const OPTIONAL: readonly string[] = ["seollal", "chuseok", "spring"];
 type Id = typeof IDS[number];
 type Override = {year: number; startDate: string; endDate: string};
 type Entry = {enabled: boolean; override: Override | null};
@@ -25,14 +29,35 @@ function day(value: unknown): number {
   return utc - KST;
 }
 
-function defaultWindow(id: Id, year: number): [number, number] {
-  const [month, date] = id === "christmas" ? [12, 25] :
-    id === "halloween" ? [10, 31] : [1, 1];
-  const center = Date.UTC(year, month - 1, date) - KST;
+/**
+ * 음력 명절의 양력 날짜(한국)입니다. 앱의 `seasonal_theme_schedule.dart`와 같은
+ * 표이며, 표에 없는 해에는 저절로 켜지지 않습니다.
+ */
+const LUNAR: Record<string, Record<number, [number, number]>> = {
+  seollal: {
+    2026: [2, 17], 2027: [2, 7], 2028: [1, 27], 2029: [2, 13], 2030: [2, 3],
+    2031: [1, 23], 2032: [2, 11], 2033: [1, 31], 2034: [2, 19], 2035: [2, 8],
+  },
+  chuseok: {
+    2026: [9, 25], 2027: [9, 15], 2028: [10, 3], 2029: [9, 22], 2030: [9, 12],
+    2031: [10, 1], 2032: [9, 19], 2033: [9, 8], 2034: [9, 27], 2035: [9, 16],
+  },
+};
+const FIXED: Record<string, [number, number]> = {
+  "christmas": [12, 25], "halloween": [10, 31], "new-year": [1, 1],
+  "spring": [4, 5],
+};
+
+function defaultWindow(id: Id, year: number): [number, number] | null {
+  const date = FIXED[id] ?? LUNAR[id]?.[year];
+  if (!date) return null;
+  const center = Date.UTC(year, date[0] - 1, date[1]) - KST;
   return [center - 3 * DAY, center + 4 * DAY];
 }
 
-function windowFor(id: Id, year: number, entry: Entry): [number, number] {
+function windowFor(
+  id: Id, year: number, entry: Entry,
+): [number, number] | null {
   const override = entry.override;
   return override?.year === year ?
     [day(override.startDate), day(override.endDate) + DAY] :
@@ -41,7 +66,7 @@ function windowFor(id: Id, year: number, entry: Entry): [number, number] {
 
 export function parseSeasonalThemes(value: unknown): Themes {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new HttpsError("invalid-argument", "세 테마의 설정을 입력해주세요.");
+    throw new HttpsError("invalid-argument", "테마 설정을 입력해주세요.");
   }
   const source = value as Record<string, unknown>;
   if (Object.keys(source).some((key) => !IDS.includes(key as Id))) {
@@ -49,7 +74,8 @@ export function parseSeasonalThemes(value: unknown): Themes {
   }
   const themes = {} as Themes;
   for (const id of IDS) {
-    const raw = source[id] as Record<string, unknown> | undefined;
+    const fallback = OPTIONAL.includes(id) ? {enabled: false} : undefined;
+    const raw = (source[id] ?? fallback) as Record<string, unknown> | undefined;
     if (!raw || typeof raw.enabled !== "boolean") {
       throw new HttpsError("invalid-argument", `${id} ON/OFF를 선택해주세요.`);
     }
@@ -76,8 +102,8 @@ export function parseSeasonalThemes(value: unknown): Themes {
   for (let year = 1999; year <= 2102; year++) {
     for (const id of IDS) {
       if (!themes[id].enabled) continue;
-      const [start, end] = windowFor(id, year, themes[id]);
-      windows.push({id, start, end});
+      const window = windowFor(id, year, themes[id]);
+      if (window) windows.push({id, start: window[0], end: window[1]});
     }
   }
   windows.sort((a, b) => a.start - b.start);
