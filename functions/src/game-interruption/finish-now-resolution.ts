@@ -41,7 +41,6 @@ const FINISH_FOR_INSUFFICIENT_PLAYERS: Record<
     ),
   yut: (game, now) => finishForInsufficientPlayers(game as unknown as YutGameState, now),
   strategy_yut: (game, now) => finishForInsufficientPlayers(game as unknown as YutGameState, now),
-  strategy_yut_edition: (game, now) => finishForInsufficientPlayers(game as unknown as YutGameState, now),
   russian_roulette: (game, now) =>
     finishRussianRouletteForInsufficientPlayers(game as unknown as RussianRouletteGameState, now),
   eleven: (game, now) => finishElevenForInsufficientPlayers(game as unknown as ElevenGameState, now),

@@ -53,7 +53,6 @@ void main() {
         'final_call',
         'yut',
         'strategy_yut',
-        'strategy_yut_edition',
         'russian_roulette',
       ]) {
         final art = MosiGameArt.of(id);

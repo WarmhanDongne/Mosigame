@@ -113,12 +113,10 @@ class _PlayerLayoutEditorPreviewState
         PlayerLayoutEditor(
           key: ValueKey(_revision),
           initialLayout: _layout,
-          tableColor: MosiSeatTheme.finalCall.table,
           seatTheme: MosiSeatTheme.finalCall,
           // 실제 첫 실행과 같은 조작 안내를 켭니다. revision마다 새 가짜
           // 진행자를 사용해 반복 재생해도 이전 완료 기록에 막히지 않습니다.
           tourViewerUid: 'preview-controller-$_revision',
-          zoomHandoff: false,
           onPrepare: (_) async => true,
           onComplete: (layout) {
             setState(() {

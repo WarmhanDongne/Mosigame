@@ -272,13 +272,6 @@ abstract final class TabletLobbyText {
     zhHant: "請依照實際座位移動角色。",
   );
 
-  static String get shuffle => GameLocale.select(
-    ko: "섞기",
-    en: "Shuffle",
-    zhHans: "随机排列",
-    zhHant: "隨機排列",
-  );
-
   static String get sides => GameLocale.select(
     ko: "변으로 놓기",
     en: "Place on sides",
@@ -612,6 +605,76 @@ abstract final class PhoneLobbyText {
     zhHant: "請把平板上的 QR 碼對準方框",
   );
 
+  static String get scanFinding => GameLocale.select(
+    ko: "방을 찾고 있어요",
+    en: "Finding the room",
+    zhHans: "正在查找房间",
+    zhHant: "正在尋找房間",
+  );
+
+  static String get scanAgain => GameLocale.select(
+    ko: "다시 입장하기",
+    en: "Join again",
+    zhHans: "重新加入",
+    zhHant: "重新加入",
+  );
+
+  static String get cameraOff => GameLocale.select(
+    ko: "카메라를 켤 수 없어요",
+    en: "The camera is off",
+    zhHans: "无法打开相机",
+    zhHant: "無法開啟相機",
+  );
+
+  static String get cameraOffSub => GameLocale.select(
+    ko: "아래에서 방 코드로도 들어갈 수 있어요",
+    en: "You can also join with the room code below",
+    zhHans: "也可以在下方用房间码加入",
+    zhHant: "也可以在下方用房間碼加入",
+  );
+
+  static String get cameraAllow => GameLocale.select(
+    ko: "카메라 허용",
+    en: "Allow camera",
+    zhHans: "允许相机",
+    zhHant: "允許相機",
+  );
+
+  static String get cameraRetry => GameLocale.select(
+    ko: "다시 켜기",
+    en: "Try again",
+    zhHans: "重试",
+    zhHant: "重試",
+  );
+
+  static String get cameraAskTitle => GameLocale.select(
+    ko: "카메라 권한이 필요해요",
+    en: "Camera access needed",
+    zhHans: "需要相机权限",
+    zhHant: "需要相機權限",
+  );
+
+  static String get cameraAskSub => GameLocale.select(
+    ko: "설정에서 카메라 접근을 허용하면 QR로 입장할 수 있어요. 방 코드로도 들어올 수 있어요.",
+    en: "Allow camera access in Settings to join with the QR. You can also join with the room code.",
+    zhHans: "在设置中允许使用相机后即可扫码加入。也可以用房间码加入。",
+    zhHant: "在設定中允許使用相機後即可掃碼加入。也可以用房間碼加入。",
+  );
+
+  static String get openSettings => GameLocale.select(
+    ko: "설정 열기",
+    en: "Open Settings",
+    zhHans: "打开设置",
+    zhHant: "開啟設定",
+  );
+
+  static String get cameraSettingsHint => GameLocale.select(
+    ko: "기기 설정에서 카메라 권한을 켜 주세요.",
+    en: "Turn on camera access in your device settings.",
+    zhHans: "请在设备设置中开启相机权限。",
+    zhHant: "請在裝置設定中開啟相機權限。",
+  );
+
   static String get orCode => GameLocale.select(
     ko: "또는 방 코드 입력",
     en: "Or enter a room code",
@@ -663,6 +726,78 @@ abstract final class PhoneLobbyText {
 
   static String get enter =>
       GameLocale.select(ko: "입장하기", en: "Join", zhHans: "加入", zhHant: "加入");
+
+  /// 입장하기 버튼에 쓰는 남은 글자 수입니다.
+  static String enterMore(int count) => GameLocale.select(
+    ko: "$count글자 더 입력해요",
+    en: "$count more to go",
+    zhHans: "还差$count个字符",
+    zhHant: "還差$count個字元",
+  );
+
+  /// 다섯 자리를 다 넣었을 때 칸 아래 안내입니다.
+  static String get enterHint => GameLocale.select(
+    ko: "입장하기를 누르면 방을 찾아요",
+    en: "Tap Join to find the room",
+    zhHans: "点击加入即可查找房间",
+    zhHant: "點擊加入即可尋找房間",
+  );
+
+  /// 방을 찾는 중입니다.
+  static String get enterFinding => GameLocale.select(
+    ko: "방을 찾는 중이에요",
+    en: "Looking for the room",
+    zhHans: "正在查找房间",
+    zhHant: "正在尋找房間",
+  );
+
+  /// 입장하는 동안의 버튼 글자입니다.
+  static String get entering => GameLocale.select(
+    ko: "입장하는 중",
+    en: "Joining",
+    zhHans: "正在加入",
+    zhHant: "正在加入",
+  );
+
+  /// 입장한 뒤의 버튼 글자입니다.
+  static String get entered => GameLocale.select(
+    ko: "입장했어요",
+    en: "Joined",
+    zhHans: "已加入",
+    zhHant: "已加入",
+  );
+
+  /// 코드가 틀렸을 때의 버튼 글자입니다.
+  static String get enterRetry => GameLocale.select(
+    ko: "코드를 다시 확인해 주세요",
+    en: "Check the code again",
+    zhHans: "请再次确认代码",
+    zhHant: "請再次確認代碼",
+  );
+
+  /// 코드가 아닌 이유로 못 들어갔을 때의 버튼 글자입니다.
+  static String get enterFailed => GameLocale.select(
+    ko: "입장하지 못했어요",
+    en: "Couldn't join",
+    zhHans: "未能加入",
+    zhHant: "未能加入",
+  );
+
+  /// 이전 방을 확인하는 동안의 버튼 글자입니다.
+  static String get enterPreparing => GameLocale.select(
+    ko: "잠시만 기다려 주세요",
+    en: "One moment",
+    zhHans: "请稍候",
+    zhHant: "請稍候",
+  );
+
+  /// 이전 방을 확인하는 동안 칸 아래 안내입니다.
+  static String get enterRestoring => GameLocale.select(
+    ko: "참여하던 방이 있는지 확인하고 있어요",
+    en: "Checking for a room you were in",
+    zhHans: "正在确认你之前的房间",
+    zhHant: "正在確認你之前的房間",
+  );
 
   static String get aWaitCard => GameLocale.select(
     ko: "태블릿에서 게임을 고르고 있어요. 눌러서 다음 화면 보기",
@@ -1040,14 +1175,6 @@ abstract final class PhoneLobbyText {
     en: '$count players here',
     zhHans: '已有 $count 人',
     zhHant: '已有 $count 人',
-  );
-
-  /// 방 코드에서 남은 글자 수 안내입니다.
-  static String codeMoreCount(int count) => GameLocale.select(
-    ko: '$count글자 더 입력해 주세요',
-    en: '$count more characters',
-    zhHans: '还差 $count 位',
-    zhHant: '還差 $count 位',
   );
 
   /// 닉네임 글자 수 표시입니다.

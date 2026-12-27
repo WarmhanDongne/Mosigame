@@ -23,19 +23,22 @@ class GameExitMaterialPageRoute<T> extends MosiPageRoute<T> {
   RoutePopDisposition get popDisposition => RoutePopDisposition.doNotPop;
 }
 
-/// 자리 배치 연출에서 게임으로 전환 없이 바로 넘어갑니다. 나갈 때는 기본 화면
-/// 이동을 씁니다.
-class GameExitInstantPageRoute<T> extends PageRouteBuilder<T> {
-  GameExitInstantPageRoute({required super.pageBuilder})
-    : super(
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: gameExitTransitionDuration,
-        transitionsBuilder: (_, animation, _, child) => MosiDiagonalWipe(
-          animation: animation,
-          reverseOnly: true,
-          child: child,
-        ),
-      );
+/// 자리 배치에서 화면을 다 덮은 게임 표지를 이어받아, 표지가 걷히며 게임이
+/// 드러납니다. 나갈 때는 기본 화면 이동을 씁니다.
+class GameCoverEntryPageRoute<T> extends PageRouteBuilder<T> {
+  /// [cover]는 자리 배치 연출의 마지막 모습과 같은 전체 화면 그림입니다.
+  GameCoverEntryPageRoute({
+    required super.pageBuilder,
+    required WidgetBuilder cover,
+  }) : super(
+         transitionDuration: MosiTransitions.coverLift,
+         reverseTransitionDuration: gameExitTransitionDuration,
+         transitionsBuilder: (context, animation, _, child) => MosiDiagonalWipe(
+           animation: animation,
+           reverseOnly: true,
+           child: _CoverLift(animation: animation, cover: cover, child: child),
+         ),
+       );
 
   @override
   bool get popGestureEnabled => false;
@@ -44,183 +47,38 @@ class GameExitInstantPageRoute<T> extends PageRouteBuilder<T> {
   RoutePopDisposition get popDisposition => RoutePopDisposition.doNotPop;
 }
 
-/// 자리 배치 뒤 한지 창호문이 양옆에서 닫혔다가 열리며 게임을 공개합니다.
-///
-/// 윷놀이 디자인 `입장 연출 4 · 창호문`을 옮겼습니다. 전용 연출 길이
-/// ([MosiTransitions.doorEntry])에 맞춰 닫힘·멈춤·열림을 진행합니다.
-/// 나갈 때는 기본 화면 이동을 씁니다.
-class GameDoorEntryPageRoute<T> extends PageRouteBuilder<T> {
-  GameDoorEntryPageRoute({required super.pageBuilder})
-    : super(
-        transitionDuration: gameDoorEntryDuration,
-        reverseTransitionDuration: gameExitTransitionDuration,
-        transitionsBuilder: (_, animation, _, child) => MosiDiagonalWipe(
-          animation: animation,
-          reverseOnly: true,
-          child: _DoorEntry(animation: animation, child: child),
-        ),
-      );
-
-  @override
-  bool get popGestureEnabled => false;
-
-  @override
-  RoutePopDisposition get popDisposition => RoutePopDisposition.doNotPop;
-}
-
-/// 닫힘 0.84초 + 닫힌 채 1.08초 + 열림 1.08초입니다.
-const gameDoorEntryDuration = MosiTransitions.doorEntry;
-final _doorCloseMs = MosiTransitions.doorClose.inMilliseconds.toDouble();
-final _doorOpenAtMs = MosiTransitions.doorOpenAt.inMilliseconds.toDouble();
-final _doorOpenMs = MosiTransitions.doorOpen.inMilliseconds.toDouble();
-
-class _DoorEntry extends StatelessWidget {
-  const _DoorEntry({required this.animation, required this.child});
+class _CoverLift extends StatelessWidget {
+  const _CoverLift({
+    required this.animation,
+    required this.cover,
+    required this.child,
+  });
 
   final Animation<double> animation;
+  final WidgetBuilder cover;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: animation,
     child: child,
-    builder: (context, child) {
-      // 끝났거나 물러나는 중에는 문을 그리지 않습니다. 구조는 그대로 두어
-      // 게임 화면이 다시 만들어지지 않게 합니다.
-      final entering = animation.status == AnimationStatus.forward;
-      final ms = animation.value * gameDoorEntryDuration.inMilliseconds;
-      const curve = Cubic(.6, 0, .3, 1);
-      // 0 = 열림(화면 밖), 1 = 닫힘
-      final closed = !entering
-          ? 0.0
-          : ms < _doorCloseMs
-          ? curve.transform(ms / _doorCloseMs)
-          : ms < _doorOpenAtMs
-          ? 1.0
-          : 1 -
-                curve.transform(
-                  ((ms - _doorOpenAtMs) / _doorOpenMs).clamp(0.0, 1.0),
-                );
-      // 닫힌 사이에 게임 화면으로 바꿉니다.
-      final showGame = !entering || ms >= _doorCloseMs + 40;
-      return LayoutBuilder(
-        builder: (context, box) {
-          final half = box.maxWidth / 2;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              Opacity(opacity: showGame ? 1 : 0, child: child),
-              if (closed > 0) ...[
-                Positioned(
-                  left: -half * (1 - closed),
-                  top: 0,
-                  bottom: 0,
-                  width: half + 2,
-                  child: const IgnorePointer(child: _HanjiDoor(left: true)),
-                ),
-                Positioned(
-                  left: half + half * (1 - closed),
-                  top: 0,
-                  bottom: 0,
-                  width: half,
-                  child: const IgnorePointer(child: _HanjiDoor(left: false)),
-                ),
-              ],
-            ],
-          );
-        },
-      );
-    },
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [
+        // 표지가 사라져도 게임은 같은 자리에 있어 다시 만들어지지 않습니다.
+        child!,
+        if (animation.status == AnimationStatus.forward)
+          // 다 걷히기 전에는 게임을 누를 수 없습니다.
+          AbsorbPointer(
+            child: Opacity(
+              opacity:
+                  1 - MosiTransitions.enterCurve.transform(animation.value),
+              child: cover(context),
+            ),
+          ),
+      ],
+    ),
   );
-}
-
-/// 한지 창호문 한 짝: 크림 한지, 92px 격자 문살, 진갈색 테두리, 금색 고리.
-class _HanjiDoor extends StatelessWidget {
-  const _HanjiDoor({required this.left});
-
-  final bool left;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final unit = box.maxHeight / 1024;
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: const Color(0xFFF4EEDF),
-          border: Border.all(color: const Color(0xFF6B3A12), width: 18 * unit),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CustomPaint(
-              painter: _LatticePainter(unit: unit, left: left),
-            ),
-            // 한지 안쪽 그늘
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  radius: 1.1,
-                  colors: [Color(0x00785028), Color(0x59785028)],
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment(left ? 1 : -1, 0),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8 * unit),
-                child: Container(
-                  width: 30 * unit,
-                  height: 80 * unit,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(15 * unit),
-                    border: Border.all(
-                      color: const Color(0xFFC9A04A),
-                      width: 6 * unit,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    },
-  );
-}
-
-class _LatticePainter extends CustomPainter {
-  const _LatticePainter({required this.unit, required this.left});
-
-  final double unit;
-  final bool left;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bar = Paint()..color = const Color(0xFF8C5A2E);
-    final cell = 100 * unit;
-    final thick = 8 * unit;
-    for (var x = cell - thick; x < size.width; x += cell) {
-      canvas.drawRect(Rect.fromLTWH(x, 0, thick, size.height), bar);
-    }
-    for (var y = cell - thick; y < size.height; y += cell) {
-      canvas.drawRect(Rect.fromLTWH(0, y, size.width, thick), bar);
-    }
-    final band = Paint()..color = const Color(0xFF7A4A22);
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, 18 * unit), band);
-    canvas.drawRect(
-      Rect.fromLTWH(
-        left ? size.width - 18 * unit : 0,
-        0,
-        18 * unit,
-        size.height,
-      ),
-      band,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_LatticePainter old) =>
-      old.unit != unit || old.left != left;
 }
 
 /// 게임 퇴장 때 쓰는 마름모 무늬 대각선 덮개를 [coverage](0~1)만큼 그립니다.

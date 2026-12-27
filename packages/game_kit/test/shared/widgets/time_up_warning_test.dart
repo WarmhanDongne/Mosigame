@@ -49,8 +49,8 @@ void main() {
     expect(_flashBox, findsNothing);
   });
 
-  testWidgets('6초 이상과 비활성 상태에서는 경고를 표시하지 않는다', (tester) async {
-    final seconds = ValueNotifier<int?>(6);
+  testWidgets('11초 이상과 비활성 상태에서는 경고를 표시하지 않는다', (tester) async {
+    final seconds = ValueNotifier<int?>(11);
     final revision = ValueNotifier<int>(0);
     final warning = TimeUpWarningOverlay();
     addTearDown(() async {
@@ -66,7 +66,7 @@ void main() {
     await tester.pump();
     expect(_flashBox, findsNothing);
 
-    seconds.value = 5;
+    seconds.value = 10;
     await tester.pump();
     await tester.pump();
     expect(_flashBox, findsOneWidget);

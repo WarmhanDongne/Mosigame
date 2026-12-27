@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:project00/platform/theme/lobby_float_tokens.dart';
 /// 떠다니는 캐릭터의 그림을 필요한 것만 읽어 둡니다.
 ///
 /// 방에 있는 캐릭터만 읽고, 더 이상 쓰지 않는 그림은 바로 놓아 메모리를 아낍니다.
+/// 한 장이 펼치면 8MB쯤 되므로 앱의 그림 보관함에도 남기지 않습니다.
 class LobbyFloatImages extends ChangeNotifier {
   final Map<String, _FloatImage> _images = <String, _FloatImage>{};
 
@@ -29,10 +31,7 @@ class LobbyFloatImages extends ChangeNotifier {
     for (final asset in wanted) {
       _images.putIfAbsent(
         asset,
-        () => _FloatImage(
-          AssetImage(asset).resolve(configuration),
-          notifyListeners,
-        ),
+        () => _FloatImage(AssetImage(asset), configuration, notifyListeners),
       );
     }
   }
@@ -48,7 +47,8 @@ class LobbyFloatImages extends ChangeNotifier {
 }
 
 class _FloatImage {
-  _FloatImage(this._stream, VoidCallback onReady) {
+  _FloatImage(this._provider, this._configuration, VoidCallback onReady)
+    : _stream = _provider.resolve(_configuration) {
     _listener = ImageStreamListener(
       (info, _) {
         _info?.dispose();
@@ -61,6 +61,8 @@ class _FloatImage {
     _stream.addListener(_listener);
   }
 
+  final AssetImage _provider;
+  final ImageConfiguration _configuration;
   final ImageStream _stream;
   late final ImageStreamListener _listener;
   ImageInfo? _info;
@@ -71,6 +73,14 @@ class _FloatImage {
     _stream.removeListener(_listener);
     _info?.dispose();
     _info = null;
+    unawaited(_forget());
+  }
+
+  /// 보관함에서도 뺍니다. 자리 배치처럼 같은 그림을 쓰는 화면이 남아 있으면 그
+  /// 화면이 놓을 때까지는 다시 읽지 않고 함께 씁니다(`includeLive: false`).
+  Future<void> _forget() async {
+    final key = await _provider.obtainKey(_configuration);
+    PaintingBinding.instance.imageCache.evict(key, includeLive: false);
   }
 }
 

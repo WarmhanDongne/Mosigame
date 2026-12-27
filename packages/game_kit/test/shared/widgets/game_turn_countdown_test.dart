@@ -41,8 +41,8 @@ Future<void> _tearDown(WidgetTester tester) async {
 }
 
 void main() {
-  test('기본 경고 시작점은 공용 5초 그대로다', () {
-    expect(MosiTimeUpWarning.threshold, const Duration(seconds: 5));
+  test('기본 경고 시작점은 공용 10초다', () {
+    expect(MosiTimeUpWarning.threshold, const Duration(seconds: 10));
     final countdown = GameTurnCountdown(
       expiresAt: 0,
       builder: (_, _) => const SizedBox(),
@@ -51,13 +51,13 @@ void main() {
     expect(countdown.warningBuilder, isNull);
   });
 
-  testWidgets('옵션 없이 쓰는 다른 게임은 6초에 꺼지고 5초에 공용 경고가 켜진다', (tester) async {
-    var left = 6000;
+  testWidgets('옵션 없이 쓰면 11초에 꺼지고 10초에 공용 경고가 켜진다', (tester) async {
+    var left = 11000;
     await tester.pumpWidget(_host(now: () => _deadline - left));
     await _settle(tester);
     expect(_sharedFlash, findsNothing);
 
-    left = 5000;
+    left = 10000;
     await tester.pump(const Duration(seconds: 1));
     await _settle(tester);
     expect(_sharedFlash, findsOneWidget);
@@ -66,25 +66,18 @@ void main() {
     expect(_sharedFlash, findsNothing);
   });
 
-  testWidgets('기본값은 10초가 남아도 켜지지 않는다', (tester) async {
-    await tester.pumpWidget(_host(now: () => _deadline - 10000));
-    await _settle(tester);
-    expect(_sharedFlash, findsNothing);
-    await _tearDown(tester);
-  });
-
-  testWidgets('warnThreshold 10초면 11초에 꺼지고 10초에 켜진다', (tester) async {
-    var left = 11000;
+  testWidgets('warnThreshold 5초면 6초에 꺼지고 5초에 켜진다', (tester) async {
+    var left = 6000;
     await tester.pumpWidget(
       _host(
         now: () => _deadline - left,
-        warnThreshold: const Duration(seconds: 10),
+        warnThreshold: const Duration(seconds: 5),
       ),
     );
     await _settle(tester);
     expect(_sharedFlash, findsNothing);
 
-    left = 10000;
+    left = 5000;
     await tester.pump(const Duration(seconds: 1));
     await _settle(tester);
     expect(_sharedFlash, findsOneWidget);

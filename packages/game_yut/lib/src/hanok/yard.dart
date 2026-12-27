@@ -163,6 +163,49 @@ class _YutYardState extends State<YutYard> with SingleTickerProviderStateMixin {
   );
 }
 
+/// 이름표 위에 겹쳐 그리는 말입니다. 말이 뛰어올라도 이름표에 가리지 않습니다.
+class YutYardPieces extends StatelessWidget {
+  const YutYardPieces({super.key, required this.stage});
+  final YardStage stage;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: RepaintBoundary(
+      child: CustomPaint(size: Size.infinite, painter: _PiecePainter(stage)),
+    ),
+  );
+}
+
+class _PiecePainter extends CustomPainter {
+  _PiecePainter(this.stage)
+    : super(repaint: Listenable.merge([stage, CharacterTopArt.instance]));
+  final YardStage stage;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!stage.piecesOnTop || size.isEmpty) return;
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size);
+    _jolt(canvas, stage, size);
+    _paintPieces(canvas, YardCamera.board(size, null, 0), stage, stage.shown!);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PiecePainter old) => old.stage != stage;
+}
+
+/// 잡았을 때 판이 흔들리는 만큼 그림을 옮깁니다.
+void _jolt(Canvas canvas, YardStage stage, Size size) {
+  if (stage.jolt <= 0) return;
+  final k = stage.jolt * stage.jolt * size.height * .012;
+  canvas.translate(
+    math.sin(stage.clock * 71) * k,
+    math.cos(stage.clock * 63) * k,
+  );
+}
+
 class _YardPainter extends CustomPainter {
   _YardPainter(this.stage, this.ground, this.skins)
     : super(repaint: Listenable.merge([stage, CharacterTopArt.instance]));
@@ -174,26 +217,20 @@ class _YardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawColor(HanokColors.sand, BlendMode.src);
+    canvas.drawRect(Offset.zero & size, Paint()..color = HanokColors.sand);
     final game = stage.shown, ground = this.ground;
     if (game == null || ground == null || size.isEmpty) return;
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
-    if (stage.jolt > 0) {
-      final k = stage.jolt * stage.jolt * size.height * .012;
-      canvas.translate(
-        math.sin(stage.clock * 71) * k,
-        math.cos(stage.clock * 63) * k,
-      );
-    }
+    _jolt(canvas, stage, size);
     final motion = stage.motion, t = stage.throwTime;
     final camera = YardCamera.board(size, motion, t);
     ground.draw(canvas, camera);
     _bands(canvas, camera);
     if (motion != null) _dim(canvas, size, motion, t);
     _choices(canvas, camera, game);
-    _pieces(canvas, camera, game);
+    if (!stage.piecesOnTop) _paintPieces(canvas, camera, stage, game);
     if (stage.celebrating) _celebrate(canvas, size, camera, game);
     if (motion != null) _throw(canvas, camera, motion, t, game);
     if (stage.opening case final opening?) {
@@ -313,64 +350,6 @@ class _YardPainter extends CustomPainter {
         );
     }
     canvas.restore();
-  }
-
-  void _pieces(Canvas canvas, YardCamera camera, YutGameView game) {
-    final movable = <String>{};
-    final owner = game.turnOwner;
-    if (owner != null) {
-      for (final option in stage.choices) {
-        for (final piece in game.piecesOf(owner)) {
-          final picked = option.from < 0
-              ? piece.id == option.pieceId
-              : piece.onBoard && piece.position == option.from;
-          if (picked) movable.add('$owner:${piece.id}');
-        }
-      }
-    }
-    final celebrating = stage.celebrating;
-    final winners = {
-      if (celebrating)
-        for (final player in stage.winners) player.uid,
-    };
-    final list =
-        [
-          for (final piece in stage.pieces.values)
-            if (!piece.hidden && !piece.gone)
-              if (!winners.contains(
-                game.pieceKeeper(piece.owner, piece.id)?.uid,
-              ))
-                piece,
-        ]..sort((a, b) {
-          final height = a.position.y.compareTo(b.position.y);
-          return (a.position.y - b.position.y).abs() > .1
-              ? height
-              : a.position.z.compareTo(b.position.z);
-        });
-    double scaleOf(YardPiece piece) => piece.leaveAt < 0
-        ? 1
-        : 1 - smooth(clamp01((stage.clock - piece.leaveAt) / .4));
-    for (final piece in list) {
-      if (scaleOf(piece) > .5) paintPieceShadow(canvas, camera, piece.position);
-    }
-    for (final piece in list) {
-      final keeper = game.pieceKeeper(piece.owner, piece.id);
-      final lift = movable.contains('${piece.owner}:${piece.id}')
-          ? .16 + .08 * math.sin(stage.clock * 5)
-          : 0.0;
-      final phase = piece.id * 1.7 + (keeper?.seatIndex ?? 0) * 2.3;
-      paintPiece(
-        canvas,
-        camera,
-        piece.position + V3(0, lift, 0),
-        characterId: keeper?.characterId ?? '',
-        color: HanokTeam.color(game.teamOfOwner(piece.owner)),
-        jump: piece.jump(stage.clock),
-        scale: scaleOf(piece),
-        breath: stage.idles ? .02 * math.sin(stage.clock * 2.4 + phase) : 0,
-        blink: stage.idles && (stage.clock + phase) % 3.7 < .13,
-      );
-    }
   }
 
   /// 이긴 캐릭터가 가운데로 크게 나오고 색종이가 내립니다.
@@ -656,4 +635,70 @@ class _YardPainter extends CustomPainter {
   @override
   bool shouldRepaint(_YardPainter old) =>
       old.ground != ground || old.skins != skins || old.stage != stage;
+}
+
+/// 판 위와 대기석의 말을 그립니다.
+void _paintPieces(
+  Canvas canvas,
+  YardCamera camera,
+  YardStage stage,
+  YutGameView game,
+) {
+  final movable = <String>{};
+  final owner = game.turnOwner;
+  if (owner != null) {
+    for (final option in stage.choices) {
+      for (final piece in game.piecesOf(owner)) {
+        final picked = option.from < 0
+            ? piece.id == option.pieceId
+            : piece.onBoard && piece.position == option.from;
+        if (picked) movable.add('$owner:${piece.id}');
+      }
+    }
+  }
+  final celebrating = stage.celebrating;
+  final winners = {
+    if (celebrating)
+      for (final player in stage.winners) player.uid,
+  };
+  final list =
+      [
+        for (final piece in stage.pieces.values)
+          if (!piece.hidden && !piece.gone)
+            if (!winners.contains(game.pieceKeeper(piece.owner, piece.id)?.uid))
+              piece,
+      ]..sort((a, b) {
+        final height = a.position.y.compareTo(b.position.y);
+        return (a.position.y - b.position.y).abs() > .1
+            ? height
+            : a.position.z.compareTo(b.position.z);
+      });
+  double scaleOf(YardPiece piece) => piece.leaveAt < 0
+      ? piece.size
+      : piece.size * (1 - smooth(clamp01((stage.clock - piece.leaveAt) / .4)));
+  for (final piece in list) {
+    final scale = scaleOf(piece);
+    if (scale > .4) {
+      paintPieceShadow(canvas, camera, piece.position, scale: scale);
+    }
+  }
+  for (final piece in list) {
+    final keeper = game.pieceKeeper(piece.owner, piece.id);
+    final lift = movable.contains('${piece.owner}:${piece.id}')
+        ? .16 + .08 * math.sin(stage.clock * 5)
+        : 0.0;
+    final phase = piece.id * 1.7 + (keeper?.seatIndex ?? 0) * 2.3;
+    paintPiece(
+      canvas,
+      camera,
+      piece.position + V3(0, lift, 0),
+      characterId: keeper?.characterId ?? '',
+      color: HanokTeam.color(game.teamOfOwner(piece.owner)),
+      up: YardStage.upOf(stage.spotOf(keeper?.uid)),
+      jump: piece.jump(stage.clock),
+      scale: scaleOf(piece),
+      breath: stage.idles ? .02 * math.sin(stage.clock * 2.4 + phase) : 0,
+      blink: stage.idles && (stage.clock + phase) % 3.7 < .13,
+    );
+  }
 }

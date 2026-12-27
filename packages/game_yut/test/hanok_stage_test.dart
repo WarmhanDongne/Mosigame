@@ -204,6 +204,16 @@ void main() {
     expect((caught.x - wx).abs() + (caught.z - wz).abs(), lessThan(.05));
   });
 
+  test('업은 말은 작아져 나란히 서고, 옆 칸과 닿으면 더 작아진다', () {
+    final stage = YardStage()
+      ..receive(_view(_state(a: const [3, 3], b: const [4, -1])));
+    final first = stage.pieces['a:0']!, second = stage.pieces['a:1']!;
+    expect(first.size, lessThanOrEqualTo(YardPieceSpec.stacked(2)));
+    expect((first.position.x - second.position.x).abs(), greaterThan(.6));
+    expect(stage.pieces['b:0']!.size, lessThanOrEqualTo(1));
+    expect(stage.pieces['b:1']!.size, lessThanOrEqualTo(YardPieceSpec.waiting));
+  });
+
   test('말 두 개를 다 내보내면 등수를 알린다', () {
     final stage = YardStage()
       ..receive(_view(_state(a: const [29, 19])))

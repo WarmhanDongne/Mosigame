@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:project00/platform/theme/lobby_season.dart';
 import 'package:project00/platform/theme/platform_paints.dart';
 
 /// 디자인 캔버스(태블릿 1194×834, 휴대폰 390×844) 시안의 공용 시각 토큰입니다.
@@ -19,17 +20,19 @@ abstract final class LobbyProtoStyle {
   static const Size phoneCanvas = Size(390, 844);
 
   static const Color ink = PlatformPaints.lobbyText;
-  static const Color primary = PlatformPaints.lobbyPrimary;
-  static const Color primarySoft = PlatformPaints.lobbyPrimarySoft;
+
+  /// 키 컬러입니다. 행사 기간에는 그 행사의 색으로 바뀝니다([LobbySeason]).
+  static Color get primary => LobbySeason.current.primary;
+  static Color get primarySoft => LobbySeason.current.soft;
   static const Color surface = PlatformPaints.lobbySurface;
   static const Color darkSurface = PlatformPaints.lobbyDarkSurface;
   static const Color cameraSurface = PlatformPaints.lobbyCameraSurface;
 
   /// 시안이 화면 바탕에 까는 위→아래 그라데이션입니다.
-  static const LinearGradient canvas = LinearGradient(
+  static LinearGradient get canvas => LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [PlatformPaints.lobbySurface, PlatformPaints.lobbyCanvas],
+    colors: [PlatformPaints.lobbySurface, canvasTint],
   );
 
   /// 결제 화면이 로비 위에 까는 반투명 막입니다.
@@ -38,7 +41,7 @@ abstract final class LobbyProtoStyle {
     end: Alignment.bottomCenter,
     colors: <Color>[
       PlatformPaints.lobbySurface.withValues(alpha: .78),
-      PlatformPaints.lobbyCanvas.withValues(alpha: .86),
+      canvasTint.withValues(alpha: .86),
     ],
   );
 
@@ -60,10 +63,10 @@ abstract final class LobbyProtoStyle {
   static Color get modalBorder => primaryA(.14);
 
   /// 팝업 안 연보라 판의 바탕입니다.
-  static const Color canvasTint = PlatformPaints.lobbyCanvas;
+  static Color get canvasTint => LobbySeason.current.canvas;
 
-  /// 강조 글자(통계 항목 이름·방침 링크)의 짙은 보라입니다.
-  static const Color primaryDeep = PlatformPaints.lobbyPrimaryDeep;
+  /// 강조 글자(통계 항목 이름·방침 링크)의 짙은 키 컬러입니다.
+  static Color get primaryDeep => LobbySeason.current.deep;
 
   static const Color success = PlatformPaints.lobbySuccess;
   static const Color successText = PlatformPaints.lobbySuccessText;
@@ -130,7 +133,7 @@ abstract final class LobbyProtoStyle {
   /// 유리판(상단 메뉴·요약 바·모달)의 그림자입니다.
   static List<BoxShadow> glassShadow(double scale, {double strength = 1}) => [
     BoxShadow(
-      color: PlatformPaints.lobbyShadow.withValues(alpha: .12 * strength),
+      color: primary.withValues(alpha: .12 * strength),
       blurRadius: 30 * scale,
       offset: Offset(0, 12 * scale),
     ),
@@ -138,7 +141,7 @@ abstract final class LobbyProtoStyle {
 
   static List<BoxShadow> floatShadow(double scale) => [
     BoxShadow(
-      color: PlatformPaints.lobbyShadow.withValues(alpha: .14),
+      color: primary.withValues(alpha: .14),
       blurRadius: 40 * scale,
       offset: Offset(0, 16 * scale),
     ),

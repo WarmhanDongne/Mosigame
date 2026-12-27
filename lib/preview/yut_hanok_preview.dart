@@ -97,6 +97,15 @@ class _YutHanokPreviewState extends State<YutHanokPreview> {
                   selected: _corners,
                   onSelected: (value) => setState(() => _corners = value),
                 ),
+                ActionChip(
+                  label: const Text('말 겹치기'),
+                  onPressed: () => _server.crowd(),
+                ),
+                if (_server.strategy)
+                  ActionChip(
+                    label: const Text('한 명 나감'),
+                    onPressed: () => _server.leaveOne(),
+                  ),
                 for (final uid in YutPreviewServer.uids.take(_server.players))
                   ChoiceChip(
                     label: Text('휴대폰 ${uid.toUpperCase()}'),

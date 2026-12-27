@@ -6,11 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_kit/core/time/server_clock.dart';
+import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/phone/widgets/exit_modal.dart';
 import 'package:game_kit/phone/widgets/show_header.dart';
+import 'package:game_kit/shared/widgets/game_route_exit.dart';
+import 'package:game_kit/shared/widgets/short_handed_notice.dart';
 import 'package:game_yut/src/hanok/copy.dart';
 import 'package:game_yut/src/hanok/cup.dart';
 import 'package:game_yut/src/hanok/motion.dart';
@@ -49,6 +52,7 @@ class _HanokPhoneScreenState extends ConsumerState<HanokPhoneScreen> {
 
   /// 이 시각까지는 방금 나온 결과를 크게 보여 줍니다.
   int _resultUntil = 0;
+  final _shortHanded = ShortHandedWatch();
   int _introUntil = 0;
   int _seenRoll = 0;
   int _seenFall = 0;
@@ -170,6 +174,19 @@ class _HanokPhoneScreenState extends ConsumerState<HanokPhoneScreen> {
       result: result,
       submitted: submitted,
     );
+    if (game.loaded) {
+      _shortHanded.update(game.playingUids, finished: game.finished);
+    }
+    if (game.shortHanded) {
+      return Scaffold(
+        body: GameShortHandedNotice(
+          phone: true,
+          players: game.shortHandedPlayers(_shortHanded.left),
+          need: GameShortHandedNotice.needPlayers(game.players.length),
+          onLobby: () => exitGameRoute(context),
+        ),
+      );
+    }
     final mine = game.turnUid == _uid;
     return Scaffold(
       backgroundColor: intro ? HanokColors.phoneNight : HanokColors.hanji,
@@ -376,9 +393,6 @@ class _Header extends StatelessWidget {
     final front = night ? HanokColors.cream : HanokColors.ink;
     final style = ShowPhoneHeaderStyle(
       foreground: front,
-      exitBack: night
-          ? HanokColors.cream.withValues(alpha: .16)
-          : HanokColors.paper,
       exitTile: night
           ? HanokColors.cream.withValues(alpha: .16)
           : HanokColors.pale,
@@ -967,7 +981,6 @@ class _ThrowStageState extends State<_ThrowStage> with WidgetsBindingObserver {
     _startedAt = started;
     _stopListening();
     HapticFeedback.heavyImpact();
-    _cup.launch();
     setState(() {});
     // 시작 알림이 던지기보다 늦게 도착해 다음 차례를 건드리지 않도록 기다립니다.
     await _begin;
@@ -986,6 +999,15 @@ class _ThrowStageState extends State<_ThrowStage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final again = widget.game.pool.isNotEmpty;
     final started = _sent ? null : _startedAt;
+    // 던진 뒤에는 휴대폰의 윷을 치우고 태블릿을 보라고만 알립니다.
+    return AnimatedSwitcher(
+      duration: MosiMotion.swap,
+      switchInCurve: MosiMotion.curve,
+      child: _sent ? const _WatchTablet() : _throwing(again, started),
+    );
+  }
+
+  Widget _throwing(bool again, DateTime? started) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1019,7 +1041,6 @@ class _ThrowStageState extends State<_ThrowStage> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-              if (_sent) const _AfterFlight(child: _WatchTablet()),
             ],
           ),
         ),
@@ -1037,7 +1058,7 @@ class _ThrowStageState extends State<_ThrowStage> with WidgetsBindingObserver {
             ],
             _HoldButton(
               pressing: _pressing,
-              enabled: widget.enabled && !_sent,
+              enabled: widget.enabled,
               onDown: () {
                 if (_startedAt == null) _start(pressing: true);
               },
@@ -1048,26 +1069,6 @@ class _ThrowStageState extends State<_ThrowStage> with WidgetsBindingObserver {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// 윷이 화면 밖으로 날아간 뒤에 나타납니다.
-class _AfterFlight extends StatelessWidget {
-  const _AfterFlight({required this.child});
-  final Widget child;
-
-  static const _flight = Duration(milliseconds: 420);
-
-  @override
-  Widget build(BuildContext context) {
-    final total = _flight + MosiMotion.appear;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: total,
-      curve: Interval(_flight.inMilliseconds / total.inMilliseconds, 1),
-      builder: (context, t, child) => Opacity(opacity: t, child: child),
-      child: child,
     );
   }
 }
@@ -1589,15 +1590,24 @@ class _MoveStageState extends State<_MoveStage> {
                     ) ...[
                       if (i > row) const SizedBox(width: 10),
                       Expanded(
-                        child: _OptionButton(
-                          number: i + 1,
-                          option: options[i],
-                          face: game
-                              .pieceKeeper(owner, options[i].pieceId)
-                              ?.characterId,
-                          compact: options.length > 2,
-                          onTap: widget.busy ? null : () => _move(options[i]),
-                        ),
+                        child: _isCrowded(options)
+                            ? _PlainOption(
+                                number: i + 1,
+                                option: options[i],
+                                onTap: widget.busy
+                                    ? null
+                                    : () => _move(options[i]),
+                              )
+                            : _OptionButton(
+                                number: i + 1,
+                                option: options[i],
+                                face: game
+                                    .pieceKeeper(owner, options[i].pieceId)
+                                    ?.characterId,
+                                onTap: widget.busy
+                                    ? null
+                                    : () => _move(options[i]),
+                              ),
                       ),
                     ],
                   ],
@@ -1619,18 +1629,79 @@ String? _optionTag(YutMoveOption option) => option.goesHome
     ? HanokCopy.stack
     : null;
 
+/// 갈 곳이 셋 이상인지입니다. 그러면 얇은 길과 번호만 남겨 단순하게 보여 줍니다.
+bool _isCrowded(List<YutMoveOption> options) => options.length > 2;
+
+/// 갈 곳이 많을 때의 버튼입니다. 번호와 한 마디만 있습니다.
+class _PlainOption extends StatelessWidget {
+  const _PlainOption({
+    required this.number,
+    required this.option,
+    required this.onTap,
+  });
+  final int number;
+  final YutMoveOption option;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tag = _optionTag(option), style = HanokChoice.of(number - 1);
+    final label = tag != null
+        ? (option.goesHome ? tag : '$tag!')
+        : option.from < 0
+        ? HanokCopy.newPiece
+        : HanokCopy.movePiece;
+    return MosiPressable(
+      onPressed: onTap,
+      semanticLabel: '$number, $label',
+      builder: (context, pressed) => AnimatedContainer(
+        duration: MosiMotion.press,
+        height: 64,
+        transform: Matrix4.translationValues(
+          0,
+          pressed ? HanokShape.buttonDepth : 0,
+          0,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: HanokColors.paper,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            if (!pressed)
+              const BoxShadow(
+                color: HanokColors.cardShade,
+                offset: Offset(0, HanokShape.buttonDepth),
+              ),
+          ],
+        ),
+        child: Row(
+          spacing: 12,
+          children: [
+            _Number(number, size: 36, color: style.fill, ink: style.ink),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(label, style: HanokText.body(20)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _OptionButton extends StatelessWidget {
   const _OptionButton({
     required this.number,
     required this.option,
     required this.face,
-    required this.compact,
     required this.onTap,
   });
   final int number;
   final YutMoveOption option;
   final String? face;
-  final bool compact;
   final VoidCallback? onTap;
 
   @override
@@ -1646,7 +1717,7 @@ class _OptionButton extends StatelessWidget {
       semanticLabel: tag == null ? '$number, $label' : '$number, $label, $tag',
       builder: (context, pressed) => AnimatedContainer(
         duration: MosiMotion.press,
-        height: compact ? 64 : 84,
+        height: 84,
         transform: Matrix4.translationValues(
           0,
           pressed ? HanokShape.buttonDepth : 0,
@@ -1821,6 +1892,7 @@ class _MiniBoardState extends State<_MiniBoard>
     builder: (context, box) {
       final k = box.biggest.shortestSide / _design;
       final game = widget.game, owner = widget.owner;
+      final crowded = _isCrowded(widget.options);
       String? faceOf(String owner, int id) =>
           game.pieceKeeper(owner, id)?.characterId;
       Widget face(
@@ -1869,33 +1941,47 @@ class _MiniBoardState extends State<_MiniBoard>
               child: CustomPaint(painter: _MiniPainter(widget.options)),
             ),
             ...foes,
-            for (final (i, option) in widget.options.indexed) ...[
-              AnimatedBuilder(
-                animation: _run,
-                builder: (_, child) {
-                  final t = _run.value;
-                  final at = _along(
-                    _points(k, option),
-                    Curves.easeInOut.transform(clamp01(t / .74)),
-                  );
-                  return Positioned(
-                    left: at.dx - 16.5 * k,
-                    top: at.dy - 16.5 * k,
-                    child: Opacity(
-                      opacity: clamp01(math.min(t / .12, (.86 - t) / .12)),
-                      child: child,
-                    ),
-                  );
-                },
-                child: ShowPhoneFace(
-                  characterId: faceOf(owner, option.pieceId),
-                  size: 33 * k,
-                  ring: HanokChoice.of(i).fill,
-                  ringWidth: 3 * k,
+            if (crowded)
+              for (final (i, option) in widget.options.indexed)
+                Positioned(
+                  left: _place(k, option.end).dx - 20 * k,
+                  top: _place(k, option.end).dy - 20 * k,
+                  child: _Number(
+                    i + 1,
+                    size: 40 * k,
+                    color: HanokChoice.of(i).fill,
+                    ink: HanokChoice.of(i).ink,
+                    border: 4 * k,
+                  ),
+                )
+            else
+              for (final (i, option) in widget.options.indexed) ...[
+                AnimatedBuilder(
+                  animation: _run,
+                  builder: (_, child) {
+                    final t = _run.value;
+                    final at = _along(
+                      _points(k, option),
+                      Curves.easeInOut.transform(clamp01(t / .74)),
+                    );
+                    return Positioned(
+                      left: at.dx - 16.5 * k,
+                      top: at.dy - 16.5 * k,
+                      child: Opacity(
+                        opacity: clamp01(math.min(t / .12, (.86 - t) / .12)),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: ShowPhoneFace(
+                    characterId: faceOf(owner, option.pieceId),
+                    size: 33 * k,
+                    ring: HanokChoice.of(i).fill,
+                    ringWidth: 3 * k,
+                  ),
                 ),
-              ),
-              _end(option, i, k, faceOf),
-            ],
+                _end(option, i, k, faceOf),
+              ],
             for (final (i, option) in widget.options.indexed) ...[
               face(
                 _place(k, option.from),
@@ -2051,7 +2137,12 @@ class _MiniPainter extends CustomPainter {
     for (final (i, option) in options.indexed) {
       final points = _MiniBoardState._points(k, option);
       final path = Path()..addPolygon(points, false);
-      final width = i.isOdd ? 10.0 : 14.0;
+      final crowded = _isCrowded(options);
+      final width = crowded
+          ? 5.0
+          : i.isOdd
+          ? 10.0
+          : 14.0;
       final paint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round
@@ -2069,6 +2160,7 @@ class _MiniPainter extends CustomPainter {
             ..color = HanokChoice.of(i).fill
             ..strokeWidth = width * k,
         );
+      if (crowded) continue;
       for (final p in points.skip(1).take(math.max(0, points.length - 2))) {
         canvas.drawCircle(p, 4.5 * k, Paint()..color = Colors.white);
       }
@@ -2193,14 +2285,14 @@ class _PhoneResult extends StatelessWidget {
       return _Outcome(
         players: game.teamPlayers(me.team!),
         title: won ? HanokCopy.weWon : HanokCopy.weLost,
-        body: HanokCopy.waitTablet,
+        body: GameFlowCopy.resultButtonsOnTablet,
       );
     }
     final rank = game.rankOf(me.uid);
     return _Outcome(
       players: [me],
       title: rank > 0 ? HanokCopy.finishedAt(rank) : HanokCopy.gameOver,
-      body: HanokCopy.waitTablet,
+      body: GameFlowCopy.resultButtonsOnTablet,
     );
   }
 }

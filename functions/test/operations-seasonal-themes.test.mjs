@@ -9,14 +9,23 @@ const defaults=()=>({
   'new-year':{enabled:true,override:null},
 });
 
-test('three annual holiday windows are accepted',()=>{
-  assert.deepEqual(parseSeasonalThemes(defaults()),defaults());
+const off={enabled:false,override:null};
+const parsed=themes=>({...themes,seollal:off,chuseok:off,spring:off});
+
+test('an older console that only sends three holidays is accepted',()=>{
+  assert.deepEqual(parseSeasonalThemes(defaults()),parsed(defaults()));
+});
+
+test('all six holidays can be on together',()=>{
+  const on={enabled:true,override:null};
+  const themes={...defaults(),seollal:on,chuseok:on,spring:on};
+  assert.deepEqual(parseSeasonalThemes(themes),themes);
 });
 
 test('manual period ending on next year is accepted',()=>{
   const themes=defaults();
   themes.christmas.override={year:2026,startDate:'2026-12-20',endDate:'2026-12-27'};
-  assert.deepEqual(parseSeasonalThemes(themes),themes);
+  assert.deepEqual(parseSeasonalThemes(themes),parsed(themes));
 });
 
 test('overlap across different center years is rejected',()=>{

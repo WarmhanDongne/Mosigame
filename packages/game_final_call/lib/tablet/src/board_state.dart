@@ -20,6 +20,7 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
   final _timeoutCommand = GameProgressCommand();
   final _nextRoundCommand = GameProgressCommand();
   Timer? closingExitTimer;
+  final _shortHanded = ShortHandedWatch();
 
   /// 진행 명령이 실패했을 때 다시 시도하기까지의 간격입니다.
 
@@ -164,9 +165,15 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
       backgroundMusic.start(FinalCallSounds.background);
     }
 
+    _shortHanded.update(game.playingUids, finished: game.isFinished);
     if (game.isFinished && !game.isNaturalResult) {
       turnTimer?.cancel();
       phaseTimer?.cancel();
+      // 인원이 모자라 끝났으면 안내([GameShortHandedNotice])가 시간을 셉니다.
+      if (game.isShortHanded) {
+        setState(() {});
+        return;
+      }
       closingExitTimer ??= Timer(FinalCallTabletTiming.closingRouteDelay, () {
         if (mounted) exitGameRoute(context);
       });
@@ -624,19 +631,28 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
               onRestartGame: _restartGame,
               onEndGame: _endGame,
             ),
-            Positioned.fill(
-              child: GameAnnouncementLayer(
-                announcement: flowStep.buildAnnouncement(),
-                style: const GameAnnouncementStyle(
-                  fontFamily: null,
-                  fontSize: 28,
-                  gameStartFontSize: 58,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0,
-                  shadows: [Shadow(color: Colors.black, blurRadius: 12)],
+            if (game.isShortHanded)
+              Positioned.fill(
+                child: GameShortHandedNotice(
+                  players: game.shortHandedPlayers(_shortHanded.left),
+                  need: GameShortHandedNotice.needPlayers(game.players.length),
+                  onLobby: () => exitGameRoute(context),
+                ),
+              )
+            else
+              Positioned.fill(
+                child: GameAnnouncementLayer(
+                  announcement: flowStep.buildAnnouncement(),
+                  style: const GameAnnouncementStyle(
+                    fontFamily: null,
+                    fontSize: 28,
+                    gameStartFontSize: 58,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0,
+                    shadows: [Shadow(color: Colors.black, blurRadius: 12)],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

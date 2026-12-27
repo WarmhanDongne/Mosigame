@@ -191,7 +191,7 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
             key: const ValueKey('phone-store-sheet'),
             width: double.infinity,
             height: media.size.height,
-            decoration: const BoxDecoration(gradient: LobbyProtoStyle.canvas),
+            decoration: BoxDecoration(gradient: LobbyProtoStyle.canvas),
             child: ListenableBuilder(
               listenable: Listenable.merge(<Listenable>[
                 widget.collection,

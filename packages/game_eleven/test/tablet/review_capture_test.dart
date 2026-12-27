@@ -8,9 +8,7 @@ import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/sound/services/sound_service.dart';
 import 'package:game_eleven/game_copy.dart';
-import 'package:game_eleven/preview/seat_layout.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
-import 'package:game_eleven/shared/widgets/noir_stage.dart';
 import 'package:game_eleven/tablet/src/draw_to_game_clock.dart';
 import 'package:game_eleven/tablet/tablet_board.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
@@ -262,61 +260,6 @@ void main() {
     }
     await _capture(tester, ElevenTabletScreen.t01DrawStart, 'F4B-a');
     await _capture(tester, ElevenTabletScreen.t02DrawSecondPick, 'F4B-b');
-  }, skip: !elevenReviewEnabled);
-
-  testWidgets('seat layout felt table (SeatTableC1)', (tester) async {
-    tester.view.physicalSize = const Size(1194, 834);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    // 보드 배치: 테이블 (417, 237) 360, 자리 카드 좌우 196px · 위 337px.
-    await tester.pumpWidget(
-      MaterialApp(
-        home: RepaintBoundary(
-          key: _surface,
-          child: const Material(
-            type: MaterialType.transparency,
-            child: SizedBox(
-              width: 1194,
-              height: 834,
-              child: Stack(
-                children: [
-                  Positioned.fill(child: ElevenNoirStage()),
-                  Positioned(
-                    left: 417,
-                    top: 237,
-                    width: 360,
-                    height: 360,
-                    child: ElevenLayoutTable(),
-                  ),
-                  Positioned(
-                    left: 196,
-                    top: 337,
-                    width: 136,
-                    child: ElevenLayoutSeat(seatIndex: 0),
-                  ),
-                  Positioned(
-                    right: 196,
-                    top: 337,
-                    width: 136,
-                    child: ElevenLayoutSeat(seatIndex: 1),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    for (var i = 0; i < 24; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    await captureElevenReview(
-      tester,
-      find.byKey(_surface),
-      lane: 'v2-lane-b',
-      name: 'SeatTableC1',
-    );
   }, skip: !elevenReviewEnabled);
 
   testWidgets('actual rules and settings dialog states', (tester) async {

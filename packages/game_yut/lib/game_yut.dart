@@ -8,8 +8,6 @@ import 'package:game_kit/shared/widgets/game_route_exit.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:game_yut/src/hanok/phone.dart';
 import 'package:game_yut/src/hanok/tablet.dart';
-import 'package:game_yut/src/phone.dart';
-import 'package:game_yut/src/tablet.dart';
 import 'package:game_yut/src/service.dart';
 
 class YutGame extends TemplateGame {
@@ -32,14 +30,6 @@ class YutGame extends TemplateGame {
   PhoneGameOrientation get phoneOrientation =>
       PhoneGameOrientation.portraitOnly;
   @override
-  Color get tableColor => const Color(0xFFC98A4B);
-  @override
-  ImageProvider? get tableBackgroundImage => null;
-
-  /// 자리 배치 뒤 한지 창호문이 닫혔다 열리며 판을 공개합니다(디자인 입장 연출).
-  @override
-  bool get usesDoorEntrance => true;
-  @override
   Future<void> startGame(
     String roomCode, {
     Map<String, Object?>? options,
@@ -60,7 +50,12 @@ class YutGame extends TemplateGame {
     builder: (context) => CriticalNetworkGuard(
       provider: provider,
       onExit: () => exitGameRoute(context),
-      child: buildYutPhone(roomCode, provider, onExitRoom),
+      child: HanokPhoneScreen(
+        roomCode: roomCode,
+        provider: provider,
+        gameId: id,
+        onExitRoom: onExitRoom,
+      ),
     ),
   );
   @override
@@ -78,33 +73,13 @@ class YutGame extends TemplateGame {
         zhHant: '返回大廳',
       ),
       onExit: () => exitGameRoute(context),
-      child: buildYutTablet(roomCode, provider, playerLayout),
+      child: HanokTabletScreen(
+        roomCode: roomCode,
+        provider: provider,
+        gameId: id,
+        seatLayoutMode: playerLayout.seatLayoutMode,
+      ),
     ),
-  );
-
-  /// 연결 보호막 안에 들어가는 게임 화면입니다. 에디션은 자기 화면으로 바꿉니다.
-  @protected
-  Widget buildYutPhone(
-    String roomCode,
-    GameRoomContext provider,
-    Future<bool> Function() onExitRoom,
-  ) => HanokPhoneScreen(
-    roomCode: roomCode,
-    provider: provider,
-    gameId: id,
-    onExitRoom: onExitRoom,
-  );
-
-  @protected
-  Widget buildYutTablet(
-    String roomCode,
-    GameRoomContext provider,
-    PlayerLayoutModel playerLayout,
-  ) => HanokTabletScreen(
-    roomCode: roomCode,
-    provider: provider,
-    gameId: id,
-    seatLayoutMode: playerLayout.seatLayoutMode,
   );
 }
 
@@ -121,35 +96,4 @@ class StrategyYutGame extends YutGame {
     zhHans: '策略掷柶',
     zhHant: '策略擲柶',
   );
-}
-
-class StrategyYutEditionGame extends StrategyYutGame {
-  const StrategyYutEditionGame();
-  @override
-  String get id => 'strategy_yut_edition';
-  @override
-  String get title => GameLocale.select(
-    ko: '전략 윷놀이 에디션',
-    en: 'Strategy Yut Edition',
-    zhHans: '策略掷柶·典藏版',
-    zhHant: '策略擲柶·典藏版',
-  );
-
-  @override
-  Widget buildYutPhone(
-    String roomCode,
-    GameRoomContext provider,
-    Future<bool> Function() onExitRoom,
-  ) => YutPhoneScreen(
-    roomCode: roomCode,
-    provider: provider,
-    gameId: id,
-    onExitRoom: onExitRoom,
-  );
-  @override
-  Widget buildYutTablet(
-    String roomCode,
-    GameRoomContext provider,
-    PlayerLayoutModel playerLayout,
-  ) => YutTabletScreen(roomCode: roomCode, provider: provider, gameId: id);
 }

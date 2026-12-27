@@ -11,12 +11,12 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown_face.dart';
+import 'package:game_kit/shared/widgets/time_up_warning.dart';
 
 /// 머리줄의 색입니다. 게임 바탕에 맞춰 바꿔 씁니다.
 class ShowPhoneHeaderStyle {
   const ShowPhoneHeaderStyle({
     required this.foreground,
-    required this.exitBack,
     required this.exitTile,
     required this.exitIcon,
     this.ring = const Color(0xFFFFD24D),
@@ -24,7 +24,6 @@ class ShowPhoneHeaderStyle {
   });
 
   final Color foreground;
-  final Color exitBack;
   final Color exitTile;
   final Color exitIcon;
   final Color ring;
@@ -129,13 +128,15 @@ class ShowPhoneHeader extends StatelessWidget {
   );
 }
 
-/// 문 모양과 '나가기' 글자가 있는 버튼입니다. 눌린 자리의 가운데 좌표를 넘깁니다.
+/// 문 모양만 있는 나가기 버튼입니다. 눌린 자리의 가운데 좌표를 넘깁니다.
 class ShowPhoneExitButton extends StatelessWidget {
   const ShowPhoneExitButton({
     super.key,
     required this.style,
     required this.onExit,
   });
+
+  static const size = 48.0;
 
   final ShowPhoneHeaderStyle style;
   final void Function(Offset origin) onExit;
@@ -156,43 +157,16 @@ class ShowPhoneExitButton extends StatelessWidget {
       builder: (_, pressed) => Opacity(
         opacity: pressed ? .75 : 1,
         child: Container(
-          height: 48,
-          padding: const EdgeInsets.only(left: 6, right: 13),
+          width: size,
+          height: size,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: style.exitBack,
+            color: style.exitTile,
             borderRadius: BorderRadius.circular(16),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: style.exitTile,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(
-                  Icons.logout_rounded,
-                  size: 20,
-                  color: style.exitIcon,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                GameLocale.select(
-                  ko: '나가기',
-                  en: 'Leave',
-                  zhHans: '退出',
-                  zhHant: '離開',
-                ),
-                style: MosiFonts.sans(
-                  size: 17,
-                  weight: FontWeight.w900,
-                  color: style.foreground,
-                ),
-              ),
-            ],
+          child: CustomPaint(
+            size: const Size.square(28),
+            painter: _ExitDoorPainter(style.exitIcon),
           ),
         ),
       ),
@@ -200,9 +174,51 @@ class ShowPhoneExitButton extends StatelessWidget {
   );
 }
 
+/// 열린 문으로 화살표가 나가는 그림입니다(24×24 좌표).
+class _ExitDoorPainter extends CustomPainter {
+  const _ExitDoorPainter(this.color);
+  final Color color;
+
+  static final _shape = Path()
+    ..moveTo(12, 5.5)
+    ..lineTo(15.5, 5.5)
+    ..lineTo(15.5, 8)
+    ..moveTo(15.5, 16)
+    ..lineTo(15.5, 19)
+    ..lineTo(12, 19)
+    ..moveTo(12, 3.2)
+    ..lineTo(12, 20.8)
+    ..lineTo(4, 19)
+    ..lineTo(4, 5)
+    ..close()
+    ..moveTo(9, 11.3)
+    ..lineTo(9, 12.7)
+    ..moveTo(13.8, 12)
+    ..lineTo(21, 12)
+    ..moveTo(18.2, 9)
+    ..lineTo(21.2, 12)
+    ..lineTo(18.2, 15);
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas
+    ..scale(size.width / 24)
+    ..drawPath(
+      _shape,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+  @override
+  bool shouldRepaint(_ExitDoorPainter old) => old.color != color;
+}
+
 /// 남은 시간을 줄어드는 고리와 숫자로 보여 줍니다.
 ///
-/// [warnsTimeUp]은 내 차례에만 켭니다. 마지막 5초의 초읽기 소리와 화면 경고가 붙습니다.
+/// [warnsTimeUp]은 내 차례에만 켭니다. 마지막 10초의 화면 경고와 5초의 초읽기 소리가 붙습니다.
 class ShowPhoneTimer extends StatelessWidget {
   const ShowPhoneTimer({
     super.key,
@@ -326,7 +342,9 @@ class _TimerRing extends StatelessWidget {
         painter: _RingPainter(
           value,
           style.foreground.withValues(alpha: .2),
-          seconds <= 5 ? style.urgent : style.ring,
+          seconds <= MosiTimeUpWarning.threshold.inSeconds
+              ? style.urgent
+              : style.ring,
         ),
         child: child,
       ),

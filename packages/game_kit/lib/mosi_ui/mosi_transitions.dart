@@ -6,7 +6,7 @@
 // - 팝업: 누른 자리에서 원형으로 퍼짐, 420ms / 닫기 260ms.
 // - 특수 연출(매트·방 만들기 QR): 모양은 각자, 길이는 1200ms.
 // - 책 펼치기: 책이 먼저 중앙에 모이고 화면이 퍼지는 920ms 전용 시간표.
-// - 창호문: 닫힘·멈춤·열림 뒤 게임 연출을 시작하는 3000ms 전용 시간표.
+// - 게임 표지: 자리 배치에서 화면을 다 덮은 표지가 600ms 동안 걷히며 게임이 드러남.
 
 import 'dart:math' as math;
 
@@ -34,17 +34,8 @@ abstract final class MosiTransitions {
   /// 책이 중앙에 모인 뒤 다음 화면이 퍼지는 전환의 전체 길이입니다.
   static const bookOpen = Duration(milliseconds: 920);
 
-  /// 게임 화면을 가리는 창호문 입장 전환의 전체 길이입니다.
-  static const doorEntry = Duration(milliseconds: 3000);
-
-  /// 창호문이 완전히 닫히는 시점입니다.
-  static const doorClose = Duration(milliseconds: 840);
-
-  /// 닫힌 창호문이 다시 열리기 시작하는 시점입니다.
-  static const doorOpenAt = Duration(milliseconds: 1920);
-
-  /// 창호문이 화면 밖으로 완전히 열리는 데 걸리는 시간입니다.
-  static const doorOpen = Duration(milliseconds: 1080);
+  /// 화면을 다 덮은 게임 표지가 걷히며 게임이 드러나는 시간입니다.
+  static const coverLift = Duration(milliseconds: 600);
 
   static const Curve enterCurve = Curves.easeOutCubic;
   static const Curve exitCurve = Curves.easeInCubic;

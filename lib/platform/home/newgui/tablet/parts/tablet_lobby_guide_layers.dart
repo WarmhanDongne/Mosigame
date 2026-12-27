@@ -200,7 +200,7 @@ class TabletLobbyHowCard extends StatelessWidget {
                 width: m.px(36),
                 height: m.px(36),
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: LobbyProtoStyle.primary,
                   shape: BoxShape.circle,
                 ),

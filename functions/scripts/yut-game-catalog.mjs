@@ -86,37 +86,4 @@ export const yutGameCatalog = Object.freeze({
     order: 11,
     accessType: "free",
   }),
-  strategy_yut_edition: catalogEntry({
-    name: "전략 윷놀이 에디션",
-    localizedNames: localeMap("전략 윷놀이 에디션", "Strategy Yut Edition", "策略掷柶特别版", "策略擲柶特別版"),
-    description: "전략 윷놀이와 같은 규칙을 새로운 전통 미술 테마로 즐기는 에디션입니다.",
-    localizedDescriptions: localeMap(
-      "전략 윷놀이와 같은 규칙을 새로운 전통 미술 테마로 즐기는 에디션입니다.",
-      "A new visual edition of Strategy Yut with the same rules and play.",
-      "采用全新传统美术主题、规则与策略掷柶相同的特别版。",
-      "採用全新傳統美術主題、規則與策略擲柶相同的特別版。",
-    ),
-    tabletDescription: "전략 윷놀이 규칙은 그대로, 민화와 나전 문양을 새롭게 담았습니다.",
-    rules: strategyRules,
-    genres: ["전통", "전략", "에디션"],
-    localizedGenres: genres(["전통", "전략", "에디션"], ["Traditional", "Strategy", "Edition"], ["传统", "策略", "特别版"], ["傳統", "策略", "特別版"]),
-    order: 12,
-  }),
-});
-
-export const yutGameBundles = Object.freeze({
-  yut_trio: Object.freeze({
-    name: "윷놀이 3종 세트",
-    localizedNames: localeMap("윷놀이 3종 세트", "Yut Collection", "掷柶游戏三合一", "擲柶遊戲三合一"),
-    description: "윷놀이, 전략 윷놀이, 전략 윷놀이 에디션을 한 묶음으로 만나보세요.",
-    localizedDescriptions: localeMap(
-      "윷놀이, 전략 윷놀이, 전략 윷놀이 에디션을 한 묶음으로 만나보세요.",
-      "Get Yut Nori, Strategy Yut, and Strategy Yut Edition together.",
-      "一次收藏掷柶游戏、策略掷柶和策略掷柶特别版。",
-      "一次收藏擲柶遊戲、策略擲柶和策略擲柶特別版。",
-    ),
-    gameIds: ["yut", "strategy_yut", "strategy_yut_edition"],
-    order: 20,
-    storeVisible: true,
-  }),
 });

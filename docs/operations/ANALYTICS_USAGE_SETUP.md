@@ -4,7 +4,7 @@
 
 ## 세는 게임과 동의 설정 (2026-12-25, 함수 TEST 배포, 운영 배포 전)
 
-- 등록한 게임 7개(파이널콜, 라이어스포커, 러시안룰렛, 일레븐, 윷놀이, 전략 윷놀이, 전략 윷놀이 에디션)를 모두 셉니다. 그전에는 앞의 세 게임만 셌고 나머지는 앱과 서버 양쪽에서 버려졌으므로 과거 값은 채울 수 없습니다.
+- 등록한 게임 6개(파이널콜, 라이어스포커, 러시안룰렛, 일레븐, 윷놀이, 전략 윷놀이)를 모두 셉니다. 그전에는 앞의 세 게임만 셌고 나머지는 앱과 서버 양쪽에서 버려졌으므로 과거 값은 채울 수 없습니다.
 - 게임을 추가하면 앱 `UsageTelemetry.games`, 서버 `functions/src/operations/usage.ts`, 운영페이지 `public/operations/usage.js`, 미리보기 `preview-fixtures.js`를 함께 고칩니다. `functions/test/usage-game-parity.test.mjs`가 앱 등록 게임과 네 목록을 비교합니다.
 - 실제 운영페이지(`Mosigame_Management`)는 게임 이름을 Firestore `games`에서 읽고, 목록에 없을 때만 `site/js/usage.js`의 `gameNames`를 씁니다.
 - 끝까지 한 판으로 보는 종료 사유는 `winner`와 `draw`입니다. 마피아·홀덤은 2026-12-26에 서비스에서 빼면서 집계에서도 뺐습니다. 윷놀이는 `finishedAt`이 없어 `updatedAt`으로 플레이 시간을 잽니다.

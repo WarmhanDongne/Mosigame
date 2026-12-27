@@ -1,4 +1,4 @@
-import 'package:project00/platform/theme/platform_paints.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/theme/game_visual_scope.dart';
 import 'package:project00/platform/localization/lobby_connection_band.dart';
 import 'dart:async';
@@ -9,7 +9,6 @@ import 'package:game_kit/core/diagnostics/crash_reporting.dart';
 import 'package:game_kit/core/layout/app_orientation.dart';
 import 'package:game_kit/core/layout/app_system_ui.dart';
 import 'package:game_kit/recovery/services/controller_room_session_store.dart';
-import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/widgets/game_exit_route.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
@@ -560,14 +559,8 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
       );
     }
     final season = SpecialDayThemeScope.of(context);
-    final seasonal = season.enabled;
-    // 새 로비 시안은 화이트→연보라 캔버스로 통일합니다. 특별일 연출이 켜진
-    // 경우에만 고른 게임 색과 시즌 장면이 바탕을 소유합니다.
-    final lobbyGround = seasonal
-        ? MosiGameArt.of(
-            _selectedGameId ?? 'liars_poker',
-          ).shelfTheme.resolve(context).ground
-        : PlatformPaints.lobbyCanvas;
+    // 새 로비는 한 가지 바탕 위에 키 컬러만 바뀝니다. 행사 기간에도 마찬가지입니다.
+    final lobbyGround = LobbyProtoStyle.canvasTint;
     return PlatformAnnouncementHost(
       onOpenStore: _openStore,
       child: LobbyMusic(
@@ -596,14 +589,8 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
                 ),
               ),
               child: Scaffold(
-                backgroundColor: seasonal ? Colors.transparent : ground,
-                body: SeasonalScene(
-                  scene: 'lobby',
-                  // 새 로비 시안은 자체 상단 영역을 사용하므로 시즌 배경의
-                  // 전구 줄을 겹치지 않습니다.
-                  showStringLights: false,
-                  child: child ?? const SizedBox.shrink(),
-                ),
+                backgroundColor: ground,
+                body: child ?? const SizedBox.shrink(),
               ),
             ),
             child: SafeArea(

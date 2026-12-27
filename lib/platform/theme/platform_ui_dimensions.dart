@@ -65,10 +65,7 @@ abstract final class PlatformUiDimensions {
   static const double newLobbyPillHeight = 44;
   static const double newLobbyPillRadius = 999;
   static const double newLobbyCardRadius = 18;
-  static const double newLobbyScannerRadius = 30;
-  static const double newLobbyScannerMaxSize = 300;
   static const double newLobbyCodeBoxHeight = 68;
-  static const double newLobbyCodeBoxRadius = 18;
   static const double newLobbyActionHeight = 58;
 
   // 태블릿 신규 로비(구체 갤러리) 공통 치수입니다. 화면 위젯이 임의의
@@ -113,7 +110,6 @@ abstract final class PlatformUiDimensions {
   static const double buttonRadius10 = 10;
   static const double buttonRadius12 = 12;
   static const double buttonRadius14 = 14;
-  static const double buttonRadius16 = 16;
   static const double buttonRadius6 = 6;
   static const double buttonRadius8 = 8;
   static const double buttonRadius999 = 999;
@@ -122,7 +118,6 @@ abstract final class PlatformUiDimensions {
   static const double buttonShadowOffset5 = 5;
   static const double shadowBlurRadius10 = 10;
   static const double shadowBlurRadius13 = 13;
-  static const double shadowBlurRadius14 = 14;
   static const double shadowBlurRadius18 = 18;
   static const double shadowBlurRadius26 = 26;
   static const double shadowBlurRadius60 = 60;
@@ -130,11 +125,9 @@ abstract final class PlatformUiDimensions {
   static const double text10 = 10;
   static const double text10_5 = 10.5;
   static const double text11 = 11;
-  static const double text11_5 = 11.5;
   static const double text12 = 12;
   static const double text12_5 = 12.5;
   static const double text13 = 13;
-  static const double text13_5 = 13.5;
   static const double text14 = 14;
   static const double text15 = 15;
   static const double text16 = 16;
@@ -148,7 +141,6 @@ abstract final class PlatformUiDimensions {
   static const double text24 = 24;
   static const double text25 = 25;
   static const double text26 = 26;
-  static const double text28 = 28;
   static const double text30 = 30;
   static const double text32 = 32;
   static const double text34 = 34;

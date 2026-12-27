@@ -41,7 +41,6 @@ void main() {
     expect(game.id, 'russian_roulette');
     expect(game.supportedPlayerCounts, [2, 3, 4, 5, 6, 7, 8]);
     expect(game.leaveFunctionName, 'game_russian_roulette_leave_game');
-    expect(game.layoutChairImage, isA<AssetImage>());
   });
 
   // 새 휴대폰 결과는 순위 목록 대신 최후의 1인과 내 승패만 크게 알립니다.
@@ -117,6 +116,18 @@ void main() {
           );
         }
       }
+    }
+  });
+
+  test('방패 윗면은 캐릭터 머리와 같은 바깥쪽을 보고 끝은 가운데를 향한다', () {
+    final layout = RouletteShowLayout(const Size(1194, 834));
+    for (var i = 0; i < 8; i++) {
+      final theta = i * math.pi / 4;
+      final turn = layout.shieldTurn(theta);
+      // 돌리기 전 방패는 위쪽(-y)이 윗면입니다.
+      final top = Offset(math.sin(turn), -math.cos(turn));
+      final head = Offset.fromDirection(layout.direction(theta));
+      expect((top - head).distance, lessThan(1e-9), reason: '자리 $i');
     }
   });
 
@@ -559,7 +570,6 @@ void main() {
     tester,
   ) async {
     for (final asset in [
-      'packages/game_russian_roulette/assets/games/russian_roulette/images/layout_chair.webp',
       RussianRouletteSounds.background,
       ...RussianRouletteSounds.preloadTargets,
     ]) {
@@ -648,14 +658,14 @@ void main() {
     expect(session.state.publicState['phase'], 'firing');
   });
 
-  testWidgets('창호문이 완전히 열린 뒤 총 시작 연출을 첫 프레임부터 재생한다', (tester) async {
+  testWidgets('표지가 다 걷힌 뒤 총 시작 연출을 첫 프레임부터 재생한다', (tester) async {
     tester.view.physicalSize = const Size(1194, 834);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     const args = RussianRouletteSessionArgs(
-      roomCode: 'DOOR1',
+      roomCode: 'COVER1',
       uid: 'controller',
       watchPrivate: false,
     );
@@ -671,9 +681,10 @@ void main() {
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () => Navigator.of(context).push(
-                GameDoorEntryPageRoute<void>(
+                GameCoverEntryPageRoute<void>(
+                  cover: (_) => const ColoredBox(color: Colors.black),
                   pageBuilder: (_, _, _) => RussianRouletteTabletScreen(
-                    roomCode: 'DOOR1',
+                    roomCode: 'COVER1',
                     provider: _Room(),
                     playerLayout: _tabletLayout,
                   ),
@@ -688,9 +699,9 @@ void main() {
 
     await tester.tap(find.text('게임 열기'));
     await tester.pump();
-    // 게임 화면은 닫힌 문 아래에서 먼저 만들어지지만, 실제 기기 프레임처럼
+    // 게임 화면은 표지 아래에서 먼저 만들어지지만, 실제 기기 프레임처럼
     // 50ms씩 흘려도 총 등장 시간은 소비되지 않아야 합니다.
-    for (var frame = 0; frame < 40; frame++) {
+    for (var frame = 0; frame < 6; frame++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
     final coveredStage = tester.widget<RouletteShowStage>(
@@ -700,7 +711,7 @@ void main() {
     expect(coveredStage.model.cylinderReveal, 0);
     expect(coveredStage.model.gunPose?.roll, 90);
 
-    for (var frame = 0; frame < 20; frame++) {
+    for (var frame = 0; frame < 6; frame++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
     final openedStage = tester.widget<RouletteShowStage>(

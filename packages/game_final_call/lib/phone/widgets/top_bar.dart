@@ -46,7 +46,6 @@ class FinalCallPhoneTopBar extends StatelessWidget {
 
   static const style = ShowPhoneHeaderStyle(
     foreground: Colors.white,
-    exitBack: Color(0x2EFFFFFF),
     exitTile: Colors.white,
     exitIcon: FinalCallColors.ink,
     ring: FinalCallColors.yellow,

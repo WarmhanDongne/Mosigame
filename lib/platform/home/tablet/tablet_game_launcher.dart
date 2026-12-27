@@ -11,7 +11,6 @@ import 'package:game_kit/core/diagnostics/crash_reporting.dart';
 import 'package:game_kit/core/layout/app_orientation.dart';
 import 'package:game_kit/core/layout/app_system_ui.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/player_layouts/player_layout_editor.dart';
 import 'package:game_kit/player_layouts/player_layout_factory.dart';
@@ -30,6 +29,7 @@ import 'package:project00/platform/home/tablet/tablet_game_start.dart';
 import 'package:project00/platform/home/tablet/tablet_player_limits.dart';
 import 'package:project00/platform/home/tablet/tablet_seat_signals.dart';
 import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
+import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_seat_skin.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_return_guard.dart';
@@ -594,10 +594,9 @@ class _TabletGameLauncher {
       //=======================태블릿 게임 방향 불변 조건==============================
       // 모든 태블릿 게임은 게임별 휴대폰 정책과 관계없이 항상 가로입니다.
       unawaited(AppOrientation.lockTabletGameLandscape());
-      // 자리 배치 연출이 화면을 게임 배경색으로 가득 채운 채로 끝나므로,
-      // 여기서 슬라이드·페이드 같은 전환 효과를 주면 오히려 화면이
-      // 바뀌었다는 느낌이 들어 연출이 끊겨 보입니다. 전환 없이 즉시
-      // 바꿔서 하나의 연출처럼 이어지게 합니다.
+      // 자리 배치가 끝나면 게임 표지가 화면을 다 덮고 있습니다. 같은 표지를 게임
+      // 위에 얹은 채 넘어가 걷어 내므로 하나의 연출로 이어집니다.
+      final cover = _gameView(layoutContext);
       Widget buildGame(
         BuildContext _,
         Animation<double> _,
@@ -614,10 +613,10 @@ class _TabletGameLauncher {
           ),
         ),
       );
-      // 윷놀이처럼 자기 입장 연출이 있는 게임은 창호문이 닫혔다 열리며 들어갑니다.
-      final PageRoute<void> gameRoute = templateGame.usesDoorEntrance
-          ? GameDoorEntryPageRoute<void>(pageBuilder: buildGame)
-          : GameExitInstantPageRoute<void>(pageBuilder: buildGame);
+      final gameRoute = GameCoverEntryPageRoute<void>(
+        pageBuilder: buildGame,
+        cover: (_) => LobbyCoverArtwork(game: cover),
+      );
       Navigator.of(layoutContext).pushReplacement(gameRoute);
       // 게임 화면의 퇴장 연출까지 끝난 뒤에 게임 데이터를 정리합니다.
       // 먼저 지우면 덮이는 동안 결과 화면이 사라질 수 있습니다.
@@ -654,17 +653,9 @@ class _TabletGameLauncher {
               ),
               initialLayout: initialLayout,
               previousLayout: previousLayout,
-              tableColor: context.mosiColor(templateGame.tableColor),
-              tableBackgroundImage: templateGame.tableBackgroundImage,
-              tableImage: templateGame.layoutTableImage,
-              chairImage: templateGame.layoutChairImage,
-              tableBuilder: templateGame.buildLayoutTable,
-              chairBuilder: templateGame.buildLayoutChair,
               slotPositionsBuilder: templateGame.layoutSeatPositionsBuilder,
-              showShuffleButton: templateGame.showSeatShuffleButton,
               showSeatLayoutModeButton: templateGame.showSeatLayoutModeButton,
               seatTheme: MosiSeatTheme.of(templateGame.id),
-              zoomHandoff: !templateGame.usesDoorEntrance,
               tabletMarkerQuarterTurns:
                   templateGame.layoutTabletMarkerQuarterTurns,
               showSeatLayoutTools: templateGame.layoutShowsSeatTools,

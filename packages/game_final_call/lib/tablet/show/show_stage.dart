@@ -18,6 +18,7 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
+import 'package:game_kit/tablet/settled_picture.dart';
 
 /// 자리 하나에 보여 줄 내용입니다.
 @immutable
@@ -127,6 +128,9 @@ class FinalCallShowPlace {
   /// 앉은 사람이 똑바로 읽는 각도입니다.
   double get turn => math.atan2(-out.dx, out.dy);
 
+  /// 맞은편 사람들이 똑바로 읽는 각도입니다. 이름·점수·풍선에 씁니다.
+  double get facing => turn + math.pi;
+
   Offset plus(double toOut, double toRight) =>
       at + (out * toOut + right * toRight) * FinalCallShowSpec.unit;
 }
@@ -215,6 +219,13 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
   );
   final _clock = ValueNotifier<double>(0);
   late final _repaint = Listenable.merge([_clock, CharacterTopArt.instance]);
+
+  /// 바닥과 회전판, 자리마다 놓인 카드는 가만히 있는 동안 그림으로 남깁니다.
+  final _boardPicture = SettledPicture();
+  final _hands = <String, SettledPicture>{};
+
+  /// 앱을 나갔다 오면 화면에 남겨 둔 그림이 사라질 수 있어 새로 만듭니다.
+  late final AppLifecycleListener _lifecycle;
   late final _turn = _Change<String?>(null);
   late final _shout = _Change<String?>(null);
   late final _pending = _Change<String?>(null);
@@ -224,6 +235,7 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _forgetPictures);
     CharacterTopArt.instance.preload([
       for (final s in widget.model.seats) s.player.characterId,
     ]);
@@ -257,9 +269,18 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _ticker.dispose();
     _clock.dispose();
+    _forgetPictures();
     super.dispose();
+  }
+
+  void _forgetPictures() {
+    _boardPicture.clear();
+    for (final hand in _hands.values) {
+      hand.clear();
+    }
   }
 
   Offset _center(FinalCallPlayer player) {
@@ -275,6 +296,7 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
       final m = widget.model;
       final layout = FinalCallShowLayout(constraints.biggest, m.count, m.mode);
       final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      final density = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
       final places = {
         for (final s in m.seats) s.player.uid: layout.place(_center(s.player)),
       };
@@ -287,15 +309,21 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
             child: Stack(
               clipBehavior: Clip.none,
               children: [
+                // 매 프레임 바뀌는 무대와 가만히 있는 이름표·글자를 나눕니다.
                 Positioned.fill(
-                  child: CustomPaint(
-                    painter: _ShowPainter(
-                      m,
-                      layout,
-                      places,
-                      this,
-                      _repaint,
-                      still,
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _ShowPainter(
+                        m,
+                        layout,
+                        places,
+                        this,
+                        _repaint,
+                        still,
+                        constraints.maxHeight /
+                            FinalCallShowSpec.height *
+                            density,
+                      ),
                     ),
                   ),
                 ),
@@ -683,6 +711,7 @@ class _FinalCallShowButtonState extends State<FinalCallShowButton> {
   );
 }
 
+/// 발밑의 이름표와, 옆에 뜨는 CALL!·점수입니다. 모두 맞은편을 향합니다.
 class _SeatTag extends StatelessWidget {
   const _SeatTag({
     super.key,
@@ -699,22 +728,32 @@ class _SeatTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final at = place.plus(.35 * scale, -FinalCallShowSpec.tagOut * scale);
     final score = seat.score;
-    final big = score != null || seat.called;
-    return Positioned(
-      left: at.dx - 150,
-      top: at.dy - 120,
-      width: 300,
-      height: 240,
+    return Positioned.fill(
       child: IgnorePointer(
-        child: Transform.rotate(
-          angle: place.turn,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              if (big)
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _at(
+              place.plus(-FinalCallShowSpec.nameIn * scale, 0),
+              AnimatedScale(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOut,
+                scale: (turn ? 1.15 : 1) * scale,
+                child: Opacity(
+                  opacity: seat.out ? .55 : 1,
+                  child: FinalCallShowTag(
+                    text: seat.player.nickname,
+                    size: 18,
+                    drop: 0,
+                    back: turn ? FinalCallShowColors.turn : Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            if (score != null || seat.called)
+              _at(
+                place.plus(.2 * scale, -FinalCallShowSpec.tagSide * scale),
                 TweenAnimationBuilder<double>(
                   key: ValueKey(score == null),
                   tween: Tween(begin: 0, end: 1),
@@ -740,34 +779,23 @@ class _SeatTag extends StatelessWidget {
                     fore: seat.lost ? Colors.white : FinalCallColors.ink,
                   ),
                 ),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOut,
-                transformAlignment: Alignment.center,
-                transform:
-                    Matrix4.translationValues(0, big ? -54 * scale : 0, 0)
-                      ..scaleByDouble(
-                        (turn ? 1.25 : 1) * scale,
-                        (turn ? 1.25 : 1) * scale,
-                        1,
-                        1,
-                      ),
-                child: Opacity(
-                  opacity: seat.out ? .55 : 1,
-                  child: FinalCallShowTag(
-                    text: seat.player.nickname,
-                    size: 18,
-                    drop: 0,
-                    back: turn ? FinalCallShowColors.turn : Colors.white,
-                  ),
-                ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
   }
+
+  Widget _at(Offset at, Widget child) => Positioned(
+    left: at.dx - 150,
+    top: at.dy - 60,
+    width: 300,
+    height: 120,
+    child: Transform.rotate(
+      angle: place.facing,
+      child: Center(child: child),
+    ),
+  );
 }
 
 //=======================그리기==============================
@@ -779,6 +807,7 @@ class _ShowPainter extends CustomPainter {
     this.state,
     Listenable repaint,
     this.still,
+    this.pixelRatio,
   ) : super(repaint: repaint);
 
   final FinalCallShowModel m;
@@ -786,6 +815,7 @@ class _ShowPainter extends CustomPainter {
   final Map<String, FinalCallShowPlace> places;
   final _FinalCallShowStageState state;
   final bool still;
+  final double pixelRatio;
 
   static const _u = FinalCallShowSpec.unit;
   double get now => state._clock.value;
@@ -794,26 +824,44 @@ class _ShowPainter extends CustomPainter {
   double _since(double at, int ms) =>
       still ? 1 : ((now - at) * 1000 / ms).clamp(0.0, 1.0);
 
+  /// CALL!을 외친 직후 화면이 흔들리는 동안입니다.
+  bool get _shaking =>
+      !still && state._shout.value != null && now - state._shout.at < .45;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
-    final shoutAge = now - state._shout.at;
-    if (!still && state._shout.value != null && shoutAge < .45) {
+    if (_shaking) {
+      final shoutAge = now - state._shout.at;
       final k = (1 - shoutAge / .45) * 10;
       canvas.translate(
         math.sin(shoutAge * 90) * k,
         math.cos(shoutAge * 71) * k,
       );
     }
-    _floor(canvas, size);
     if (m.winners != null) {
+      state._forgetPictures();
+      _floor(canvas, size);
       _win(canvas, size);
       canvas.restore();
       return;
     }
-    _table(canvas);
+    // 흔들리는 동안에는 남긴 그림의 화소가 어긋나고 바깥쪽도 드러나므로 직접
+    // 그립니다. 손패([_hand])도 같습니다.
+    if (_shaking) {
+      _board(canvas, size);
+    } else {
+      state._boardPicture.paint(
+        canvas,
+        bounds: Offset.zero & size,
+        pixelRatio: pixelRatio,
+        look: const [],
+        draw: (canvas) => _board(canvas, size),
+      );
+    }
+    _bulbs(canvas);
     _arrow(canvas);
     for (final s in m.seats) {
       _pad(canvas, s);
@@ -831,6 +879,13 @@ class _ShowPainter extends CustomPainter {
     _shoutBurst(canvas);
     canvas.restore();
     if (m.introMs != null) _veil(canvas, size);
+  }
+
+  /// 게임 내내 그대로인 바닥과 회전판입니다. 화면 크기 말고 다른 값에 따라 바뀌는
+  /// 것을 여기에 넣으면 그 값을 [SettledPicture.paint]의 `look`에도 넣어야 합니다.
+  void _board(Canvas canvas, Size size) {
+    _floor(canvas, size);
+    _table(canvas);
   }
 
   void _floor(Canvas canvas, Size size) {
@@ -875,6 +930,11 @@ class _ShowPainter extends CustomPainter {
         FinalCallShowSpec.tableInner * _u,
         Paint()..color = FinalCallShowColors.table,
       );
+  }
+
+  /// 회전판 둘레에서 깜박이는 전구입니다.
+  void _bulbs(Canvas canvas) {
+    final c = layout.center;
     final hot = m.callerUid != null || m.shout != null;
     for (var i = 0; i < FinalCallShowSpec.bulbs; i++) {
       final lit = hot
@@ -1085,6 +1145,11 @@ class _ShowPainter extends CustomPainter {
     }
   }
 
+  static const _cardShadow = Offset(8, 9);
+
+  /// 빛나는 테두리가 카드 밖으로 나가는 폭입니다.
+  static const _cardEdge = 8.0;
+
   /// [flip]은 0이면 뒷면, 1이면 앞면입니다. 그 사이에는 옆으로 좁아집니다.
   void _card(
     Canvas canvas,
@@ -1103,7 +1168,10 @@ class _ShowPainter extends CustomPainter {
     final front = card != null && flip >= .5;
     canvas
       ..save()
-      ..translate(at.dx + 8 + lift * 16, at.dy + 9 + lift * 18)
+      ..translate(
+        at.dx + _cardShadow.dx + lift * 16,
+        at.dy + _cardShadow.dy + lift * 18,
+      )
       ..rotate(turn)
       ..scale(scale * squash, scale)
       ..drawRRect(
@@ -1121,7 +1189,10 @@ class _ShowPainter extends CustomPainter {
     final box = Rect.fromCenter(center: Offset.zero, width: w, height: h);
     if (glow > 0) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(box.inflate(8), const Radius.circular(16)),
+        RRect.fromRectAndRadius(
+          box.inflate(_cardEdge),
+          const Radius.circular(16),
+        ),
         Paint()..color = FinalCallShowColors.turn.withValues(alpha: glow),
       );
     }
@@ -1195,7 +1266,11 @@ class _ShowPainter extends CustomPainter {
   double get _handScale => FinalCallShowSpec.handScale * layout.seatScale;
 
   void _hand(Canvas canvas, FinalCallShowSeat s) {
-    if (s.out || m.dealing != null || m.introMs != null) return;
+    final picture = state._hands.putIfAbsent(s.player.uid, SettledPicture.new);
+    if (s.out || m.dealing != null || m.introMs != null) {
+      picture.clear();
+      return;
+    }
     final p = places[s.player.uid]!;
     final n = s.cards.isEmpty ? 4 : s.cards.length;
     final winning = s.cards.isEmpty
@@ -1204,6 +1279,51 @@ class _ShowPainter extends CustomPainter {
     final scale =
         _handScale +
         (FinalCallShowSpec.openScale * layout.seatScale - _handScale) * s.open;
+    if (_shaking) {
+      _handCards(canvas, s, p, n, scale, winning);
+      return;
+    }
+    // 카드가 어느 쪽으로 돌아가 있어도 그림자와 테두리까지 들어가는 크기입니다.
+    final reach =
+        Offset(
+              FinalCallShowSpec.cardW * _u / 2 + _cardEdge,
+              FinalCallShowSpec.cardH * _u / 2 + _cardEdge,
+            ).distance *
+            scale +
+        _cardShadow.distance;
+    var bounds = Rect.fromCircle(center: _slot(p, 0, n, s.open), radius: reach);
+    for (var k = 1; k < n; k++) {
+      bounds = bounds.expandToInclude(
+        Rect.fromCircle(center: _slot(p, k, n, s.open), radius: reach),
+      );
+    }
+    picture.paint(
+      canvas,
+      bounds: bounds,
+      pixelRatio: pixelRatio,
+      look: [
+        p.at,
+        p.out,
+        scale,
+        s.open,
+        s.score != null,
+        n,
+        for (final card in s.cards) ...[card.id, card.color, card.value],
+        ...s.flips,
+      ],
+      draw: (canvas) => _handCards(canvas, s, p, n, scale, winning),
+    );
+  }
+
+  /// 손에 든 카드입니다. 여기서 쓰는 값은 모두 [_hand]의 `look`에 있어야 합니다.
+  void _handCards(
+    Canvas canvas,
+    FinalCallShowSeat s,
+    FinalCallShowPlace p,
+    int n,
+    double scale,
+    Set<String> winning,
+  ) {
     for (var k = 0; k < n; k++) {
       final card = k < s.cards.length ? s.cards[k] : null;
       final flip = k < s.flips.length ? s.flips[k] : 0.0;
@@ -1435,7 +1555,7 @@ class _ShowPainter extends CustomPainter {
         void heart(Offset c, double q, Color fill) => canvas
           ..save()
           ..translate(c.dx, c.dy)
-          ..rotate(p.turn + sway)
+          ..rotate(p.facing + sway)
           ..scale(r * q)
           ..drawPath(_heart, Paint()..color = fill)
           ..restore();
@@ -1445,7 +1565,7 @@ class _ShowPainter extends CustomPainter {
         canvas
           ..save()
           ..translate(at.dx, at.dy)
-          ..rotate(p.turn)
+          ..rotate(p.facing)
           ..drawOval(
             Rect.fromCenter(
               center: Offset(-r * .42, -r * .5),

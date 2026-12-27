@@ -10,8 +10,6 @@ abstract final class PlatformUiEffects {
   static const shadow5x5 = Offset(5, 5);
   static const shadow0x5 = Offset(0, 5);
   static const shadow0x2 = Offset(0, 2);
-  static const shadow0x6 = Offset(0, 6);
-  static const shadow0x3 = Offset(0, 3);
   static const shadow2x2 = Offset(2, 2);
   static const shadow5x4 = Offset(5, 4);
   static const shadow8x8 = Offset(8, 8);

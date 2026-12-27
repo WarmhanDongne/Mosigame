@@ -61,7 +61,6 @@
 | `title` | 패키지 내부 fallback 이름. 로비 표시는 Firestore 다국어 정보를 우선 사용 |
 | `leaveFunctionName` | 게임 도중 퇴장 callable |
 | `phoneOrientation` | 휴대폰 게임 화면 방향 |
-| `tableColor`, 배경·자리 이미지 | 로비에서 게임 진입 후 사용할 시각 테마 |
 | `startGame` | 자리 설정 완료 뒤 서버 시작 callable 호출 |
 | `watchStatus` | `game/public/status` 구독 |
 | `buildStartSetupScreen` | 게임별 시작 설정이 있을 때만 구현 |

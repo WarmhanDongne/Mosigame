@@ -16,6 +16,12 @@ void main() {
     expect(newYear.end, DateTime.utc(2027, 1, 4, 15));
   });
 
+  test('음력 명절은 그 해의 양력 날짜에 켜지고 표에 없는 해에는 켜지지 않는다', () {
+    final chuseok = SeasonalThemeSchedule.defaultWindow('chuseok', 2027);
+    expect(chuseok.start, DateTime.utc(2027, 9, 11, 15));
+    expect(SeasonalThemeSchedule.windowFor('seollal', 2050, const {}), isNull);
+  });
+
   test('one-year override expires, and multiple active themes fail closed', () {
     final document = <String, dynamic>{
       'themes': {

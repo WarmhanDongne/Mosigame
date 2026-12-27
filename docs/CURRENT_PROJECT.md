@@ -27,7 +27,6 @@ TEST 실기기 검증과 스토어 배포까지 끝나야 합니다.
 | `yut` | `game_yut` | 공개 예정 |
 | `strategy_yut` | `game_yut` | 공개 예정 |
 | `russian_roulette` | `game_russian_roulette` | 공개 예정 |
-| `strategy_yut_edition` | `game_yut` | 보류 |
 | `eleven` | `game_eleven` | 공개 계획 미정 |
 
 보류 게임도 registry·Functions·테스트에 존재할 수 있습니다. 보류는 코드를 삭제한다는 뜻이
@@ -35,6 +34,9 @@ TEST 실기기 검증과 스토어 배포까지 끝나야 합니다.
 
 마피아(`mafia`)와 텍사스 홀덤(`holdem`)은 2026-12-26 사용자 결정으로 서비스에서 뺐습니다. 앱 패키지,
 서버 함수, 그림·소리, 테스트를 모두 지웠고 TEST와 운영 Firebase에서도 삭제했습니다. 다시 넣을 계획이 없습니다. 과거 코드는 git의 `b405a419`에 있습니다.
+
+전략 윷놀이 에디션(`strategy_yut_edition`)도 같은 날 사용자 결정으로 앱·서버 코드, 그림, 테스트, 윷놀이 3종 묶음 상품
+원본에서 지웠습니다. TEST와 운영 Firebase에는 아직 반영하지 않았습니다. 과거 코드는 git의 `dec9fdc9`에 있습니다.
 
 ## workspace 패키지
 
@@ -56,14 +58,13 @@ game_eleven
 
 ## 앱 registry
 
-`lib/games/game_registry.dart`는 5개 구현 패키지에서 7개 catalog ID를 등록합니다.
+`lib/games/game_registry.dart`는 5개 구현 패키지에서 6개 catalog ID를 등록합니다.
 
 ```text
 LiarsPokerGame
 FinalCallGame
 YutGame
 StrategyYutGame
-StrategyYutEditionGame
 RussianRouletteGame
 ElevenGame
 ```

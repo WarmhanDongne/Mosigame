@@ -40,7 +40,6 @@ void main() {
         home: PlayerLayoutEditor(
           skin: const LobbySeatSkin(game: game),
           initialLayout: layout(count),
-          tableColor: Colors.green,
           onPrepare: (value) async {
             prepared.add(value);
             return false;

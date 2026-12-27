@@ -97,7 +97,6 @@ const _commonUiCopy = <String, (String, String, String)>{
   '수정': ('Done', '完成', '完成'),
   '캐릭터 선택': ('Choose a character', '选择角色', '選擇角色'),
   '랜덤 선택': ('Random', '随机选择', '隨機選擇'),
-  '방 코드 입력': ('Enter room code', '输入房间码', '輸入房間碼'),
   '어느 방에 들어갈까요?': ('Which room will you join?', '要加入哪个房间？', '要加入哪個房間？'),
   '태블릿 화면에 보이는 다섯 글자예요': (
     'Enter the five characters shown on the tablet',
@@ -109,13 +108,11 @@ const _commonUiCopy = <String, (String, String, String)>{
     '将平板上的二维码对准方框',
     '將平板上的 QR Code 對準方框',
   ),
-  '또는 방 코드 입력': ('Or enter a room code', '或输入房间码', '或輸入房間碼'),
   'QR 옆 ROOM 아래 글자': (
     'Characters below ROOM next to the QR code',
     '二维码旁 ROOM 下方的字符',
     'QR Code 旁 ROOM 下方的字元',
   ),
-  'QR로 찍기': ('Scan QR', '扫描二维码', '掃描 QR Code'),
   '칸을 누르면 키보드가 올라와요': (
     'Tap the boxes to open the keyboard',
     '点击方框打开键盘',
@@ -417,7 +414,6 @@ const _commonUiCopy = <String, (String, String, String)>{
   '계속 기다리기': ('Keep waiting', '继续等待', '繼續等待'),
   '대기실': ('Lobby', '大厅', '大廳'),
   '대기실로': ('Back to lobby', '返回大厅', '返回大廳'),
-  '섞기': ('Shuffle', '随机排列', '隨機排列'),
   '이전 자리': ('Last seats', '上次座位', '上次座位'),
   '면 자리': ('Side seats', '边侧座位', '邊側座位'),
   '모서리 자리': ('Corner seats', '角落座位', '角落座位'),

@@ -138,66 +138,106 @@ class FinalCallPhoneDealing extends StatelessWidget {
             ? const SizedBox.shrink()
             : SafeArea(
                 child: Center(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ShowPhoneFace(
-                        characterId: me.characterId,
-                        size: 170,
-                        ringWidth: 9,
-                        ring: finalCallTeamColor(me.team),
-                      ),
-                      const SizedBox(width: 30),
-                      Flexible(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              controller.round == 1
-                                  ? GameLocale.select(
-                                      ko: '나는\n${me.nickname}예요',
-                                      en: 'I am\n${me.nickname}',
-                                      zhHans: '我是\n${me.nickname}',
-                                      zhHant: '我是\n${me.nickname}',
-                                    )
-                                  : FinalCallCopy.roundCaption(
-                                      controller.round,
-                                    ),
-                              style: finalCallPopText(
-                                40,
-                                color: Colors.white,
-                                height: 1.2,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              controller.round == 1 && mate != null
-                                  ? GameLocale.select(
-                                      ko: '짝꿍은 ${mate.nickname}예요',
-                                      en: '${mate.nickname} is your partner',
-                                      zhHans: '队友是${mate.nickname}',
-                                      zhHant: '隊友是${mate.nickname}',
-                                    )
-                                  : GameLocale.select(
-                                      ko: '카드를 나누고 있어요',
-                                      en: 'Dealing cards',
-                                      zhHans: '正在发牌',
-                                      zhHant: '正在發牌',
-                                    ),
-                              style: finalCallPopText(
-                                17,
-                                color: FinalCallColors.lilac,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: controller.round == 1 && mate != null
+                        ? _team(me, mate)
+                        : _round(me),
                   ),
                 ),
               ),
       ),
     );
   }
+
+  /// 첫 라운드에는 같은 팀 두 사람을 나란히 보여 줍니다.
+  Widget _team(FinalCallPlayer me, FinalCallPlayer mate) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 34,
+        children: [
+          for (final player in [me, mate])
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ShowPhoneFace(
+                  characterId: player.characterId,
+                  size: 158,
+                  ringWidth: 9,
+                  ring: finalCallTeamColor(player.team),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  constraints: const BoxConstraints(maxWidth: 190),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  decoration: ShapeDecoration(
+                    shape: const StadiumBorder(),
+                    color: player == me ? FinalCallColors.yellow : Colors.white,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      player.nickname,
+                      maxLines: 1,
+                      style: finalCallPopText(20, color: FinalCallColors.ink),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+      const SizedBox(height: 14),
+      Opacity(
+        opacity: .6,
+        child: Text(
+          GameLocale.select(
+            ko: '우리 팀',
+            en: 'Our team',
+            zhHans: '我们队',
+            zhHant: '我們隊',
+          ),
+          style: finalCallPopText(18, color: Colors.white),
+        ),
+      ),
+    ],
+  );
+
+  Widget _round(FinalCallPlayer me) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 30,
+    children: [
+      ShowPhoneFace(
+        characterId: me.characterId,
+        size: 170,
+        ringWidth: 9,
+        ring: finalCallTeamColor(me.team),
+      ),
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            FinalCallCopy.roundCaption(controller.round),
+            style: finalCallPopText(40, color: Colors.white, height: 1.2),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            GameLocale.select(
+              ko: '카드를 나누고 있어요',
+              en: 'Dealing cards',
+              zhHans: '正在发牌',
+              zhHant: '正在發牌',
+            ),
+            style: finalCallPopText(17, color: FinalCallColors.lilac),
+          ),
+        ],
+      ),
+    ],
+  );
 }

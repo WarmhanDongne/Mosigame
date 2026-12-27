@@ -460,9 +460,7 @@ class _RateCard extends StatelessWidget {
                           top: 0,
                           bottom: 0,
                           width: box.maxWidth * low,
-                          child: const ColoredBox(
-                            color: LobbyProtoStyle.primary,
-                          ),
+                          child: ColoredBox(color: LobbyProtoStyle.primary),
                         ),
                       ],
                     );

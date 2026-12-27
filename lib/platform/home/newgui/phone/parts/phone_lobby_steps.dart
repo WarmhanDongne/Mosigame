@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_brand.dart';
@@ -6,7 +7,11 @@ import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_challenge_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_enter_button.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_scanner_view.dart';
+import 'package:project00/platform/theme/lobby_enter_button_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_scanner_tokens.dart';
 
 /// 휴대폰 화면의 공통 바깥 여백입니다(시안: 좌우 20, 위 124, 아래 36).
 class PhoneStepBody extends StatelessWidget {
@@ -104,7 +109,7 @@ class _PhoneLoadingDotsState extends State<PhoneLoadingDots>
               child: Container(
                 width: m.px(widget.size),
                 height: m.px(widget.size),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: LobbyProtoStyle.primary,
                   shape: BoxShape.circle,
                 ),
@@ -428,18 +433,22 @@ class PhonePrimaryButton extends StatelessWidget {
 class PhoneScanStep extends StatelessWidget {
   const PhoneScanStep({
     super.key,
-    required this.onScan,
     required this.onEnterCode,
     this.scanner,
+    this.message,
+    this.messageIsError = false,
     this.collection,
     this.onChallenges,
   });
 
-  final VoidCallback onScan;
   final VoidCallback onEnterCode;
 
-  /// 실제 카메라 미리보기입니다. 없으면 시안의 그림을 보여 줍니다.
+  /// 네모 안의 카메라([PhoneScannerView])입니다. 없으면 시안의 그림을 보여 줍니다.
   final Widget? scanner;
+
+  /// QR로 들어가지 못한 까닭입니다. 있으면 네모 아래 안내 대신 보여 줍니다.
+  final String? message;
+  final bool messageIsError;
 
   /// 있으면 방 코드 버튼 위에 도전과제 카드를 보여 줍니다.
   final LobbyCollection? collection;
@@ -468,7 +477,7 @@ class PhoneScanStep extends StatelessWidget {
                 TextSpan(text: PhoneLobbyText.homeA),
                 TextSpan(
                   text: 'QR',
-                  style: const TextStyle(color: LobbyProtoStyle.primary),
+                  style: TextStyle(color: LobbyProtoStyle.primary),
                 ),
                 TextSpan(text: PhoneLobbyText.homeB),
               ],
@@ -476,14 +485,17 @@ class PhoneScanStep extends StatelessWidget {
           ),
           SizedBox(height: m.px(26)),
           Center(
-            child: MosiPressable(
-              onPressed: onScan,
-              semanticLabel: PhoneLobbyText.aScan,
-              builder: (context, pressed) => ClipRRect(
-                borderRadius: BorderRadius.circular(m.px(30)),
-                child: SizedBox(
-                  width: m.px(300),
-                  height: m.px(300),
+            child: Semantics(
+              container: true,
+              // 안내와 버튼이 네모 이름에 섞이지 않고 따로 읽히게 합니다.
+              explicitChildNodes: true,
+              label: PhoneLobbyText.aScan,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(
+                  m.px(LobbyScannerSpec.radius),
+                ),
+                child: SizedBox.square(
+                  dimension: m.px(LobbyScannerSpec.size),
                   child: scanner ?? const PhoneScannerArt(),
                 ),
               ),
@@ -491,13 +503,22 @@ class PhoneScanStep extends StatelessWidget {
           ),
           SizedBox(height: m.px(16)),
           Center(
-            child: Text(
-              PhoneLobbyText.homeHint,
-              textAlign: TextAlign.center,
-              style: LobbyProtoStyle.text(
-                m.px(14),
-                color: LobbyProtoStyle.textMuted,
-                locale: locale,
+            child: Semantics(
+              liveRegion: message != null,
+              child: MosiShake(
+                trigger: message,
+                child: Text(
+                  message ?? PhoneLobbyText.homeHint,
+                  textAlign: TextAlign.center,
+                  style: LobbyProtoStyle.text(
+                    m.px(14),
+                    weight: message != null ? FontWeight.w700 : FontWeight.w500,
+                    color: message != null && messageIsError
+                        ? LobbyProtoStyle.fresh
+                        : LobbyProtoStyle.textMuted,
+                    locale: locale,
+                  ),
+                ),
               ),
             ),
           ),
@@ -549,117 +570,6 @@ class PhoneScanStep extends StatelessWidget {
   }
 }
 
-/// 카메라를 켜기 전에 보여 주는 시안의 스캐너 그림입니다.
-class PhoneScannerArt extends StatefulWidget {
-  const PhoneScannerArt({super.key});
-
-  @override
-  State<PhoneScannerArt> createState() => _PhoneScannerArtState();
-}
-
-class _PhoneScannerArtState extends State<PhoneScannerArt>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2600),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final m = LobbyMetrics.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: const Alignment(0, -.1),
-          radius: .9,
-          colors: <Color>[
-            LobbyProtoStyle.cameraSurface,
-            LobbyProtoStyle.darkSurface,
-          ],
-          stops: const <double>[0, .75],
-        ),
-      ),
-      child: Stack(
-        children: <Widget>[
-          for (final corner in <Alignment>[
-            Alignment.topLeft,
-            Alignment.topRight,
-            Alignment.bottomLeft,
-            Alignment.bottomRight,
-          ])
-            Align(
-              alignment: corner,
-              child: Padding(
-                padding: EdgeInsets.all(m.px(40)),
-                child: _Corner(alignment: corner),
-              ),
-            ),
-          AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) => Positioned(
-              left: m.px(52),
-              right: m.px(52),
-              top: m.px(56) + m.px(184) * _controller.value,
-              child: Container(
-                height: m.px(2),
-                decoration: BoxDecoration(
-                  color: LobbyProtoStyle.primarySoft,
-                  boxShadow: <BoxShadow>[
-                    BoxShadow(
-                      color: LobbyProtoStyle.primarySoft,
-                      blurRadius: m.px(12),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Corner extends StatelessWidget {
-  const _Corner({required this.alignment});
-
-  final Alignment alignment;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = LobbyMetrics.of(context);
-    final top = alignment.y < 0;
-    final left = alignment.x < 0;
-    final side = BorderSide(color: LobbyProtoStyle.surface, width: m.px(4));
-    return SizedBox(
-      width: m.px(40),
-      height: m.px(40),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            top: top ? side : BorderSide.none,
-            bottom: top ? BorderSide.none : side,
-            left: left ? side : BorderSide.none,
-            right: left ? BorderSide.none : side,
-          ),
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(top && left ? m.px(14) : 0),
-            topRight: Radius.circular(top && !left ? m.px(14) : 0),
-            bottomLeft: Radius.circular(!top && left ? m.px(14) : 0),
-            bottomRight: Radius.circular(!top && !left ? m.px(14) : 0),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// 방 코드를 직접 넣는 화면입니다.
 class PhoneCodeStep extends StatelessWidget {
   const PhoneCodeStep({
@@ -669,9 +579,9 @@ class PhoneCodeStep extends StatelessWidget {
     required this.onBack,
     required this.onTapBoxes,
     required this.onEnter,
-    this.message,
-    this.messageIsError = false,
-    this.busy = false,
+    this.status = PhoneEnterStatus.idle,
+    this.errorMessage,
+    this.checkCode = false,
   });
 
   final String code;
@@ -679,15 +589,38 @@ class PhoneCodeStep extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onTapBoxes;
   final VoidCallback onEnter;
-  final String? message;
-  final bool messageIsError;
-  final bool busy;
+  final PhoneEnterStatus status;
+
+  /// 들어가지 못한 이유입니다. 코드를 고치거나 다시 누를 때까지 남겨 둡니다.
+  final String? errorMessage;
+
+  /// 코드가 틀려서 실패했는지입니다.
+  final bool checkCode;
+
+  /// 칸 아래에 쓰는 지금 상태입니다. 글자를 넣는 중에는 버튼이 알려 줍니다.
+  String? get _message => switch (status) {
+    PhoneEnterStatus.finding => PhoneLobbyText.enterFinding,
+    PhoneEnterStatus.joining ||
+    PhoneEnterStatus.success => PhoneLobbyText.codeOk,
+    _ when errorMessage != null => errorMessage,
+    _ when code.length < length => null,
+    PhoneEnterStatus.preparing => PhoneLobbyText.enterRestoring,
+    _ => PhoneLobbyText.enterHint,
+  };
+
+  Color get _messageColor => switch (status) {
+    PhoneEnterStatus.joining ||
+    PhoneEnterStatus.success => LobbyProtoStyle.successText,
+    PhoneEnterStatus.finding => LobbyProtoStyle.primary,
+    _ when errorMessage != null => LobbyProtoStyle.fresh,
+    _ => LobbyProtoStyle.primary,
+  };
 
   @override
   Widget build(BuildContext context) {
     final m = LobbyMetrics.of(context);
     final locale = Localizations.maybeLocaleOf(context);
-    final filled = code.length >= length;
+    final message = _message;
     return PhoneStepBody(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -758,23 +691,27 @@ class PhoneCodeStep extends StatelessWidget {
             ),
           ),
           SizedBox(height: m.px(14)),
-          if (message != null || !filled)
-            Text(
-              message ?? PhoneLobbyText.codeMoreCount(length - code.length),
-              style: LobbyProtoStyle.text(
-                m.px(14),
-                weight: FontWeight.w700,
-                color: messageIsError
-                    ? LobbyProtoStyle.fresh
-                    : LobbyProtoStyle.textMuted,
-                locale: locale,
+          if (message != null)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                message,
+                style: LobbyProtoStyle.text(
+                  m.px(LobbyEnterButtonSpec.messageFont),
+                  weight: FontWeight.w700,
+                  color: _messageColor,
+                  locale: locale,
+                ),
               ),
             ),
           const Spacer(),
-          PhonePrimaryButton(
+          PhoneEnterButton(
             key: const ValueKey('phone-code-enter'),
-            label: PhoneLobbyText.enter,
-            onPressed: filled && !busy ? onEnter : null,
+            status: status,
+            typed: code.length,
+            length: length,
+            checkCode: checkCode,
+            onEnter: onEnter,
           ),
         ],
       ),

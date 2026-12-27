@@ -17,8 +17,6 @@ import 'package:project00/preview/tablet_connection_error_preview.dart'
     as connection;
 import 'package:project00/preview/platform_announcement_theme_preview.dart'
     as announcement;
-import 'package:project00/preview/platform_room_code_theme_preview.dart'
-    as code;
 import 'package:project00/preview/platform_kick_theme_preview.dart' as kick;
 
 void main() {
@@ -47,7 +45,6 @@ void main() {
     'guide': guide.buildPlatformFirstLaunchThemePreview,
     'auth': auth.buildPlatformAuthThemePreview,
     'announcement': announcement.buildPlatformAnnouncementThemePreview,
-    'code': code.buildPlatformRoomCodeThemePreview,
     'kick': kick.buildPlatformKickThemePreview,
     'analytics': analytics.buildPlatformAnalyticsThemePreview,
     'room': room.buildTabletRoomPanelPreview,

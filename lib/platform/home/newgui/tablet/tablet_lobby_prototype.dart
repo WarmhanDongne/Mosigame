@@ -11,6 +11,7 @@ import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_float_field.dart';
 import 'package:project00/platform/home/newgui/common/lobby_float_painter.dart';
+import 'package:project00/platform/home/newgui/common/lobby_cover_motion.dart';
 import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_start_state.dart';
@@ -134,12 +135,17 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
   final LobbyFloatImages _floatImages = LobbyFloatImages();
 
   /// 떠다니는 캐릭터를 방 사람들과 맞춥니다.
+  ///
+  /// 게임이나 자리 배치가 로비를 완전히 덮으면 큰 캐릭터 그림을 놓습니다. 덮은
+  /// 화면이 걷히기 시작할 때 다시 읽으므로 돌아왔을 때는 그대로 보입니다.
   void _syncFloaters() {
+    final covered = !TickerMode.valuesOf(context).enabled;
     _float
       ..reduceMotion = MediaQuery.disableAnimationsOf(context)
       ..sync(widget.players, room: widget.roomCode);
     _floatImages.sync(<LobbyPlayerView>[
-      for (final floater in _float.floaters) floater.player,
+      if (!covered)
+        for (final floater in _float.floaters) floater.player,
     ], createLocalImageConfiguration(context));
   }
 
@@ -609,6 +615,16 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
     );
   }
 
+  /// 고른 표지는 설명 보기로 커지는 동안 영상을 불러 두고, 다 커지면 움직입니다.
+  /// 작아지기 시작하면 바로 멈춥니다.
+  LobbyCoverMotionPhase get _coverMotion => switch (_c.phase) {
+    TabletLobbyPhase.toDetail ||
+    TabletLobbyPhase.toStoreDetail => LobbyCoverMotionPhase.ready,
+    TabletLobbyPhase.detail ||
+    TabletLobbyPhase.storeDetail => LobbyCoverMotionPhase.playing,
+    _ => LobbyCoverMotionPhase.still,
+  };
+
   Widget _buildSphere(LobbyMetrics metrics) {
     final store = _storeMode;
     // 구에 붙는 표지·카드입니다. 화면 상태가 바뀔 때만 새로 만들고, 구가 도는
@@ -679,6 +695,7 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
               size: LobbySphereGeometry.tile,
               selected: isSelected,
               showPrice: store,
+              motion: isSelected ? _coverMotion : LobbyCoverMotionPhase.still,
             ),
           ),
         ),
@@ -871,7 +888,7 @@ class _BootDotsState extends State<_BootDots>
               child: Container(
                 width: m.px(10),
                 height: m.px(10),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: LobbyProtoStyle.primary,
                   shape: BoxShape.circle,
                 ),

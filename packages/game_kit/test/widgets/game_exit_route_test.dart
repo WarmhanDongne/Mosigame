@@ -47,9 +47,9 @@ void main() {
     expect(find.text('lobby'), findsOneWidget);
   });
 
-  for (final instantEntry in [false, true]) {
+  for (final coverEntry in [false, true]) {
     testWidgets('game exit uses the shared diagonal page wipe '
-        '(${instantEntry ? 'instant' : 'material'} entry)', (tester) async {
+        '(${coverEntry ? 'cover' : 'material'} entry)', (tester) async {
       late NavigatorState navigator;
       await tester.pumpWidget(
         MaterialApp(
@@ -62,8 +62,9 @@ void main() {
         ),
       );
 
-      final PageRoute<void> route = instantEntry
-          ? GameExitInstantPageRoute<void>(
+      final PageRoute<void> route = coverEntry
+          ? GameCoverEntryPageRoute<void>(
+              cover: (_) => const ColoredBox(color: Colors.black),
               pageBuilder: (_, _, _) =>
                   const Scaffold(body: Center(child: Text('game'))),
             )
@@ -73,7 +74,9 @@ void main() {
       expect(route.popGestureEnabled, isFalse);
       expect(route.popDisposition, RoutePopDisposition.doNotPop);
       expect(route.reverseTransitionDuration, MosiTransitions.exit);
-      if (instantEntry) expect(route.transitionDuration, Duration.zero);
+      if (coverEntry) {
+        expect(route.transitionDuration, MosiTransitions.coverLift);
+      }
       navigator.push(route);
       await tester.pumpAndSettle();
       expect(find.text('game'), findsOneWidget);

@@ -162,7 +162,6 @@ void main() {
     'eleven',
     'yut',
     'strategy_yut',
-    'strategy_yut_edition',
   ]) {
     testWidgets(
       '$id uses successful start lookup during remaining setup and survives rebuild',
@@ -430,8 +429,6 @@ class _Game extends TemplateGame {
   _Game(this.id);
   @override
   final String id;
-  @override
-  bool get usesDoorEntrance => id.contains('yut');
   int starts = 0;
   final startGate = Completer<void>.sync();
   PlayerLayoutModel? layout;

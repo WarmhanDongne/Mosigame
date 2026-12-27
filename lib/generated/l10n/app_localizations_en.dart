@@ -171,9 +171,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get howToPlay => 'How to play';
 
   @override
-  String get joinGroup => 'Join room';
-
-  @override
   String get reconnecting => 'Reconnecting';
 
   @override

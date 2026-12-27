@@ -119,25 +119,6 @@ class MosiGameArt {
     accent: Color(0xFFE1C990),
   );
 
-  static const strategyYutEdition = MosiGameArt(
-    id: 'strategy_yut_edition',
-    koreanName: '전략 윷놀이 에디션',
-    englishName: 'STRATEGY YUT · EDITION',
-    shelfTheme: MosiShelfTheme(
-      ground: Color(0xFF151E58),
-      fg: Color(0xFFF4E8CA),
-      fgDim: Color(0xB3F4E8CA),
-      deep: Color(0xFF0D143F),
-      btnBg: Color(0xFFC99A48),
-      btnFg: Color(0xFF111B55),
-      accA: Color(0xFFC99A48),
-      accB: Color(0xFFCF5A50),
-    ),
-    spineColor: Color(0xFF101747),
-    spineText: Color(0xFFF2D58F),
-    accent: Color(0xFFC99A48),
-  );
-
   static const russianRoulette = MosiGameArt(
     id: 'russian_roulette',
     koreanName: '러시안 룰렛',
@@ -198,7 +179,6 @@ class MosiGameArt {
     'final_call': finalCall,
     'yut': yut,
     'strategy_yut': strategyYut,
-    'strategy_yut_edition': strategyYutEdition,
     'russian_roulette': russianRoulette,
     'eleven': eleven,
   };
@@ -263,9 +243,7 @@ class MosiGameCover extends StatelessWidget {
         : artInfo.englishName;
     final imageUrl = fallbackImageUrl;
     Widget art;
-    if (gameId == 'yut' ||
-        gameId == 'strategy_yut' ||
-        gameId == 'strategy_yut_edition') {
+    if (gameId == 'yut' || gameId == 'strategy_yut') {
       art = _YutCoverArtwork(gameId: gameId, width: width, height: height);
     } else if (gameId == 'final_call') {
       // 코드로 그린 새 표지입니다. 300×400 판을 상자 크기에 맞춰 줄입니다.
@@ -377,12 +355,9 @@ class _YutCoverPainter extends CustomPainter {
       case 'yut':
         _paintYutClassicCover(canvas);
         _classicTitle(canvas);
-      case 'strategy_yut_edition':
-        _paintStrategyYutEditionCover(canvas);
-        _strategyText(canvas, edition: true);
       default:
         _paintStrategyYutCover(canvas);
-        _strategyText(canvas, edition: false);
+        _strategyText(canvas);
     }
     canvas.restore();
   }
@@ -431,8 +406,8 @@ class _YutCoverPainter extends CustomPainter {
     );
   }
 
-  void _strategyText(Canvas canvas, {required bool edition}) {
-    final ink = edition ? const Color(0xFF0B0A12) : const Color(0xFFEFE6D3);
+  void _strategyText(Canvas canvas) {
+    final ink = const Color(0xFFEFE6D3);
     final mark = TextStyle(
       fontFamily: 'SongMyung',
       fontFamilyFallback: _myeongjo,
@@ -446,39 +421,27 @@ class _YutCoverPainter extends CustomPainter {
       canvas,
       '청',
       const Offset(272, 152.3),
-      mark.copyWith(color: edition ? Colors.white : const Color(0xFF2A3654)),
+      mark.copyWith(color: const Color(0xFF2A3654)),
     );
-    final label = edition ? 'SPECIAL EDITION · 吉祥' : 'KOREAN TRADITIONAL GAME';
+    const label = 'KOREAN TRADITIONAL GAME';
     final caption = MosiFonts.playfair(
       size: 9.5,
-      color: edition ? const Color(0xFFC9B8FF) : const Color(0xFF5C6478),
+      color: const Color(0xFF5C6478),
       height: 1,
     ).copyWith(letterSpacing: 4, fontWeight: FontWeight.w600);
     _coverText(canvas, label, const Offset(150, 306), caption, maxWidth: 230);
 
-    // 제목은 언어에 맞추되 에디션도 `전략 윷놀이`만 씁니다.
     final title = GameLocale.select(
       ko: '전략 윷놀이',
       en: 'Strategy Yut',
       zhHans: '策略掷柶',
       zhHant: '策略擲柶',
     );
-    final gradient = edition
-        ? const LinearGradient(
-            colors: [
-              Color(0xFFC9B8FF),
-              Color(0xFFA9E8F0),
-              Color(0xFFF6C3DF),
-              Color(0xFFD9F2E4),
-              Color(0xFFB6C7FF),
-              Color(0xFFF3D2F0),
-            ],
-          )
-        : const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF2A3654), Color(0xFF1E2840)],
-          );
+    const gradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xFF2A3654), Color(0xFF1E2840)],
+    );
     final titleStyle = GameLocale.isEnglish
         ? MosiFonts.playfair(
             size: 32,
@@ -511,36 +474,10 @@ class _YutCoverPainter extends CustomPainter {
       const Offset(150, 366),
       MosiFonts.playfair(
         size: 10.5,
-        color: edition ? const Color(0xFFE6DCFF) : const Color(0xFF5C6478),
+        color: const Color(0xFF5C6478),
         height: 1,
       ).copyWith(letterSpacing: 5, fontWeight: FontWeight.w600),
       maxWidth: 220,
-    );
-    if (!edition) return;
-    canvas.save();
-    canvas.translate(258, 42);
-    canvas.rotate(math.pi / 4);
-    _coverText(
-      canvas,
-      'LIMITED',
-      Offset.zero,
-      MosiFonts.playfair(
-        size: 11,
-        color: const Color(0xFF0B0A12),
-        height: 1,
-      ).copyWith(letterSpacing: 3, fontWeight: FontWeight.w600),
-    );
-    canvas.restore();
-    _coverText(
-      canvas,
-      'No. 001',
-      const Offset(268, 384),
-      MosiFonts.playfair(
-        size: 8.5,
-        color: const Color(0xFFB9B0D6),
-        height: 1,
-      ).copyWith(letterSpacing: 1.5),
-      align: TextAlign.right,
     );
   }
 
@@ -632,7 +569,6 @@ class _CoverPainter extends CustomPainter {
         _paintFinal(canvas, displayName, englishName);
       case 'yut':
       case 'strategy_yut':
-      case 'strategy_yut_edition':
         _paintYut(canvas, gameId, displayName, englishName);
       case 'russian_roulette':
         _paintRussianRoulette(canvas, displayName, englishName);
@@ -1321,16 +1257,14 @@ void _paintYut(
   String displayName,
   String englishName,
 ) {
-  final edition = gameId == 'strategy_yut_edition';
   final strategy = gameId != 'yut';
   final art = MosiGameArt.of(gameId);
-  final ground = edition ? const Color(0xFF101747) : art.shelfTheme.ground;
-  final ink = edition ? const Color(0xFFF2D58F) : const Color(0xFFF5EEDC);
-  final line = edition ? const Color(0xFFC99A48) : const Color(0xFF203C42);
+  final ground = art.shelfTheme.ground;
+  final ink = const Color(0xFFF5EEDC);
+  final line = const Color(0xFF203C42);
   canvas.drawRect(const Rect.fromLTWH(0, 0, 300, 400), _fill(ground));
 
-  // Quiet Korean pattern around the title keeps the three covers related while
-  // the board geometry and palette distinguish the strategy edition.
+  // Quiet Korean pattern around the title keeps the two covers related.
   for (var i = -1; i < 5; i++) {
     final x = 28.0 + i * 62;
     canvas.drawCircle(
@@ -1371,7 +1305,7 @@ void _paintYut(
     const Rect.fromLTWH(35, 168, 230, 184),
     const Radius.circular(16),
   );
-  canvas.drawRRect(board, _fill(edition ? const Color(0xFF18235F) : ink));
+  canvas.drawRRect(board, _fill(ink));
   canvas.drawRRect(board, _stroke(line, 3));
   final track = Path()
     ..moveTo(150, 194)
@@ -1379,16 +1313,16 @@ void _paintYut(
     ..lineTo(150, 326)
     ..lineTo(64, 260)
     ..close();
-  canvas.drawPath(track, _stroke(edition ? ink : line, 5));
+  canvas.drawPath(track, _stroke(line, 5));
   canvas.drawLine(
     const Offset(64, 260),
     const Offset(236, 260),
-    _stroke(edition ? ink : line, 4),
+    _stroke(line, 4),
   );
   canvas.drawLine(
     const Offset(150, 194),
     const Offset(150, 326),
-    _stroke(edition ? ink : line, 4),
+    _stroke(line, 4),
   );
   for (final point in const [
     Offset(150, 194),
@@ -1397,8 +1331,8 @@ void _paintYut(
     Offset(64, 260),
     Offset(150, 260),
   ]) {
-    canvas.drawCircle(point, 9, _fill(edition ? line : art.accent));
-    canvas.drawCircle(point, 9, _stroke(edition ? ink : line, 2));
+    canvas.drawCircle(point, 9, _fill(art.accent));
+    canvas.drawCircle(point, 9, _stroke(line, 2));
   }
 
   for (var i = 0; i < 4; i++) {
@@ -1407,8 +1341,6 @@ void _paintYut(
     canvas.rotate((i - 1.5) * .08);
     final stickColor = !strategy && i == 0
         ? const Color(0xFFB83D37)
-        : edition
-        ? const Color(0xFFE6D2A2)
         : const Color(0xFFD7B878);
     final stick = RRect.fromRectAndRadius(
       const Rect.fromLTWH(0, -38, 16, 50),
@@ -1612,12 +1544,6 @@ String _localizedGameTitle(MosiGameArt art) => switch (art.id) {
     en: 'Strategy Yut',
     zhHans: '策略掷柶',
     zhHant: '策略擲柶',
-  ),
-  'strategy_yut_edition' => GameLocale.select(
-    ko: '전략 윷놀이 에디션',
-    en: 'Strategy Yut · Edition',
-    zhHans: '策略掷柶 · 特别版',
-    zhHant: '策略擲柶 · 特別版',
   ),
   'liars_poker' => GameLocale.select(
     ko: '라이어스 포커',
@@ -1827,7 +1753,7 @@ class MosiSeatTheme {
   final Color ring;
   final MosiSeatTeams? teams;
 
-  /// 플랫 테이블이 실제 테이블 그림의 '보이는 원'과 맞도록 하는 비율·위치입니다.
+  /// 자리 배치의 플랫 테이블 크기 비율과 세로 위치입니다.
   final double tableFit;
   final double tableDy;
 
@@ -1888,7 +1814,6 @@ class MosiSeatTheme {
     buttonFg: Color(0xFF121110),
     selected: Color(0xFFB3201F),
     ring: Color(0x99ECE3D0),
-    // 원탁 그림(layout_table.webp)의 테두리 지름이 그림 폭의 92%이고 가운데에 있습니다.
     tableFit: 0.92,
     tableDy: 0,
   );
@@ -1905,50 +1830,6 @@ class MosiSeatTheme {
     buttonFg: Color(0xFFF7F0E4),
     selected: Color(0xFFC9242A),
     ring: Color(0x99F7F0E4),
-  );
-
-  static const strategyYut = MosiSeatTheme(
-    ground: MosiColors.navy,
-    deep: MosiColors.navyDeepest,
-    table: MosiColors.violet,
-    dots: Color(0x14FFFFFF),
-    pill: Color(0x14FFFFFF),
-    pillLine: Color(0x99A4D65E),
-    button: MosiColors.lime,
-    buttonFg: MosiColors.navy,
-    selected: MosiColors.lime,
-    ring: Color(0x99A4D65E),
-    teams: MosiSeatTeams(
-      left: MosiSeatTeamSide(
-        nameKo: '청군',
-        nameEn: 'Blue Team',
-        nameZhHans: '青军',
-        nameZhHant: '青軍',
-        markKo: '청',
-        markEn: 'B',
-        markZhHans: '青',
-        markZhHant: '青',
-        accent: Color(0xFF71B0FF),
-        zone: Color(0x323478DF),
-        badge: Color(0xFF397DE7),
-        badgeFg: MosiColors.white,
-      ),
-      right: MosiSeatTeamSide(
-        nameKo: '백군',
-        nameEn: 'White Team',
-        nameZhHans: '白军',
-        nameZhHant: '白軍',
-        markKo: '백',
-        markEn: 'W',
-        markZhHans: '白',
-        markZhHant: '白',
-        accent: Color(0xFFFFF9E9),
-        zone: Color(0x20F7F4EC),
-        badge: Color(0xFFEAE7DF),
-        badgeFg: MosiColors.navy,
-      ),
-      divider: MosiColors.lime,
-    ),
   );
 
   /// 전략 윷놀이(한옥 마당): 마주 앉은 두 사람이 한 팀입니다. 짝수 자리가
@@ -2001,7 +1882,6 @@ class MosiSeatTheme {
     'liars_poker' => liarsPoker,
     'final_call' => finalCall,
     'strategy_yut' => hanokYut,
-    'strategy_yut_edition' => strategyYut,
     'russian_roulette' => russianRoulette,
     'eleven' => eleven,
     _ => fallback,

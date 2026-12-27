@@ -560,27 +560,16 @@ export function markPlayerEliminated(game: YutGameState, uid: string, now: numbe
   player.status = "eliminated";
   delete game.private[uid];
   const finishedClassic = pub.gameType === "yut" && (pub.finishOrder ?? []).includes(uid);
-  // 일반판에서 나간 사람의 말은 판에서 치웁니다. 팀 말은 남은 짝꿍이 이어서 씁니다.
+  // 일반판에서 나간 사람의 말은 판에서 치우고 남은 사람끼리 이어 갑니다.
   if (pub.gameType === "yut" && !finishedClassic) delete pub.pieces[uid];
   if (pub.gameType === "yut" && finishWhenRanked(game, now)) return;
   const alive = alivePlayers(game);
-  const teams = new Set(alive.map((entry) => entry.team));
-  if (alive.length < 2 || (pub.gameType !== "yut" && teams.size < 2)) {
+  // 전략판은 네 명이 윷을 하나씩 맡으므로 한 명만 나가도 끝냅니다(파이널콜과 같음).
+  if (alive.length < 2 || pub.gameType !== "yut") {
     finishYutGame(game, now, "insufficientPlayers");
     return;
   }
-  if (pub.gameType !== "yut" && pub.turnUid === uid) {
-    // 말을 옮길 사람이 나가면 남은 짝꿍이 이어서 옮깁니다.
-    pub.turnUid = alive.find((entry) => entry.team === pub.turnTeam)?.uid ?? pub.turnUid;
-    pub.preview = null;
-  }
-  if (pub.phase === "selecting") {
-    pub.choiceCount = alive.filter((entry) => game.private[entry.uid]?.choiceSubmitted).length;
-    pub.choiceUids = submittedUids(game);
-    resolveStrategyChoices(game, now);
-  } else if (pub.turnUid === uid) {
-    endTurn(game, now);
-  }
+  if (pub.turnUid === uid) endTurn(game, now);
   pub.revision += 1;
   pub.updatedAt = now;
   pub.turnDeadlineAt = pub.status === "playing" ? now + YUT_TURN_MS : null;

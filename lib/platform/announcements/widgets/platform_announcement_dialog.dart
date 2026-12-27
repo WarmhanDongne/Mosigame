@@ -84,7 +84,7 @@ class _PlatformAnnouncementDialog extends StatelessWidget {
                     tone: LobbyModalTone.season,
                     child: _SeasonIcon(asset: seasonalIcon),
                   )
-                : const LobbyModalBadge(
+                : LobbyModalBadge(
                     key: Key('platform-announcement-badge-notice'),
                     tone: LobbyModalTone.primary,
                     icon: Icons.campaign_outlined,

@@ -34,10 +34,8 @@ abstract final class PlatformPaints {
   static const lobbyCanvas = Color(0xFFF7F5FF);
   static const lobbySurface = Color(0xFFFFFFFF);
   static const lobbyText = Color(0xFF1E1B2E);
-  static const lobbyTextMuted = Color(0xA81E1B2E);
   static const lobbyPrimary = Color(0xFF5B47E0);
   static const lobbyPrimarySoft = Color(0xFFEEEAFE);
-  static const lobbyBorder = Color(0x1F5B47E0);
   static const lobbyShadow = Color(0x1F5B47E0);
   static const lobbyDarkSurface = Color(0xFF1E1B2E);
   static const lobbyCameraSurface = Color(0xFF4A5470);
@@ -46,6 +44,9 @@ abstract final class PlatformPaints {
   static const lobbyAway = Color(0xFFF2A93B);
   static const lobbyAwayText = Color(0xFF8A5200);
   static const lobbyFresh = Color(0xFFC81E33);
+
+  /// 키 컬러가 빨강인 행사에서 '시작할 수 없음'을 나타내는 회색입니다.
+  static const lobbyBlocked = Color(0xFF4B4550);
 
   /// 고른 게임 요약의 인원·시간 글자색입니다.
   static const lobbyMetaText = Color(0xFF4A4660);
@@ -112,9 +113,6 @@ abstract final class PlatformPaints {
   static const brandDeepAlpha00 = Color(0x003A22C8);
   static const brandDeepAlphaF2 = Color(0xF23A22C8);
   static const brandSoft = Color(0xFFD9D3FF);
-  static const codeDangerSoft = Color(0xFFFFE4E8);
-  static const codeWarningSoft = Color(0xFFFFF3C4);
-  static const codeWarningText = Color(0xFF9C8C1E);
   static const divider = Color(0xFFE4E1EE);
   static const exitPaper = Color(0xFFFFF8F5);
   static const guideDevice = Color(0xFF2A2825);
@@ -214,11 +212,9 @@ abstract final class PlatformPaints {
   static const whiteAlpha66 = Color(0x66FFFFFF);
   static const whiteAlpha77 = Color(0x77FFFFFF);
   static const whiteAlpha80 = Color(0x80FFFFFF);
-  static const whiteAlpha99 = Color(0x99FFFFFF);
   static const whiteAlphaBB = Color(0xBBFFFFFF);
   static const whiteAlphaCC = Color(0xCCFFFFFF);
   static const whiteAlphaD9 = Color(0xD9FFFFFF);
-  static const whiteAlphaE0 = Color(0xE0FFFFFF);
   static const whiteAlphaE6 = Color(0xE6FFFFFF);
 
   /// 알려진 원본 색상에 의존하지 않는 의미 기반 색상 진입점입니다.

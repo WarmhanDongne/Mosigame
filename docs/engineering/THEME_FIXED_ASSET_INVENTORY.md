@@ -19,12 +19,11 @@
 | `packages/game_final_call/lib/game_theme.dart` | 카드/팀 식별색과 브랜드 UI 색상 분리. |
 | `packages/game_liars_poker/lib/shared/widgets/card_face_view.dart` | 진실/거짓 및 카드 심볼의 의미. |
 | `packages/game_kit/lib/mosi_ui/mosi_game_art.dart` | 게임 표지 아트·로고 고유색. UI 배경/버튼과 별도. |
-| `packages/game_kit/lib/mosi_ui/mosi_game_art_yut_covers.dart` | 윷놀이 에디션 일러스트. 사용자 요청으로 개별 수정 보류. |
-| `packages/game_yut/lib/src/hanji.dart` | 한지/민화 재질·그림. 사용자 요청으로 개별 수정 보류. |
+| `packages/game_kit/lib/mosi_ui/mosi_game_art_yut_covers.dart` | 윷놀이·전략 윷놀이 표지 일러스트. 사용자 요청으로 개별 수정 보류. |
 
 ## 이미지/벡터 파일 전체 목록
 
-총 102개. 각 상대 경로는 저장소 루트 기준입니다.
+총 96개. 각 상대 경로는 저장소 루트 기준입니다.
 
 - `assets/images/button/google_g_logo.svg`
 - `assets/images/icons/app_icon.png`
@@ -70,8 +69,6 @@
 - `packages/game_eleven/test/shared/goldens/phone_parts.png`
 - `packages/game_eleven/test/shared/goldens/tablet_parts.png`
 - `packages/game_eleven/test/shared/goldens/tablet_tiles.png`
-- `packages/game_final_call/assets/games/final_call/images/layout/chair.webp`
-- `packages/game_final_call/assets/games/final_call/images/layout/table.webp`
 - `packages/game_final_call/assets/games/final_call/images/modal/modal_image_door.webp`
 - `packages/game_kit/assets/images/character/astronaut.webp`
 - `packages/game_kit/assets/images/character/bandage.webp`
@@ -95,8 +92,6 @@
 - `packages/game_kit/assets/images/character/welder.webp`
 - `packages/game_kit/assets/images/covers/strategy_yut_cover.png`
 - `packages/game_kit/assets/images/covers/strategy_yut_cover.svg`
-- `packages/game_kit/assets/images/covers/strategy_yut_edition_cover.webp`
-- `packages/game_kit/assets/images/covers/strategy_yut_edition_cover.svg`
 - `packages/game_kit/assets/images/covers/yut_cover.webp`
 - `packages/game_kit/assets/images/covers/yut_cover.svg`
 - `packages/game_kit/assets/images/phone_result/border_crown.webp`
@@ -108,26 +103,8 @@
 - `packages/game_liars_poker/assets/games/liars_poker/images/icons/icon_role.webp`
 - `packages/game_liars_poker/assets/games/liars_poker/images/icons/icon_role_phone.webp`
 - `packages/game_liars_poker/assets/games/liars_poker/images/icons/icon_setting.webp`
-- `packages/game_liars_poker/assets/games/liars_poker/images/layout/layout_chair.webp`
-- `packages/game_liars_poker/assets/games/liars_poker/images/layout/layout_table.webp`
 - `packages/game_liars_poker/assets/games/liars_poker/images/modal/modal_image_door.webp`
 - `packages/game_liars_poker/assets/games/liars_poker/images/other/stamp.webp`
-- `packages/game_russian_roulette/assets/games/russian_roulette/images/layout_chair.webp`
-- `packages/game_russian_roulette/assets/games/russian_roulette/images/layout_table.webp`
-- `packages/game_yut/assets/images/bg_holo_phone.webp`
-- `packages/game_yut/assets/images/bg_holo_tablet.webp`
-- `packages/game_yut/assets/images/board_holo.webp`
-- `packages/game_yut/assets/images/board_oak.webp`
-- `packages/game_yut/assets/images/button_book.webp`
-- `packages/game_yut/assets/images/button_coin.webp`
-- `packages/game_yut/assets/images/piece_blue.webp`
-- `packages/game_yut/assets/images/piece_green.webp`
-- `packages/game_yut/assets/images/piece_red.webp`
-- `packages/game_yut/assets/images/piece_white.webp`
-- `packages/game_yut/assets/images/stick_back.webp`
-- `packages/game_yut/assets/images/stick_back_backdo.webp`
-- `packages/game_yut/assets/images/stick_front.webp`
-- `packages/game_yut/assets/images/stick_front_backdo.webp`
 
 ## 원본 색상 리터럴이 존재하는 코드 파일 인덱스
 
@@ -141,9 +118,7 @@
 | `lib/platform/auth/widgets/first_launch_guide.dart` | 2 |
 | `lib/platform/home/phone/screens/phone_room_waiting.dart` | 5 |
 | `lib/platform/home/phone/widgets/phone_game_kick_notice.dart` | 16 |
-| `lib/platform/home/phone/widgets/phone_join_scanner.dart` | 4 |
 | `lib/platform/home/phone/widgets/phone_room_leave_transition.dart` | 2 |
-| `lib/platform/home/phone/widgets/room_code_entry.dart` | 5 |
 | `lib/platform/home/tablet/widgets/tablet_book_carousel.dart` | 1 |
 | `lib/platform/home/tablet/widgets/tablet_room_panel.dart` | 5 |
 | `lib/platform/startup/startup_splash.dart` | 3 |
@@ -219,9 +194,4 @@
 | `packages/game_russian_roulette/lib/src/tutorial.dart` | 2 |
 | `packages/game_template/lib/game_theme.dart` | 1 |
 | `packages/game_yut/lib/game_yut.dart` | 1 |
-| `packages/game_yut/lib/src/board.dart` | 7 |
-| `packages/game_yut/lib/src/hanji.dart` | 56 |
-| `packages/game_yut/lib/src/phone.dart` | 18 |
-| `packages/game_yut/lib/src/tablet.dart` | 10 |
 | `packages/game_yut/lib/src/theme.dart` | 41 |
-| `packages/game_yut/lib/src/widgets.dart` | 29 |

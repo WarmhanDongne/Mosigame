@@ -225,13 +225,11 @@ test("classic two-player game rolls, moves and passes the turn in both direction
   assert.equal(pub.phase, "rolling");
 });
 
-test("strategy products still require four players", () => {
-  for (const gameId of ["strategy_yut", "strategy_yut_edition"]) {
-    for (const count of [2, 3]) {
-      assert.throws(() => createYutGame(gameId, players.slice(0, count), 1000), {
-        code: "failed-precondition",
-      });
-    }
+test("strategy still requires four players", () => {
+  for (const count of [2, 3]) {
+    assert.throws(() => createYutGame("strategy_yut", players.slice(0, count), 1000), {
+      code: "failed-precondition",
+    });
   }
 });
 
@@ -353,14 +351,16 @@ test("classic: a leaver's pieces go away and the next seat plays", () => {
   assert.deepEqual(pub.finishOrder, ["a", "b"]);
 });
 
-test("strategy: when the mover leaves, the teammate takes over the move", () => {
+test("strategy: one leaver ends the game for everyone", () => {
   for (const phase of ["selecting", "moving"]) {
-    const game = strategyGame();
-    if (phase === "moving") reveal(game, 1);
-    assert.equal(game.public.turnUid, "a");
-    markPlayerEliminated(game, "a", 2500);
-    assert.equal(game.public.turnUid, "c");
-    assert.equal(game.public.phase, phase);
+    for (const uid of ["a", "b"]) {
+      const game = strategyGame();
+      if (phase === "moving") reveal(game, 1);
+      markPlayerEliminated(game, uid, 2500);
+      assert.equal(game.public.status, "finished");
+      assert.equal(game.public.finishReason, "insufficientPlayers");
+      assert.equal(game.public.players[uid].status, "eliminated");
+    }
   }
 });
 

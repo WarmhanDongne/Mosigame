@@ -3,6 +3,7 @@ import 'package:game_kit/sound/app_sounds.dart';
 import 'package:flutter/services.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/sound/sound_effects.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_brand.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
@@ -12,6 +13,7 @@ import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_enter_button.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_modals.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_room_steps.dart';
@@ -59,14 +61,14 @@ class PhoneLobbyPrototype extends StatefulWidget {
     this.scanner,
     this.profileRequired = false,
     this.showProfile = false,
-    this.codeMessage,
-    this.codeMessageIsError = false,
-    this.joining = false,
+    this.enterStatus = PhoneEnterStatus.idle,
+    this.enterError,
+    this.enterCheckCode = false,
     this.onAgreeTerms,
-    this.onScan,
     this.onOpenCode,
     this.onBackToScan,
     this.onSubmitCode,
+    this.onCodeChanged,
     this.onLeave,
     this.onLanguage,
     this.onSaveProfile,
@@ -95,21 +97,28 @@ class PhoneLobbyPrototype extends StatefulWidget {
   final String? languageCode;
   final int codeLength;
 
-  /// 실제 카메라 미리보기입니다.
+  /// 네모 안의 카메라입니다. 이 화면 위에 팝업이 뜨면 [TickerMode]를 꺼서
+  /// 카메라도 멈추게 합니다.
   final Widget? scanner;
 
   /// 프로필을 꼭 정해야 하는지입니다.
   final bool profileRequired;
   final bool showProfile;
-  final String? codeMessage;
-  final bool codeMessageIsError;
-  final bool joining;
+
+  /// 방 코드로 입장하는 진행 상태와 실패한 이유입니다.
+  final PhoneEnterStatus enterStatus;
+  final String? enterError;
+
+  /// 코드가 틀려서 실패했는지입니다.
+  final bool enterCheckCode;
 
   final VoidCallback? onAgreeTerms;
-  final VoidCallback? onScan;
   final VoidCallback? onOpenCode;
   final VoidCallback? onBackToScan;
   final ValueChanged<String>? onSubmitCode;
+
+  /// 코드를 고쳤습니다. 앞의 실패 안내를 지울 때 씁니다.
+  final VoidCallback? onCodeChanged;
   final VoidCallback? onLeave;
   final ValueChanged<LobbyLanguageOption>? onLanguage;
   final void Function(String nickname, String characterId)? onSaveProfile;
@@ -158,6 +167,10 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
   void didUpdateWidget(PhoneLobbyPrototype oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.step != widget.step) _animateTo(widget.step);
+    if (oldWidget.enterStatus != widget.enterStatus &&
+        widget.enterStatus == PhoneEnterStatus.error) {
+      SoundEffects.play(context, AppSounds.deny);
+    }
     if (oldWidget.nickname != widget.nickname && !widget.showProfile) {
       _draftNickname = widget.nickname;
       _nickController.text = widget.nickname;
@@ -194,6 +207,19 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
         _fading = false;
       });
     });
+  }
+
+  bool get _codeLocked =>
+      widget.enterStatus == PhoneEnterStatus.finding ||
+      widget.enterStatus == PhoneEnterStatus.joining ||
+      widget.enterStatus == PhoneEnterStatus.success;
+
+  void _submitCode() {
+    if (_code.length < widget.codeLength ||
+        widget.enterStatus != PhoneEnterStatus.idle) {
+      return;
+    }
+    widget.onSubmitCode?.call(_code);
   }
 
   @override
@@ -311,6 +337,13 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
     return widget.languages.first.short;
   }
 
+  Widget? get _scanner {
+    final scanner = widget.scanner;
+    if (scanner == null) return null;
+    final covered = widget.showProfile || _languageOpen || _leaveOpen;
+    return TickerMode(enabled: !covered, child: scanner);
+  }
+
   Widget _buildStep(BuildContext context, LobbyMetrics metrics) {
     switch (_shown) {
       case PhoneLobbyStep.boot:
@@ -329,8 +362,9 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
         );
       case PhoneLobbyStep.home:
         return PhoneScanStep(
-          scanner: widget.scanner,
-          onScan: () => widget.onScan?.call(),
+          scanner: _scanner,
+          message: widget.enterError,
+          messageIsError: widget.enterError != null,
           onEnterCode: () => widget.onOpenCode?.call(),
           collection: widget.collection,
           onChallenges: widget.onOpenChallenges,
@@ -341,12 +375,12 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
             PhoneCodeStep(
               code: _code,
               length: widget.codeLength,
-              busy: widget.joining,
-              message: widget.codeMessage,
-              messageIsError: widget.codeMessageIsError,
+              status: widget.enterStatus,
+              errorMessage: widget.enterError,
+              checkCode: widget.enterCheckCode,
               onBack: () => widget.onBackToScan?.call(),
               onTapBoxes: () => _codeFocus.requestFocus(),
-              onEnter: () => widget.onSubmitCode?.call(_code),
+              onEnter: _submitCode,
             ),
             // 글자는 보이지 않는 입력칸이 받고, 위의 칸들이 그려 줍니다.
             Positioned(
@@ -364,12 +398,20 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
                   inputFormatters: <TextInputFormatter>[
                     FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
                     TextInputFormatter.withFunction(
-                      (oldValue, newValue) =>
-                          newValue.copyWith(text: newValue.text.toUpperCase()),
+                      // 찾고 들어가는 동안에는 코드를 바꾸지 못합니다.
+                      (oldValue, newValue) => _codeLocked
+                          ? oldValue
+                          : newValue.copyWith(
+                              text: newValue.text.toUpperCase(),
+                            ),
                     ),
                   ],
-                  onChanged: (value) => setState(() => _code = value),
-                  onSubmitted: (value) => widget.onSubmitCode?.call(value),
+                  onChanged: (value) {
+                    if (value == _code) return;
+                    setState(() => _code = value);
+                    widget.onCodeChanged?.call();
+                  },
+                  onSubmitted: (_) => _submitCode(),
                 ),
               ),
             ),

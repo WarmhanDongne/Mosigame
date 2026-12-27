@@ -72,13 +72,7 @@ strategy_yut
 russian_roulette
 ```
 
-보류:
-
-```text
-strategy_yut_edition
-```
-
-registry에 있다는 이유로 보류 게임의 Firestore `enabled`를 켜지 않습니다. 공개 플래그는
+registry에 있다는 이유로 게임의 Firestore `enabled`를 켜지 않습니다. 공개 플래그는
 앱·Functions·rules·실기기·스토어 후보가 모두 준비된 뒤 별도 승인으로 변경합니다.
 
 ## 7. 스토어 후보

@@ -156,6 +156,39 @@ abstract final class YardMap {
   }
 }
 
+/// 캐릭터 말의 치수입니다.
+abstract final class YardPieceSpec {
+  /// 판 좌표 1을 캐릭터 그림 좌표 1로 바꾸는 비율입니다. 캐릭터 키가 약 1입니다.
+  static const artScale = .34;
+
+  /// 자리에서 기다리는 말은 줄여 이름표·화면 끝과 겹치지 않게 합니다.
+  static const waiting = .78;
+
+  /// 옆 칸의 말과 닿을 때 줄이는 한도입니다.
+  static const tight = .7;
+
+  /// 크기 1인 말이 차지하는 반지름입니다.
+  static const reach = .53;
+
+  /// 업은 말 [count]개가 한 칸에 모일 때의 크기입니다.
+  static double stacked(int count) => count > 2
+      ? .68
+      : count > 1
+      ? .8
+      : 1;
+
+  /// 업은 말의 자리입니다. 둘은 나란히, 셋은 삼각, 넷은 두 줄로 섭니다.
+  static (double, double) stackAt(int index, int count) => switch (count) {
+    < 2 => (0, 0),
+    2 => (index == 0 ? -.42 : .42, 0),
+    3 => const [(0.0, -.36), (-.37, .36), (.37, .36)][index % 3],
+    _ => (index.isOdd ? .37 : -.37, index > 1 ? .36 : -.36),
+  };
+
+  /// 이긴 캐릭터의 크기입니다.
+  static const winScale = 3.0;
+}
+
 /// 윷 하나의 모양입니다. 길이 방향이 x, 평평한 면이 +y입니다.
 abstract final class StickShape {
   static const length = 2.9;
@@ -422,39 +455,6 @@ class YutThrow {
     );
   }
 
-  static const _look = 1.5;
-
-  /// 카메라가 눕는 각도입니다. 윷이 떠 있는 동안 옆에서 보듯 기울었다 돌아옵니다.
-  double tiltAt(double t) => curve([
-    (0, 0),
-    (rise, .22),
-    (hang, .56),
-    (1.75, .58),
-    (settle - .25, .4),
-    (settle + .35, 0),
-  ], t);
-
-  double lookAt(double t) =>
-      _look *
-      curve([
-        (0, 0),
-        (hang, 1),
-        (1.7, .8),
-        (settle - .25, .3),
-        (settle + .35, 0),
-      ], t);
-
-  double distanceAt(double t) => curve([
-    (0, 13.74),
-    (rise, 13.3),
-    (hang, 12.7),
-    (1.7, 13.2),
-    (settle + .35, 13.74),
-  ], t);
-
-  double swingAt(double t) =>
-      curve([(0, 0), (hang, .12), (1.9, -.08), (settle + .35, 0)], t);
-
   (double, double) shakeAt(double t) {
     var x = 0.0, z = 0.0;
     for (final h in hits) {
@@ -511,8 +511,6 @@ class YutThrow {
         from += length;
       }
     }
-    // 높이 뜬 만큼 카메라 쪽으로 당겨 화면 가운데를 지킵니다.
-    z += math.max(0, h - _look * .6) * math.tan(tiltAt(t)) * .92;
     var roll = (s.flat ? 0 : math.pi) - s.sign * curve(s.spin, t) * _tau;
     var pitch = curve(s.flip, t) * _tau;
     var yaw = curve(s.yaw, t);

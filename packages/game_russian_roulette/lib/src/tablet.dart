@@ -121,17 +121,17 @@ class _RussianRouletteTabletScreenState
     super.dispose();
   }
 
-  /// 창호문이 완전히 열린 뒤부터 러시안 룰렛 자체 시작 연출 시간을 셉니다.
+  /// 표지가 다 걷힌 뒤부터 러시안 룰렛 자체 시작 연출 시간을 셉니다.
   ///
-  /// 라우트 아래의 게임 화면은 문이 닫힌 동안에도 먼저 만들어집니다. 이 시점을
-  /// 그대로 세면 총이 눕고 일어서는 앞부분이 문 뒤에서 소비되므로, 진입 전환이
+  /// 라우트 아래의 게임 화면은 표지에 덮인 동안에도 먼저 만들어집니다. 이 시점을
+  /// 그대로 세면 총이 눕고 일어서는 앞부분이 표지 뒤에서 소비되므로, 진입 전환이
   /// 끝나는 순간 연출 시계를 새 프레임에 다시 붙입니다. 전환이 없는 일반 라우트는
   /// 처음부터 [AnimationStatus.completed]라 기존 동작을 유지합니다.
   void _onRouteAnimationStatus(AnimationStatus status) {
     final completed = status == AnimationStatus.completed;
     if (_routeEntranceCompleted == completed) return;
     _routeEntranceCompleted = completed;
-    // 문이 닫히기 시작할 때만 기준 시각을 버립니다. 문이 완전히 열린
+    // 표지가 걷히기 시작할 때만 기준 시각을 버립니다. 다 걷힌
     // 순간에도 detach하면 다음 ticker 프레임은 기준 설정에만 쓰여 총 등장
     // 연출이 한 프레임 늦게 시작합니다. 전환 중에도 clock은 마지막 ticker
     // 시각을 기억하므로 완료 뒤 첫 프레임부터 안전하게 이어갈 수 있습니다.
@@ -780,18 +780,6 @@ class _RussianRouletteTabletScreenState
     return RouletteShowStage(
       model: model,
       names: {for (final p in game.players.values) p.uid: p.nickname},
-      roundText: rouletteText(
-        '${game.round}턴',
-        'Turn ${game.round}',
-        '第${game.round}回合',
-        '第${game.round}回合',
-      ),
-      aliveText: rouletteText(
-        '${game.aliveCount}명 생존',
-        '${game.aliveCount} alive',
-        '${game.aliveCount}人存活',
-        '${game.aliveCount}人存活',
-      ),
       banner: banner,
       bannerTone: tone,
       introMs: introMs,
@@ -810,11 +798,8 @@ class _RussianRouletteTabletScreenState
   String name(String? uid) => game.players[uid]?.nickname ?? '';
   switch (game.phase) {
     case 'selecting':
-      final n = '${game.choiceCount} / ${game.aliveCount}';
-      return (
-        rouletteText('몰래 고르는 중 $n', 'Choosing $n', '秘密选择中 $n', '秘密選擇中 $n'),
-        RouletteBannerTone.normal,
-      );
+      // 고르는 중인지는 자리 바닥이 어두워지는 것으로 보여 줍니다.
+      return ('', RouletteBannerTone.normal);
     case 'revealing':
       return (
         rouletteText('선택 공개', 'Reveal', '公开选择', '公開選擇'),
@@ -906,7 +891,7 @@ class RouletteWinActions extends StatelessWidget {
         RouletteShowColors.hud,
         RouletteShowColors.cream,
         onHome,
-        border: RouletteShowColors.tileOff,
+        border: RouletteShowColors.hudEdge,
       ),
       const SizedBox(width: 14),
       _button(
@@ -1307,6 +1292,8 @@ RouletteTabletFrame rouletteTabletFrame(
     bool badgeOn = false,
     double flip = 1,
     int? hitMs,
+    bool chosen = false,
+    double pickOn = 0,
   }) => RouletteSeatModel(
     key: p.uid,
     characterId: p.characterId,
@@ -1319,6 +1306,9 @@ RouletteTabletFrame rouletteTabletFrame(
     badgeOn: badgeOn,
     flip: flip,
     hitMs: hitMs,
+    chosen: chosen,
+    pick: game.actions[p.uid],
+    pickOn: pickOn,
   );
 
   switch (game.phase) {
@@ -1331,6 +1321,13 @@ RouletteTabletFrame rouletteTabletFrame(
         order.length,
       );
       final index = {for (var i = 0; i < order.length; i++) order[i].uid: i};
+      double open(RoulettePlayerView p) => Curves.easeOut.transform(
+        ((ms -
+                    RussianRouletteTiming.revealLead.inMilliseconds -
+                    index[p.uid]! * step) /
+                RussianRouletteTiming.pickFade.inMilliseconds)
+            .clamp(0.0, 1.0),
+      );
       return RouletteTabletFrame(
         desiredAim: aimOf(targetUid),
         wedgeOpacity: .35,
@@ -1349,6 +1346,7 @@ RouletteTabletFrame rouletteTabletFrame(
               seat(
                 p,
                 _actionState(game.actions[p.uid]),
+                pickOn: open(p),
                 flip:
                     ((ms -
                                 RussianRouletteTiming
@@ -1369,7 +1367,7 @@ RouletteTabletFrame rouletteTabletFrame(
                     : 0,
               )
             else
-              seat(p, RouletteSeatState.hidden),
+              seat(p, RouletteSeatState.hidden, chosen: true),
         ],
       );
     case 'rotating':
@@ -1386,6 +1384,12 @@ RouletteTabletFrame rouletteTabletFrame(
       final badges = {
         for (var i = 0; i < spinners.length; i++) spinners[i].uid: i + 1,
       };
+      // 공개한 색은 총이 돌기 시작한 뒤 잠깐 머물다 걷힙니다.
+      final left =
+          1 -
+          ((ms - RussianRouletteTiming.pickHold.inMilliseconds) /
+                  RussianRouletteTiming.pickFade.inMilliseconds)
+              .clamp(0.0, 1.0);
       return RouletteTabletFrame(
         desiredAim: aimOf(current),
         label: rouletteText('회전', 'Spin', '转动', '轉動'),
@@ -1401,6 +1405,7 @@ RouletteTabletFrame rouletteTabletFrame(
                 shield: game.actions[p.uid] == RouletteAction.shield
                     ? 1.0
                     : 0.0,
+                pickOn: left,
                 badge: badges[p.uid]?.toString(),
                 badgeOn: (badges[p.uid] ?? 99) <= done,
               ),
@@ -1457,6 +1462,7 @@ RouletteTabletFrame rouletteTabletFrame(
         ],
       );
     default:
+      bool chose(RoulettePlayerView p) => game.choiceUids.contains(p.uid);
       return RouletteTabletFrame(
         desiredAim: aimOf(targetUid),
         seats: [
@@ -1464,11 +1470,11 @@ RouletteTabletFrame rouletteTabletFrame(
             if (!p.alive)
               seat(p, RouletteSeatState.out)
             else if (p.uid == targetUid)
-              seat(p, RouletteSeatState.target)
+              seat(p, RouletteSeatState.target, chosen: chose(p))
             else if (p.shieldLocked)
-              seat(p, RouletteSeatState.locked)
+              seat(p, RouletteSeatState.locked, chosen: chose(p))
             else
-              seat(p, RouletteSeatState.waiting),
+              seat(p, RouletteSeatState.waiting, chosen: chose(p)),
         ],
       );
   }

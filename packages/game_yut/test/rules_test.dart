@@ -19,11 +19,10 @@ void main() {
   });
 
   test(
-    'classic Yut uses its catalog range; strategy variants stay four-player',
+    'classic Yut uses its catalog range; Strategy Yut stays four-player',
     () {
       expect(const YutGame().supportedPlayerCounts, isNull);
       expect(const StrategyYutGame().supportedPlayerCounts, [4]);
-      expect(const StrategyYutEditionGame().supportedPlayerCounts, [4]);
     },
   );
 

@@ -60,10 +60,6 @@ class $AssetsGamesLiarsPokerImagesGen {
   $AssetsGamesLiarsPokerImagesIconsGen get icons =>
       const $AssetsGamesLiarsPokerImagesIconsGen();
 
-  /// Directory path: assets/games/liars_poker/images/layout
-  $AssetsGamesLiarsPokerImagesLayoutGen get layout =>
-      const $AssetsGamesLiarsPokerImagesLayoutGen();
-
   /// Directory path: assets/games/liars_poker/images/modal
   $AssetsGamesLiarsPokerImagesModalGen get modal =>
       const $AssetsGamesLiarsPokerImagesModalGen();
@@ -154,23 +150,6 @@ class $AssetsGamesLiarsPokerImagesIconsGen {
     iconRolePhone,
     iconSetting,
   ];
-}
-
-class $AssetsGamesLiarsPokerImagesLayoutGen {
-  const $AssetsGamesLiarsPokerImagesLayoutGen();
-
-  /// File path: assets/games/liars_poker/images/layout/layout_chair.webp
-  AssetGenImage get layoutChair => const AssetGenImage(
-    'assets/games/liars_poker/images/layout/layout_chair.webp',
-  );
-
-  /// File path: assets/games/liars_poker/images/layout/layout_table.webp
-  AssetGenImage get layoutTable => const AssetGenImage(
-    'assets/games/liars_poker/images/layout/layout_table.webp',
-  );
-
-  /// List of all assets
-  List<AssetGenImage> get values => [layoutChair, layoutTable];
 }
 
 class $AssetsGamesLiarsPokerImagesModalGen {

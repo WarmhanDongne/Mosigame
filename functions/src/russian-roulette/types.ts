@@ -25,6 +25,8 @@ export interface RussianRoulettePublicState {
   /** 지금 단계가 시작된 서버 시각입니다. 휴대폰·태블릿이 같은 시점부터 연출을 셉니다. */
   phaseStartedAt?: number;
   choiceCount: number;
+  /** 이번 턴에 고른 사람입니다. 무엇을 골랐는지는 공개 전까지 private에만 둡니다. */
+  choiceUids?: string[];
   revealedActions: Record<string, RussianRouletteAction>;
   spinCount: number;
   shotBlocked: boolean | null;

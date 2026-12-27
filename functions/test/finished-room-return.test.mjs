@@ -194,7 +194,7 @@ test('동시 처리: 다시 하기가 먼저 처리된 일레븐은 퇴장이 �
 });
 
 test('이번 범위 밖 게임(윷놀이)은 결과 화면 퇴장으로 대기실에 돌아가지 않는다', () => {
-  for (const selectedGame of ['yut', 'strategy_yut', 'strategy_yut_edition']) {
+  for (const selectedGame of ['yut', 'strategy_yut']) {
     const room = {status: 'finished', selectedGame, game: {public: {status: 'finished'}},
       players: {player0: {role: 'player', status: 'active'}}};
     assert.equal(returnFinishedRoomIfInsufficient(room, true, 10), false, selectedGame);

@@ -26,7 +26,6 @@ flutter:
     - assets/games/liars_poker/images/button/
     - assets/games/liars_poker/images/cards/
     - assets/games/liars_poker/images/icons/
-    - assets/games/liars_poker/images/layout/
     - assets/games/liars_poker/images/modal/
     - assets/games/liars_poker/images/other/
     - assets/games/liars_poker/sounds/

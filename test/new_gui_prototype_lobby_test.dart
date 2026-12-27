@@ -6,6 +6,7 @@ import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere.dart';
 import 'package:project00/platform/home/newgui/common/lobby_start_state.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_enter_button.dart';
 import 'package:project00/platform/home/newgui/phone/phone_lobby_prototype.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_guide_layers.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_controller.dart';
@@ -226,7 +227,7 @@ void main() {
     expect(find.byKey(const ValueKey('lobby-start')), findsOneWidget);
     expect(find.byKey(const ValueKey('lobby-see-info')), findsOneWidget);
     expect(find.byKey(const ValueKey('lobby-menu-store')), findsOneWidget);
-    expect(find.text('K7M2Q'), findsWidgets);
+    expect(find.byKey(const ValueKey('lobby-room-code')), findsOneWidget);
   });
 
   group('게임 설명 전체 보기', () {
@@ -459,6 +460,67 @@ void main() {
     await tester.tap(enter);
     await tester.pump();
     expect(submitted, 'K7M2Q');
+  });
+
+  testWidgets('입장하기 버튼은 상태마다 글자가 바뀌고 준비됐을 때만 눌린다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var submitted = 0;
+    Future<void> show(
+      PhoneEnterStatus status, {
+      String? error,
+      bool checkCode = false,
+    }) async {
+      await tester.pumpWidget(
+        _app(
+          PhoneLobbyPrototype(
+            step: PhoneLobbyStep.code,
+            players: const <LobbyPlayerView>[],
+            enterStatus: status,
+            enterError: error,
+            enterCheckCode: checkCode,
+            onSubmitCode: (_) => submitted++,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    final enter = find.byKey(const ValueKey('phone-code-enter'));
+    await show(PhoneEnterStatus.idle);
+    expect(find.text('5글자 더 입력해요'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'K7M2Q');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('입장하기'), findsOneWidget);
+    expect(find.text('입장하기를 누르면 방을 찾아요'), findsOneWidget);
+
+    for (final (status, label, message) in const [
+      (PhoneEnterStatus.preparing, '잠시만 기다려 주세요', '참여하던 방이 있는지 확인하고 있어요'),
+      (PhoneEnterStatus.finding, '입장하는 중', '방을 찾는 중이에요'),
+      (PhoneEnterStatus.joining, '입장하는 중', '방을 찾았어요'),
+      (PhoneEnterStatus.success, '입장했어요', '방을 찾았어요'),
+    ]) {
+      await show(status);
+      expect(find.text(label), findsOneWidget, reason: '$status');
+      expect(find.text(message), findsOneWidget, reason: '$status');
+      await tester.tap(enter, warnIfMissed: false);
+    }
+
+    await show(PhoneEnterStatus.error, error: '없는 방', checkCode: true);
+    expect(find.text('코드를 다시 확인해 주세요'), findsOneWidget);
+    expect(find.text('없는 방'), findsOneWidget);
+    await tester.tap(enter);
+    await show(PhoneEnterStatus.error, error: '연결 실패');
+    expect(find.text('입장하지 못했어요'), findsOneWidget);
+    expect(submitted, 0);
+
+    // 버튼이 돌아온 뒤에도 이유는 남고 다시 누를 수 있습니다.
+    await show(PhoneEnterStatus.idle, error: '연결 실패');
+    expect(find.text('연결 실패'), findsOneWidget);
+    await tester.tap(enter);
+    expect(submitted, 1);
   });
 
   testWidgets('휴대폰 프로필 닉네임은 바깥 입력 박스만 표시한다', (tester) async {

@@ -82,6 +82,8 @@ class _RussianRouletteShowPreviewState
       'round': 1,
       'targetUid': 'u2',
       'choiceCount': 1,
+      if (phase == 'selecting' && _phase != 'intro')
+        'choiceUids': ['u1', if (_picked != null) _me],
       'spinCount': 2,
       'shotBlocked': _phase == 'blocked',
       if (hit) 'eliminatedUid': 'u2',
@@ -140,8 +142,6 @@ class _RussianRouletteShowPreviewState
                       names: {
                         for (final p in game.players.values) p.uid: p.nickname,
                       },
-                      roundText: '1턴',
-                      aliveText: '${game.aliveCount}명 생존',
                       banner: banner,
                       bannerTone: tone,
                       introMs: intro ? elapsed.inMilliseconds : null,

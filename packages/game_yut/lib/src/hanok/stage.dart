@@ -15,6 +15,10 @@ class YardPiece {
   V3 target;
   _Flight? _flight;
 
+  /// 지금 크기와 가려는 크기입니다. 업히거나 기다리거나 옆 말과 닿으면 줄어듭니다.
+  double size = 1;
+  double targetSize = 1;
+
   /// 시작 장면에서 아직 나오지 않았거나, 판을 다 돌아 나간 말은 그리지 않습니다.
   bool hidden = false;
   bool gone = false;
@@ -32,7 +36,8 @@ class YardPiece {
     return 4 * f * (1 - f);
   }
 
-  bool get _settled => (target - position).length < .004;
+  bool get _settled =>
+      (target - position).length < .004 && (targetSize - size).abs() < .004;
 }
 
 class _Flight {
@@ -169,6 +174,16 @@ class YardStage extends ChangeNotifier {
 
   /// 자리 번호마다 앉은 방향([YardMap.spotsFor])입니다.
   List<int> spots = const [];
+
+  /// 말의 머리가 향하는 화면 방향(라디안)입니다. 머리는 제 자리 바깥쪽, 발은
+  /// 가운데라서 맞은편에 앉은 사람들이 바로 봅니다.
+  static double upOf(int spot) => spot * math.pi / 4;
+
+  /// 말을 이름표보다 위에 그려도 되는지입니다. 윷이 떠 있거나 시작·결과 장면에서는
+  /// 윷과 어둠이 말을 덮어야 해서 마당과 함께 그립니다.
+  bool get piecesOnTop =>
+      shown != null && motion == null && opening == null && !celebrating;
+
   List<int> get sides => [for (final spot in spots) YardMap.sideOfSpot(spot)];
 
   /// 시작 장면입니다. 끝나면 null입니다.
@@ -289,7 +304,15 @@ class YardStage extends ChangeNotifier {
     final count = view.players.length;
     spots = YardMap.spotsFor(count, corners: corners);
     final alive = <String>{};
-    final stacked = <int, int>{};
+    final stacked = <int, int>{}, crowd = <int, int>{};
+    for (final list in view.pieces.values) {
+      for (final piece in list) {
+        if (piece.onBoard) {
+          crowd.update(piece.position, (n) => n + 1, ifAbsent: () => 1);
+        }
+      }
+    }
+    final standing = <(YardPiece, int)>[];
     view.pieces.forEach((owner, list) {
       if (view.teamOfOwner(owner) == null) return;
       final waiting = <int, int>{}, total = <int, int>{};
@@ -300,13 +323,14 @@ class YardStage extends ChangeNotifier {
       }
       for (final piece in list) {
         final (double, double) at;
-        var y = 0.0;
+        var size = 1.0;
         if (piece.finished) {
           at = YardMap.node(0);
         } else if (piece.ready) {
           final spot = keeperSpot(view, owner, piece.id);
           final index = waiting.update(spot, (n) => n + 1, ifAbsent: () => 0);
           at = YardMap.waiting(spot, index, total[spot]!);
+          size = YardPieceSpec.waiting;
         } else {
           final k = stacked.update(
             piece.position,
@@ -314,17 +338,24 @@ class YardStage extends ChangeNotifier {
             ifAbsent: () => 0,
           );
           final (x, z) = YardMap.node(piece.position);
-          y = k * .13;
-          at = (x + k * .36, z - k * .2);
+          final count = crowd[piece.position]!;
+          final (dx, dz) = YardPieceSpec.stackAt(k, count);
+          at = (x + dx, z + dz);
+          size = YardPieceSpec.stacked(count);
         }
         final key = '$owner:${piece.id}';
         alive.add(key);
-        final target = V3(at.$1, y, at.$2);
+        final target = V3(at.$1, 0, at.$2);
         final actor = pieces.putIfAbsent(
           key,
           () => YardPiece(owner, piece.id, target),
         );
-        actor.target = target;
+        actor
+          ..target = target
+          ..targetSize = size;
+        if (!piece.finished) {
+          standing.add((actor, piece.ready ? -1 : piece.position));
+        }
         if (jump || reduceMotion) actor.position = target;
         if (!piece.finished) {
           actor
@@ -338,7 +369,35 @@ class YardStage extends ChangeNotifier {
       }
     });
     pieces.removeWhere((key, _) => !alive.contains(key));
+    _makeRoom(standing);
+    if (jump || reduceMotion) {
+      for (final piece in pieces.values) {
+        piece.size = piece.targetSize;
+      }
+    }
     notifyListeners();
+  }
+
+  /// 옆 칸이나 대기석의 말과 닿으면 닿는 만큼 둘 다 줄입니다.
+  static void _makeRoom(List<(YardPiece, int)> standing) {
+    final sizes = [
+      for (final (a, node) in standing)
+        standing
+                .fold(1.0, (room, other) {
+                  final (b, at) = other;
+                  if (identical(a, b) || (node >= 0 && node == at)) return room;
+                  final d = (a.target - b.target).length;
+                  return math.min(
+                    room,
+                    d / (YardPieceSpec.reach * (a.targetSize + b.targetSize)),
+                  );
+                })
+                .clamp(YardPieceSpec.tight, 1.0) *
+            a.targetSize,
+    ];
+    for (final (i, (piece, _)) in standing.indexed) {
+      piece.targetSize = sizes[i];
+    }
   }
 
   void _advance() {
@@ -513,6 +572,7 @@ class YardStage extends ChangeNotifier {
     dt = dt.clamp(0, _maxDt);
     clock += dt;
     var moving = playing;
+    final grow = 1 - math.exp(-dt * 14);
     final thrown = motion;
     if (thrown != null && clearing > 0) {
       clearing += dt / _clearTime;
@@ -560,11 +620,15 @@ class YardStage extends ChangeNotifier {
       final i = math.min(u.floor(), n - 1), f = u - i;
       final a = walk.points[i], b = walk.points[i + 1], e = smooth(f);
       for (final (j, piece) in walk.pieces.indexed) {
-        piece.position = V3(
-          mix(a.$1, b.$1, e) + j * .36,
-          4 * .95 * f * (1 - f) + j * .13,
-          mix(a.$2, b.$2, e) - j * .2,
-        );
+        final count = walk.pieces.length;
+        final (dx, dz) = YardPieceSpec.stackAt(j, count);
+        piece
+          ..position = V3(
+            mix(a.$1, b.$1, e) + dx,
+            4 * .95 * f * (1 - f),
+            mix(a.$2, b.$2, e) + dz,
+          )
+          ..size += (YardPieceSpec.stacked(count) - piece.size) * grow;
       }
       if (walk.t >= n) {
         _walk = null;
@@ -608,10 +672,14 @@ class YardStage extends ChangeNotifier {
         moving = true;
       } else if (!piece._settled) {
         final k = 1 - math.exp(-dt * 16);
-        piece.position = piece.position + (piece.target - piece.position) * k;
+        piece
+          ..position = piece.position + (piece.target - piece.position) * k
+          ..size += (piece.targetSize - piece.size) * grow;
         moving = true;
       } else {
-        piece.position = piece.target;
+        piece
+          ..position = piece.target
+          ..size = piece.targetSize;
       }
     }
     if (jolt > 0) {

@@ -8,18 +8,13 @@ import 'package:game_yut/src/hanok/phone.dart';
 import 'package:game_yut/src/hanok/tablet.dart';
 import 'package:game_yut/src/service.dart';
 import 'package:game_yut/src/session.dart';
-import 'package:game_yut/src/tablet.dart';
 
 void main() {
   testWidgets('윷놀이 태블릿 화면은 대표 iPad·안드로이드 비율에서 넘치지 않는다', (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    for (final gameId in const [
-      'yut',
-      'strategy_yut',
-      'strategy_yut_edition',
-    ]) {
+    for (final gameId in const ['yut', 'strategy_yut']) {
       for (final size in const [
         Size(900, 600),
         Size(960, 600),
@@ -42,17 +37,11 @@ void main() {
               ).overrideWith(() => _YutTestSession(args)),
             ],
             child: MaterialApp(
-              home: gameId == 'strategy_yut_edition'
-                  ? YutTabletScreen(
-                      roomCode: 'SIZES',
-                      provider: _Room(),
-                      gameId: gameId,
-                    )
-                  : HanokTabletScreen(
-                      roomCode: 'SIZES',
-                      provider: _Room(),
-                      gameId: gameId,
-                    ),
+              home: HanokTabletScreen(
+                roomCode: 'SIZES',
+                provider: _Room(),
+                gameId: gameId,
+              ),
             ),
           ),
         );

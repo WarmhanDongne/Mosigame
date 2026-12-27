@@ -354,7 +354,7 @@ class MosiColorTheme extends ThemeExtension<MosiColorTheme> {
       return withSourceAlpha(surface);
     }
 
-    // 윷놀이 공통 팔레트: 한지·에디션의 화면 색은 특별일 키 컬러에
+    // 윷놀이 공통 팔레트: 한지 화면 색은 특별일 키 컬러에
     // 연결하고, 말·카드 일러스트 안의 픽셀 색상은 변경하지 않습니다.
     if (sameRgb(color, const Color(0xFF2B4C8C)) ||
         sameRgb(color, const Color(0xFF18305E)) ||

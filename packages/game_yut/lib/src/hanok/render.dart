@@ -30,31 +30,24 @@ class YardCamera {
     );
   }
 
-  /// 태블릿 판을 내려다보는 카메라입니다. 던지는 동안에는 [motion]을 따라 기울어집니다.
+  /// 태블릿 판을 똑바로 내려다보는 카메라입니다. 던지는 동안에도 움직이지 않고,
+  /// 윷이 하늘로 떠올라 가까워졌다가 떨어집니다. 떨어질 때 살짝 흔들립니다.
   factory YardCamera.board(Size size, YutThrow? motion, double t) {
     // 시안은 1180×820입니다. 더 좁은 화면에서도 좌우 팀 띠가 잘리지 않게 물러납니다.
     const design = 1180 / 820;
     final aspect = size.width / math.max(1, size.height);
     final far = 1.065 * math.max(1, design / aspect);
-    final tilt = motion?.tiltAt(t) ?? 0;
-    final look = motion?.lookAt(t) ?? 0;
-    final distance = (motion?.distanceAt(t) ?? 13.74) * far;
-    final swing = motion?.swingAt(t) ?? 0;
     final (sx, sz) = motion?.shakeAt(t) ?? (0.0, 0.0);
     return YardCamera.look(
       size: size,
-      eye: V3(
-        math.sin(swing) * math.sin(tilt) * distance +
-            math.sin(swing) * 1.2 +
-            sx,
-        look + math.cos(tilt) * distance,
-        math.sin(tilt) * distance + .0001 + sz,
-      ),
-      target: V3(sx, look, sz),
-      up: V3(0, math.sin(tilt), -math.cos(tilt)),
+      eye: V3(sx, _height * far, sz + .0001),
+      target: V3(sx, 0, sz),
+      up: const V3(0, 0, -1),
       fov: 40 * math.pi / 180,
     );
   }
+
+  static const _height = 13.74;
 
   /// 휴대폰 속 윷을 마주 보는 카메라입니다.
   factory YardCamera.phone(Size size, {double distance = 13.2, double y = 0}) =>
@@ -715,13 +708,15 @@ abstract final class YutStartLabel {
 
 /// 캐릭터 말입니다. 색 받침 위에 캐릭터가 서 있습니다.
 ///
-/// [jump]는 제자리에서 뛴 높이(0~1), [scale]은 1이 판 위의 크기입니다.
+/// [jump]는 제자리에서 뛴 높이(0~1), [scale]은 1이 판 위의 크기입니다. [up]은 화면에서
+/// 머리가 향하는 방향(라디안)입니다.
 void paintPiece(
   Canvas canvas,
   YardCamera camera,
   V3 position, {
   required String characterId,
   required Color color,
+  double up = -math.pi / 2,
   double jump = 0,
   double scale = 1,
   double breath = 0,
@@ -754,7 +749,13 @@ void paintPiece(
   }
   disc(.085, .41, color);
   disc(.088, .345, HanokColors.cream, stroke: .032);
-  final foot = position + V3(0, .1 + jump * .5, .3 * scale);
+  final foot =
+      position +
+      V3(
+        -math.cos(up) * .3 * scale,
+        .1 + jump * .5,
+        -math.sin(up) * .3 * scale,
+      );
   final unit = camera.scaleAt(foot);
   if (jump > 0) {
     final ground = position + V3(0, .09, .1);
@@ -772,23 +773,20 @@ void paintPiece(
     characterId: characterId,
     foot: camera.project(foot),
     unit: unit * YardPieceSpec.artScale,
+    up: up,
     scale: scale,
     stretch: breath,
     blink: blink,
   );
 }
 
-/// 캐릭터 말의 치수입니다.
-abstract final class YardPieceSpec {
-  /// 판 좌표 1을 캐릭터 그림 좌표 1로 바꾸는 비율입니다. 캐릭터 키가 약 1입니다.
-  static const artScale = .34;
-
-  /// 이긴 캐릭터의 크기입니다.
-  static const winScale = 3.0;
-}
-
 /// 말이 바닥에 남기는 그림자입니다.
-void paintPieceShadow(Canvas canvas, YardCamera camera, V3 position) {
+void paintPieceShadow(
+  Canvas canvas,
+  YardCamera camera,
+  V3 position, {
+  double scale = 1,
+}) {
   final ground = V3(
     position.x + .1 + position.y * .33,
     0,
@@ -798,8 +796,8 @@ void paintPieceShadow(Canvas canvas, YardCamera camera, V3 position) {
   canvas.drawOval(
     Rect.fromCenter(
       center: camera.project(ground),
-      width: .88 * unit,
-      height: .88 * unit * camera.floorSquash,
+      width: .88 * unit * scale,
+      height: .88 * unit * scale * camera.floorSquash,
     ),
     Paint()
       ..color = HanokColors.shade.withValues(

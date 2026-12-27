@@ -1,5 +1,6 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/theme/platform_paints.dart';
 
 /// 도전과제·상점·결제 요청 화면의 치수와 색입니다(디자인 캔버스 시안 px).
@@ -66,14 +67,14 @@ abstract final class LobbyCollectionSpec {
   /// 캐릭터마다 다른 바탕색입니다. 얼굴 그림의 동그라미와 같은 색입니다.
   static Color tint(String characterId) =>
       PlatformPaints.lobbyCharacterTints[characterId] ??
-      PlatformPaints.lobbyPrimarySoft;
+      LobbyProtoStyle.primarySoft;
 
   /// 아직 풀지 않은 캐릭터의 바탕입니다.
   static const Color lockedTint = PlatformPaints.lobbyLockedTint;
 
   /// 해금할 때 터지는 색종이입니다.
-  static const List<Color> burstColors = <Color>[
-    PlatformPaints.lobbyPrimary,
+  static List<Color> get burstColors => <Color>[
+    LobbyProtoStyle.primary,
     PlatformPaints.lobbyAway,
     PlatformPaints.lobbyNoticeRose,
     PlatformPaints.lobbySuccess,

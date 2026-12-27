@@ -74,7 +74,12 @@ abstract final class FinalCallShowSpec {
   static const publicX = 1.6;
   static const handScale = .5;
   static const openScale = .82;
-  static const tagOut = 2.0;
+
+  /// 이름표가 자리에서 가운데 쪽으로 들어온 거리입니다(발밑).
+  static const nameIn = .56;
+
+  /// CALL!과 점수가 자리 옆으로 나간 거리입니다.
+  static const tagSide = 2.1;
 }
 
 /// 새 무대 연출의 길이입니다. 서버 진행과 무관한 화면 전용 값입니다.
