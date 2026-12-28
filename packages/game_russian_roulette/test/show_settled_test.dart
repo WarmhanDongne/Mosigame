@@ -42,12 +42,19 @@ RouletteStageModel _model({
   ],
 );
 
+const _screen = Size(1194, 834);
+
 /// 눈에 띄게 다른 화소 수입니다. 가장자리의 반올림 차이(4 이하)는 세지 않습니다.
-int _differences(Uint8List a, Uint8List b) {
+/// [except] 안쪽은 견주지 않습니다.
+int _differences(Uint8List a, Uint8List b, {List<Rect> except = const []}) {
   expect(a.length, b.length);
+  final width = _screen.width.toInt();
   var count = 0;
   for (var i = 0; i < a.length; i++) {
-    if ((a[i] - b[i]).abs() > 4) count += 1;
+    if ((a[i] - b[i]).abs() <= 4) continue;
+    final pixel = i ~/ 4;
+    final at = Offset((pixel % width) + .5, (pixel ~/ width) + .5);
+    if (!except.any((rect) => rect.contains(at))) count += 1;
   }
   return count;
 }
@@ -97,7 +104,7 @@ void main() {
   }
 
   testWidgets('한 번 그려 둔 판은 매번 그린 판과 같고, 바뀐 값도 바로 보인다', (tester) async {
-    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.physicalSize = _screen;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
@@ -146,11 +153,22 @@ void main() {
       await show(tester, const ValueKey('reused'), _model());
       await settle(tester);
       await show(tester, const ValueKey('reused'), model);
+      // 이름표는 총이 겨누면 서서히 금색이 되므로, 바뀐 직후에는 판만 견줍니다.
+      final tags = find.byType(AnimatedContainer);
+      expect(tags, findsNWidgets(model.seats.length));
       expect(
-        _differences(await shot(tester), expected),
+        _differences(
+          await shot(tester),
+          expected,
+          except: [
+            for (var i = 0; i < model.seats.length; i++)
+              tester.getRect(tags.at(i)).inflate(1),
+          ],
+        ),
         0,
         reason: '$name: 바뀐 직후',
       );
+      await tester.pump(const Duration(milliseconds: 250));
       await settle(tester);
       expect(
         _differences(await shot(tester), expected),

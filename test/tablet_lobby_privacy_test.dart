@@ -12,6 +12,8 @@ import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_top_bar
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'system_map/shot_support.dart';
+
 /// 태블릿에는 프로필 화면이 없어, 첫 동의 팝업 뒤에는 로비 위쪽 메뉴에서만 익명
 /// 통계 동의를 바꿀 수 있습니다.
 void main() {
@@ -131,6 +133,9 @@ void main() {
       testWidgets('메뉴와 팝업이 넘치지 않는다 · $locale · ${size.width.toInt()}', (
         tester,
       ) async {
+        // 테스트 기본 글꼴은 글자가 모두 정사각형이라 영어가 실제보다 훨씬 넓습니다.
+        // 넘침은 앱 글꼴로 재야 합니다.
+        await loadSystemMapFonts(tester);
         final store = AnalyticsConsentStore(accountScope: () => 'tablet');
         await pumpBar(
           tester,

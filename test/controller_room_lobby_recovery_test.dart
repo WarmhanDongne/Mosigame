@@ -29,6 +29,17 @@ import 'package:project00/platform/announcements/widgets/platform_announcement_h
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// 태블릿 로비 위쪽에 보이는 방 코드입니다. 글자마다 칸이 나뉘어 있어 이어서 읽습니다.
+String _shownRoomCode(WidgetTester tester) => tester
+    .widgetList<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('lobby-room-code')),
+        matching: find.byType(Text),
+      ),
+    )
+    .map((letter) => letter.data)
+    .join();
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   TestFirebaseCoreHostApi.setUp(MockFirebaseApp());
@@ -168,7 +179,7 @@ void main() {
     expect(provider.roomCode, 'NEW12');
     expect(find.byType(AppStartupSurface), findsNothing);
     expect(find.byType(NewGuiTabletLobby), findsOneWidget);
-    expect(find.text('NEW12'), findsWidgets);
+    expect(_shownRoomCode(tester), 'NEW12');
     expect(readyCalls, 1);
   });
 
@@ -302,7 +313,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 20));
 
     expect(provider.roomCode, 'NEW12');
-    expect(find.text('NEW12'), findsWidgets);
+    expect(_shownRoomCode(tester), 'NEW12');
     expect(find.text('기존 방 종료'), findsNothing);
     // 새 방 화면이 소유한 heartbeat·상태 구독을 실제 화면 이탈처럼 정리합니다.
     await tester.pumpWidget(const SizedBox.shrink());
