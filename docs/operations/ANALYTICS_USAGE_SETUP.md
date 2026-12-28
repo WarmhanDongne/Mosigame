@@ -33,6 +33,11 @@
 - 올리는 방법: 임시 폴더에 이 저장소 `public/`을 풀고 `operations/`만 `Mosigame_Management/site/`로
   바꾼 뒤 `firebase.test.json`의 `hosting` 설정으로 배포합니다. `sound-lab/`, `*-preview.html`,
   `js/preview*.js`는 뺍니다. 2026-12-25 이전으로 되돌릴 버전은 `48bf7c43f90f5032`입니다.
+- 2026-12-28 15:39 KST에 시즌 테마 설날·벚꽃 봄·추석과 새 로비 그림을 더해 다시 올렸습니다(버전
+  `d45f8257d42e3837`). 바탕은 그때 TEST에 있던 화면이라 서버 집계도 그대로 있습니다. 원본은
+  `Mosigame_Management`의 `jinsung_season_themes` 브랜치이며 실제 운영페이지에는 아직 없습니다.
+- 운영페이지는 켜지 않은 새 테마를 보내지 않습니다. 그래서 새 테마를 모르는 본 서버에도 기존 세 테마를
+  저장할 수 있습니다. 본 서버에서 새 테마를 켜려면 `updateSeasonalThemes`를 먼저 배포해야 합니다.
 
 ## 연결 점검 결과 (2026-12-25)
 
