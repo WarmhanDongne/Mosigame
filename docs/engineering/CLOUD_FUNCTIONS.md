@@ -1,5 +1,26 @@
 # Cloud Functions 정리
 
+## 2026-12-28 — 룰렛 고른 자리·전략 윷놀이 퇴장·시즌 테마 6종·에디션 삭제 (TEST 배포, 운영 배포 전)
+
+- `game_russian_roulette_*`: 공개 상태에 이번 턴에 고르기를 마친 사람 `choiceUids`를 더합니다. 무엇을
+  골랐는지는 공개 전까지 `private`에만 있습니다.
+- `game_yut_*`: 전략 윷놀이는 한 명만 나가도 게임을 끝냅니다. 일반 윷놀이는 남은 사람끼리 이어 갑니다.
+- `updateSeasonalThemes`: `seollal`·`chuseok`·`spring`을 더했습니다. 옛 운영페이지처럼 세 행사만 보내면
+  새 행사는 꺼진 것으로 봅니다.
+- `strategy_yut_edition`을 게임 ID, 중단 처리, 통계 목록에서 뺐습니다. 이 ID로 부르면 거절합니다.
+- 함수 이름과 개수(108개), Realtime Database·Firestore·Storage 규칙은 그대로입니다.
+
+### TEST 배포 기록 (2026-12-28 15:23 KST)
+
+- `ban-pick-simulator`에 커밋 `44444c39`의 함수 108개를 올렸습니다.
+  `npm --prefix functions run deploy:test -- --project=ban-pick-simulator`: PASS, exit 0.
+- 도중에 `Quota Exceeded`가 났지만 CLI가 다시 시도해 108개가 모두 성공했습니다. 배포 뒤 108개가 모두
+  ACTIVE이며 같은 source hash입니다.
+- 로그인 없이 부른 `updateSeasonalThemes`는 `UNAUTHENTICATED`, `command` 없이 부른 묶음 함수 6개는
+  `UNIMPLEMENTED`로 거절합니다.
+- 규칙, TEST 운영페이지, Firestore의 게임 목록·묶음 상품 문서는 바꾸지 않았습니다.
+- 운영 `project0000-ec01e`에는 올리지 않았습니다. 실기기에서 새 동작은 아직 확인하지 않았습니다.
+
 ## 2026-12-25 — 게임마다 함수 하나·서버 판 수·튜토리얼 기록 이전 (TEST 배포, 운영 배포 전)
 
 ### 게임 명령을 싱가포르 함수 하나로
