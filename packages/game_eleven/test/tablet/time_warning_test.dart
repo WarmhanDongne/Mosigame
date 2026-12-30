@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_kit/shared/widgets/time_up_warning.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
-import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
 import 'screen_fixtures.dart';
 
@@ -16,13 +15,11 @@ Widget _host(int elapsedMs) => MaterialApp(
         ElevenTabletScreen.t04FirstChoosing,
         elapsedMs: elapsedMs,
       ),
-      screen: ElevenTabletScreen.t04FirstChoosing,
       onPick: (_) {},
       onRules: () {},
       onSettings: () {},
       onRestart: () {},
       onHome: () {},
-      animate: false,
     ),
   ),
 );

@@ -17,7 +17,6 @@ import 'package:game_eleven/shared/models/game_state.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
-import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
 import 'package:game_kit/core/time/server_clock.dart';
 import 'package:project00/preview/support/preview_chrome.dart';
@@ -116,10 +115,7 @@ class _TimeWarningPreviewState extends State<_TimeWarningPreview> {
                     deadline: _deadline,
                     myTurn: _myTurn,
                   ),
-                  _Device.tablet => _TabletStage(
-                    deadline: _deadline,
-                    animate: !_reduceMotion,
-                  ),
+                  _Device.tablet => _TabletStage(deadline: _deadline),
                 },
               ),
             ),
@@ -187,12 +183,11 @@ class _PhoneStage extends StatelessWidget {
   );
 }
 
-/// 태블릿 1194×834 T04(선공 고르는 중) 실제 보드. 링과 화면 번쩍임을 함께 봅니다.
+/// 태블릿 1194×834 선공 고르는 중 실제 보드. 시간 선과 화면 번쩍임을 함께 봅니다.
 class _TabletStage extends StatelessWidget {
-  const _TabletStage({required this.deadline, required this.animate});
+  const _TabletStage({required this.deadline});
 
   final int deadline;
-  final bool animate;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -202,13 +197,11 @@ class _TabletStage extends StatelessWidget {
         height: 834,
         child: ElevenTabletBoardView(
           game: _tabletGame(deadline),
-          screen: ElevenTabletScreen.t04FirstChoosing,
           onPick: (_) {},
           onRules: () {},
           onSettings: () {},
           onRestart: () {},
           onHome: () {},
-          animate: animate,
         ),
       ),
     ),

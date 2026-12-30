@@ -117,6 +117,10 @@ Future<_Controller> _openGame(
   String finishReason = 'winner',
   bool endSucceeds = true,
 }) async {
+  // 상판 캐릭터는 계속 숨 쉬므로 pumpAndSettle이 끝나도록 동작 줄이기로 연다.
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.binding.setSurfaceSize(const Size(1366, 1024));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final service = _Service();

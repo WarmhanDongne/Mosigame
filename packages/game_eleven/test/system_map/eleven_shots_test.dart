@@ -12,10 +12,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/phone/noir_view.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
-import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
-import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
 
 import '../phone/screen_fixtures.dart';
@@ -56,14 +54,6 @@ final _stages = <String, (ElevenTabletScreen, PhoneCase, Map<String, int>)>{
   'final': (ElevenTabletScreen.t13Final, _phone('P09'), {'a': 6, 'b': 4}),
   // 무승부: 11라운드가 끝나 점수가 같습니다.
   'game_draw': (ElevenTabletScreen.t13Draw, _phone('P10'), {'a': 5, 'b': 5}),
-};
-
-/// 결과 연출(카드 모으기 → 문구 → 복귀) 중 결과 문구가 크게 떠 있는 시점입니다.
-/// 연출 없이 그리면 문구가 사라진 뒤 상태라 단계 내용이 드러나지 않습니다.
-/// `SYSTEM_MAP_SCAN=1`이면 0.2초 간격 프레임을 build/system_map_scan에 남깁니다.
-const _resultAt = {
-  'result': (ElevenResultTimeline.round, 2000),
-  'early_end': (ElevenResultTimeline.end, 4000),
 };
 
 PhoneCase _phone(String id) => phoneCases.firstWhere((c) => c.id == id);
@@ -109,38 +99,18 @@ void main() {
     testWidgets('ELEVEN 시스템 맵 · 태블릿 · $stage', (tester) async {
       _device(tester, const Size(1194, 834));
       final game = _korean(tabletFixture(tablet), scores);
-      final result = _resultAt[stage];
-      Widget board(int? ms) => _host(
-        ElevenTabletBoardView(
-          key: ValueKey(ms),
-          game: game,
-          screen: tablet,
-          animate: false,
-          resultClock: ms == null
-              ? null
-              : AlwaysStoppedAnimation(
-                  ms / ElevenV2ResultTimeline.total(result!.$1).inMilliseconds,
-                ),
-          resultTimeline: result?.$1 ?? ElevenResultTimeline.round,
-          onPick: (_) {},
-          onRules: () {},
-          onSettings: () {},
-          onRestart: () {},
-          onHome: () {},
+      await tester.pumpWidget(
+        _host(
+          ElevenTabletBoardView(
+            game: game,
+            onPick: (_) {},
+            onRules: () {},
+            onSettings: () {},
+            onRestart: () {},
+            onHome: () {},
+          ),
         ),
       );
-      if (result != null && Platform.environment['SYSTEM_MAP_SCAN'] == '1') {
-        final total = ElevenV2ResultTimeline.total(result.$1).inMilliseconds;
-        for (var ms = 0; ms <= total; ms += 200) {
-          await tester.pumpWidget(board(ms));
-          await _capture(
-            tester,
-            ms.toString().padLeft(5, '0'),
-            dir: '../../build/system_map_scan/eleven_tablet_$stage',
-          );
-        }
-      }
-      await tester.pumpWidget(board(result?.$2));
       await _capture(tester, 'eleven_tablet_$stage');
     });
 

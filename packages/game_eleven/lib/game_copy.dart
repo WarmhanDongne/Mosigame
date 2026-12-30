@@ -186,6 +186,14 @@ abstract final class ElevenScreenCopy {
     zhHant: '最終比分',
   );
 
+  /// 일찍 끝난 판의 머리 라벨 “조기 종료 · 최종 점수”.
+  static String get finalScoreEarly => GameLocale.select(
+    ko: '조기 종료 · 최종 점수',
+    en: 'Early end · Final score',
+    zhHans: '提前结束 · 最终比分',
+    zhHant: '提前結束 · 最終比分',
+  );
+
   /// 버튼 “다시하기”.
   static String get restart => GameLocale.select(
     ko: '다시하기',
@@ -566,6 +574,49 @@ abstract final class ElevenScreenCopy {
   static String get firstMark =>
       GameLocale.select(ko: '선공', en: 'First', zhHans: '先手', zhHant: '先手');
 
+  /// 후공 도장: “후공”.
+  static String get secondMark =>
+      GameLocale.select(ko: '후공', en: 'Second', zhHans: '后手', zhHant: '後手');
+
+  // --- v3 태블릿 뽑기 표 -------------------------------------------------------
+  /// 뽑을 사람 쪽 표: “카드를 한 장 고르세요”.
+  static String get ticketPick => GameLocale.select(
+    ko: '카드를 한 장 고르세요',
+    en: 'Pick one card',
+    zhHans: '请选一张牌',
+    zhHant: '請選一張牌',
+  );
+
+  /// 기다리는 쪽 표: “상대가 고르는 중”.
+  static String get ticketOtherPicking => GameLocale.select(
+    ko: '상대가 고르는 중',
+    en: 'Opponent is picking',
+    zhHans: '对手正在选牌',
+    zhHant: '對手正在選牌',
+  );
+
+  /// 두 장을 뒤집기 직전 표: “큰 숫자가 선공”.
+  static String get ticketHighFirst => GameLocale.select(
+    ko: '큰 숫자가 선공',
+    en: 'Higher number goes first',
+    zhHans: '数字大的先手',
+    zhHant: '數字大的先手',
+  );
+
+  static String get ticketIAmFirst => GameLocale.select(
+    ko: '내가 선공',
+    en: 'You go first',
+    zhHans: '我是先手',
+    zhHant: '我是先手',
+  );
+
+  static String get ticketOtherIsFirst => GameLocale.select(
+    ko: '상대가 선공',
+    en: 'Opponent goes first',
+    zhHans: '对手是先手',
+    zhHant: '對手是先手',
+  );
+
   // --- P09 마지막 타일 --------------------------------------------------------
   /// 상태: “마지막 타일이에요 · 제출 버튼을 눌러 주세요”.
   static String get lastTileStatus => GameLocale.select(
@@ -702,6 +753,32 @@ abstract final class ElevenScreenCopy {
     zhHans: '平局 · 最终比分 $mine 比 $theirs',
     zhHant: '平局 · 最終比分 $mine 比 $theirs',
   );
+
+  /// 접근성: 뽑기 카드 “3번째 카드”.
+  static String drawCard(int order) => GameLocale.select(
+    ko: '$order번째 카드',
+    en: 'Card $order',
+    zhHans: '第 $order 张牌',
+    zhHant: '第 $order 張牌',
+  );
+
+  /// 접근성: 지난 라운드 “3라운드 흑 WIN”.
+  static String historySemantics(int round, String color, String result) =>
+      GameLocale.select(
+        ko: '$round라운드 $color $result',
+        en: 'Round $round $color $result',
+        zhHans: '第 $round 回合 $color $result',
+        zhHant: '第 $round 回合 $color $result',
+      );
+
+  /// 접근성: 종료 “승리 · 최종 점수 6 대 4”.
+  static String finalSemantics(String result, int mine, int theirs) =>
+      GameLocale.select(
+        ko: '$result · 최종 점수 $mine 대 $theirs',
+        en: '$result · Final score $mine to $theirs',
+        zhHans: '$result · 最终比分 $mine 比 $theirs',
+        zhHant: '$result · 最終比分 $mine 比 $theirs',
+      );
 
   /// 태블릿 남은 타일 라벨: “상대 남은 타일”.
   static String get remainingTiles => GameLocale.select(

@@ -12,6 +12,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
@@ -36,7 +37,7 @@ import 'package:game_eleven/shared/services/game_service.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
 import 'package:game_eleven/shared/widgets/rule_summary.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
-import 'package:game_eleven/tablet/src/draw_to_game_clock.dart';
+import 'package:game_eleven/tablet/animations/desk_show.dart';
 import 'package:game_eleven/tablet/src/phase_clock.dart';
 import 'package:game_eleven/tablet/src/sound_cues.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';

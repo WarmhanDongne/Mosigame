@@ -3,26 +3,22 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/recovery/services/game_progress_command.dart';
-import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/src/phase_clock.dart';
 
 import 'screen_fixtures.dart';
 
+const _resultEnd = Duration(milliseconds: 4200);
+
 void main() {
-  testWidgets('draw reveal completes after flip and first-player overlay', (
+  testWidgets('draw reveal completes only after its show has finished', (
     tester,
   ) async {
     await tester.pumpWidget(const SizedBox());
     final clock = ElevenTabletPhaseClock(_RecordingProgressCommand());
     addTearDown(clock.dispose);
     final game = tabletFixture(ElevenTabletScreen.t03DrawReveal);
-    final revealEnd =
-        ElevenV2DrawMotion.flip +
-        ElevenV2DrawMotion.firstDimIn +
-        ElevenV2DrawMotion.firstPop +
-        ElevenV2DrawMotion.firstHold +
-        ElevenV2DrawMotion.firstOut;
+    const revealEnd = Duration(milliseconds: 5200);
     var calls = 0;
     var fired = 0;
     int? sentRevision;
@@ -35,6 +31,7 @@ void main() {
     clock.arm(
       game,
       ElevenTabletStage.firstDrawReveal,
+      wait: revealEnd,
       isCurrent: () => true,
       send: send,
       onFired: () => fired++,
@@ -49,6 +46,7 @@ void main() {
     clock.arm(
       game,
       ElevenTabletStage.firstDrawReveal,
+      wait: revealEnd,
       isCurrent: () => true,
       send: send,
     );
@@ -65,19 +63,18 @@ void main() {
     clock.arm(
       game,
       ElevenTabletStage.roundResult,
+      wait: _resultEnd,
       isCurrent: () => false,
       send: (_) async {
         calls++;
         return true;
       },
     );
-    await tester.pump(ElevenV2NextRoundMotion.resultEnd);
+    await tester.pump(_resultEnd);
     expect(calls, 0);
   });
 
-  testWidgets('round result completes after the v2 result end, once', (
-    tester,
-  ) async {
+  testWidgets('round result completes after its show, once', (tester) async {
     await tester.pumpWidget(const SizedBox());
     final clock = ElevenTabletPhaseClock(_RecordingProgressCommand());
     addTearDown(clock.dispose);
@@ -93,12 +90,11 @@ void main() {
     clock.arm(
       game,
       ElevenTabletStage.roundResult,
+      wait: _resultEnd,
       isCurrent: () => true,
       send: send,
     );
-    await tester.pump(
-      ElevenV2NextRoundMotion.resultEnd - const Duration(milliseconds: 1),
-    );
+    await tester.pump(_resultEnd - const Duration(milliseconds: 1));
     expect(calls, 0);
     await tester.pump(const Duration(milliseconds: 2));
     await tester.pump();
@@ -107,10 +103,11 @@ void main() {
     clock.arm(
       game,
       ElevenTabletStage.roundResult,
+      wait: _resultEnd,
       isCurrent: () => true,
       send: send,
     );
-    await tester.pump(ElevenV2NextRoundMotion.resultEnd);
+    await tester.pump(_resultEnd);
     expect(calls, 1);
   });
 }

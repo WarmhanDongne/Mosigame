@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/game_copy.dart';
-import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
 import 'screen_fixtures.dart';
 
@@ -35,8 +34,6 @@ void main() {
           home: Scaffold(
             body: ElevenTabletBoardView(
               game: tabletFixture(ElevenTabletScreen.t04FirstChoosing),
-              screen: ElevenTabletScreen.t04FirstChoosing,
-              animate: false,
               onPick: (_) {},
               onRules: () => rules++,
               onSettings: () => settings++,
@@ -57,7 +54,7 @@ void main() {
       );
       expect(menu.right, closeTo(size.width - padding.right - 24 * scale, 0.5));
       expect(menu.top, closeTo(padding.top + 24 * scale, 0.5));
-      expect(menu.width, closeTo(130 * scale, 0.5));
+      expect(menu.width, closeTo(136 * scale, 0.5));
 
       await tester.tap(find.byTooltip(ElevenScreenCopy.menuRules));
       await tester.tap(find.byTooltip(ElevenScreenCopy.menuSettings));

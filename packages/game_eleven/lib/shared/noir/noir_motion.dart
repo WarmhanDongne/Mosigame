@@ -14,6 +14,8 @@
 // 실제 게임 시간이 아니므로 연출 자체의 길이만 옮긴다(README 한계).
 
 // ========================[ import ]==========================
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 
@@ -589,4 +591,119 @@ abstract final class ElevenV2DrawToGameMotion {
 /// 휴대폰 P06 시간 초과 표시 시간(1.5초 뒤 G6).
 abstract final class ElevenV2PhoneMotion {
   static const timeoutHold = Duration(milliseconds: 1500);
+}
+
+// ========================[ v3 · 원목 책상 연출 ]======================
+// 근거: docs/design/eleven/v3/README.md 시간표. 시점은 그 장면이 시작된 순간 기준이다.
+
+/// 구간·곡선 계산입니다. 화면은 시간(초)에서 바로 자세를 구한다.
+abstract final class ElevenEase {
+  /// [v]가 [from]–[to] 사이 어디인지(0–1).
+  static double seg(double v, double from, double to) =>
+      ((v - from) / (to - from)).clamp(0.0, 1.0);
+
+  static double smooth(double t) => t * t * (3 - 2 * t);
+  static double outCubic(double t) => 1 - math.pow(1 - t, 3).toDouble();
+  static double inCubic(double t) => t * t * t;
+  static double outBack(double t) {
+    const c = 1.7;
+    final u = t - 1;
+    return 1 + (c + 1) * u * u * u + c * u * u;
+  }
+
+  /// 0 → 1 → 0.
+  static double hump(double t) => math.sin(t.clamp(0.0, 1.0) * math.pi);
+  static double mix(double a, double b, double t) => a + (b - a) * t;
+}
+
+/// 태블릿 장면별 길이(초)와 안쪽 시점입니다.
+abstract final class ElevenDeskMotion {
+  /// 엎은 카드 11장이 깔린다.
+  static const deal = 1.0;
+
+  /// 뽑기: 캐릭터가 뛰어가 카드를 낚아채 자기 땅으로 가져온다. 뒤이어 차례가 넘어간다.
+  static const pickRun = 0.8;
+  static const pickGrab = 1.15;
+  static const pickBack = 2.0;
+  static const pickSettle = 2.4;
+  static const pickTurn = 3.2;
+
+  /// 공개: 갈색 물결이 남은 카드를 쓸고, 두 카드가 돌며 숫자가 나오고, 선공 쪽이 밝아진다.
+  static const revealWave = 1.5;
+  static const revealFlipAt = 1.6;
+  static const revealFlipEnd = 2.7;
+  static const revealStamp = 3.2;
+  static const reveal = 5.2;
+
+  /// 선공 결정 → 1라운드 판.
+  static const toBoardClear = 0.55;
+  static const toBoard = 2.3;
+
+  /// 밀기: 휴대폰에서 카드가 나갈 때까지 기다린 뒤 태블릿에서 이어 민다.
+  static const pushLead = 1.2;
+  static const pushSlam = 2.5;
+  static const autoLead = 0.6;
+  static const autoSlam = 1.05;
+  static const pushRest = 0.7;
+  static const turnWave = 1.1;
+
+  /// 라운드 결과: 카드끼리 부딪치기.
+  static const bumpWaveEnd = 0.9;
+  static const bumpHit = 1.45;
+  static const bumpShoveEnd = 2.07;
+  static const bumpTieEnd = 2.13;
+  static const bumpStampDelay = 0.1;
+  static const bumpReturnAt = 2.6;
+  static const bumpReturnEnd = 3.05;
+  static const bumpHomeEnd = 3.75;
+  static const bump = 4.2;
+
+  /// 다음 라운드: 큰 칸이 옮겨 가고 선공 쪽만 밝아진다.
+  static const nextRoundMove = 0.7;
+  static const nextRoundLeave = 1.0;
+  static const nextRound = 1.6;
+
+  /// 종료: 도장이 찍힌 뒤 2.5초를 채우고 물결 → 점수 룰렛 → 승패 → 버튼.
+  static const endHold = 0.45;
+  static const endWave = 1.3;
+  static const endRollAt = 1.9;
+
+  /// 이긴 쪽이 밝아지기 시작하는 때. 도장이 찍힐 즈음 물결이 지나간다.
+  static const endLight = 2.75;
+  static const endReveal = 3.07;
+  static const endButtons = 4.13;
+  static const end = 4.7;
+
+  /// 연출 없이 결과만 보여 줄 때(재접속·동작 줄이기) 머무는 시간.
+  static const stillHold = Duration(milliseconds: 2600);
+
+  static Duration time(double seconds) => Duration(
+    microseconds: (seconds * Duration.microsecondsPerSecond).round(),
+  );
+}
+
+/// 휴대폰 장면 길이(초)입니다.
+abstract final class ElevenRoomMotion {
+  static const push = 1.75;
+  static const pushCardOut = 1.6;
+  static const autoPush = 0.86;
+  static const arrive = 0.7;
+  static const autoNote = Duration(milliseconds: 2600);
+  static const slideTravel = 176.0;
+  static const slideCommit = 0.85;
+  static const peekDelay = Duration(milliseconds: 150);
+  static const tileMove = Duration(milliseconds: 250);
+  static const tileCurve = Cubic(0.22, 0.8, 0.3, 1);
+  static const slideBack = Duration(milliseconds: 220);
+  static const nudge = Duration(milliseconds: 420);
+  static const noteIn = Duration(milliseconds: 320);
+  static const scorePop = Duration(milliseconds: 300);
+  static const footerDots = Duration(milliseconds: 1500);
+
+  /// 끝난 화면: 안내 → 점수 룰렛 → 승패 공개(태블릿 [ElevenDeskMotion]의 종료와 같은 시각).
+  static const endRollAt =
+      ElevenDeskMotion.endHold + ElevenDeskMotion.endRollAt;
+  static const endReveal =
+      ElevenDeskMotion.endHold + ElevenDeskMotion.endReveal + 0.1;
+  static const end = endReveal + 1.2;
 }

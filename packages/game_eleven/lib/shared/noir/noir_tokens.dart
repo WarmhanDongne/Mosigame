@@ -325,3 +325,206 @@ abstract final class ElevenNoirSpacing {
   /// 점수 숫자와 `+1` 배지 사이(시안 T07 `.plus` 왼쪽 6px).
   static const scorePlusGap = 6.0;
 }
+
+// ========================[ v3 · 원목 책상 ]======================
+// 근거: docs/design/eleven/v3/README.md. 태블릿은 원목 상판, 휴대폰은 탐정의 방이다.
+// 게임 고유 일러스트 색이라 앱 공용 키컬러로 바꾸지 않는다.
+
+/// v3 그림 경로입니다.
+abstract final class ElevenImages {
+  static const _root = 'packages/game_eleven/assets/games/eleven/images';
+
+  /// 차례인 쪽 상판(밝은 나무)과 기다리는 쪽 상판(어두운 나무)입니다.
+  static const deskCream = '$_root/desk_cream.webp';
+  static const deskBrown = '$_root/desk_brown.webp';
+}
+
+/// 태블릿 상판과 두 기기가 함께 쓰는 타일·도장·종이·장갑 색입니다.
+abstract final class ElevenDeskColors {
+  /// 그림을 읽기 전에 칠하는 나무 바탕색입니다.
+  static const cream = Color(0xFFD6BE93);
+  static const brown = Color(0xFF5E4033);
+
+  /// 상판 위 글자. 밝은 나무에는 잉크, 어두운 나무에는 크림.
+  static const inkOnCream = Color(0xFF2A211C);
+  static const inkOnBrown = Color(0xFFEFE3CF);
+  static const winOnCream = Color(0xFFC0232B);
+  static const winOnBrown = Color(0xFFF49A94);
+
+  /// 물결이 지나는 가장자리의 밝은 선과 그늘.
+  static const waveFoam = Color(0xFFFFF3D6);
+  static const waveShade = Color(0xFF2A1810);
+
+  /// 타일 앞면과 옆면.
+  static const blackFace = Color(0xFF383635);
+  static const blackSide = Color(0xFFD8CAB4);
+  static const whiteFace = Color(0xFFE9DDCF);
+  static const whiteSide = Color(0xFF242120);
+  static const blackNumber = Color(0xFFF7F0E4);
+  static const whiteNumber = Color(0xFF1B1A18);
+  static const tileDot = Color(0xFFCF2B31);
+  static const backFace = Color(0xFF9B262C);
+  static const backLine = Color(0xFF7D1D22);
+  static const backEdge = Color(0xFFF1E4C8);
+  static const shadow = Color(0xFF1A0E08);
+
+  /// 티켓 종이·도장.
+  static const paper = Color(0xFFF3E8D0);
+  static const paperLine = Color(0xFFD98C84);
+  static const stampRed = Color(0xFFC9242A);
+  static const stampDeepRed = Color(0xFF8E1219);
+  static const stampCream = Color(0xFFEFE3CF);
+  static const stampInk = Color(0xFF2A211C);
+
+  /// 시간·차례·이긴 사람을 두르는 빨간 선.
+  static const ring = Color(0xFFCB2C32);
+
+  /// 장갑과 소매.
+  static const glove = Color(0xFFFFFAF0);
+  static const gloveShade = Color(0xFFD9CDBB);
+  static const cuff = Color(0xFFD42A2F);
+  static const sweat = Color(0xFF9ED8F2);
+  static const dust = Color(0xFFFFF4E0);
+
+  static const crown = Color(0xFFF2B531);
+  static const crownShade = Color(0xFFCF8A1C);
+  static const confetti = [
+    Color(0xFFD42A2F),
+    Color(0xFF8E1A22),
+    Color(0xFFF7EFDC),
+    Color(0xFFE9B93C),
+  ];
+}
+
+/// 휴대폰 '탐정의 방' 색입니다.
+abstract final class ElevenRoomColors {
+  static const wall = Color(0xFF3B2C26);
+  static const corkEdge = Color(0xFF603F2C);
+  static const corkEdgeShade = Color(0xFF4A2F22);
+  static const cork = Color(0xFF956B46);
+  static const corkGrain = Color(0xFF7E5736);
+  static const desk = Color(0xFF80553C);
+  static const deskSeam = Color(0xFF5F3C2A);
+  static const deskGrain = Color(0xFF734A34);
+  static const standTop = Color(0xFF74503A);
+  static const standSide = Color(0xFF53372A);
+  static const trayEdge = Color(0xFF4A2F26);
+  static const trayInner = Color(0xFF855C42);
+  static const trayLip = Color(0xFF5B3B2E);
+  static const memo = Color(0xFFCDBC9C);
+  static const memoPin = Color(0xFF5B3A29);
+  static const note = Color(0xFFD3C2A4);
+  static const pin = Color(0xFFC9242A);
+  static const pinShine = Color(0xFFF2A09C);
+  static const thread = Color(0xFFC9242A);
+  static const photoPaper = Color(0xFFF1E4C8);
+  static const photoInk = Color(0xFF1F1D1B);
+  static const photoWhite = Color(0xFFFBF7EA);
+  static const photoMuted = Color(0xFF8E8982);
+  static const drawStamp = Color(0xFF7D5420);
+
+  /// 위쪽 점수 칸·안내 칸과 버튼.
+  static const bar = Color(0xDB1C1714);
+  static const barText = Color(0xFFF5EAD8);
+  static const barHot = Color(0xFFC9242A);
+  static const clockWell = Color(0x6B000000);
+  static const slideFill = Color(0xFFE9AEA6);
+  static const footer = Color(0xFF251914);
+  static const footerLine = Color(0xFF5D4030);
+
+  /// 이미 쓴 타일(흑·백)의 바탕과 글자.
+  static const usedBlack = Color(0x75AF9B84);
+  static const usedBlackText = Color(0x59624F47);
+  static const usedWhite = Color(0x755A4638);
+  static const usedWhiteText = Color(0x66C6B09D);
+}
+
+/// 태블릿 상판 배치(1194×834). 아래 사람 기준이고 위 사람은 가운데를 중심으로 180° 돌린다.
+abstract final class ElevenDeskLayout {
+  static const size = Size(1194, 834);
+  static const center = Offset(597, 417);
+
+  /// 라운드 칸: 왼쪽 여백, 작은 칸·큰 칸이 차지하는 폭.
+  static const columnsLeft = 44.5;
+  static const smallCell = 94.0;
+  static const bigCell = 164.0;
+  static const smallSlot = Size(75.5, 102);
+  static const smallTile = Size(82, 107.5);
+  static const bigTile = Size(133, 179);
+  static const smallY = 526.5;
+  static const bigY = 535.0;
+  static const wordY = 600.0;
+  static const wordSize = 25.0;
+
+  /// 큰 칸을 두르는 시간 선.
+  static const timerInset = 15.5;
+  static const timerWidth = 9.5;
+  static const timerRadius = 24.0;
+
+  /// 선공 뽑기: 카드 11장 한 줄과 뽑은 카드 자리.
+  static const deckLeft = 65.5;
+  static const deckPitch = 106.3;
+  static const deckTile = Size(93.5, 123);
+  static const pickedTile = Size(119, 159);
+  static const pickedY = 607.0;
+  static const orderStamp = Offset(764, 609);
+  static const orderStampSize = Size(168, 96);
+
+  /// 캐릭터 자리. 기다릴 때는 머리가 바깥쪽, 밀거나 끝났을 때는 가운데쪽이다.
+  static const seatHead = 816.0;
+  static const seatFoot = 708.0;
+  static const seatRing = Offset(597, 755);
+  static const seatRingRadius = 65.0;
+  static const characterHeight = 117.0;
+
+  /// 종이 표: 오른쪽 아래.
+  static const ticketRight = 1170.0;
+  static const ticketCenterY = 783.0;
+  static const ticketHeight = 62.4;
+  static const ticketTilt = -0.0175;
+  static const ticketWidth = 343.0;
+  static const drawTicketPadding = 58.0;
+  static const ticketText = 21.0;
+
+  /// 끝난 화면.
+  static const endStamp = Offset(597, 460);
+  static const endStampSize = Size(164, 76);
+  static const endLabelY = 512.0;
+  static const endScoreY = 594.0;
+  static const endScoreGap = 90.0;
+  static const endScoreSize = 118.0;
+  static const endFoot = 806.0;
+  static const endRing = Offset(597, 740);
+  static const endButtonsRight = 24.0;
+  static const endButtonsBottom = 24.0;
+}
+
+/// 휴대폰 방 배치(844×390).
+abstract final class ElevenRoomLayout {
+  static const size = Size(844, 390);
+  static const boardBottom = 241.5;
+  static const deskTop = 243.0;
+  static const stand = Rect.fromLTWH(345, 233, 154, 40);
+  static const tray = Rect.fromLTWH(36, 272.5, 772.5, 98.5);
+
+  /// 손패 타일: 가운데 y, 간격, 첫 자리.
+  static const tile = Size(59, 78);
+  static const tileY = 329.0;
+  static const tileFirstGrouped = 85.0;
+  static const tileFirstEven = 92.0;
+  static const tilePitch = 66.0;
+  static const tileGroupGap = 14.0;
+
+  /// 캐릭터 발이 닿는 자리와 키.
+  static const characterFoot = Offset(422, 251);
+  static const characterHeight = 108.0;
+  static const pushHeight = 104.0;
+
+  /// 코르크판에 붙는 안내 종이의 네 꼭짓점.
+  static const note = [
+    Offset(102, 72.5),
+    Offset(743, 80),
+    Offset(727.5, 230.5),
+    Offset(114, 223.5),
+  ];
+}

@@ -1,7 +1,24 @@
 import 'package:game_eleven/shared/models/game_state.dart';
 import 'package:game_eleven/shared/services/history_mapper.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
-import 'package:game_eleven/tablet/providers/game_stage.dart';
+
+/// 태블릿 화면 시험에 쓰는 대표 상태입니다.
+enum ElevenTabletScreen {
+  t01DrawStart,
+  t02DrawSecondPick,
+  t02DrawBothPicked,
+  t03DrawReveal,
+  t04FirstChoosing,
+  t04LastRound,
+  t05SecondChoosing,
+  t06AutoSubmitted,
+  t06FirstAutoSubmitted,
+  t07RoundWin,
+  t08RoundTie,
+  t10EarlyEnd,
+  t13Final,
+  t13Draw,
+}
 
 ElevenGameState tabletFixture(ElevenTabletScreen screen, {int elapsedMs = 0}) {
   final drawScreen = const {
@@ -9,11 +26,9 @@ ElevenGameState tabletFixture(ElevenTabletScreen screen, {int elapsedMs = 0}) {
     ElevenTabletScreen.t02DrawSecondPick,
     ElevenTabletScreen.t02DrawBothPicked,
     ElevenTabletScreen.t03DrawReveal,
-    ElevenTabletScreen.t03DrawFirst,
   }.contains(screen);
   final finished = const {
     ElevenTabletScreen.t10EarlyEnd,
-    ElevenTabletScreen.t11AllRounds,
     ElevenTabletScreen.t13Final,
     ElevenTabletScreen.t13Draw,
   }.contains(screen);
@@ -22,9 +37,7 @@ ElevenGameState tabletFixture(ElevenTabletScreen screen, {int elapsedMs = 0}) {
     ElevenTabletScreen.t08RoundTie,
   }.contains(screen);
   final round = switch (screen) {
-    ElevenTabletScreen.t04LastRound ||
-    ElevenTabletScreen.t11AllRounds ||
-    ElevenTabletScreen.t13Draw => 11,
+    ElevenTabletScreen.t04LastRound || ElevenTabletScreen.t13Draw => 11,
     ElevenTabletScreen.t10EarlyEnd => 9,
     ElevenTabletScreen.t04FirstChoosing => 1,
     _ => 5,
@@ -33,8 +46,7 @@ ElevenGameState tabletFixture(ElevenTabletScreen screen, {int elapsedMs = 0}) {
     ElevenTabletScreen.t01DrawStart ||
     ElevenTabletScreen.t02DrawSecondPick ||
     ElevenTabletScreen.t02DrawBothPicked => 'drawPick',
-    ElevenTabletScreen.t03DrawReveal ||
-    ElevenTabletScreen.t03DrawFirst => 'drawReveal',
+    ElevenTabletScreen.t03DrawReveal => 'drawReveal',
     ElevenTabletScreen.t05SecondChoosing ||
     ElevenTabletScreen.t06FirstAutoSubmitted => 'secondSubmit',
     ElevenTabletScreen.t06AutoSubmitted ||
@@ -55,12 +67,9 @@ ElevenGameState tabletFixture(ElevenTabletScreen screen, {int elapsedMs = 0}) {
         : screen == ElevenTabletScreen.t02DrawSecondPick
         ? 'b'
         : null,
-    if (screen == ElevenTabletScreen.t03DrawReveal ||
-        screen == ElevenTabletScreen.t03DrawFirst)
+    if (screen == ElevenTabletScreen.t03DrawReveal)
       'revealed': {'a': 7, 'b': 11},
-    if (screen == ElevenTabletScreen.t03DrawReveal ||
-        screen == ElevenTabletScreen.t03DrawFirst)
-      'winnerUid': 'b',
+    if (screen == ElevenTabletScreen.t03DrawReveal) 'winnerUid': 'b',
   };
   final submittedA =
       phase == 'secondSubmit' || phase == 'roundResult' || finished;
