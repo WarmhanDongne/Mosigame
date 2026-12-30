@@ -501,6 +501,20 @@ void main() {
     }
   });
 
+  testWidgets('정렬 버튼과 제출 손잡이가 다이내믹 아일랜드에 가리지 않는다', (tester) async {
+    tester.view.padding = const FakeViewPadding(left: 62, right: 62);
+    addTearDown(tester.view.resetPadding);
+    await render(tester, caseOf('P02'), size: const Size(874, 402));
+    final sort = tester.getRect(
+      find.byKey(const ValueKey('eleven-phone-sort')),
+    );
+    expect(sort.left, moreOrLessEquals(62));
+    expect(
+      tester.getRect(find.byType(ElevenSubmitSlide)).right,
+      moreOrLessEquals(874 - 62),
+    );
+  });
+
   testWidgets('played order badges come only from private.played', (
     tester,
   ) async {

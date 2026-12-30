@@ -84,10 +84,14 @@ class ElevenController extends GameSessionController<ElevenGameState> {
   @override
   void applyPublicValue(Object? value) {
     if (value is! Map) return;
-    state = state.copyWith(
-      loading: false,
-      public: ElevenPublicSnapshot.fromValue(value),
-    );
+    final next = ElevenPublicSnapshot.fromValue(value);
+    // 지난 판의 오류를 새 판까지 끌고 가지 않는다. 남겨 두면 재시도가 지난 판의 명령
+    // (다시하기 등)을 새 판에 다시 보낸다.
+    final newGame = next.startedAt != state.public.startedAt;
+    if (newGame) _commandFailed = false;
+    state = newGame
+        ? state.copyWith(loading: false, public: next, errorMessage: null)
+        : state.copyWith(loading: false, public: next);
   }
 
   @override
@@ -106,6 +110,27 @@ class ElevenController extends GameSessionController<ElevenGameState> {
   // ---------------------------------------------------------------------------
   // 게임 명령
   // ---------------------------------------------------------------------------
+  /// 이 판에서 마지막으로 보낸 명령이 실패했는지입니다.
+  bool _commandFailed = false;
+
+  @override
+  Future<bool> run(Future<Object?> Function() command) async {
+    if (state.commandInFlight) return false;
+    final done = await super.run(command);
+    _commandFailed = !done;
+    return done;
+  }
+
+  /// 실패한 명령이 있을 때만 다시 보냅니다. 화면 준비·구독 오류라면 이미 성공한 명령을
+  /// 되풀이하지 않고 상태만 다시 읽습니다.
+  @override
+  Future<bool> retryLastCommand() async {
+    if (_commandFailed) return super.retryLastCommand();
+    clearError();
+    retrySession();
+    return false;
+  }
+
   /// 휴대폰 본인 제출입니다. 서버가 거절하면 false를 돌려주고 완료 표시를 하지 않습니다.
   ///
   /// 노션 결정(계약 9절): 요청 중·실패 UI를 두지 않는다. 그래서 [run]의 오류

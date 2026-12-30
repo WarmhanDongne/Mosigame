@@ -8,6 +8,7 @@
 
 // ========================[ import ]==========================
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -398,7 +399,9 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
                   size: ElevenRoomLayout.size,
                   child: Stack(
                     clipBehavior: Clip.none,
-                    children: ended ? [_verdict()] : _playing(note),
+                    children: ended
+                        ? [_verdict()]
+                        : _playing(note, _shift(constraints.biggest)),
                   ),
                 ),
               ),
@@ -416,7 +419,23 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
     ),
   );
 
-  List<Widget> _playing(String? note) {
+  /// 카메라 구멍(다이내믹 아일랜드)이 있는 높이의 버튼을 안쪽으로 옮길 만큼(왼쪽, 오른쪽)입니다.
+  (double, double) _shift(Size size) {
+    final safe = MediaQuery.paddingOf(context);
+    final scale = ElevenRoomFrame(size).scale;
+    final side = (size.width - ElevenRoomLayout.size.width * scale) / 2;
+    double inset(double padding, double margin) =>
+        math.max(0, (padding - side) / scale - margin);
+    return (
+      inset(safe.left, ElevenRoomLayout.sort.left),
+      inset(
+        safe.right,
+        ElevenRoomLayout.size.width - ElevenRoomLayout.slide.right,
+      ),
+    );
+  }
+
+  List<Widget> _playing(String? note, (double, double) shift) {
     final screen = widget.screen;
     final chosen = _chosen;
     final canSort = switch (screen) {
@@ -469,10 +488,10 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
         ),
       ),
       _topBar(),
-      if (canSort) _sortButton(),
+      if (canSort) _sortButton(shift.$1),
       if (widget.stage.canSubmit && !_busy && chosen != null)
         Positioned.fromRect(
-          rect: ElevenRoomLayout.slide,
+          rect: ElevenRoomLayout.slide.shift(Offset(-shift.$2, 0)),
           child: ElevenSubmitSlide(
             tileLabel: elevenTileLabel(chosen),
             onSubmit: () => _submit(chosen),
@@ -564,7 +583,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
     child: Center(child: child),
   );
 
-  Widget _sortButton() {
+  Widget _sortButton(double shift) {
     final (name, icon) = switch (_order.sort) {
       ElevenHandSort.number => (
         ElevenScreenCopy.sortNumber,
@@ -584,7 +603,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
     };
     const rect = ElevenRoomLayout.sort;
     return Positioned(
-      left: rect.left,
+      left: rect.left + shift,
       top: rect.top,
       child: _button(
         key: const ValueKey('eleven-phone-sort'),

@@ -356,10 +356,12 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
         if (mounted) controller.reportScreenReady(assetsReady: true);
       });
     }
+    // 다시하기 응답을 기다리는 동안에는 지난 판의 준비 오류를 띄우지 않는다. 실패하면
+    // [_leaving]이 풀려 그때 보인다.
     final needsRetry =
         _phaseCommand.needsRetry ||
         _timeoutCommand.needsRetry ||
-        game.errorMessage != null;
+        (game.errorMessage != null && !_leaving);
     return Scaffold(
       backgroundColor: MosiColorTheme.of(
         context,
