@@ -201,7 +201,7 @@ abstract final class ElevenV2TimeWarnMotion {
   // ---- 타이머 칩 `.tLeft` · `tPulse` (ease-out) ----
   /// 0%: 빨강 바탕·잉크 글자·1.12배 → 35% 이후: 잉크 바탕·크림 글자·1배.
   static const chipSettleAt = 0.35;
-  static const chipPeakScale = 1.12;
+  static const chipPeakScale = 1.22;
   static const chipCurve = ElevenCurves.easeOut;
   static double flashOpacity(double t) {
     if (t <= 0 || t >= flashEndAt) return 0;
@@ -688,11 +688,32 @@ abstract final class ElevenRoomMotion {
   static const pushCardOut = 1.6;
   static const autoPush = 0.86;
   static const arrive = 0.7;
+
+  /// 차례가 와도 캐릭터는 태블릿에서 걸어 나간 뒤에 휴대폰에 내려온다(태블릿 장면 기준).
+  static const arriveAfterDraw = 1.7;
+  static const arriveAfterRound = 1.4;
+  static const arriveAfterPush =
+      ElevenDeskMotion.pushLead +
+      ElevenDeskMotion.pushSlam +
+      ElevenDeskMotion.pushRest +
+      ElevenDeskMotion.turnWave -
+      0.1;
+  static const arriveAfterAuto =
+      ElevenDeskMotion.autoLead +
+      ElevenDeskMotion.autoSlam +
+      ElevenDeskMotion.pushRest +
+      ElevenDeskMotion.turnWave -
+      0.1;
+
+  /// 두 번째 사람이 뽑은 뒤 태블릿에서 두 숫자가 공개되는 시각.
+  static const drawResultAt =
+      ElevenDeskMotion.pickSettle + ElevenDeskMotion.revealStamp;
   static const autoNote = Duration(milliseconds: 2600);
   static const slideTravel = 176.0;
   static const slideCommit = 0.85;
   static const peekDelay = Duration(milliseconds: 150);
   static const tileMove = Duration(milliseconds: 250);
+  static const tileLift = Duration(milliseconds: 160);
   static const tileCurve = Cubic(0.22, 0.8, 0.3, 1);
   static const slideBack = Duration(milliseconds: 220);
   static const nudge = Duration(milliseconds: 420);
@@ -705,5 +726,6 @@ abstract final class ElevenRoomMotion {
       ElevenDeskMotion.endHold + ElevenDeskMotion.endRollAt;
   static const endReveal =
       ElevenDeskMotion.endHold + ElevenDeskMotion.endReveal + 0.1;
-  static const end = endReveal + 1.2;
+  static const endFooter = endReveal + 1.1;
+  static const end = endFooter + 0.6;
 }

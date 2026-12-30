@@ -152,7 +152,6 @@ Future<void> _shootAll(
               onSubmit: () {},
               onExit: () {},
               onRules: () {},
-              turnProgress: 1,
             ),
           ),
         ),

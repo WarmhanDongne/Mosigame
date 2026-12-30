@@ -113,7 +113,7 @@ const phoneCases = <PhoneCase>[
       'played': [9, 5, 1, 2],
     },
     selected: 7,
-    text: '상대 차례예요 · 기다려 주세요',
+    text: '상대가 먼저 고르고 있어요',
   ),
   PhoneCase(
     'P04',
@@ -128,7 +128,7 @@ const phoneCases = <PhoneCase>[
       'played': [1, 4, 3, 8, 6],
       'submission': {'round': 5, 'value': 6, 'auto': false},
     },
-    text: '상대가 고르는 중이에요',
+    text: '제출 완료',
   ),
   PhoneCase(
     'P05',
@@ -160,7 +160,7 @@ const phoneCases = <PhoneCase>[
       'played': [9, 5, 1, 2, 0],
       'submission': {'round': 5, 'value': 0, 'auto': true},
     },
-    text: '시간이 지나 타일이 자동으로 제출됐어요',
+    text: '자동으로 제출했어요',
   ),
   PhoneCase(
     'P07',
@@ -176,7 +176,7 @@ const phoneCases = <PhoneCase>[
     },
     selected: 11,
     countdownSeconds: 51,
-    text: '마지막 타일이에요 · 제출 버튼을 눌러 주세요',
+    text: '마지막 타일이에요 · 밀어서 제출하세요',
     canSubmit: true,
   ),
   PhoneCase('P08', {
@@ -186,7 +186,7 @@ const phoneCases = <PhoneCase>[
     'winnerUid': 'a',
     'finishReason': 'winner',
     'finishDetail': 'earlyEnd',
-  }, text: 'WINNER'),
+  }, text: '승리 · 최종 점수 6 대 2'),
   PhoneCase(
     'P09',
     {
@@ -198,7 +198,7 @@ const phoneCases = <PhoneCase>[
       'finishDetail': 'earlyEnd',
     },
     uid: 'b',
-    text: 'WINNER',
+    text: '패배 · 최종 점수 2 대 6',
   ),
   PhoneCase('P10', {
     'status': 'finished',
@@ -206,7 +206,7 @@ const phoneCases = <PhoneCase>[
     'scores': {'a': 5, 'b': 5},
     'finishReason': 'draw',
     'finishDetail': 'allRounds',
-  }, text: '무승부'),
+  }, text: '무승부 · 최종 점수 5 대 5'),
   PhoneCase('G1', {
     'phase': 'drawPick',
     'draw': _drawPick,
@@ -225,16 +225,16 @@ const phoneCases = <PhoneCase>[
       'picks': {'a': 2},
       'nextPickerUid': 'b',
     },
-  }, text: '뽑았어요'),
+  }, text: '상대가 뽑고 있어요'),
   PhoneCase('G4', {
     'phase': 'drawReveal',
     'draw': _drawReveal,
-  }, text: '7 vs 3 · 더 큰 숫자를 뽑았어요'),
+  }, text: '내가 선공이에요'),
   PhoneCase(
     'G5',
     {'phase': 'drawReveal', 'draw': _drawReveal},
     uid: 'b',
-    text: '3 vs 7 · 상대가 더 큰 숫자를 뽑았어요',
+    text: '상대가 선공이에요',
   ),
   PhoneCase('G6', {
     'phase': 'roundResult',

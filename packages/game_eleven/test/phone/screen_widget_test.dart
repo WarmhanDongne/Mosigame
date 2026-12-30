@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_eleven/game_copy.dart';
+import 'package:game_eleven/phone/animations/room_painter.dart';
+import 'package:game_eleven/phone/animations/room_show.dart';
 import 'package:game_eleven/phone/noir_view.dart';
+import 'package:game_eleven/phone/providers/hand_order.dart';
+import 'package:game_eleven/phone/widgets/cork_note.dart';
+import 'package:game_eleven/phone/widgets/submit_slide.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
-import 'package:game_eleven/shared/widgets/noir_crown.dart';
-import 'package:game_eleven/shared/widgets/noir_stage.dart';
-import 'package:game_eleven/shared/widgets/noir_tile.dart';
 
 import '../support/eleven_test_support.dart';
 import 'screen_fixtures.dart';
@@ -16,12 +17,15 @@ import 'screen_fixtures.dart';
 void main() {
   setUpAll(loadElevenTestFonts);
 
+  final slide = find.byKey(const ValueKey('eleven-phone-submit'));
+
   Future<void> render(
     WidgetTester tester,
     PhoneCase fixture, {
     Size size = const Size(844, 390),
     void Function()? onSubmit,
-    double turnProgress = 1,
+    bool submitting = false,
+    ElevenRoomShow? show,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -36,41 +40,61 @@ void main() {
             screen: fixture.screen,
             stage: fixture.stage,
             selected: fixture.selected,
-            submitting: false,
+            submitting: submitting,
+            show: show,
             onSelect: (_) {},
             onSubmit: onSubmit ?? () {},
             onExit: () {},
             onRules: () {},
-            turnProgress: turnProgress,
           ),
         ),
       ),
     );
   }
 
+  PhoneCase caseOf(String id) => phoneCases.firstWhere((item) => item.id == id);
+
+  PhoneCase altered(
+    PhoneCase base, {
+    Map<String, Object?> public = const {},
+    Map<String, Object?> private = const {},
+    bool keepSelection = true,
+  }) => PhoneCase(
+    base.id,
+    {...base.public, ...public},
+    uid: base.uid,
+    private: {...base.private, ...private},
+    selected: keepSelection ? base.selected : null,
+    countdownSeconds: base.countdownSeconds,
+    autoHoldElapsed: base.autoHoldElapsed,
+    endRevealed: base.endRevealed,
+    text: base.text,
+    canSubmit: base.canSubmit,
+  );
+
+  ElevenRoomShow actorOf(WidgetTester tester) =>
+      (tester
+                  .widget<CustomPaint>(
+                    find.byKey(const ValueKey('eleven-room-actor')),
+                  )
+                  .painter!
+              as ElevenRoomActorPainter)
+          .show;
+
   for (final fixture in phoneCases) {
     testWidgets('${fixture.id} renders from server snapshots', (tester) async {
+      final semantics = tester.ensureSemantics();
       expect(fixture.screen.id, fixture.id);
       await render(tester, fixture);
+      await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
-      expect(find.byType(ElevenNoirStage), findsOneWidget);
-      expect(find.text(fixture.text), findsWidgets);
-      if (fixture.id == 'P08' || fixture.id == 'P09') {
-        expect(find.byType(ElevenNoirCrown), findsOneWidget);
-      }
-      if (fixture.id == 'P10') {
-        expect(find.byType(ElevenNoirCrown), findsNWidgets(2));
-        // 상단 점수 칩이 없으므로 최종 점수는 무승부 안내의 접근성 문구로 전달한다.
-        expect(
-          find.byWidgetPredicate(
-            (widget) =>
-                widget is Semantics &&
-                widget.properties.label == ElevenScreenCopy.drawSemantics(5, 5),
-          ),
-          findsOneWidget,
-        );
-      }
+      expect(find.byKey(const ValueKey('eleven-room')), findsOneWidget);
       final isEnd = const {'P08', 'P09', 'P10'}.contains(fixture.id);
+      // 끝난 화면의 점수와 승패는 그림이라 읽어 주는 문구로 확인한다.
+      expect(
+        isEnd ? find.bySemanticsLabel(fixture.text) : find.text(fixture.text),
+        findsOneWidget,
+      );
       // #365: 게임 종료 화면에는 시안대로 상단 줄(점수 칩·?·나가기)이 없다.
       for (final key in const [
         'eleven-phone-score-chip',
@@ -83,19 +107,54 @@ void main() {
           reason: '${fixture.id} $key',
         );
       }
-      if (isEnd) expect(find.byType(ElevenPhoneStatusChip), findsNothing);
-      if (fixture.id == 'G6') {
-        final tiles = tester
-            .widgetList<ElevenNoirTile>(find.byType(ElevenNoirTile))
-            .where((tile) => tile.spec == ElevenTileSpec.phoneGuideColor)
-            .toList();
-        expect(tiles.map((tile) => (tile.face, tile.value)), [
-          (ElevenTileFace.black, null),
-          (ElevenTileFace.white, null),
-        ]);
+      expect(
+        find.byKey(const ValueKey('eleven-phone-waiting')),
+        isEnd ? findsOneWidget : findsNothing,
+      );
+      if (isEnd) {
+        expect(find.byType(ElevenPhoneStatusChip), findsNothing);
+        expect(find.byType(ElevenTileRack), findsNothing);
       }
+      semantics.dispose();
     });
   }
+
+  testWidgets('끝난 화면은 승·패·무승부를 서로 다르게 그린다', (tester) async {
+    for (final (id, outcome, mine, theirs) in [
+      ('P08', ElevenRoomOutcome.win, 6, 2),
+      ('P09', ElevenRoomOutcome.lose, 2, 6),
+      ('P10', ElevenRoomOutcome.draw, 5, 5),
+    ]) {
+      await render(tester, caseOf(id));
+      final painter =
+          tester
+                  .widget<CustomPaint>(
+                    find.byKey(const ValueKey('eleven-room-verdict')),
+                  )
+                  .painter!
+              as ElevenRoomVerdictPainter;
+      expect(
+        (painter.outcome, painter.mine, painter.theirs),
+        (outcome, mine, theirs),
+      );
+    }
+  });
+
+  testWidgets('태블릿보다 먼저 승패를 말하지 않는다', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final show = ElevenRoomShow()..startEnd(animate: true);
+    await render(tester, caseOf('P08'), show: show);
+    expect(find.bySemanticsLabel(caseOf('P08').text), findsNothing);
+    show.advance(2);
+    await tester.pump();
+    expect(find.bySemanticsLabel(caseOf('P08').text), findsOneWidget);
+    semantics.dispose();
+
+    // 라운드 결과: 태블릿이 공개하는 동안 휴대폰 점수는 이전 그대로다.
+    await render(tester, caseOf('G6'));
+    expect(find.text('2 : 1'), findsOneWidget);
+    expect(find.text('3 : 1'), findsNothing);
+  });
 
   testWidgets('score chip shows both chosen character faces', (tester) async {
     final p02 = phoneCases.firstWhere((fixture) => fixture.id == 'P02');
@@ -157,10 +216,10 @@ void main() {
     );
   });
 
-  testWidgets('top bar follows P05-W: score, status flex, ?, exit, gap 14', (
+  testWidgets('top bar follows P05-W: score, status flex, ?, exit, gap 12', (
     tester,
   ) async {
-    await render(tester, phoneCases.firstWhere((item) => item.id == 'P05'));
+    await render(tester, caseOf('P05'));
     final score = tester.getRect(
       find.byKey(const ValueKey('eleven-phone-score-chip')),
     );
@@ -172,200 +231,217 @@ void main() {
       find.byKey(const ValueKey('eleven-phone-exit')),
     );
     expect(score.left, 20);
+    expect(score.top, 14);
     expect(score.height, 52);
     expect(status.height, 52);
     expect(rules.size, const Size(52, 52));
     expect(exit.size, const Size(52, 52));
     expect(exit.right, 844 - 20);
-    expect(status.left - score.right, 14);
-    expect(rules.left - status.right, 14);
-    expect(exit.left - rules.right, 14);
-    expect(score.center.dy, 16 + 28);
-  });
-
-  testWidgets('P03 empty panel has no pre-select prompt or dash', (
-    tester,
-  ) async {
-    PhoneCase unselected(String id) {
-      final base = phoneCases.firstWhere((fixture) => fixture.id == id);
-      return PhoneCase(
-        base.id,
-        base.public,
-        uid: base.uid,
-        private: base.private,
-        countdownSeconds: base.countdownSeconds,
-        text: base.text,
-        canSubmit: base.canSubmit,
-      );
+    for (final (left, right) in [
+      (score, status),
+      (status, rules),
+      (rules, exit),
+    ]) {
+      expect(right.left - left.right, ElevenRoomLayout.topBarGap);
     }
-
-    // 2026-11-29 하준 요청: 후공 미리 선택 전 빈 패널에 안내 문구·“—”를 쓰지 않는다.
-    await render(tester, unselected('P03'));
-    expect(find.text('미리 골라 둘 수 있어요'), findsNothing);
-    expect(find.text('—'), findsNothing);
-
-    // 선공 고르는 중(P02)의 빈 패널 안내는 그대로다.
-    await render(tester, unselected('P02'));
-    expect(find.text('타일을 골라 주세요'), findsOneWidget);
-    expect(find.text('—'), findsOneWidget);
   });
 
-  testWidgets('P02 selection submits one command; P03 is locked', (
+  testWidgets('안내 칸은 내가 할 일이 있을 때만 빨갛다', (tester) async {
+    for (final (id, hot) in [
+      ('P02', true),
+      ('P05', true),
+      ('P07', true),
+      ('G1', true),
+      ('P03', false),
+      ('P04', false),
+      ('G2', false),
+      ('G6', false),
+    ]) {
+      await render(tester, caseOf(id));
+      final chip = tester.widget<ElevenPhoneStatusChip>(
+        find.byType(ElevenPhoneStatusChip),
+      );
+      expect(chip.hot, hot, reason: id);
+    }
+  });
+
+  testWidgets('P02 submits one command only by sliding; P03 has no slider', (
     tester,
   ) async {
     var submitted = 0;
-    final p02 = phoneCases.firstWhere((fixture) => fixture.id == 'P02');
-    await render(tester, p02, onSubmit: () => submitted++);
-    await tester.tap(find.byKey(const ValueKey('eleven-phone-submit')));
+    await render(tester, caseOf('P02'), onSubmit: () => submitted++);
+    await tester.tap(slide);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(submitted, 0);
+    await tester.drag(slide, const Offset(200, 0));
+    await tester.pump();
     expect(submitted, 1);
-    final p03 = phoneCases.firstWhere((fixture) => fixture.id == 'P03');
-    await render(tester, p03, onSubmit: () => submitted++);
-    await tester.tap(find.byKey(const ValueKey('eleven-phone-submit')));
+    // 미는 동안에는 손잡이가 사라져 두 번 낼 수 없다.
+    expect(slide, findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await render(tester, caseOf('P03'), onSubmit: () => submitted++);
+    expect(slide, findsNothing);
     expect(submitted, 1);
   });
 
-  testWidgets('P07 last tile can be submitted', (tester) async {
+  testWidgets('P07 last tile can be submitted without selecting', (
+    tester,
+  ) async {
     var submitted = 0;
-    final fixture = phoneCases.firstWhere((item) => item.id == 'P07');
-    await render(tester, fixture, onSubmit: () => submitted++);
-    expect(find.text('마지막 타일이에요 · 제출 버튼을 눌러 주세요'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('eleven-phone-submit')));
+    await render(
+      tester,
+      altered(caseOf('P07'), keepSelection: false),
+      onSubmit: () => submitted++,
+    );
+    expect(find.text('밀어서 흑 11 제출'), findsOneWidget);
+    await tester.drag(slide, const Offset(200, 0));
+    await tester.pump();
     expect(submitted, 1);
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('P02 cannot submit until a tile is selected', (tester) async {
-    final base = phoneCases.firstWhere((item) => item.id == 'P02');
-    final fixture = PhoneCase(
-      base.id,
-      base.public,
-      private: base.private,
-      countdownSeconds: base.countdownSeconds,
-      text: base.text,
-    );
-    var submitted = 0;
-    await render(tester, fixture, onSubmit: () => submitted++);
+    await render(tester, altered(caseOf('P02'), keepSelection: false));
+    expect(find.byType(ElevenSubmitSlide), findsNothing);
+  });
+
+  testWidgets('제출하면 응답을 기다리지 않고 밀고, 거절되면 돌아온다', (tester) async {
+    final p02 = caseOf('P02');
+    await render(tester, p02);
+    expect(actorOf(tester).actor, ElevenRoomActor.here);
+    await tester.drag(slide, const Offset(200, 0));
+    await tester.pump();
+    expect(actorOf(tester).pushing, isTrue);
     expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is ElevenNoirTile &&
-            widget.face == ElevenTileFace.placeholder,
-      ),
-      findsOneWidget,
+      tester.widget<ElevenTileRack>(find.byType(ElevenTileRack)).remaining,
+      isNot(contains(6)),
     );
-    await tester.tap(find.byKey(const ValueKey('eleven-phone-submit')));
-    expect(submitted, 0);
+    await render(tester, p02, submitting: true);
+    await tester.pump(const Duration(milliseconds: 200));
+    await render(tester, p02);
+    expect(actorOf(tester).actor, ElevenRoomActor.arriving);
+    expect(
+      tester.widget<ElevenTileRack>(find.byType(ElevenTileRack)).remaining,
+      contains(6),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(actorOf(tester).actor, ElevenRoomActor.here);
+    expect(slide, findsOneWidget);
+  });
+
+  testWidgets('제출이 받아들여지면 다 민 뒤에 제출 완료 종이가 붙는다', (tester) async {
+    await render(tester, caseOf('P02'));
+    await tester.drag(slide, const Offset(200, 0));
+    await tester.pump();
+    await render(tester, caseOf('P02'), submitting: true);
+    await render(tester, caseOf('P04'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(ElevenCorkNote), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('제출 완료'), findsOneWidget);
+    expect(actorOf(tester).actor, ElevenRoomActor.away);
+  });
+
+  testWidgets('후공 차례가 오면 바로 고를 수 있고 캐릭터는 태블릿에서 나온 뒤 도착한다', (tester) async {
+    await render(tester, caseOf('P03'));
+    expect(actorOf(tester).actor, ElevenRoomActor.away);
+    await render(tester, caseOf('P05'));
+    await tester.pump();
+    expect(slide, findsOneWidget);
+    expect(actorOf(tester).actor, ElevenRoomActor.arriving);
+    expect(actorOf(tester).time, -ElevenRoomMotion.arriveAfterPush);
+    await tester.pump(const Duration(seconds: 5));
+    expect(actorOf(tester).actor, ElevenRoomActor.arriving);
+    await tester.pump(const Duration(seconds: 2));
+    expect(actorOf(tester).actor, ElevenRoomActor.here);
   });
 
   testWidgets('P06 shows the actual automatically submitted tile', (
     tester,
   ) async {
-    final fixture = phoneCases.firstWhere((item) => item.id == 'P06');
+    final fixture = caseOf('P06');
     await render(tester, fixture);
+    await tester.pump(const Duration(seconds: 1));
     expect(fixture.game.private.tiles, isNot(contains(0)));
-    final tiles = tester.widgetList<ElevenNoirTile>(
-      find.byType(ElevenNoirTile),
-    );
+    expect(tester.widget<ElevenCorkNote>(find.byType(ElevenCorkNote)).tile, 0);
     expect(
-      tiles.any(
-        (tile) =>
-            tile.value == 0 &&
-            tile.spec == ElevenTileSpec.phoneHand &&
-            tile.state == ElevenTileState.used,
-      ),
-      isTrue,
-    );
-    expect(
-      tiles.any(
-        (tile) => tile.value == 0 && tile.spec != ElevenTileSpec.phoneHand,
-      ),
-      isTrue,
+      tester.widget<ElevenTileRack>(find.byType(ElevenTileRack)).remaining,
+      isNot(contains(0)),
     );
   });
 
-  testWidgets('turn backgrounds follow turnUid', (tester) async {
-    for (final (id, color) in [
-      ('P03', ElevenV2Colors.turnInk),
-      ('P05', ElevenV2Colors.turnCream),
-    ]) {
-      await render(tester, phoneCases.firstWhere((item) => item.id == id));
-      final fill = tester
-          .widgetList<ColoredBox>(find.byType(ColoredBox))
-          .where((box) => box.color == color);
-      expect(fill, isNotEmpty, reason: id);
-    }
+  testWidgets('시간 초과면 캐릭터가 서둘러 민 뒤에 종이로 알려 준다', (tester) async {
+    final p06 = caseOf('P06');
+    await render(tester, caseOf('P05'));
+    await render(tester, p06);
+    await tester.pump();
+    expect(actorOf(tester).push!.auto, isTrue);
+    expect(actorOf(tester).push!.value, 0);
+    expect(find.byType(ElevenCorkNote), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(p06.text), findsOneWidget);
   });
 
-  testWidgets('turn color fills the full 667×375 phone, including letterbox', (
-    tester,
-  ) async {
-    for (final (id, color) in [
-      ('P02', ElevenV2Colors.turnCream),
-      ('P05', ElevenV2Colors.turnCream),
-      ('P03', ElevenV2Colors.turnInk),
-    ]) {
-      await render(
-        tester,
-        phoneCases.firstWhere((item) => item.id == id),
-        size: const Size(667, 375),
+  testWidgets('내가 고르는 동안에만 캐릭터가 휴대폰에 있다', (tester) async {
+    for (final fixture in phoneCases) {
+      if (const {'P08', 'P09', 'P10'}.contains(fixture.id)) continue;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await render(tester, fixture);
+      expect(
+        actorOf(tester).actor,
+        const {'P02', 'P05', 'P07'}.contains(fixture.id)
+            ? ElevenRoomActor.here
+            : ElevenRoomActor.away,
+        reason: fixture.id,
       );
-      final outer = find
-          .ancestor(
-            of: find.byType(FittedBox),
-            matching: find.byType(ColoredBox),
-          )
-          .first;
-      expect(tester.widget<ColoredBox>(outer).color, color, reason: id);
-      expect(tester.getSize(outer), const Size(667, 375), reason: id);
     }
   });
 
-  testWidgets('P-Turn interpolates the stage and pops the submit button', (
-    tester,
-  ) async {
-    final fixture = phoneCases.firstWhere((item) => item.id == 'P05');
-    await render(tester, fixture, turnProgress: 0);
+  testWidgets('정렬 버튼은 라운드 중에만 있고 누르면 순서가 바뀐다', (tester) async {
+    final sort = find.byKey(const ValueKey('eleven-phone-sort'));
+    await render(tester, caseOf('G1'));
+    expect(sort, findsNothing);
+    await render(tester, caseOf('P03'));
+    expect(find.text('색깔순'), findsOneWidget);
+    await tester.tap(sort);
+    await tester.pump();
+    expect(find.text('숫자순'), findsOneWidget);
     expect(
-      tester
-          .widgetList<ColoredBox>(find.byType(ColoredBox))
-          .any((box) => box.color == ElevenV2Colors.turnInk),
-      isTrue,
+      tester.widget<ElevenTileRack>(find.byType(ElevenTileRack)).order.sort,
+      ElevenHandSort.number,
     );
-    await render(tester, fixture, turnProgress: .5);
-    final button = find.byKey(const ValueKey('eleven-phone-submit'));
-    final transform = tester.widget<Transform>(
-      find.ancestor(of: button, matching: find.byType(Transform)).first,
-    );
-    expect(transform.transform.storage[0], closeTo(1.04, .001));
-    await render(tester, fixture, turnProgress: 1);
-    expect(
-      tester
-          .widgetList<ColoredBox>(find.byType(ColoredBox))
-          .any((box) => box.color == ElevenV2Colors.turnCream),
-      isTrue,
-    );
+    await tester.pump(const Duration(seconds: 1));
+    // 화면이 바뀌어도 내가 고른 정렬은 남는다.
+    await render(tester, caseOf('P05'));
+    expect(find.text('숫자순'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('방이 667×375 휴대폰을 빈 띠 없이 채운다', (tester) async {
+    for (final id in ['P02', 'P03', 'P08']) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await render(tester, caseOf(id), size: const Size(667, 375));
+      expect(
+        tester.getSize(find.byKey(const ValueKey('eleven-room'))),
+        const Size(667, 375),
+        reason: id,
+      );
+    }
   });
 
   testWidgets('played order badges come only from private.played', (
     tester,
   ) async {
-    final base = phoneCases.firstWhere((item) => item.id == 'P05');
-    final fixture = PhoneCase(
-      base.id,
-      base.public,
-      uid: base.uid,
-      private: {
-        ...base.private,
-        'played': [9, 5, 1, 2],
-      },
-      selected: base.selected,
-      countdownSeconds: base.countdownSeconds,
-      text: base.text,
-    );
-    await render(tester, fixture);
+    await render(tester, caseOf('P05'));
     final rack = tester.widget<ElevenTileRack>(find.byType(ElevenTileRack));
     expect(rack.playOrderOf!(9), 1);
     expect(rack.playOrderOf!(2), 4);
-    expect(find.text('4'), findsWidgets);
+    expect(rack.playOrderOf!(7), isNull);
   });
 
   // 휴대폰은 상대 플레이어를 닉네임 대신 “상대”·“상대방”으로 표시합니다.
@@ -403,12 +479,7 @@ void main() {
       await render(tester, named);
       expect(tester.takeException(), isNull);
       expect(find.textContaining('라이벌닉'), findsNothing);
-      if (fixture.id == 'P08') {
-        expect(find.text('내닉네임'), findsOneWidget);
-      }
-      if (fixture.id == 'P09' || fixture.id == 'P10') {
-        expect(find.text('상대방'), findsOneWidget);
-      }
+      expect(find.textContaining('내닉네임'), findsNothing);
     });
   }
 
@@ -430,6 +501,7 @@ void main() {
     await render(tester, fixture, size: const Size(667, 375));
     expect(tester.takeException(), isNull);
   });
+
   testWidgets('P05-W warning starts at 10 seconds only on my submit turn', (
     tester,
   ) async {

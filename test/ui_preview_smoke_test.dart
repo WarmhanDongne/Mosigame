@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:project00/preview/eleven_phone_show.dart';
 import 'package:project00/preview/eleven_tablet_show.dart';
 import 'package:project00/preview/final_call_tutorial_preview.dart';
 import 'package:project00/preview/eleven_quick_tutorial_preview.dart';
@@ -16,6 +17,7 @@ void main() {
 
   final previews = <String, Widget Function()>{
     '태블릿 방 패널': buildTabletRoomPanelPreview,
+    'ELEVEN 휴대폰 연출': buildElevenPhoneShowPreview,
     'ELEVEN 태블릿 연출': buildElevenTabletShowPreview,
     '자리 배치': buildPlayerLayoutEditorPreview,
     '게임 설정': buildGameSettingsDialogPreview,

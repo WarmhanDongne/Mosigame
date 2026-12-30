@@ -246,6 +246,11 @@ void main() {
       screen({...finish, 'finishDetail': 'earlyEnd'}, gameEndRevealed: false),
       ElevenPhoneScreen.g7EarlyEnd,
     );
+    // 끝까지 한 판도 태블릿이 점수를 굴리기 전에는 승패를 말하지 않는다.
+    expect(
+      screen(finish, gameEndRevealed: false),
+      ElevenPhoneScreen.g6RoundResultWait,
+    );
     expect(
       screen({
         'status': 'finished',

@@ -25,27 +25,19 @@ List<String> _tags() => [
   ElevenScreenCopy.tagFirstDraw,
   ElevenScreenCopy.tagFirst(11),
   ElevenScreenCopy.tagSecond(11),
-  ElevenScreenCopy.tagSecondTurn(11),
   ElevenScreenCopy.tagTimeout(11),
   ElevenScreenCopy.tagRoundResult(11),
   ElevenScreenCopy.tagEarlyEnd,
 ];
 
-/// noir_view `_status()`가 쓰는 모든 상태 문구.
+/// noir_view `_status`가 쓰는 모든 상태 문구.
 List<String> _messages() => [
-  ElevenScreenCopy.drawStatusPick,
-  ElevenScreenCopy.drawOtherFirst,
-  ElevenScreenCopy.drawPickedWaiting,
-  ElevenScreenCopy.drawIAmFirst,
-  ElevenScreenCopy.drawOtherIsFirst,
   ElevenScreenCopy.firstChoose,
-  ElevenScreenCopy.otherTurnWait,
-  ElevenScreenCopy.opponentChoosing,
   ElevenScreenCopy.secondChoose,
-  ElevenScreenCopy.autoSubmittedStatus,
   ElevenScreenCopy.lastTileStatus,
+  ElevenScreenCopy.timeAlmostUp,
+  ElevenScreenCopy.submittingNow,
   ElevenScreenCopy.resultChecking,
-  ElevenScreenCopy.gameOver,
 ];
 
 /// 렌더된 상태 문구가 칸 안에 다 들어가고 말줄임이 없는지 확인한다.
@@ -123,6 +115,15 @@ void main() {
       for (final fixture in phoneCases.where((c) => !ends.contains(c.id))) {
         await _renderView(tester, fixture);
         expect(tester.takeException(), isNull, reason: fixture.id);
+        // 안내가 종이에만 있는 화면은 꼬리표만 크게 쓴다.
+        if (find.byKey(ElevenPhoneStatusText.textKey).evaluate().isEmpty) {
+          final chip = tester.widget<ElevenPhoneStatusChip>(
+            find.byType(ElevenPhoneStatusChip),
+          );
+          expect(chip.message, isEmpty, reason: fixture.id);
+          expect(chip.tag, isNotEmpty, reason: fixture.id);
+          continue;
+        }
         _expectNotClipped(tester, '${fixture.id} $locale');
       }
     });

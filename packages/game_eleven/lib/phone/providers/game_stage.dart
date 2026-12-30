@@ -158,9 +158,9 @@ enum ElevenPhoneScreen {
 /// 서버 상태를 휴대폰 시안 화면으로 번역합니다. 순수 함수입니다.
 ///
 /// - [locallySubmittedRound]: [resolveElevenPhoneStage]와 같습니다.
-/// - [autoHoldElapsed]: 시간 초과 화면 P06을 1.5초 유지한 뒤 현재 제출 상태로 돌아갑니다.
+/// - [autoHoldElapsed]: 시간 초과 화면 P06을 잠깐 유지한 뒤 현재 제출 상태로 돌아갑니다.
 /// - [drawResultRevealed]: 뽑기 공개 연출 전에는 G3을 유지합니다.
-/// - [gameEndRevealed]: false면 조기 종료(`finishDetail: earlyEnd`)에서 G7을,
+/// - [gameEndRevealed]: false면 조기 종료(`finishDetail: earlyEnd`)는 G7, 그 밖은 G6 안내를,
 ///   true면 P08–P10을 돌려줍니다.
 ElevenPhoneScreen resolveElevenPhoneScreen(
   ElevenGameState game, {
@@ -194,8 +194,11 @@ ElevenPhoneScreen resolveElevenPhoneScreen(
     case ElevenPhoneStage.closing:
       return ElevenPhoneScreen.closing;
     case ElevenPhoneStage.finished:
-      if (pub.finishDetail == 'earlyEnd' && !gameEndRevealed) {
-        return ElevenPhoneScreen.g7EarlyEnd;
+      // 태블릿이 점수를 굴리기 전까지는 안내만 한다(휴대폰이 먼저 결과를 말하지 않는다).
+      if (!gameEndRevealed) {
+        return pub.finishDetail == 'earlyEnd'
+            ? ElevenPhoneScreen.g7EarlyEnd
+            : ElevenPhoneScreen.g6RoundResultWait;
       }
       if (pub.isDraw) return ElevenPhoneScreen.p10Draw;
       return endFor(pub.winnerUid);

@@ -2,8 +2,7 @@
 // board와 같은 Dart library의 part로 유지해 private 상태를 외부에 노출하지 않습니다.
 part of '../phone_board.dart';
 
-class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
-    with TickerProviderStateMixin {
+class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame> {
   late final ElevenService _service = widget.service ?? ElevenService();
   ElevenSessionArgs? _args;
   ProviderSubscription<ElevenGameState>? _subscription;
@@ -20,16 +19,11 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
   bool _leaving = false;
   bool _exitModalOpen = false;
   int? _previousRound;
-  late final AnimationController _turnController;
-  late final AnimationController _selectionController;
-  late final AnimationController _endController;
   Timer? _revealTimer;
   Timer? _autoHoldTimer;
   int? _autoHoldRound;
   bool _autoHoldElapsed = false;
   String? _previousPhase;
-  String? _previousTurnUid;
-  String? _previousDrawPickerUid;
   bool _gameEndRevealed = true;
 
   /// 뽑기 공개 직후 태블릿이 카드를 뒤집기 전까지 결과를 숨긴다(재접속 때는 바로 보임).
@@ -40,21 +34,6 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
   @override
   void initState() {
     super.initState();
-    _turnController = AnimationController(
-      vsync: this,
-      duration: ElevenV2TurnMotion.duration,
-      value: 1,
-    )..addListener(_rebuildForMotion);
-    _selectionController = AnimationController(
-      vsync: this,
-      duration: ElevenV2TurnMotion.duration,
-      value: 1,
-    )..addListener(_rebuildForMotion);
-    _endController = AnimationController(
-      vsync: this,
-      duration: ElevenV2ResultMotion.total,
-      value: 1,
-    )..addListener(_rebuildForMotion);
     final uid = FirebaseBackend.auth.currentUser?.uid;
     if (uid == null) {
       _initializationError = GameFlowCopy.authenticationRequired;
@@ -78,24 +57,8 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
     _timeoutTimer?.cancel();
     _revealTimer?.cancel();
     _autoHoldTimer?.cancel();
-    _turnController.dispose();
-    _selectionController.dispose();
-    _endController.dispose();
     _subscription?.close();
     super.dispose();
-  }
-
-  void _rebuildForMotion() {
-    if (mounted) setState(() {});
-  }
-
-  void _playTurnMotion() {
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _turnController.value = 1;
-      return;
-    }
-    _turnController.forward(from: 0);
-    HapticFeedback.lightImpact();
   }
 
   ElevenController get _controller =>
@@ -121,9 +84,6 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
     }
     _closingScheduled = false;
     final phase = game.public.phase;
-    final turnUid = game.public.turnUid;
-    final turnChanged = _previousTurnUid != null && _previousTurnUid != turnUid;
-    if (!game.loading) _previousTurnUid = turnUid;
     final auto = game.private.submissionFor(game.public.round)?.auto == true;
     if (auto && _autoHoldRound != game.public.round) {
       _autoHoldTimer?.cancel();
@@ -131,7 +91,7 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
       _autoHoldElapsed =
           _previousPhase == null || MediaQuery.disableAnimationsOf(context);
       if (!_autoHoldElapsed) {
-        _autoHoldTimer = Timer(ElevenV2PhoneMotion.timeoutHold, () {
+        _autoHoldTimer = Timer(ElevenRoomMotion.autoNote, () {
           if (mounted) setState(() => _autoHoldElapsed = true);
         });
       }
@@ -140,52 +100,33 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
       _autoHoldRound = null;
       _autoHoldElapsed = false;
     }
-    final pickerUid = phase == 'drawPick'
-        ? game.public.draw?.nextPickerUid
-        : null;
-    final drawTurnArrived =
-        !game.loading &&
-        _previousPhase != null &&
-        pickerUid == uid &&
-        _previousDrawPickerUid != uid;
-    if (!game.loading) _previousDrawPickerUid = pickerUid;
     if (!game.loading && phase != _previousPhase) {
       final previous = _previousPhase;
       _previousPhase = phase;
       _revealTimer?.cancel();
       _gameEndRevealed = true;
       _drawResultRevealed = true;
-      if (previous != null &&
-          phase == 'drawReveal' &&
-          !MediaQuery.disableAnimationsOf(context)) {
-        _drawResultRevealed = false;
-        _revealTimer = Timer(ElevenV2DrawMotion.flip, () {
-          if (mounted) setState(() => _drawResultRevealed = true);
-        });
-      } else if (previous != null &&
-          game.public.isFinished &&
-          game.public.finishDetail == 'earlyEnd' &&
-          !MediaQuery.disableAnimationsOf(context)) {
-        _gameEndRevealed = false;
-        _endController.value = 0;
-        _revealTimer = Timer(ElevenV2ResultMotion.total, () {
-          if (!mounted) return;
-          setState(() => _gameEndRevealed = true);
-          _endController.forward();
-        });
-      } else if (previous != null && game.public.isFinished) {
-        _endController.forward(from: 0);
-      } else if (previous != null &&
-          (drawTurnArrived ||
-              (turnChanged &&
-                  (phase == 'firstSubmit' || phase == 'secondSubmit')))) {
-        _playTurnMotion();
-      } else {
-        _turnController.value = 1;
+      // 태블릿에서 공개되기 전에 휴대폰이 먼저 결과를 말하지 않는다.
+      // 처음 열렸거나(재접속) 동작 줄이기면 태블릿도 바로 보여 주므로 기다리지 않는다.
+      if (previous != null && !MediaQuery.disableAnimationsOf(context)) {
+        if (phase == 'drawReveal') {
+          _drawResultRevealed = false;
+          _revealTimer = Timer(
+            ElevenDeskMotion.time(ElevenRoomMotion.drawResultAt),
+            () {
+              if (mounted) setState(() => _drawResultRevealed = true);
+            },
+          );
+        } else if (game.public.isFinished) {
+          _gameEndRevealed = false;
+          _revealTimer = Timer(
+            ElevenDeskMotion.time(ElevenRoomMotion.endRollAt),
+            () {
+              if (mounted) setState(() => _gameEndRevealed = true);
+            },
+          );
+        }
       }
-    } else if (drawTurnArrived ||
-        (turnChanged && (phase == 'firstSubmit' || phase == 'secondSubmit'))) {
-      _playTurnMotion();
     }
     final round = game.public.round;
     if (_previousRound != round) {
@@ -279,13 +220,13 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
   /// 규칙(?) 버튼: 게임 화면 위에 공통 규칙 요약판(룰북 B안)을 엽니다.
   /// 예전 마크다운 룰북([ElevenScreenCopy.rulebookMarkdown])은 남겨 둡니다.
   void _showRules() {
-    // 844×390 판이 화면에 맞춰 줄어든 상태에서 ? 버튼(왼쪽 706, 위 18, 52×52)
+    // 844×390 판이 화면에 맞춰 줄어든 상태에서 ? 버튼(왼쪽 708, 위 14, 52×52)
     // 가운데를 원형으로 펼쳐지는 시작점으로 씁니다.
     final screen = MediaQuery.sizeOf(context);
     final scale = math.min(screen.width / 844, screen.height / 390);
     final origin = Offset(
-      (screen.width - 844 * scale) / 2 + 732 * scale,
-      (screen.height - 390 * scale) / 2 + 44 * scale,
+      (screen.width - 844 * scale) / 2 + 734 * scale,
+      (screen.height - 390 * scale) / 2 + 40 * scale,
     );
     showPhoneRippleDialog<void>(
       context: context,
@@ -344,7 +285,7 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
     return Scaffold(
       backgroundColor: MosiColorTheme.of(
         context,
-      ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
+      ).pick(MosiColorRole.darkSurface, ElevenRoomColors.wall),
       body: GameRecoveryLayer(
         session: controller.recoverySession,
         onExit: () => unawaited(_leaveRoom()),
@@ -355,28 +296,17 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
           failureMessage: game.errorMessage,
           onExpired: controller.expireInterruption,
         ),
-        child: AnimatedSwitcher(
-          duration: ElevenV2TurnMotion.duration,
-          child: ElevenPhoneNoirView(
-            key: ValueKey(screen),
-            game: game,
-            uid: uid,
-            screen: screen,
-            stage: stage,
-            selected: _selected,
-            submitting: _submitting,
-            onSelect: (value) {
-              if (_selected == value) return;
-              setState(() => _selected = value);
-              if (stage.canSubmit) _selectionController.forward(from: 0);
-            },
-            onSubmit: () => unawaited(_submit(game, stage)),
-            onExit: () => unawaited(_leaveRoom()),
-            onRules: _showRules,
-            turnProgress: _turnController.value,
-            selectionProgress: _selectionController.value,
-            endProgress: _endController.value,
-          ),
+        child: ElevenPhoneNoirView(
+          game: game,
+          uid: uid,
+          screen: screen,
+          stage: stage,
+          selected: _selected,
+          submitting: _submitting,
+          onSelect: (value) => setState(() => _selected = value),
+          onSubmit: () => unawaited(_submit(game, stage)),
+          onExit: () => unawaited(_leaveRoom()),
+          onRules: _showRules,
         ),
       ),
     );

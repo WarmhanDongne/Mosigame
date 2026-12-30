@@ -428,15 +428,32 @@ abstract final class ElevenRoomColors {
   static const barText = Color(0xFFF5EAD8);
   static const barHot = Color(0xFFC9242A);
   static const clockWell = Color(0x6B000000);
+  static const button = Color(0xFFF7F0E4);
+  static const buttonLine = Color(0xFF141414);
   static const slideFill = Color(0xFFE9AEA6);
+  static const slideKnob = Color(0xFFD42A2F);
+  static const white = Color(0xFFFFFFFF);
   static const footer = Color(0xFF251914);
   static const footerLine = Color(0xFF5D4030);
 
-  /// 이미 쓴 타일(흑·백)의 바탕과 글자.
-  static const usedBlack = Color(0x75AF9B84);
-  static const usedBlackText = Color(0x59624F47);
-  static const usedWhite = Color(0x755A4638);
-  static const usedWhiteText = Color(0x66C6B09D);
+  /// 손패 타일(흑·백)의 옆면·앞면·숫자.
+  static const blackEdge = [Color(0xFFF8E8CD), Color(0xFFDCCBB0)];
+  static const blackFace = Color(0xFF3B3937);
+  static const blackText = Color(0xFFF7F0E4);
+  static const whiteEdge = Color(0xFF35302C);
+  static const whiteFace = Color(0xFFF7E9D5);
+  static const whiteText = Color(0xFF1B1A18);
+  static const selected = Color(0xFFE0322F);
+  static const tileShadow = Color(0x80180C04);
+  static const ghostRing = Color(0x8CF7F0E4);
+
+  /// 이미 쓴 타일(흑·백)의 옆면·앞면·숫자.
+  static const usedBlackEdge = Color(0x75AF9B84);
+  static const usedBlackFace = Color(0x59625047);
+  static const usedBlackText = Color(0xFFBEADA0);
+  static const usedWhiteEdge = Color(0x755A4638);
+  static const usedWhiteFace = Color(0x66C6B09D);
+  static const usedWhiteText = Color(0xFF56473C);
 }
 
 /// 태블릿 상판 배치(1194×834). 아래 사람 기준이고 위 사람은 가운데를 중심으로 180° 돌린다.
@@ -507,6 +524,27 @@ abstract final class ElevenRoomLayout {
   static const stand = Rect.fromLTWH(345, 233, 154, 40);
   static const tray = Rect.fromLTWH(36, 272.5, 772.5, 98.5);
 
+  /// 위쪽 줄, 정렬 버튼, 제출 손잡이, 끝난 화면 아래 띠.
+  static const topBar = Rect.fromLTWH(20, 14, 804, 52);
+  static const topBarGap = 12.0;
+  static const barRadius = 18.0;
+  static const button = Size(52, 48);
+  static const buttonRadius = 16.0;
+  static const buttonDepth = 4.0;
+  static const sort = Rect.fromLTWH(20, 204, 72, 54);
+  static const sortRadius = 14.0;
+  static const slide = Rect.fromLTWH(584, 198, 240, 62);
+  static const slideRadius = 20.0;
+  static const slideKnob = Size(52, 50);
+  static const slideKnobRadius = 14.0;
+  static const footerHeight = 62.0;
+
+  /// 손패가 놓이는 띠(가로는 화면 전체).
+  static const hand = Rect.fromLTWH(0, 268, 844, 122);
+
+  /// 손가락이 닿는 칸은 그림보다 조금 크다.
+  static const tileTouch = Size(66, 92);
+
   /// 손패 타일: 가운데 y, 간격, 첫 자리.
   static const tile = Size(59, 78);
   static const tileY = 329.0;
@@ -520,6 +558,62 @@ abstract final class ElevenRoomLayout {
   static const characterHeight = 108.0;
   static const pushHeight = 104.0;
 
+  /// 낸 카드를 밀기 시작하는 자리.
+  static const pushStart = Offset(422, 311);
+
+  /// 안내 종이가 없을 때 붙어 있는 빈 메모 두 장(네 꼭짓점과 핀).
+  static const memos = [
+    (
+      [
+        Offset(123.5, 98),
+        Offset(193, 94.5),
+        Offset(202.5, 175),
+        Offset(134, 178.5),
+      ],
+      Offset(159.5, 105),
+    ),
+    (
+      [
+        Offset(650.5, 94.5),
+        Offset(720.5, 98),
+        Offset(710, 178.5),
+        Offset(642, 175),
+      ],
+      Offset(684, 105),
+    ),
+  ];
+
+  /// 끝난 화면: 내 사진·상대 사진·가운데 종이의 네 꼭짓점과 사진 속 그림.
+  static const minePhoto = [
+    Offset(144, 40),
+    Offset(281, 34),
+    Offset(297, 206),
+    Offset(165, 213.5),
+  ];
+  static const minePicture = [
+    Offset(156.5, 52.5),
+    Offset(271, 46),
+    Offset(283, 165.5),
+    Offset(171, 172),
+  ];
+  static const verdictPaper = [
+    Offset(306, 79),
+    Offset(535.5, 76),
+    Offset(534, 207.5),
+    Offset(312, 211),
+  ];
+  static const verdictStamp = Offset(422, 130);
+  static const verdictStampSize = Size(126, 78);
+  static const verdictWord = Offset(422, 191);
+  static const threadPins = [Offset(216, 43), Offset(422, 78), Offset(628, 43)];
+  static const photoNumber = Offset(221, 114);
+  static const photoNumberSize = 100.0;
+  static const photoName = Offset(229, 190);
+  static const photoCircle = Offset(221, 122);
+  static const photoCircleRadius = 86.0;
+  static const crownFoot = Offset(422, 303);
+  static const crownWidth = 74.0;
+
   /// 코르크판에 붙는 안내 종이의 네 꼭짓점.
   static const note = [
     Offset(102, 72.5),
@@ -527,4 +621,10 @@ abstract final class ElevenRoomLayout {
     Offset(727.5, 230.5),
     Offset(114, 223.5),
   ];
+  static const notePins = [Offset(117.5, 84), Offset(727, 91.5)];
+
+  /// 종이 안에서 글이 놓이는 칸과 함께 보여 주는 타일.
+  static const noteText = Rect.fromLTWH(136, 92, 572, 122);
+  static const noteTile = Size(92, 122);
+  static const noteGap = 26.0;
 }

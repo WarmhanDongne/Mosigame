@@ -618,12 +618,12 @@ abstract final class ElevenScreenCopy {
   );
 
   // --- P09 마지막 타일 --------------------------------------------------------
-  /// 상태: “마지막 타일이에요 · 제출 버튼을 눌러 주세요”.
+  /// 상태: “마지막 타일이에요 · 밀어서 제출하세요”.
   static String get lastTileStatus => GameLocale.select(
-    ko: '마지막 타일이에요 · 제출 버튼을 눌러 주세요',
-    en: 'Last tile · Press Submit',
-    zhHans: '最后一张牌 · 请按提交',
-    zhHant: '最後一張牌 · 請按提交',
+    ko: '마지막 타일이에요 · 밀어서 제출하세요',
+    en: 'Last tile · Slide to submit',
+    zhHans: '最后一张牌 · 滑动提交',
+    zhHant: '最後一張牌 · 滑動提交',
   );
 
   /// 패널 라벨: “마지막 남은 타일”.
@@ -779,6 +779,133 @@ abstract final class ElevenScreenCopy {
         zhHans: '$result · 最终比分 $mine 比 $theirs',
         zhHant: '$result · 最終比分 $mine 比 $theirs',
       );
+
+  // --- 휴대폰 방 화면(v3) -------------------------------------------------------
+  /// 제출 손잡이: “밀어서 백 7 제출”.
+  static String slideToSubmit(String tile) => GameLocale.select(
+    ko: '밀어서 $tile 제출',
+    en: 'Slide: $tile',
+    zhHans: '滑动提交$tile',
+    zhHant: '滑動提交$tile',
+  );
+
+  /// 제출 손잡이 접근성.
+  static String slideSemantics(String tile) => GameLocale.select(
+    ko: '오른쪽으로 밀어서 $tile 제출',
+    en: 'Slide right to submit $tile',
+    zhHans: '向右滑动提交$tile',
+    zhHant: '向右滑動提交$tile',
+  );
+
+  /// 서버 응답을 기다리는 동안의 상태: “제출하고 있어요”.
+  static String get submittingNow => GameLocale.select(
+    ko: '제출하고 있어요',
+    en: 'Submitting',
+    zhHans: '正在提交',
+    zhHant: '正在提交',
+  );
+
+  /// 남은 시간 10초 상태: “시간이 얼마 남지 않았어요”.
+  static String get timeAlmostUp => GameLocale.select(
+    ko: '시간이 얼마 남지 않았어요',
+    en: 'Time is almost up',
+    zhHans: '时间快到了',
+    zhHant: '時間快到了',
+  );
+
+  /// 코르크판 종이: 선공이 낸 뒤 “제출 완료”.
+  static String get noteSubmitted => GameLocale.select(
+    ko: '제출 완료',
+    en: 'Submitted',
+    zhHans: '已提交',
+    zhHant: '已提交',
+  );
+
+  /// 코르크판 종이: 시간 초과 “자동으로 제출했어요”.
+  static String get noteAutoSubmitted => GameLocale.select(
+    ko: '자동으로 제출했어요',
+    en: 'Submitted automatically',
+    zhHans: '已自动提交',
+    zhHant: '已自動提交',
+  );
+
+  /// 코르크판 종이: 후공이 기다릴 때 “상대가 먼저 고르고 있어요”.
+  static String get noteOtherChoosing => GameLocale.select(
+    ko: '상대가 먼저 고르고 있어요',
+    en: 'Opponent is choosing first',
+    zhHans: '对手正在先选',
+    zhHant: '對手正在先選',
+  );
+
+  /// 코르크판 종이: 내가 먼저 뽑은 뒤 “상대가 뽑고 있어요”.
+  static String get noteOtherDrawing => GameLocale.select(
+    ko: '상대가 뽑고 있어요',
+    en: 'Opponent is drawing',
+    zhHans: '对手正在抽牌',
+    zhHant: '對手正在抽牌',
+  );
+
+  /// 코르크판 종이: 둘 다 뽑은 뒤 “두 카드를 공개해요”.
+  static String get noteRevealing => GameLocale.select(
+    ko: '두 카드를 공개해요',
+    en: 'Revealing both cards',
+    zhHans: '正在公开两张牌',
+    zhHant: '正在公開兩張牌',
+  );
+
+  /// 손패 정렬 버튼 이름.
+  static String get sortNumber =>
+      GameLocale.select(ko: '숫자순', en: 'Number', zhHans: '按数字', zhHant: '按數字');
+  static String get sortColor =>
+      GameLocale.select(ko: '색깔순', en: 'Color', zhHans: '按颜色', zhHant: '按顏色');
+  static String get sortMine =>
+      GameLocale.select(ko: '내 순서', en: 'Mine', zhHans: '自定义', zhHant: '自訂');
+  static String sortSemantics(String now) => GameLocale.select(
+    ko: '타일 정렬 바꾸기. 지금 $now',
+    en: 'Change tile order. Now $now',
+    zhHans: '更改牌的排序。当前$now',
+    zhHant: '變更牌的排序。目前$now',
+  );
+
+  /// 이미 낸 타일 접근성: “흑 2, 4라운드에 냄”.
+  static String playedTile(String tile, int round) => GameLocale.select(
+    ko: '$tile, $round라운드에 냄',
+    en: '$tile, played in round $round',
+    zhHans: '$tile，第 $round 回合已出',
+    zhHant: '$tile，第 $round 回合已出',
+  );
+
+  /// 종료 화면 사진 이름: “라이벌”.
+  static String get rival =>
+      GameLocale.select(ko: '라이벌', en: 'Rival', zhHans: '对手', zhHant: '對手');
+
+  /// 종료 화면 종이의 도장 아래 한마디.
+  static String get caseWon => GameLocale.select(
+    ko: '사건 해결',
+    en: 'Case closed',
+    zhHans: '成功破案',
+    zhHant: '成功破案',
+  );
+  static String get caseLost => GameLocale.select(
+    ko: '한발 늦었다',
+    en: 'One step late',
+    zhHans: '慢了一步',
+    zhHant: '慢了一步',
+  );
+  static String get caseShared => GameLocale.select(
+    ko: '공동 해결',
+    en: 'Solved together',
+    zhHans: '共同破案',
+    zhHant: '共同破案',
+  );
+
+  /// 종료 화면 아래 띠: “태블릿에서 선택을 기다리는 중”.
+  static String get waitingForTablet => GameLocale.select(
+    ko: '태블릿에서 선택을 기다리는 중',
+    en: 'Waiting for a choice on the tablet',
+    zhHans: '等待在平板上选择',
+    zhHant: '等待在平板上選擇',
+  );
 
   /// 태블릿 남은 타일 라벨: “상대 남은 타일”.
   static String get remainingTiles => GameLocale.select(

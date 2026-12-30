@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_eleven/phone/animations/room_show.dart';
 import 'package:game_eleven/phone/noir_view.dart';
+import 'package:game_eleven/phone/providers/hand_order.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/widgets/rule_summary.dart';
+import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
 
 import '../support/eleven_test_support.dart';
@@ -20,8 +23,9 @@ void main() {
     PhoneCase fixture,
     String name, {
     Size size = const Size(844, 390),
-    double turnProgress = 1,
     bool rules = false,
+    ElevenRoomShow? show,
+    bool submitting = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -30,7 +34,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          backgroundColor: ElevenNoirColors.table,
+          backgroundColor: ElevenRoomColors.wall,
           body: Stack(
             children: [
               Positioned.fill(
@@ -40,12 +44,12 @@ void main() {
                   screen: fixture.screen,
                   stage: fixture.stage,
                   selected: fixture.selected,
-                  submitting: false,
+                  submitting: submitting,
+                  show: show,
                   onSelect: (_) {},
                   onSubmit: () {},
                   onExit: () {},
                   onRules: () {},
-                  turnProgress: turnProgress,
                 ),
               ),
               // 규칙(?) 버튼으로 연 상태: 딤 .86 위 가운데 요약판입니다.
@@ -60,11 +64,19 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    final context = tester.element(find.byType(ElevenPhoneNoirView));
+    await tester.runAsync(
+      () => precacheImage(
+        AssetImage(roomCharacterById('bear').topAssetPath!),
+        context,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
     await captureElevenReview(
       tester,
       rules ? find.byType(Scaffold) : find.byType(ElevenPhoneNoirView),
-      lane: 'v2-lane-a',
+      lane: 'phone',
       name: name,
     );
   }
@@ -126,16 +138,65 @@ void main() {
     }
   }
 
-  for (final ms in [0, 250, 500, 700]) {
-    testWidgets('P-Turn-$ms review', (tester) async {
-      final fixture = phoneCases.firstWhere((item) => item.id == 'P05');
+  // 끙끙 밀기·시간 초과 밀기·내려오기의 한순간들입니다.
+  final p02 = phoneCases.firstWhere((item) => item.id == 'P02');
+  for (final at in [.05, .3, .55, .75, 1.0, 1.35, 1.6, 1.7]) {
+    testWidgets('push $at review', (tester) async {
+      final show = ElevenRoomShow()
+        ..startPush(
+          ElevenRoomPush(value: 7, from: const ElevenHandOrder().centerOf(7)),
+          animate: true,
+        )
+        ..advance(at);
       await capture(
         tester,
-        fixture,
-        'P-Turn-${ms.toString().padLeft(5, '0')}',
-        turnProgress: (ms / 500).clamp(0, 1),
+        p02,
+        'push-${(at * 100).round().toString().padLeft(3, '0')}',
+        show: show,
+        submitting: true,
       );
     }, skip: !elevenReviewEnabled);
+  }
+  for (final at in [.2, .4, .5, .62]) {
+    testWidgets('arrive $at review', (tester) async {
+      final show = ElevenRoomShow()
+        ..sync(here: true, animate: true)
+        ..advance(at);
+      await capture(
+        tester,
+        p02,
+        'arrive-${(at * 100).round().toString().padLeft(3, '0')}',
+        show: show,
+      );
+    }, skip: !elevenReviewEnabled);
+  }
+  testWidgets('P02 low review', (tester) async {
+    await capture(
+      tester,
+      PhoneCase(
+        p02.id,
+        p02.public,
+        private: p02.private,
+        countdownSeconds: 9,
+        text: p02.text,
+      ),
+      'P02-low',
+    );
+  }, skip: !elevenReviewEnabled);
+
+  for (final id in ['P08', 'P09', 'P10']) {
+    for (final at in [.2, .8, 1.4, 1.75]) {
+      testWidgets('$id end $at review', (tester) async {
+        await capture(
+          tester,
+          phoneCases.firstWhere((item) => item.id == id),
+          'end-$id-${(at * 100).round().toString().padLeft(3, '0')}',
+          show: ElevenRoomShow()
+            ..startEnd(animate: true)
+            ..advance(at),
+        );
+      }, skip: !elevenReviewEnabled);
+    }
   }
 
   // 휴대폰 규칙 요약판(룰북 B안)을 게임 화면 844×390 위에 연 상태입니다.

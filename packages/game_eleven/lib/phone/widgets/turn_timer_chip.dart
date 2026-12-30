@@ -19,8 +19,8 @@ import 'package:game_eleven/shared/noir/noir_tokens.dart';
 //=======================내 차례 남은 시간 칩==============================
 /// 휴대폰 상단 상태 칩 오른쪽의 `m:ss` 남은 시간 칩입니다.
 ///
-/// - 남은 시간이 [ElevenV2RingMotion.warnFrom](10초) 이하가 되면 칩이 1초마다 빨갛게
-///   맥박치고, 화면 전체에 P05-W 번쩍임이 깔립니다(조작은 막지 않음).
+/// - 남은 시간이 [ElevenV2RingMotion.warnFrom](10초) 이하가 되면 칩이 흰 바탕·빨간 글자로
+///   1초마다 맥박치고, 화면 전체에 P05-W 번쩍임이 깔립니다(조작은 막지 않음).
 /// - [visible]이 false거나 [turnDeadlineAt]이 없으면 아무것도 그리지 않습니다.
 ///   **내가 낼 차례(`canSubmit`)에만 true로 넘깁니다.** 남의 차례에 깜빡이면 자기
 ///   차례로 착각합니다.
@@ -56,7 +56,7 @@ class ElevenPhoneTurnTimerChip extends StatelessWidget {
         final label =
             '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
         if (!ElevenV2TimeWarnMotion.isWarning(remaining)) {
-          return _TimerFace(label: label, pulse: 1);
+          return _TimerFace(label: label);
         }
         // 초가 바뀔 때마다 새 맥박을 한 번 시작합니다.
         return _PulsingTimerFace(key: ValueKey(seconds), label: label);
@@ -99,9 +99,9 @@ class _PulsingTimerFaceState extends State<_PulsingTimerFace>
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     if (reduceMotion) {
-      // 움직이지 않고 경고 색(빨강 바탕·잉크 글자)으로 고정합니다.
+      // 움직이지 않고 경고 색(흰 바탕·빨간 글자)으로 고정합니다.
       if (_controller.isAnimating) _controller.stop();
-      return _TimerFace(label: widget.label, pulse: 0, scale: false);
+      return _TimerFace(label: widget.label, warning: true);
     }
     return AnimatedBuilder(
       animation: _controller,
@@ -110,6 +110,7 @@ class _PulsingTimerFaceState extends State<_PulsingTimerFace>
             .clamp(0.0, 1.0);
         return _TimerFace(
           label: widget.label,
+          warning: true,
           pulse: ElevenV2TimeWarnMotion.chipCurve.transform(t),
         );
       },
@@ -117,44 +118,31 @@ class _PulsingTimerFaceState extends State<_PulsingTimerFace>
   }
 }
 
-/// 칩 모양. [pulse] 0 = 맥박 꼭대기(빨강·1.12배), 1 = 평소(잉크·크림·1배).
+/// 칩 모양. [pulse] 0 = 맥박 꼭대기, 1 = 가라앉음. 경고 중에는 흰 바탕 빨간 글자다.
 class _TimerFace extends StatelessWidget {
-  const _TimerFace({
-    required this.label,
-    required this.pulse,
-    this.scale = true,
-  });
+  const _TimerFace({required this.label, this.warning = false, this.pulse = 1});
 
   final String label;
+  final bool warning;
   final double pulse;
-  final bool scale;
 
   @override
-  Widget build(BuildContext context) {
-    final background = Color.lerp(
-      ElevenNoirColors.accentRed,
-      ElevenNoirColors.ink,
-      pulse,
-    )!;
-    final foreground = Color.lerp(
-      ElevenNoirColors.ink,
-      ElevenNoirColors.cream,
-      pulse,
-    )!;
-    final factor = scale
-        ? ElevenV2TimeWarnMotion.chipPeakScale +
-              (1 - ElevenV2TimeWarnMotion.chipPeakScale) * pulse
-        : 1.0;
-    return Transform.scale(
-      scale: factor,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(ElevenNoirRadius.timer),
-        ),
-        child: Text(label, style: ElevenNoirText.topBar(color: foreground)),
+  Widget build(BuildContext context) => Transform.scale(
+    scale: ElevenEase.mix(ElevenV2TimeWarnMotion.chipPeakScale, 1, pulse),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
+      decoration: BoxDecoration(
+        color: warning ? ElevenRoomColors.white : ElevenRoomColors.clockWell,
+        borderRadius: BorderRadius.circular(ElevenNoirRadius.timer),
       ),
-    );
-  }
+      child: Text(
+        label,
+        style: ElevenNoirText.number(
+          22,
+          color: warning ? ElevenRoomColors.barHot : ElevenRoomColors.white,
+          height: 1.3,
+        ),
+      ),
+    ),
+  );
 }

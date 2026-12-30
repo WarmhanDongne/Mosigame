@@ -104,7 +104,7 @@ void main() {
     await tester.pumpWidget(_host(now: () => _deadline - left));
     await _settle(tester);
     expect(find.text('0:15'), findsOneWidget);
-    expect(_chipColor(tester), ElevenNoirColors.ink);
+    expect(_chipColor(tester), ElevenRoomColors.clockWell);
     expect(_chipScale(tester), 1);
     expect(find.byType(ElevenTimeWarningFlash), findsNothing);
 
@@ -115,21 +115,21 @@ void main() {
     expect(find.text('0:11'), findsOneWidget);
     expect(find.byType(ElevenTimeWarningFlash), findsNothing);
 
-    // 10초: 칩은 빨강·1.12배에서 시작하고 화면 번쩍임이 깔린다.
+    // 10초: 칩은 흰 바탕·1.22배에서 시작하고 화면 번쩍임이 깔린다.
     left = 10000;
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
     expect(find.text('0:10'), findsOneWidget);
-    expect(_chipColor(tester), ElevenNoirColors.accentRed);
-    expect(_chipScale(tester), closeTo(1.12, 1e-6));
+    expect(_chipColor(tester), ElevenRoomColors.white);
+    expect(_chipScale(tester), closeTo(1.22, 1e-6));
     await tester.pump();
     expect(find.byType(ElevenTimeWarningFlash), findsOneWidget);
 
-    // 80ms: 번쩍임 최고점. 400ms: 칩은 잉크·1배로 돌아오고 번쩍임은 거의 꺼짐.
+    // 80ms: 번쩍임 최고점. 400ms: 칩은 흰 바탕 그대로 1배로 돌아오고 번쩍임은 거의 꺼짐.
     await tester.pump(const Duration(milliseconds: 78));
     expect(_flashOpacity(tester), greaterThan(0.9));
     await tester.pump(const Duration(milliseconds: 340));
-    expect(_chipColor(tester), ElevenNoirColors.ink);
+    expect(_chipColor(tester), ElevenRoomColors.white);
     expect(_chipScale(tester), closeTo(1, 1e-6));
     expect(_flashOpacity(tester), lessThan(0.1));
 
@@ -138,14 +138,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 582));
     await tester.pump();
     expect(find.text('0:09'), findsOneWidget);
-    expect(_chipColor(tester), ElevenNoirColors.accentRed);
+    expect(_chipColor(tester), ElevenRoomColors.white);
 
     // 0:00(시간 초과): 경고를 걷는다. 자동 제출(P06)은 화면 상태가 처리한다.
     left = 0;
     await tester.pump(const Duration(seconds: 1));
     await _settle(tester);
     expect(find.text('0:00'), findsOneWidget);
-    expect(_chipColor(tester), ElevenNoirColors.ink);
+    expect(_chipColor(tester), ElevenRoomColors.clockWell);
     expect(find.byType(ElevenTimeWarningFlash), findsNothing);
     await _tearDown(tester);
   });
@@ -155,12 +155,12 @@ void main() {
       _host(now: () => _deadline - 5000, reduceMotion: true),
     );
     await _settle(tester);
-    expect(_chipColor(tester), ElevenNoirColors.accentRed);
+    expect(_chipColor(tester), ElevenRoomColors.white);
     expect(_chipScale(tester), 1);
     final fixed = _flashOpacity(tester);
     expect(fixed, ElevenV2TimeWarnMotion.flashReducedOpacity);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(_chipColor(tester), ElevenNoirColors.accentRed);
+    expect(_chipColor(tester), ElevenRoomColors.white);
     expect(_flashOpacity(tester), fixed);
     await _tearDown(tester);
   });
