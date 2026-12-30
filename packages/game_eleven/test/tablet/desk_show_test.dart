@@ -184,6 +184,19 @@ void main() {
     expect(next.beat!.after.away, 1);
   });
 
+  test('종료 연출 중에 다른 갱신이 와도 끊기지 않는다', () {
+    final end = deskGame(phase: 'finished', round: 11, winner: 'a');
+    show
+      ..sync(
+        deskGame(phase: 'roundResult', round: 11, resultWinner: 'a'),
+        animate: false,
+      )
+      ..sync(end, animate: true)
+      ..advance(.5)
+      ..sync(end.copyWith(commandInFlight: true), animate: true);
+    expect(show.beat?.kind, ElevenDeskBeatKind.end);
+  });
+
   test('이어 붙일 수 없는 변화와 새 판은 남은 장면을 버리고 맞춘다', () {
     show
       ..sync(

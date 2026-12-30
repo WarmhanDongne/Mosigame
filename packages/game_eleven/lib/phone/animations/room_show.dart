@@ -107,6 +107,9 @@ class ElevenRoomShow extends ChangeNotifier {
     }
   }
 
+  /// 라운드나 판이 바뀌었습니다. 지난 차례에 민 기록을 지웁니다.
+  void newTurn() => _sent = false;
+
   /// 카드를 밀기 시작합니다. [animate]가 false면 바로 떠난 것으로 둡니다.
   void startPush(ElevenRoomPush push, {required bool animate}) {
     _sent = true;

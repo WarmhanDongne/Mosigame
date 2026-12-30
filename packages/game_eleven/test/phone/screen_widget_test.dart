@@ -332,6 +332,73 @@ void main() {
     expect(slide, findsOneWidget);
   });
 
+  testWidgets('1라운드에서 새 판이 시작돼도 다시 고르고 낼 수 있다', (tester) async {
+    PhoneCase game(int startedAt, String phase) => altered(
+      caseOf('P02'),
+      public: {'round': 1, 'startedAt': startedAt, 'phase': phase},
+      private: {'tiles': ElevenHandOrder.byColor, 'played': <int>[]},
+    );
+    await render(tester, game(1, 'firstSubmit'));
+    await tester.drag(slide, const Offset(200, 0));
+    await tester.pump(const Duration(seconds: 3));
+    expect(slide, findsNothing);
+    await render(tester, game(2, 'drawPick'));
+    await render(tester, game(2, 'firstSubmit'));
+    await tester.pump();
+    expect(slide, findsOneWidget);
+    expect(
+      tester.widget<ElevenTileRack>(find.byType(ElevenTileRack)).remaining,
+      contains(6),
+    );
+    await tester.pump(const Duration(seconds: 9));
+    expect(actorOf(tester).actor, ElevenRoomActor.here);
+  });
+
+  testWidgets('밀던 중 서버가 다른 타일을 냈으면 서버를 따른다', (tester) async {
+    await render(tester, caseOf('P02'));
+    await tester.drag(slide, const Offset(200, 0));
+    await tester.pump();
+    final tiles = [...caseOf('P02').game.private.tiles]..remove(7);
+    await render(
+      tester,
+      altered(
+        caseOf('P02'),
+        public: {'phase': 'secondSubmit', 'turnUid': 'b'},
+        private: {
+          'tiles': tiles,
+          'submission': {'round': 5, 'value': 7, 'auto': true},
+        },
+      ),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    final rack = tester.widget<ElevenTileRack>(find.byType(ElevenTileRack));
+    expect(rack.remaining, contains(6));
+    expect(rack.remaining, isNot(contains(7)));
+  });
+
+  testWidgets('끄는 중에 화면이 바뀌어도 오류가 나지 않는다', (tester) async {
+    await render(tester, caseOf('P02'));
+    final onSlide = await tester.startGesture(tester.getCenter(slide));
+    await onSlide.moveBy(const Offset(60, 0));
+    await tester.pump();
+    await render(tester, caseOf('P04'));
+    await tester.pump();
+    await onSlide.moveBy(const Offset(20, 0));
+    await onSlide.up();
+    expect(tester.takeException(), isNull);
+
+    final onTile = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('eleven-tile-2'))),
+    );
+    await onTile.moveBy(const Offset(30, 0));
+    await tester.pump();
+    await render(tester, caseOf('P08'));
+    await tester.pump();
+    await onTile.moveBy(const Offset(20, 0));
+    await onTile.up();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('제출이 받아들여지면 다 민 뒤에 제출 완료 종이가 붙는다', (tester) async {
     await render(tester, caseOf('P02'));
     await tester.drag(slide, const Offset(200, 0));

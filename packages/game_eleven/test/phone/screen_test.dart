@@ -100,6 +100,11 @@ void main() {
       screen({'phase': 'firstSubmit'}),
       ElevenPhoneScreen.p02FirstChoosing,
     );
+    // 제출 응답이 다음 상태보다 먼저 와도 고르는 화면으로 되돌아가지 않는다.
+    expect(
+      screen({'phase': 'firstSubmit'}, local: 5),
+      ElevenPhoneScreen.p04FirstSubmitted,
+    );
     expect(
       screen({'phase': 'firstSubmit'}, uid: 'b'),
       ElevenPhoneScreen.p03SecondPreselect,

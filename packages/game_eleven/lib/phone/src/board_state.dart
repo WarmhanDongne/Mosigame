@@ -18,7 +18,7 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame> {
   bool _closingScheduled = false;
   bool _leaving = false;
   bool _exitModalOpen = false;
-  int? _previousRound;
+  (int, int?)? _previousRound;
   Timer? _revealTimer;
   Timer? _autoHoldTimer;
   int? _autoHoldRound;
@@ -107,28 +107,31 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame> {
       _gameEndRevealed = true;
       _drawResultRevealed = true;
       // 태블릿에서 공개되기 전에 휴대폰이 먼저 결과를 말하지 않는다.
-      // 처음 열렸거나(재접속) 동작 줄이기면 태블릿도 바로 보여 주므로 기다리지 않는다.
-      if (previous != null && !MediaQuery.disableAnimationsOf(context)) {
-        if (phase == 'drawReveal') {
-          _drawResultRevealed = false;
-          _revealTimer = Timer(
-            ElevenDeskMotion.time(ElevenRoomMotion.drawResultAt),
-            () {
-              if (mounted) setState(() => _drawResultRevealed = true);
-            },
-          );
-        } else if (game.public.isFinished) {
-          _gameEndRevealed = false;
-          _revealTimer = Timer(
-            ElevenDeskMotion.time(ElevenRoomMotion.endRollAt),
-            () {
-              if (mounted) setState(() => _gameEndRevealed = true);
-            },
-          );
-        }
+      // 동작 줄이기는 이 휴대폰만의 설정이라 태블릿은 연출 중일 수 있으므로 똑같이 기다린다.
+      // 이미 끝난 판에 다시 들어온 때만 바로 보여 준다.
+      final still = MediaQuery.disableAnimationsOf(context);
+      if (phase == 'drawReveal') {
+        _drawResultRevealed = false;
+        _revealTimer = Timer(
+          ElevenDeskMotion.time(ElevenRoomMotion.drawResultAt),
+          () {
+            if (mounted) setState(() => _drawResultRevealed = true);
+          },
+        );
+      } else if (previous != null && game.public.isFinished) {
+        _gameEndRevealed = false;
+        _revealTimer = Timer(
+          ElevenDeskMotion.time(
+            // 움직임이 없으면 점수 굴림 없이 바로 승패가 나오므로 공개까지 기다린다.
+            still ? ElevenRoomMotion.endReveal : ElevenRoomMotion.endRollAt,
+          ),
+          () {
+            if (mounted) setState(() => _gameEndRevealed = true);
+          },
+        );
       }
     }
-    final round = game.public.round;
+    final round = (game.public.round, game.public.startedAt);
     if (_previousRound != round) {
       _previousRound = round;
       _submittedRound = null;

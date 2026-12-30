@@ -76,7 +76,8 @@ class _ElevenSubmitSlideState extends State<ElevenSubmitSlide>
   }
 
   void _move(PointerMoveEvent event) {
-    if (event.pointer != _pointer) return;
+    // 끄는 중에 차례가 끝나면 화면에서 사라진 뒤에도 손가락 신호가 온다.
+    if (!mounted || event.pointer != _pointer) return;
     final before = _slide;
     setState(() {
       _slide = (event.localPosition.dx - _downX).clamp(
@@ -89,7 +90,7 @@ class _ElevenSubmitSlideState extends State<ElevenSubmitSlide>
   }
 
   void _up(PointerUpEvent event) {
-    if (event.pointer != _pointer) return;
+    if (!mounted || event.pointer != _pointer) return;
     _pointer = null;
     if (_slide > ElevenRoomMotion.slideTravel * ElevenRoomMotion.slideCommit) {
       _submit();
@@ -99,7 +100,7 @@ class _ElevenSubmitSlideState extends State<ElevenSubmitSlide>
   }
 
   void _cancel(PointerCancelEvent event) {
-    if (event.pointer != _pointer) return;
+    if (!mounted || event.pointer != _pointer) return;
     _pointer = null;
     _return(nudge: false);
   }

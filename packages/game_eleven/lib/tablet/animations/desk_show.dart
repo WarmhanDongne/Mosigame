@@ -331,7 +331,10 @@ List<ElevenDeskBeat>? planElevenDeskBeats(
     return beats;
   }
 
-  if (from.mode == ElevenDeskMode.end) return null;
+  // 끝난 뒤에 온 갱신(명령 진행 표시 등)은 종료 연출을 끊지 않는다.
+  if (from.mode == ElevenDeskMode.end) {
+    return to.mode == ElevenDeskMode.end ? beats : null;
+  }
 
   if (from.mode == ElevenDeskMode.draw) {
     if (to.mode != ElevenDeskMode.board || to.round != 1) return null;

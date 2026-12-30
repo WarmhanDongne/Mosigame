@@ -315,9 +315,12 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
   Future<void> _restartFromResult() async {
     if (_leaving || _endingGame) return;
     setState(() => _leaving = true);
-    await UsageTelemetry.replay('eleven', _controller.restartGame);
+    var started = false;
+    await UsageTelemetry.replay('eleven', () async {
+      return started = await _controller.restartGame();
+    });
     // 실패하면 다시 누를 수 있어야 한다. 성공하면 새 판 상태가 와서 풀린다.
-    if (mounted && _game.errorMessage != null) setState(() => _leaving = false);
+    if (mounted && !started) setState(() => _leaving = false);
   }
 
   void _openRules() {

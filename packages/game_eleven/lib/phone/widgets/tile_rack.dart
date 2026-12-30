@@ -115,7 +115,10 @@ class _ElevenTileRackState extends State<ElevenTileRack> {
   }
 
   void _move(PointerMoveEvent event) {
-    if (event.pointer != _pointer || widget.onReorder == null) return;
+    // 끄는 중에 판이 끝나면 화면에서 사라진 뒤에도 손가락 신호가 온다.
+    if (!mounted || event.pointer != _pointer || widget.onReorder == null) {
+      return;
+    }
     final delta = event.localPosition - _downAt;
     if (!_moved) {
       if (delta.distance < _slop) return;
@@ -136,7 +139,7 @@ class _ElevenTileRackState extends State<ElevenTileRack> {
   }
 
   void _up(PointerUpEvent event) {
-    if (event.pointer != _pointer) return;
+    if (!mounted || event.pointer != _pointer) return;
     final tile = _held!;
     final draft = _draft;
     final moved = _moved;
@@ -149,7 +152,7 @@ class _ElevenTileRackState extends State<ElevenTileRack> {
   }
 
   void _cancel(PointerCancelEvent event) {
-    if (event.pointer == _pointer) _release();
+    if (mounted && event.pointer == _pointer) _release();
   }
 
   void _release() {

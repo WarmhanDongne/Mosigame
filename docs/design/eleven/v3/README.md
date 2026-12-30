@@ -1,0 +1,65 @@
+# ELEVEN 디자인 기준 v3 (원목 책상 · 수사 보드)
+
+2026-12-31부터 게임 화면의 기준이다. 이전 v2(`../v2/README.md`)는 과거 기록으로만 남긴다.
+관련 이슈: [#392](https://github.com/WarmhanDongne/Mosigame/issues/392)
+
+## 원본
+
+- Claude 디자인 아티팩트 “일레븐 반투명 시안 비교”의 **최종** 묶음(버전 `1798643376-b3fc`).
+- 기준 크기: 태블릿 1194×834, 휴대폰 844×390.
+- 시안은 이미지로 구운 3D 장면이다. 앱은 실시간 3D 없이 같은 배치·색·시간을
+  `CustomPainter`와 공용 캐릭터 그림으로 그린다.
+
+## 값이 사는 곳
+
+| 무엇 | 파일 |
+| --- | --- |
+| 색·크기·좌표 | `packages/game_eleven/lib/shared/noir/noir_tokens.dart`의 `ElevenDesk*`, `ElevenRoom*` |
+| 시간 | `packages/game_eleven/lib/shared/noir/noir_motion.dart`의 `ElevenDeskMotion`, `ElevenRoomMotion` |
+| 타일·도장·종이·장갑·왕관 그리기 | `packages/game_eleven/lib/shared/widgets/desk_art.dart` |
+| 캐릭터 동작 이름 | `packages/game_eleven/lib/shared/widgets/character_act.dart` |
+| 태블릿 장면 순서와 그리기 | `packages/game_eleven/lib/tablet/animations/` |
+| 휴대폰 장면 순서와 그리기 | `packages/game_eleven/lib/phone/animations/` |
+| 손패 정렬 규칙 | `packages/game_eleven/lib/phone/providers/hand_order.dart` |
+| 문구 | `packages/game_eleven/lib/game_copy.dart` |
+
+## 화면과 서버 단계
+
+| 시안 | 화면 | 조건 |
+| --- | --- | --- |
+| T1-1·2, P1-1·2·3 | 카드 뽑기 | `drawPick` |
+| T1-4, P1-4·5 | 선공 공개 | `drawReveal` |
+| T2-1, P2-1·P2-3 | 선공이 고르는 중 / 후공 미리 고르기 | `firstSubmit` |
+| T2-2, P2-2 | 후공이 고르는 중 / 제출 완료 | `secondSubmit` |
+| P2-5 | 남은 시간 10초 | 내 제출 차례 |
+| T2-6, P2-6 | 시간 초과 자동 제출 | `submission.auto`, `currentRound.autoSubmitted` |
+| T2-5, P2-7 | 라운드 결과 | `roundResult` |
+| P3-1 | 조기 종료 안내 | `finished`, `finishDetail: earlyEnd` |
+| T3-3·4, P3-2·3·4 | 승리·패배·무승부 | `finished` |
+
+## 지켜야 할 결정
+
+- 태블릿은 기다리는 쪽이 갈색, 차례인 쪽이 크림색이다. 차례는 물결로 넘어간다.
+- 캐릭터는 휴대폰과 태블릿 중 한 곳에만 있다. 제출하면 휴대폰에서 끙끙 밀고 태블릿에서 이어 민다.
+  차례가 온 사람의 캐릭터는 태블릿에서 나간 뒤 휴대폰에 내려오지만, 타일은 바로 고를 수 있다.
+- 휴대폰은 태블릿보다 먼저 선공·라운드 점수·승패를 말하지 않는다.
+- 태블릿은 숫자·합·판정 이유를 보여 주지 않는다. 라운드 중에는 점수도 휴대폰에만 있다.
+- 제출은 밀어서만 한다(85%). 화면 읽기 사용자는 두 번 탭으로 낸다.
+- 누를 수 없는 표시는 버튼처럼 그리지 않는다. 코르크 종이·점수 칸·안내 칸이 여기에 해당한다.
+- 종료 버튼은 한 사람이 누르면 양쪽이 함께 잠긴다.
+- 시간 초과 전에 낸 제출이 연출 때문에 늦지 않도록, 밀기 연출은 서버 응답을 기다리지 않고 시작한다.
+  거절되면 캐릭터가 카드를 들고 돌아온다.
+
+## 확인 방법
+
+```bash
+flutter run -t lib/preview/eleven_tablet_show.dart
+flutter run -t lib/preview/eleven_phone_show.dart
+```
+
+시안과 나란히 볼 정지 화면은 `packages/game_eleven`에서 만든다(`review_out/`, 커밋하지 않음).
+
+```bash
+ELEVEN_REVIEW=1 flutter test --no-pub --update-goldens test/tablet/review_capture_test.dart
+ELEVEN_REVIEW=1 flutter test --no-pub --update-goldens test/phone/review_capture_test.dart
+```

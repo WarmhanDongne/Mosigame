@@ -77,7 +77,11 @@ ElevenPhoneStage resolveElevenPhoneStage(
   final isSecond = pub.secondUid == uid;
   return switch (pub.phase) {
     'drawPick' || 'drawReveal' => ElevenPhoneStage.drawWaiting,
-    'firstSubmit' when isFirst => ElevenPhoneStage.firstChoosing,
+    // 응답이 다음 상태보다 먼저 와도 '고르는 중'으로 되돌아가지 않는다(거절과 구분).
+    'firstSubmit' when isFirst =>
+      submitted
+          ? ElevenPhoneStage.firstSubmitted
+          : ElevenPhoneStage.firstChoosing,
     'firstSubmit' when isSecond => ElevenPhoneStage.secondPreselect,
     'secondSubmit' when isFirst => ElevenPhoneStage.firstSubmitted,
     'secondSubmit' when isSecond =>

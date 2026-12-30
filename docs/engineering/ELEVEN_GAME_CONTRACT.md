@@ -167,11 +167,15 @@ transaction 안에서 재검사 후 한 번에 갱신 → `commandId` 멱등 →
 | 선공·후공 제출 제한 | 각 60,000ms. 서버 시각 |
 | 후공 deadline 시작 | 선공 제출(또는 선공 시간 초과)이 반영된 같은 transaction의 시각 |
 | 뽑기·결과·공개 | 서버 제한 없음 |
-| 시험용 연출(클라이언트 상수) | 제출 0.3초, 결과 2초, 새 라운드 0.8초, 뽑기 공개 0.6초, 최종 승리 1.5초 |
+| 연출(클라이언트 상수, 2026-12-31 v3) | 카드 뽑기 2.4~3.2초, 선공 공개 5.2초, 밀기 4.4~5.5초(시간 초과 2.4~3.5초), 부딪치기 4.2초, 다음 라운드 1.6초, 종료 4.7초. 값은 `ElevenDeskMotion`이 소유한다 |
+
+태블릿은 `complete_phase`를 남은 연출이 끝난 뒤 보낸다. 밀기 연출은 상대의 60초가 흐르는 동안
+재생되므로 상대는 약 5초를 연출과 함께 쓴다. 타일은 그동안에도 바로 고르고 낼 수 있다.
 
 ## 7. 화면 대응
 
-새 UI(v2, 2026-11-29 #248) 기준이다. 보드와 화면 ID 상세: `docs/design/eleven/v2/README.md`.
+화면 디자인 기준은 v3(2026-12-31 #392)이다: `docs/design/eleven/v3/README.md`.
+아래 ID는 코드의 화면 단계 이름(`ElevenPhoneScreen`)과 시험이 계속 쓰는 이름이다.
 
 | 화면 | phase / 조건 |
 | --- | --- |
@@ -194,10 +198,10 @@ transaction 안에서 재검사 후 한 번에 갱신 → `commandId` 멱등 →
 | P03 후공 미리 선택 | `firstSubmit`, 본인 = 후공 |
 | P04 선공 제출 완료 | `secondSubmit`, 본인 = 선공 |
 | P05 후공 제출 가능 | `secondSubmit`, 본인 = 후공 |
-| P05-C / P03-D 차례 배경 | 본인 = `turnUid` 이면 크림, 아니면 먹색 |
-| P06 시간 초과 자동 제출 | 본인 `submission.auto = true` (1.5초 뒤 G6) |
+| 차례 표시(v3) | 본인이 할 일이 있으면 위쪽 안내 칸이 빨강, 아니면 어두움. 태블릿은 차례인 쪽이 크림색 |
+| P06 시간 초과 자동 제출 | 본인 `submission.auto = true` (2.6초 뒤 G6) |
 | G6 라운드 결과 확인 안내 | 후공 제출 반영 ~ `roundResult` (두 휴대폰 공통) |
-| G7 조기 종료 안내 | `finished`, `finishDetail: earlyEnd` 연출 중 |
+| G7 조기 종료 안내 | `finished`, `finishDetail: earlyEnd` 연출 중. 끝까지 한 판은 같은 시간 동안 G6 |
 | P07 마지막 타일 | 제출 phase이고 본인 `tiles` 길이 1 |
 | P08 / P09 게임 종료 | `finished`, `finishReason: winner`, 본인이 승자 / 아님 |
 | P10 게임 종료 · 무승부 | `finished`, `finishReason: draw` |

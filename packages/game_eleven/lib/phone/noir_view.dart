@@ -122,7 +122,16 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
       (old.show ?? _own).changed.removeListener(_onChanged);
       _show.changed.addListener(_onChanged);
     }
-    if (old.game.public.round != _pub.round) _sent = null;
+    // 라운드가 바뀌거나 새 판이 시작되면(1라운드에서 다시 시작하면 번호가 같다) 민 기록을 지운다.
+    if (old.game.public.round != _pub.round ||
+        old.game.public.startedAt != _pub.startedAt) {
+      _sent = null;
+      _show.newTurn();
+    }
+    // 밀던 중 시간이 끝나 서버가 다른 타일을 냈으면 서버를 따른다.
+    if (_sent != null) {
+      _sent = widget.game.private.submissionFor(_pub.round)?.value ?? _sent;
+    }
     _armLow();
     _enter(old);
     _run();
