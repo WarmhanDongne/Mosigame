@@ -168,7 +168,7 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
           ),
           if (state.mode == ElevenDeskMode.draw &&
               show.beat?.kind != ElevenDeskBeatKind.toBoard) ...[
-            for (final seat in [1, 0]) _drawTicket(show, state, seat),
+            for (final seat in [1, 0]) ?_drawTicket(show, state, seat),
             ..._drawSlots(show, state),
           ],
           if (state.mode == ElevenDeskMode.board) ..._readout(state),
@@ -293,26 +293,25 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
           ElevenScreenCopy.remainingTiles,
           style: ElevenNoirText.body(
             ElevenDeskLayout.ticketText,
-            weight: FontWeight.w800,
+            weight: FontWeight.w900,
             color: ElevenDeskColors.inkOnCream,
           ),
         ),
         for (final color in ElevenTileColor.values) ...[
-          const SizedBox(width: 16),
+          const SizedBox(width: ElevenDeskLayout.ticketGap + 6),
           Row(
             key: ValueKey('eleven-rem-$seat-${color.name}'),
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: 23,
-                height: 31,
+              SizedBox.fromSize(
+                size: ElevenDeskLayout.ticketSwatch,
                 child: CustomPaint(painter: _SwatchPainter(color)),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: ElevenDeskLayout.ticketGap),
               Text(
                 '${_left(state, 1 - seat, color)}',
                 style: ElevenNoirText.number(
-                  31,
+                  ElevenDeskLayout.ticketNumber,
                   color: ElevenDeskColors.inkOnCream,
                   height: 1,
                 ),
@@ -334,6 +333,9 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
       show.beatTime > ElevenDeskMotion.toBoardClear ? show.beat!.after : null,
     ElevenDeskBeatKind.end =>
       show.beatTime < ElevenDeskMotion.endHold ? state : null,
+    // 낸 카드가 자리에 놓이는 순간 남은 수가 줄어든다.
+    ElevenDeskBeatKind.push =>
+      show.beatTime >= show.beat!.slamAt ? show.beat!.after : state,
     _ => state.mode == ElevenDeskMode.board ? state : null,
   };
 
@@ -346,7 +348,8 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
     return ((color == ElevenTileColor.black ? 6 : 5) - used).clamp(0, 6);
   }
 
-  Widget _drawTicket(ElevenDeskShow show, ElevenDeskState state, int seat) {
+  /// 기다리는 사람 앞에는 종이를 두지 않습니다.
+  Widget? _drawTicket(ElevenDeskShow show, ElevenDeskState state, int seat) {
     final winner = state.drawWinner;
     final revealing = show.beat?.kind == ElevenDeskBeatKind.reveal;
     final decided =
@@ -362,10 +365,11 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
         ? ElevenScreenCopy.ticketHighFirst
         : state.light.lights(seat)
         ? ElevenScreenCopy.ticketPick
-        : ElevenScreenCopy.ticketOtherPicking;
+        : null;
+    if (text == null) return null;
     final style = ElevenNoirText.body(
       ElevenDeskLayout.ticketText,
-      weight: FontWeight.w800,
+      weight: FontWeight.w900,
       color: ElevenDeskColors.inkOnCream,
     );
     return _paper(
@@ -495,7 +499,7 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
                 ElevenScreenCopy.restart,
                 ElevenNoirIconKind.restart,
                 widget.onRestart,
-                width: 182,
+                width: ElevenDeskLayout.endRestartWidth,
                 background: ElevenDeskColors.stampRed,
                 foreground: ElevenDeskColors.glove,
                 key: ValueKey('eleven-final-restart-$seat'),
@@ -505,7 +509,7 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
                 ElevenScreenCopy.home,
                 ElevenNoirIconKind.home,
                 widget.onHome,
-                width: 150,
+                width: ElevenDeskLayout.endHomeWidth,
                 background: ElevenNoirColors.cream,
                 foreground: ElevenNoirColors.ink,
                 key: ValueKey('eleven-final-home-$seat'),
@@ -530,10 +534,11 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
     onPressed: widget.leaving ? null : action,
     semanticLabel: label,
     width: width,
-    height: 62,
+    height: ElevenDeskLayout.endButtonHeight,
     radius: 16,
     borderWidth: ElevenNoirBorder.regular,
     shadowDepth: 5,
+    shadowStraightDown: true,
     background: background,
     borderColor: ElevenNoirColors.ink,
     shadowColor: ElevenNoirColors.ink,
@@ -543,12 +548,12 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ElevenNoirIcon(icon, size: 24, strokeWidth: 2.6, color: foreground),
+            ElevenNoirIcon(icon, size: 28, strokeWidth: 2.6, color: foreground),
             const SizedBox(width: 9),
             Text(
               label,
               style: ElevenNoirText.body(
-                22,
+                24,
                 weight: FontWeight.w900,
                 color: foreground,
               ),
@@ -605,11 +610,12 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
     child: MosiSurfaceButton(
       onPressed: action,
       semanticLabel: label,
-      width: 62,
-      height: 60,
+      width: ElevenDeskLayout.menuButton.width,
+      height: ElevenDeskLayout.menuButton.height,
       radius: 16,
       borderWidth: ElevenNoirBorder.regular,
       shadowDepth: 4,
+      shadowStraightDown: true,
       background: ElevenNoirColors.cream,
       borderColor: ElevenNoirColors.ink,
       shadowColor: ElevenNoirColors.ink,

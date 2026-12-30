@@ -160,7 +160,7 @@ abstract final class ElevenTileArt {
     final rect = Rect.fromCenter(center: Offset.zero, width: w, height: h);
     final rrect = RRect.fromRectAndRadius(rect, radius);
     canvas.drawRRect(rrect, Paint()..color = edge);
-    final front = rrect.deflate(color == null ? w * .035 : w * .012);
+    final front = rrect.deflate(color == null ? w * .018 : w * .012);
     canvas.drawRRect(front, Paint()..color = face);
     if (color == null) {
       _lattice(canvas, front, w);
@@ -201,13 +201,13 @@ abstract final class ElevenTileArt {
   static void _lattice(Canvas canvas, RRect front, double w) {
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * .022
-      ..color = ElevenDeskColors.backLine;
+      ..strokeWidth = w * .008
+      ..color = ElevenDeskColors.backLine.withValues(alpha: .5);
     final box = front.outerRect;
-    final step = w * .15;
+    final step = w * .13;
     canvas
       ..save()
-      ..clipRRect(front);
+      ..clipRRect(front.deflate(w * .13));
     for (var x = box.left - box.height; x < box.right + box.height; x += step) {
       canvas
         ..drawLine(Offset(x, box.top), Offset(x + box.height, box.bottom), line)
@@ -220,11 +220,11 @@ abstract final class ElevenTileArt {
     canvas
       ..restore()
       ..drawRRect(
-        front.deflate(w * .055),
+        front.deflate(w * .1),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = w * .018
-          ..color = ElevenDeskColors.backEdge.withValues(alpha: .75),
+          ..strokeWidth = w * .014
+          ..color = ElevenDeskColors.backFrame.withValues(alpha: .8),
       );
   }
 }
@@ -232,6 +232,7 @@ abstract final class ElevenTileArt {
 /// 잉크 도장. 두 겹 테두리와 덜 묻은 자국이 있습니다.
 abstract final class ElevenStampArt {
   /// [press]는 찍히는 정도(0 = 떠 있어 안 보임, 1 = 찍힘)입니다.
+  /// [ink]는 도장 높이에 대한 글자 크기입니다.
   static void paint(
     Canvas canvas, {
     required String text,
@@ -242,6 +243,7 @@ abstract final class ElevenStampArt {
     double press = 1,
     double opacity = 1,
     bool stencil = false,
+    double ink = .7,
   }) {
     if (press <= 0 || opacity <= 0) return;
     final w = size.width, h = size.height;
@@ -262,15 +264,14 @@ abstract final class ElevenStampArt {
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..color = color
-      ..strokeWidth = h * .055;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(box.deflate(h * .03), Radius.circular(h * .06)),
-      stroke,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(box.deflate(h * .125), Radius.circular(h * .03)),
-      stroke..strokeWidth = h * .022,
-    );
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = h * .06;
+    canvas
+      ..drawPath(_worn(box.deflate(h * .04), h * .008, 0), stroke)
+      ..drawPath(
+        _worn(box.deflate(h * .14), h * .008, 2),
+        stroke..strokeWidth = h * .026,
+      );
     ElevenInk.text(
       canvas,
       text,
@@ -278,12 +279,12 @@ abstract final class ElevenStampArt {
       stencil
           ? ElevenNoirText.number(h * .56, color: color, height: 1)
           : ElevenNoirText.body(
-              h * .5,
+              h * ink,
               weight: FontWeight.w900,
               color: color,
               height: 1.1,
             ),
-      maxWidth: w * .76,
+      maxWidth: w * .8,
     );
     // 덜 묻은 자국. 글자마다 같은 자리에 찍히도록 고정된 난수를 씁니다.
     final random = math.Random(text.hashCode);
@@ -301,6 +302,30 @@ abstract final class ElevenStampArt {
     canvas
       ..restore()
       ..restore();
+  }
+
+  /// 손으로 깎은 고무처럼 조금 울퉁불퉁한 네모입니다. 같은 도장은 늘 같은 모양입니다.
+  static Path _worn(Rect box, double wobble, double phase) {
+    final path = Path();
+    var started = false;
+    void edge(Offset from, Offset to, double shift) {
+      final steps = ((to - from).distance / 5).ceil();
+      final across =
+          Offset(-(to - from).dy, (to - from).dx) / (to - from).distance;
+      for (var i = 0; i < steps; i++) {
+        final k = i * 5.0 + shift;
+        final off = (math.sin(k * .11) + .7 * math.sin(k * .29 + 1.3)) * wobble;
+        final p = Offset.lerp(from, to, i / steps)! + across * off;
+        started ? path.lineTo(p.dx, p.dy) : path.moveTo(p.dx, p.dy);
+        started = true;
+      }
+    }
+
+    edge(box.topLeft, box.topRight, phase);
+    edge(box.topRight, box.bottomRight, phase + 40);
+    edge(box.bottomRight, box.bottomLeft, phase + 90);
+    edge(box.bottomLeft, box.topLeft, phase + 150);
+    return path..close();
   }
 }
 
@@ -490,13 +515,14 @@ void paintElevenCrown(
     ..save()
     ..translate(foot.dx, foot.dy)
     ..rotate(rotation);
-  final path = Path()
-    ..moveTo(-w * .42, 0)
-    ..lineTo(-w * .5, -h * .72)
-    ..lineTo(-w * .22, -h * .42)
-    ..lineTo(0, -h)
-    ..lineTo(w * .22, -h * .42)
-    ..lineTo(w * .5, -h * .72)
+  // 뾰족한 끝 다섯 개. 가운데가 가장 높고 가장자리로 갈수록 낮다.
+  const tips = [(-.5, .66), (-.27, .86), (0.0, 1.0), (.27, .86), (.5, .66)];
+  final path = Path()..moveTo(-w * .42, 0);
+  for (final (i, (x, y)) in tips.indexed) {
+    if (i > 0) path.lineTo(w * (x + tips[i - 1].$1) / 2, -h * .44);
+    path.lineTo(w * x, -h * y);
+  }
+  path
     ..lineTo(w * .42, 0)
     ..quadraticBezierTo(0, h * .16, -w * .42, 0)
     ..close();
@@ -525,14 +551,19 @@ void paintElevenCrown(
         ..color = ElevenDeskColors.crownShade,
     );
   final jewel = Paint()..color = ElevenDeskColors.stampRed;
-  for (final p in [
-    Offset(-w * .5, -h * .74),
-    Offset(0, -h * 1.02),
-    Offset(w * .5, -h * .74),
-    Offset(0, -h * .3),
-  ]) {
-    canvas.drawCircle(p, w * .062, jewel);
+  for (final (x, y) in tips) {
+    canvas.drawCircle(Offset(w * x, -h * (y + .02)), w * .052, jewel);
   }
+  canvas
+    ..drawCircle(Offset(0, -h * .24), w * .06, jewel)
+    ..drawLine(
+      Offset(-w * .3, -h * .12),
+      Offset(-w * .33, -h * .5),
+      Paint()
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = w * .05
+        ..color = ElevenDeskColors.crownShine.withValues(alpha: .7),
+    );
   canvas.restore();
 }
 

@@ -71,7 +71,9 @@ void main() {
     expect(picks, [0, 10]);
     expect(slot(4), findsNothing);
     expect(find.text(ElevenScreenCopy.ticketPick), findsOneWidget);
-    expect(find.text(ElevenScreenCopy.ticketOtherPicking), findsOneWidget);
+    // 기다리는 사람 앞에는 종이를 두지 않는다(시안 T1-1·2).
+    expect(find.byKey(const ValueKey('eleven-draw-ticket-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('eleven-draw-ticket-0')), findsNothing);
   });
 
   testWidgets('앞사람 카드가 놓이는 동안 누른 것은 다음 사람 뽑기가 되지 않는다', (tester) async {
@@ -107,6 +109,38 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('남은 타일 수는 낸 카드가 자리에 놓이는 순간 줄어든다', (tester) async {
+    final first = deskGame(phase: 'firstSubmit', round: 5, history: 4);
+    final second = deskGame(
+      phase: 'secondSubmit',
+      round: 5,
+      history: 4,
+      colorA: 'black',
+    );
+    final show = ElevenDeskShow()..sync(first, animate: false);
+    addTearDown(show.dispose);
+    int left() => int.parse(
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('eleven-rem-1-black')),
+              matching: find.byType(Text),
+            ),
+          )
+          .data!,
+    );
+    await pump(tester, first, show: show);
+    final before = left();
+    show.sync(second, animate: true);
+    show.advance(show.beat!.slamAt - .1);
+    await tester.pump();
+    expect(left(), before);
+    show.advance(.2);
+    await tester.pump();
+    expect(show.playing, isTrue);
+    expect(left(), before - 1);
   });
 
   testWidgets('시간 선은 차례인 사람 큰 칸에만, 차례 연출이 끝난 뒤 나온다', (tester) async {

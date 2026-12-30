@@ -70,7 +70,7 @@ class ElevenCorkNote extends StatelessWidget {
                           message,
                           maxLines: 1,
                           style: ElevenNoirText.body(
-                            tile == null ? 66 : 48,
+                            tile == null ? 79 : 48,
                             weight: FontWeight.w900,
                             color: ElevenRoomColors.photoInk,
                             height: 1.2,

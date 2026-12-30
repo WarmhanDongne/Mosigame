@@ -797,6 +797,7 @@ class ElevenDeskActorPainter extends CustomPainter {
       text: first ? ElevenScreenCopy.firstMark : ElevenScreenCopy.secondMark,
       center: _seat(seat, ElevenDeskLayout.orderStamp),
       size: ElevenDeskLayout.orderStampSize,
+      ink: .61,
       color: first
           ? ElevenDeskColors.stampDeepRed
           : ElevenDeskColors.stampCream,
@@ -811,6 +812,14 @@ class ElevenDeskActorPainter extends CustomPainter {
     final seat = beat.seat, other = 1 - seat;
     final slot = beat.after.picks[seat]!;
     _pickedCard(canvas, now.state!, other);
+    // 카드를 가지러 간 동안 빈자리에 원이 남아 있다가 돌아오면 걷힌다.
+    paintElevenRedCircle(
+      canvas,
+      _seat(seat, ElevenDeskLayout.seatRing),
+      ElevenDeskLayout.seatRingRadius,
+      opacity:
+          1 - now.seg(ElevenDeskMotion.pickBack, ElevenDeskMotion.pickSettle),
+    );
     _home(
       canvas,
       other,
@@ -1359,7 +1368,9 @@ class ElevenDeskActorPainter extends CustomPainter {
             ? ElevenScreenCopy.resultBannerWin
             : ElevenScreenCopy.resultBannerLose,
         center: ElevenDeskLayout.endStamp,
-        size: ElevenDeskLayout.endStampSize,
+        size: draw
+            ? ElevenDeskLayout.endDrawStampSize
+            : ElevenDeskLayout.endStampSize,
         color: draw
             ? ElevenDeskColors.stampInk
             : won
@@ -1368,7 +1379,8 @@ class ElevenDeskActorPainter extends CustomPainter {
         rotation: -.06,
         press: press,
       );
-      if (won && open) {
+      // 무승부는 두 사람 모두 축하한다.
+      if ((won || draw) && open) {
         paintElevenRedCircle(
           canvas,
           ElevenDeskLayout.endRing,
@@ -1442,13 +1454,13 @@ class ElevenDeskActorPainter extends CustomPainter {
       color: ink.withValues(alpha: alpha),
       height: 1,
     );
-    ElevenInk.text(
-      canvas,
-      ':',
-      const Offset(597, y),
-      style(.5),
-      opacity: opacity,
-    );
+    for (final dy in const [-1, 1]) {
+      canvas.drawCircle(
+        Offset(597, y + dy * ElevenDeskLayout.endColonGap),
+        ElevenDeskLayout.endColonRadius,
+        Paint()..color = ink.withValues(alpha: .5 * opacity),
+      );
+    }
     for (final (index, own) in const [true, false].indexed) {
       final value = state.scores[own ? seat : 1 - seat];
       final x = 597 + (own ? -1 : 1) * ElevenDeskLayout.endScoreGap.toDouble();

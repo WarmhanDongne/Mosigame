@@ -122,17 +122,24 @@ class _IconPainter extends CustomPainter {
           paint,
         );
       case ElevenNoirIconKind.settings:
-        canvas.drawCircle(const Offset(12, 12), 3, paint);
-        final teeth = Path();
-        for (var i = 0; i < 8; i++) {
-          final a = i * math.pi / 4;
-          teeth
-            ..moveTo(12 + 6.5 * math.cos(a), 12 + 6.5 * math.sin(a))
-            ..lineTo(12 + 9 * math.cos(a), 12 + 9 * math.sin(a));
+        canvas.drawCircle(const Offset(12, 12), 3.1, paint);
+        // 톱니 여섯 개: 안쪽 두 점과 바깥 두 점을 60°마다 잇는다.
+        final gear = Path();
+        for (var i = 0; i < 6; i++) {
+          for (final (turn, r) in const [
+            (-39.0, 7.0),
+            (-13.0, 10.4),
+            (13.0, 10.4),
+            (39.0, 7.0),
+          ]) {
+            final a = (i * 60 + 30 + turn * .75) * math.pi / 180;
+            final p = Offset(12 + r * math.cos(a), 12 + r * math.sin(a));
+            i == 0 && turn == -39
+                ? gear.moveTo(p.dx, p.dy)
+                : gear.lineTo(p.dx, p.dy);
+          }
         }
-        canvas
-          ..drawPath(teeth, paint)
-          ..drawCircle(const Offset(12, 12), 6.5, paint);
+        canvas.drawPath(gear..close(), paint);
       case ElevenNoirIconKind.restart:
         // 반지름 8 원호: (20,12)에서 시계 방향으로 큰 호를 돌아 (17.7,6.4)까지.
         const start = 0.0;

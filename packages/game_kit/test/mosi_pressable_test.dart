@@ -49,4 +49,52 @@ void main() {
     expect(taps, 1);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('shadowStraightDown drops the shadow only below the full width', (
+    tester,
+  ) async {
+    Future<BoxDecoration> face({required bool straight}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: MosiSurfaceButton(
+              width: 180,
+              height: 50,
+              shadowDepth: 5,
+              shadowStraightDown: straight,
+              background: Colors.green,
+              borderColor: Colors.black,
+              shadowColor: Colors.black,
+              onPressed: () {},
+              child: const Text('action'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester
+              .widget<DecoratedBox>(
+                find.descendant(
+                  of: find.byType(MosiSurfaceButton),
+                  matching: find.byType(DecoratedBox),
+                ),
+              )
+              .decoration
+          as BoxDecoration;
+    }
+
+    Size faceSize() => tester.getSize(
+      find.descendant(
+        of: find.byType(MosiSurfaceButton),
+        matching: find.byType(DecoratedBox),
+      ),
+    );
+
+    final diagonal = await face(straight: false);
+    expect(diagonal.boxShadow!.single.offset, const Offset(5, 5));
+    expect(faceSize(), const Size(175, 50));
+    final down = await face(straight: true);
+    expect(down.boxShadow!.single.offset, const Offset(0, 5));
+    expect(faceSize(), const Size(180, 50));
+  });
 }

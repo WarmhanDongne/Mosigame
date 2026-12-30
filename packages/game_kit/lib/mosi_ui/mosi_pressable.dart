@@ -84,11 +84,15 @@ class MosiSurfaceButton extends StatelessWidget {
     this.radius,
     this.borderWidth,
     this.shadowDepth,
+    this.shadowStraightDown = false,
     this.semanticLabel,
   });
   final Widget child;
   final VoidCallback? onPressed;
   final Color background, borderColor, shadowColor;
+
+  /// true면 그림자가 오른쪽 아래 대각선이 아니라 바로 아래로만 떨어집니다.
+  final bool shadowStraightDown;
   final double? width;
   final double? height, radius, borderWidth, shadowDepth;
   final String? semanticLabel;
@@ -105,6 +109,7 @@ class MosiSurfaceButton extends StatelessWidget {
       builder: (context, pressed) {
         final enabled = onPressed != null;
         final depth = enabled ? (pressed ? 1.0 : resolvedShadowDepth) : 0.0;
+        final side = shadowStraightDown ? 0.0 : 1.0;
         return AnimatedOpacity(
           opacity: enabled ? 1 : .45,
           duration: MosiPressable.releaseDuration,
@@ -117,9 +122,9 @@ class MosiSurfaceButton extends StatelessWidget {
                   : MosiPressable.releaseDuration,
               curve: MosiPressable.curve,
               padding: EdgeInsets.only(
-                left: resolvedShadowDepth - depth,
+                left: (resolvedShadowDepth - depth) * side,
                 top: resolvedShadowDepth - depth,
-                right: depth,
+                right: depth * side,
                 bottom: depth,
               ),
               child: DecoratedBox(
@@ -134,7 +139,7 @@ class MosiSurfaceButton extends StatelessWidget {
                     if (depth > 0)
                       BoxShadow(
                         color: shadowColor,
-                        offset: Offset(depth, depth),
+                        offset: Offset(depth * side, depth),
                       ),
                   ],
                 ),

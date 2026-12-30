@@ -370,10 +370,10 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
     };
   }
 
-  /// 위쪽 안내 칸이 빨간색인지: 지금 내가 할 일이 있을 때만.
+  /// 위쪽 안내 칸이 빨간색인지: 지금 내가 할 일이 있거나 내 타일을 내는 동안.
   bool get _hot => switch (widget.screen) {
     ElevenPhoneScreen.g1DrawMyTurn => true,
-    _ => _choosing(widget.screen) && !_busy && _sent == null,
+    _ => _choosing(widget.screen) || _show.pushing,
   };
 
   // ---- 그리기 ----
@@ -580,6 +580,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
     radius: radius,
     borderWidth: ElevenNoirBorder.regular,
     shadowDepth: ElevenRoomLayout.buttonDepth,
+    shadowStraightDown: true,
     child: Center(child: child),
   );
 

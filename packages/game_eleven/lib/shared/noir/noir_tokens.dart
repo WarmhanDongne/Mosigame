@@ -42,9 +42,6 @@ abstract final class ElevenNoirColors {
   /// 흑 타일/슬롯/전적칸 바탕.
   static const blackTile = Color(0xFF1B1B1B);
 
-  /// 휴대폰 상단 점수 칩의 상대 아바타 원 바탕(시안 P05-W `#1b1b1b`, 흑 타일과 같은 값).
-  static const opponentAvatar = blackTile;
-
   /// 백 타일 바탕(크림과 같은 값).
   static const whiteTile = cream;
 
@@ -88,9 +85,6 @@ abstract final class ElevenV2Colors {
   /// 대기 = 먹색 `#1f1e1d` (휴대폰 상대 차례 무대, 태블릿 대기 쪽 면).
   static const turnInk = Color(0xFF1F1E1D);
 
-  /// 결과 딤 `#0e0d0c` 86%.
-  static const dim = Color(0xDB0E0D0C);
-
   /// 링 타이머 바탕 선(크림 면) `#d8ccb8`. 크림 면 구분선도 같은 색.
   static const ringTrackOnCream = Color(0xFFD8CCB8);
 
@@ -104,9 +98,6 @@ abstract final class ElevenV2Colors {
   /// 대기 쪽 흐린 글자·비활성 제출 버튼 글자 `#8f8576`.
   static const mutedOnDim = Color(0xFF8F8576);
 
-  /// 비활성 제출 버튼 면 `#e7dccb`.
-  static const buttonOff = ElevenNoirColors.avatarCream;
-
   /// 결과 화면 어두운 칸 `#3a3734`.
   static const resultSlot = Color(0xFF3A3734);
 
@@ -115,9 +106,6 @@ abstract final class ElevenV2Colors {
 
   /// 뽑기 카드·자리 그림자 `0 5px 0 rgba(0,0,0,.45)`.
   static const cardDrop = Color(0x73000000);
-
-  /// P10 장식 카드 그림자 `0 5px 0 #000`.
-  static const decorDrop = Color(0xFF000000);
 
   /// T13 HOME 버튼 그림자 `0 5px 0 #0a0a0a`.
   static const homeDrop = Color(0xFF0A0A0A);
@@ -157,17 +145,12 @@ abstract final class ElevenNoirRadius {
   static const drawCard = 12.0;
   static const historyCell = 8.0;
   static const historyCellInner = 4.0;
-  static const tag = 8.0;
   static const firstBadge = 8.0;
   static const plusBadge = 8.0;
 
   // 휴대폰
-  static const chip = 16.0;
-  static const phonePanel = 24.0;
-  static const guideCard = 32.0;
   static const tile = 12.0;
   static const tileInner = 6.0;
-  static const phoneButton = 16.0;
   static const badge = 8.0;
   static const timer = 10.0;
   static const dashedBox = 16.0;
@@ -236,9 +219,6 @@ abstract final class ElevenNoirOpacity {
 
   /// 안내 카드 그림 줄의 진 타일(G4·G5 `opacity:.45`).
   static const guideLoser = 0.45;
-
-  /// G6 그림 줄의 타일(`opacity:.4`).
-  static const guideLoserRoundResult = 0.4;
 }
 
 /// 기울어진 배지·선택 배지 배치(screens.md 2-2).
@@ -247,8 +227,6 @@ abstract final class ElevenNoirBadgeLayout {
   static const tiltedTop = -12.0;
   static const tiltedLeft = 22.0;
 
-  /// P04 제출 완료 배지는 인라인 `left:30px`.
-  static const tiltedLeftP04 = 30.0;
   static const tiltedDegrees = 8.0;
 
   /// 손패 선택 배지 `.badge`: `bottom:-16px; rotate(-3deg)`(타일 자체도 −3°).
@@ -273,20 +251,8 @@ abstract final class ElevenNoirIconSpec {
 /// screens.md 1-5 간격과 부품 고정 크기(px).
 abstract final class ElevenNoirSpacing {
   // 휴대폰 stage
-  /// 상단 줄(시안 P05-W): 화면 padding 16/20, 줄 높이 56, 부품 간격 14.
-  static const topBarInset = EdgeInsets.fromLTRB(20, 16, 20, 0);
-  static const topBarHeight = 56.0;
-  static const topBarGap = 14.0;
 
-  /// 점수 칩: [내 아바타] [내점수 : 상대점수] [상대 아바타], padding 6, 간격 10.
-  static const playerChipPadding = EdgeInsets.all(6);
-  static const playerChipGap = 10.0;
-  static const avatarSize = 38.0;
-  static const avatarFaceSize = 34.0;
   static const chipHeight = 52.0;
-
-  /// 휴대폰 메뉴 버튼(?·나가기) 52×52.
-  static const menuButtonSize = 52.0;
 
   /// 상태 문구는 17에서 이 크기까지 줄여 한 줄에 맞추고, 그래도 넘치면 2줄을 허용한다.
   static const statusFontSize = 17.0;
@@ -297,27 +263,10 @@ abstract final class ElevenNoirSpacing {
   static const statusFontStep = .5;
   static const statusChipPadding = EdgeInsets.fromLTRB(16, 0, 8, 0);
   static const statusChipGap = 12.0;
-  static const handRowGap = 22.0;
   static const handTileGap = 16.0;
-  static const phonePanelWidth = 268.0;
-  static const phonePanelPadding = 18.0;
 
   /// 휴대폰 대시 상자 높이 56.
   static const dashedBoxHeight = 56.0;
-
-  static const guideCardSize = Size(680, 240);
-  static const guideCardPadding = EdgeInsets.symmetric(
-    vertical: 16,
-    horizontal: 40,
-  );
-
-  /// 안내 카드 세로 간격: 그림 줄 `margin:14px 0 4px; gap:10px`, 본문 `margin-top:12px`,
-  /// 보조 `margin-top:4px`.
-  static const guideImageTop = 14.0;
-  static const guideImageBottom = 4.0;
-  static const guideImageGap = 10.0;
-  static const guideBodyTop = 12.0;
-  static const guideSubTop = 4.0;
 
   // 태블릿
   static const pillPadding = EdgeInsets.symmetric(horizontal: 20);
@@ -363,9 +312,10 @@ abstract final class ElevenDeskColors {
   static const blackNumber = Color(0xFFF7F0E4);
   static const whiteNumber = Color(0xFF1B1A18);
   static const tileDot = Color(0xFFCF2B31);
-  static const backFace = Color(0xFF9B262C);
-  static const backLine = Color(0xFF7D1D22);
-  static const backEdge = Color(0xFFF1E4C8);
+  static const backFace = Color(0xFF8A3439);
+  static const backLine = Color(0xFFB98480);
+  static const backEdge = Color(0xFFCDBBA6);
+  static const backFrame = Color(0xFFD9A8A0);
   static const shadow = Color(0xFF1A0E08);
 
   /// 티켓 종이·도장.
@@ -387,6 +337,7 @@ abstract final class ElevenDeskColors {
   static const dust = Color(0xFFFFF4E0);
 
   static const crown = Color(0xFFF2B531);
+  static const crownShine = Color(0xFFFFF0B8);
   static const crownShade = Color(0xFFCF8A1C);
   static const confetti = [
     Color(0xFFD42A2F),
@@ -487,8 +438,6 @@ abstract final class ElevenDeskLayout {
   static const orderStamp = Offset(764, 609);
   static const orderStampSize = Size(168, 96);
 
-  /// 캐릭터 자리. 기다릴 때는 머리가 바깥쪽, 밀거나 끝났을 때는 가운데쪽이다.
-  static const seatHead = 816.0;
   static const seatFoot = 708.0;
   static const seatRing = Offset(597, 755);
   static const seatRingRadius = 65.0;
@@ -501,19 +450,31 @@ abstract final class ElevenDeskLayout {
   static const ticketTilt = -0.0175;
   static const ticketWidth = 343.0;
   static const drawTicketPadding = 58.0;
-  static const ticketText = 21.0;
+  static const ticketText = 23.0;
+  static const ticketNumber = 40.0;
+  static const ticketSwatch = Size(26, 36);
+  static const ticketGap = 10.0;
 
   /// 끝난 화면.
   static const endStamp = Offset(597, 460);
   static const endStampSize = Size(164, 76);
+  static const endDrawStampSize = Size(204, 72);
   static const endLabelY = 512.0;
   static const endScoreY = 594.0;
   static const endScoreGap = 90.0;
   static const endScoreSize = 118.0;
-  static const endFoot = 806.0;
-  static const endRing = Offset(597, 740);
+  static const endColonGap = 14.5;
+  static const endColonRadius = 7.5;
+  static const endFoot = 782.0;
+  static const endRing = Offset(597, 726);
   static const endButtonsRight = 24.0;
   static const endButtonsBottom = 24.0;
+  static const endButtonHeight = 64.0;
+  static const endRestartWidth = 179.0;
+  static const endHomeWidth = 147.0;
+
+  /// 오른쪽 위 규칙·설정 버튼.
+  static const menuButton = Size(60, 60);
 }
 
 /// 휴대폰 방 배치(844×390).
@@ -531,7 +492,7 @@ abstract final class ElevenRoomLayout {
   static const button = Size(52, 48);
   static const buttonRadius = 16.0;
   static const buttonDepth = 4.0;
-  static const sort = Rect.fromLTWH(20, 204, 72, 54);
+  static const sort = Rect.fromLTWH(20, 204, 68, 54);
   static const sortRadius = 14.0;
   static const slide = Rect.fromLTWH(584, 198, 240, 62);
   static const slideRadius = 20.0;

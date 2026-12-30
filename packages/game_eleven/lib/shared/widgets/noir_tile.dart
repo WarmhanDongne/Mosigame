@@ -118,28 +118,6 @@ class ElevenTileSpec {
     dotAnchor: Offset(8, 12),
   );
 
-  /// P09 마지막 타일 78×104, 숫자 36.
-  static const phoneLastTile = ElevenTileSpec(
-    size: Size(78, 104),
-    radius: ElevenNoirRadius.tile,
-    numberSize: 36,
-    innerInset: 5,
-    innerRadius: ElevenNoirRadius.tileInner,
-    dotRadius: 1.5,
-    dotAnchor: Offset(8, 12),
-  );
-
-  /// P05 요약줄 타일 66×88, 숫자 36.
-  static const phoneSummary = ElevenTileSpec(
-    size: Size(66, 88),
-    radius: ElevenNoirRadius.tile,
-    numberSize: 36,
-    innerInset: 5,
-    innerRadius: ElevenNoirRadius.tileInner,
-    dotRadius: 1.5,
-    dotAnchor: Offset(8, 12),
-  );
-
   /// 안내 카드 그림 타일 50×66, 테두리 3, 그림자 없음, 숫자 30, 모서리 점 없음.
   static const phoneGuide = ElevenTileSpec(
     size: Size(50, 66),
@@ -148,18 +126,6 @@ class ElevenTileSpec {
     shadow: [],
     innerInset: 5,
     innerRadius: ElevenNoirRadius.tileInner,
-  );
-
-  /// G6 그림 줄 타일 50×66: 숫자 없이 이번 라운드 색만, 안쪽선·모서리 점(1.5)은 있음.
-  static const phoneGuideColor = ElevenTileSpec(
-    size: Size(50, 66),
-    radius: ElevenNoirRadius.tile,
-    numberSize: 0,
-    shadow: [],
-    innerInset: 5,
-    innerRadius: ElevenNoirRadius.tileInner,
-    dotRadius: 1.5,
-    dotAnchor: Offset(8, 12),
   );
 
   /// P05 요약줄 작은 타일 22×30, 테두리 2, 그림자·안쪽선·모서리 장식 없음(색만).
@@ -182,49 +148,6 @@ class ElevenTileSpec {
     innerRadius: ElevenNoirRadius.slotInner,
     dotRadius: 2.4,
     dotAnchor: Offset(15, 21),
-  );
-
-  /// v2 본게임 판 큰 칸 `.cl.big .ht` 168×224, 반경 16, 테두리 3, 그림자 `0 4px 0`,
-  /// 안쪽선 inset 6 r6, 모서리 점 1.8(오른쪽 10·위 12). 태블릿은 숫자를 그리지 않는다.
-  static const tabletBoardBig = ElevenTileSpec(
-    size: Size(168, 224),
-    radius: 16,
-    numberSize: 0,
-    shadow: [BoxShadow(color: ElevenNoirColors.ink, offset: Offset(0, 4))],
-    innerInset: 6,
-    innerRadius: 6,
-    dotRadius: 1.8,
-    dotAnchor: Offset(10, 12),
-  );
-
-  /// v2 본게임 판 작은 칸 `.cl .ht` 84×112, 반경 10. 나머지는 [tabletBoardBig]과 같다.
-  static const tabletBoardSmall = ElevenTileSpec(
-    size: Size(84, 112),
-    radius: 10,
-    numberSize: 0,
-    shadow: [BoxShadow(color: ElevenNoirColors.ink, offset: Offset(0, 4))],
-    innerInset: 6,
-    innerRadius: 6,
-    dotRadius: 1.8,
-    dotAnchor: Offset(10, 12),
-  );
-
-  /// v2 뽑기 덱 카드 `.c` 94×126, 반경 10, 크림 테두리 3, 그림자 `0 5px 0 rgba(0,0,0,.45)`.
-  static const tabletDrawCard = ElevenTileSpec(
-    size: Size(94, 126),
-    radius: 10,
-    numberSize: 0,
-    shadow: [BoxShadow(color: ElevenV2Colors.cardDrop, offset: Offset(0, 5))],
-  );
-
-  /// v2 뽑기 자리 `.slot` 150×201, 반경 18, 숫자 104, 안쪽선 inset 10 r10.
-  static const tabletDrawSeat = ElevenTileSpec(
-    size: Size(150, 201),
-    radius: 18,
-    numberSize: 104,
-    shadow: [BoxShadow(color: ElevenV2Colors.cardDrop, offset: Offset(0, 5))],
-    innerInset: 10,
-    innerRadius: 10,
   );
 
   /// 뽑기 화면(T01–T03, T11–T12) 슬롯: `.slot::after{display:none}`.
