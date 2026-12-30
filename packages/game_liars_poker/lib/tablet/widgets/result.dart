@@ -9,6 +9,7 @@ import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiPressShadow;
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -164,7 +165,7 @@ class _WinnerCard extends StatelessWidget {
             children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(
+                child: MosiText(
                   GameLocale.select(
                     ko: '게임 종료',
                     en: 'GAME OVER',
@@ -215,7 +216,7 @@ class _WinnerCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 22),
-              const Text(
+              const MosiText(
                 'WINNER',
                 style: TextStyle(
                   color: _gold,
@@ -231,7 +232,7 @@ class _WinnerCard extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 46),
                 child: player == null
                     ? null
-                    : Text(
+                    : MosiText(
                         player.nickname,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -363,7 +364,7 @@ class _ResultActionButtonState extends State<_ResultActionButton> {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
+                    child: MosiText(
                       widget.label,
                       maxLines: 1,
                       style: const TextStyle(

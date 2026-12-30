@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart';
 // ignore: depend_on_referenced_packages
 import 'package:firebase_core_platform_interface/test.dart';
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:game_kit/recovery/models/room_session_identity.dart';
 import 'package:project00/generated/l10n/app_localizations.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_connector.dart';
@@ -160,14 +161,20 @@ void main() {
     expect(lobby().playerCount, 1);
     expect(lobby().games.map((g) => g.id), [_game.id, _other.id]);
     expect(tester.element(panel), same(previousPanel));
-    lobby().onStartGame!(lobby().games.last);
+    // 목록을 다시 읽는 중에 누른 시작은 끝날 때까지 기다립니다.
+    lobby()
+      ..onStartGame!(lobby().games.first)
+      ..onStartGame!(lobby().games.last);
+    await tester.pump(const Duration(milliseconds: 100));
     expect(started, isEmpty);
 
     service.result.complete([_game]);
     await refresh;
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     expect(lobby().games.map((g) => g.id), [_game.id]);
     expect(tester.element(panel), same(previousPanel));
+    // 새 목록에 남은 게임만 시작하고, 사라진 게임은 시작하지 않습니다.
+    expect(started, [_game.id]);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -662,7 +669,7 @@ void main() {
 
     expect(insufficientFeedback, 1);
     expect(service.commands, isEmpty);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(MosiAlertCard), findsNothing);
   });
 
   testWidgets('자리 배치 복귀는 서버 선택 해제를 기다리지 않고 책 전환을 역재생한다', (tester) async {
@@ -916,7 +923,7 @@ void main() {
     expect(tooManyFeedback, 1);
     expect(insufficientFeedback, 0);
     expect(service.commands, isEmpty);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(MosiAlertCard), findsNothing);
   });
 
   testWidgets('인원 초과 피드백은 버튼에서 부드럽게 나타났다가 원래 상태로 돌아온다', (tester) async {

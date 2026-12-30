@@ -7,6 +7,7 @@ import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/tablet/providers/game_stage.dart';
 import 'package:game_final_call/tablet/screens/seat_geometry.dart';
 import 'package:game_final_call/tablet/show/show_stage.dart';
+import 'package:game_final_call/tablet/show/show_tokens.dart';
 import 'package:game_final_call/tablet/tablet_board.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 
@@ -198,9 +199,11 @@ void main() {
       mode: SeatLayoutMode.sides,
       elapsed: elapsed,
     );
-    expect(at(0).seats.first.score, isNull);
+    expect(at(0).seats.first.shine, isFalse);
     final done = at(5600);
-    expect(done.seats.first.score, 28);
+    // 총점은 알리지 않고 네 장만 빛냅니다.
+    expect(done.seats.every((seat) => seat.score == null), isTrue);
+    expect(done.seats.first.shine, isTrue);
     expect(done.seats.first.open, 1);
     expect(done.seats[2].cards, isEmpty);
     expect(done.seats[2].open, 0);
@@ -222,6 +225,80 @@ void main() {
           expect(place.at.dx, inInclusiveRange(0, layout.width));
           expect(place.at.dy, inInclusiveRange(0, 834));
         }
+      }
+    }
+  });
+
+  test('캐릭터·이름표·카드·회전판은 어느 화면 비율에서도 서로 가리지 않는다', () {
+    const u = FinalCallShowSpec.unit;
+    // 발 아래로 내려오는 그림과 이름표·카드 두께의 절반입니다(판 좌표).
+    const paw = .4, name = .29, card = .37;
+    expect(
+      FinalCallShowSpec.nameIn - name,
+      greaterThanOrEqualTo(FinalCallShowSpec.footIn + paw),
+    );
+    expect(
+      FinalCallShowSpec.handIn - card,
+      greaterThanOrEqualTo(FinalCallShowSpec.nameIn + name - .01),
+    );
+    for (final size in const [
+      Size(1194, 834),
+      Size(1024, 768),
+      Size(1280, 720),
+      Size(1000, 900),
+    ]) {
+      for (final count in [2, 4, 6]) {
+        for (final mode in SeatLayoutMode.values) {
+          final layout = FinalCallShowLayout(size, count, mode);
+          expect(layout.width / layout.height, closeTo(size.aspectRatio, 1e-6));
+          final screen = Offset.zero & Size(layout.width, layout.height);
+          for (final center in finalCallNormalizedSeatCenters(
+            count,
+            mode: mode,
+          )) {
+            final place = layout.place(center);
+            final reason = '$size $count명 $mode';
+            final hand = place.plus(
+              -FinalCallShowSpec.handIn * layout.seatScale,
+              0,
+            );
+            expect(
+              (hand - layout.center).distance / u,
+              greaterThan(FinalCallShowSpec.tableInner + card),
+              reason: reason,
+            );
+            for (final side in [-.7, 0.0, .7]) {
+              final heart = place.balloon(
+                (place.balloonReach + .1) * layout.seatScale,
+                side * layout.seatScale,
+              );
+              expect(
+                screen.deflate(.3 * u).contains(heart),
+                isTrue,
+                reason: reason,
+              );
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test('여섯 명은 가운데 원 둘레에 같은 거리·같은 간격으로 앉는다', () {
+    for (final mode in SeatLayoutMode.values) {
+      final layout = FinalCallShowLayout(const Size(1194, 834), 6, mode);
+      final places = [
+        for (final center in finalCallNormalizedSeatCenters(6, mode: mode))
+          layout.place(center),
+      ];
+      for (var i = 0; i < 6; i++) {
+        final from = places[i].at - layout.center;
+        final next = places[(i + 1) % 6].at - layout.center;
+        expect(from.distance, closeTo(next.distance, 1e-6));
+        // 자리 순서가 그대로이고 옆 사람과 정확히 60° 떨어집니다.
+        final gap = (next.direction - from.direction) % (math.pi * 2);
+        expect(gap, closeTo(math.pi / 3, 1e-6), reason: '$mode $i');
+        expect((from / from.distance - places[i].out).distance, lessThan(1e-6));
       }
     }
   });

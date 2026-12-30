@@ -48,7 +48,7 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       expect(find.byType(ElevenPhoneNoirView), findsOneWidget, reason: label);
       expect(
-        find.byKey(const ValueKey('eleven-phone-exit')),
+        find.byKey(const ValueKey('eleven-phone-menu')),
         findsNothing,
         reason: label,
       );
@@ -56,6 +56,6 @@ void main() {
     }
     await tester.tap(find.text('비교: P05 진행 중 (상단 줄 있음)').first);
     await tester.pump(const Duration(seconds: 3));
-    expect(find.byKey(const ValueKey('eleven-phone-exit')), findsOneWidget);
+    expect(find.byKey(const ValueKey('eleven-phone-menu')), findsOneWidget);
   });
 }

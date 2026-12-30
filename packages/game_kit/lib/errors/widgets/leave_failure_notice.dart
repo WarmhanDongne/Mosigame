@@ -6,6 +6,7 @@
 // 즉, 각 게임이 같은 화면 전환 규칙과 예외 처리를 공유하기 위해 필요한 파일이다.
 
 // ========================[ import ]==========================
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/localization/game_locale.dart';
@@ -22,7 +23,9 @@ import 'package:game_kit/models/game_room_context.dart';
 /// 안내를 빼먹는 것보다 한 번 더 보여주는 편이 안전합니다.
 void showLeaveFailureNotice(BuildContext context, GameRoomContext? provider) {
   if (provider != null && provider.isLeaving) return;
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(GameFlowCopy.leaveFailed.localized)));
+  MosiAlert.show(
+    context,
+    GameFlowCopy.leaveFailed.localized,
+    kind: MosiAlertKind.failed,
+  );
 }

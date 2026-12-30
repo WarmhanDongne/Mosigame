@@ -127,7 +127,7 @@ class YutPreviewServer extends ChangeNotifier {
 
   /// [force]를 주면 그 결과가 나옵니다(장면 확인용).
   void roll({int heldMs = 0, List<bool>? force}) {
-    if (heldMs > 6000) {
+    if (heldMs > YutTiming.fall.inMilliseconds) {
       state['lastFall'] = {'actorUid': turnUid, 'createdAt': _now};
       _endTurn(5000);
     } else {
@@ -197,8 +197,21 @@ class YutPreviewServer extends ChangeNotifier {
         });
       });
     }
+    final fate = strategy
+        ? YutFate.values.where((fate) => fate.node == end).firstOrNull
+        : null;
+    if (fate != null) {
+      for (final p in carried) {
+        p
+          ..['path'] = <int>[]
+          ..['position'] = fate == YutFate.heaven ? YutBoard.home : -1
+          ..['status'] = fate == YutFate.heaven ? 'finished' : 'ready';
+      }
+    }
+    final animation = fate == null ? 2000 : 6000;
     state['preview'] = null;
     state['lastMove'] = {
+      'fate': ?fate?.name,
       'owner': owner,
       'pieceIds': [for (final p in carried) p['id']],
       'path': steps < 0 ? [from, end] : [from, ...path.skip(before)],
@@ -217,14 +230,37 @@ class YutPreviewServer extends ChangeNotifier {
           _finish.addAll(racing.toList());
           _finishGame(winner: _finish.first);
         } else {
-          _endTurn(2000);
+          _endTurn(animation);
         }
       }
     } else if (captured.isNotEmpty) {
-      _again(2000);
+      _again(animation);
     } else {
-      _enterMoving(2000);
+      _enterMoving(animation);
     }
+    notifyListeners();
+  }
+
+  /// 지금 차례인 팀의 말이 '도' 한 번이면 [fate] 칸에 닿게 합니다.
+  void near(YutFate fate) {
+    if (state['status'] != 'playing' || !strategy) return;
+    final before = fate.node - 1;
+    final path = fate == YutFate.heaven
+        ? [for (var n = 0; n <= before; n++) n]
+        : [for (var n = 0; n <= 10; n++) n, 25, 26, 22, 27];
+    for (final p in _pieces[_owner]!.take(1)) {
+      p
+        ..['path'] = [...path]
+        ..['position'] = path.last
+        ..['status'] = 'onBoard';
+    }
+    _pool
+      ..clear()
+      ..add({'name': 'do', 'steps': 1});
+    state
+      ..['phase'] = 'moving'
+      ..['choiceUids'] = <String>[];
+    _deadline(0);
     notifyListeners();
   }
 

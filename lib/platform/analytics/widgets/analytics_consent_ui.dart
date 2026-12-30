@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
@@ -43,9 +44,9 @@ const _privacySections = <(String, String)>[
   ),
   (
     '5. 동의 철회',
-    '휴대폰은 내 정보에서, 태블릿은 로비 위쪽의 개인정보 설정에서 언제든지 '
-        '철회하거나 다시 동의할 수 있으며, 철회한 뒤에는 통계를 전송하지 '
-        '않습니다.',
+    '휴대폰은 내 정보에서 언제든지 철회하거나 다시 동의할 수 있습니다. '
+        '태블릿은 앱을 다시 설치하면 처음 화면에서 다시 고를 수 있습니다. '
+        '철회한 뒤에는 통계를 전송하지 않습니다.',
   ),
 ];
 
@@ -148,7 +149,7 @@ class _ConsentView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  MosiText(
                     '모시겜을 함께 개선해 주세요',
                     maxLines: 2,
                     style: LobbyProtoStyle.text(
@@ -160,10 +161,8 @@ class _ConsentView extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: m.px(LobbyModalSpec.inlineGap)),
-                  Text(
-                    mosiKeepWords(
-                      '익명 사용 통계만 모아요. 닉네임·UID·방 코드·카드 내용은 포함하지 않아요.',
-                    ),
+                  MosiText(
+                    '익명 사용 통계만 모아요. 닉네임·UID·방 코드·카드 내용은 포함하지 않아요.',
                     style: LobbyProtoStyle.text(
                       m.px(spec.compactText),
                       height: LobbyModalSpec.listHeight,
@@ -199,7 +198,7 @@ class _ConsentView extends StatelessWidget {
                     children: [
                       SizedBox(
                         width: m.px(spec.listLabelWidth),
-                        child: Text(
+                        child: MosiText(
                           group,
                           maxLines: 1,
                           softWrap: false,
@@ -214,8 +213,8 @@ class _ConsentView extends StatelessWidget {
                       ),
                       SizedBox(width: m.px(spec.buttonGap)),
                       Expanded(
-                        child: Text(
-                          mosiKeepWords(items.join(', ')),
+                        child: MosiText(
+                          items.join(', '),
                           style: LobbyProtoStyle.text(
                             m.px(spec.compactText),
                             height: LobbyModalSpec.listHeight,
@@ -234,8 +233,8 @@ class _ConsentView extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                mosiKeepWords('동의하지 않아도 모든 게임을 똑같이 쓸 수 있어요 · 최대 14개월 보관'),
+              child: MosiText(
+                '동의하지 않아도 모든 게임을 똑같이 쓸 수 있어요 · 최대 14개월 보관',
                 style: LobbyProtoStyle.text(
                   m.px(spec.smallText),
                   height: LobbyModalSpec.listHeight,
@@ -258,7 +257,7 @@ class _ConsentView extends StatelessWidget {
                     ),
                     child: Center(
                       widthFactor: 1,
-                      child: Text(
+                      child: MosiText(
                         '개인정보처리방침',
                         style: LobbyProtoStyle.text(
                           m.px(spec.labelText),
@@ -322,7 +321,7 @@ class _PrivacyPolicyView extends StatelessWidget {
               SizedBox(width: m.px(spec.buttonGap)),
             ],
             Expanded(
-              child: Text(
+              child: MosiText(
                 '개인정보처리방침',
                 maxLines: 1,
                 softWrap: false,
@@ -352,7 +351,7 @@ class _PrivacyPolicyView extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          MosiText(
                             title,
                             style: LobbyProtoStyle.text(
                               m.px(spec.labelText),
@@ -362,8 +361,8 @@ class _PrivacyPolicyView extends StatelessWidget {
                             ),
                           ),
                           SizedBox(height: m.px(LobbyModalSpec.inlineGap)),
-                          Text(
-                            mosiKeepWords(body),
+                          MosiText(
+                            body,
                             style: LobbyProtoStyle.text(
                               m.px(spec.compactText),
                               height: LobbyModalSpec.listHeight,
@@ -540,7 +539,7 @@ class _AnalyticsConsentSettingsRowState
                 children: [
                   Row(
                     children: [
-                      Text(
+                      MosiText(
                         '익명 사용 통계',
                         style: MosiFonts.sans(
                           size: widget.compact ? 13 : 15,
@@ -563,7 +562,7 @@ class _AnalyticsConsentSettingsRowState
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  MosiText(
                     text,
                     maxLines: 1,
                     softWrap: false,

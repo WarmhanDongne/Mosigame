@@ -92,16 +92,16 @@ PR 본문에는 관련 이슈(있는 경우), 핵심 변화, 사용자 기능, F
 
 ## 4. Firebase 환경과 배포 안전
 
-앱 백엔드는 코드가 지원하는 모드를 명시해서 실행한다.
+생략하면 TEST에 연결한다. release 빌드는 모드를 꼭 적어야 하고, 빠지면 빌드가 멈춘다.
 
 ```text
-server  운영 Firebase. 기본값이므로 개발·실기기 검증에서 무심코 사용하지 않는다.
-test    TEST Firebase. 개발자·기능·TEST 브랜치의 기본 검증 대상이다.
+server  운영 Firebase. 스토어 후보와 승인된 운영 확인에서만 직접 적는다.
+test    TEST Firebase. 기본값이다.
 local   로컬 Emulator Suite. debug 빌드만 허용한다.
 ```
 
 ```bash
-flutter run --dart-define=MOSIGAME_BACKEND=test
+flutter run
 flutter run --dart-define=MOSIGAME_BACKEND=local
 ```
 

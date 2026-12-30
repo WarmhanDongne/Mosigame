@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:project00/platform/theme/platform_paints.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
@@ -10,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/widgets/game_exit_route.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_common.dart';
@@ -242,9 +244,8 @@ class _TabletRoomPanelState extends State<TabletRoomPanel>
 
   /// 초기화는 기존 방을 닫고 바로 새 방을 만듭니다.
   ///
-  /// 로비 시작(`TabletHome._restorePreviousControllerSession`)과 이전 방 종료
-  /// (`_declinePreviousSession`)처럼 닫기가 서버에서 확인된 뒤에만 만들어,
-  /// 닫기에 실패한 방 위에 새 방이 생기지 않게 합니다. 닫는 동안은 무늬
+  /// 닫기가 서버에서 확인된 뒤에만 만들어, 닫기에 실패한 방 위에 새 방이
+  /// 생기지 않게 합니다. 닫는 동안은 무늬
   /// 덮개, 만드는 동안은 초대하기와 같은 하얀 카드·점 연출을 쓰고, 실패하면
   /// 다시 시도 카드가 나옵니다.
   Future<void> _resetRoom() async {
@@ -706,7 +707,7 @@ class _StartButtonFeedback extends StatelessWidget {
                       opacity: labelStrength,
                       child: Transform.translate(
                         offset: Offset(0, 3 * (1 - labelStrength)),
-                        child: Text(
+                        child: MosiText(
                           feedbackLabel,
                           key: Key('${feedbackKind.keyPrefix}-label'),
                           maxLines: 1,
@@ -787,7 +788,7 @@ class _EmptyRoom extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  MosiText(
                     'JOIN ROOM',
                     style: MosiFonts.grotesk(
                       locale: Localizations.maybeLocaleOf(context),
@@ -797,7 +798,7 @@ class _EmptyRoom extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  MosiText(
                     context.l10n.members,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
@@ -814,7 +815,7 @@ class _EmptyRoom extends StatelessWidget {
         const SizedBox(height: 14),
         MosiDashedDivider(color: TabletRoomPanelInk.textOf(context)),
         const Spacer(),
-        Text(
+        MosiText(
           restoring ? context.l10n.reconnecting : context.l10n.noPlayers,
           textAlign: TextAlign.center,
           style: MosiFonts.sans(
@@ -826,7 +827,7 @@ class _EmptyRoom extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         if (!restoring)
-          Text(
+          MosiText(
             context.l10n.roomInviteHint,
             textAlign: TextAlign.center,
             style: MosiFonts.sans(
@@ -839,7 +840,7 @@ class _EmptyRoom extends StatelessWidget {
         const Spacer(),
         // 새 방 만들기 실패는 위의 다시 시도 카드가 보여 줍니다.
         if (restoring && provider.errorMessage != null) ...[
-          Text(
+          MosiText(
             provider.errorMessage!.localized,
             key: const Key('room-create-error'),
             textAlign: TextAlign.center,
@@ -1106,7 +1107,7 @@ class _RoomBody extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  MosiText(
                     GameLocale.select(
                       ko: '플레이어',
                       en: 'Players',
@@ -1121,7 +1122,7 @@ class _RoomBody extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(
+                  MosiText(
                     '${players.length} / $capacity',
                     style: MosiFonts.grotesk(
                       locale: Localizations.maybeLocaleOf(context),
@@ -1153,7 +1154,7 @@ class _RoomBody extends StatelessWidget {
         ),
         if (provider.errorMessage != null && players.isEmpty) ...[
           const SizedBox(height: 8),
-          Text(
+          MosiText(
             provider.errorMessage!.localized,
             style: MosiFonts.sans(
               locale: Localizations.maybeLocaleOf(context),
@@ -1175,7 +1176,7 @@ class _RoomBody extends StatelessWidget {
             child: !showActiveRoom
                 ? Center(
                     key: const Key('room-waiting-for-players'),
-                    child: Text(
+                    child: MosiText(
                       GameLocale.select(
                         ko: '친구들이 QR을 찍으면\n여기에 이름이 떠요',
                         en: 'Names appear here\nwhen friends scan the QR code',
@@ -1547,7 +1548,7 @@ class _FullScreenRoomQr extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  MosiText(
                     'JOIN ROOM',
                     style: MosiFonts.grotesk(
                       locale: Localizations.maybeLocaleOf(context),
@@ -1563,7 +1564,7 @@ class _FullScreenRoomQr extends StatelessWidget {
                   const SizedBox(height: 18),
                   _FullScreenQrCard(roomCode: roomCode, size: qrSize),
                   const SizedBox(height: 26),
-                  Text(
+                  MosiText(
                     GameLocale.select(
                       ko: '방 코드',
                       en: 'Room code',
@@ -1592,7 +1593,7 @@ class _FullScreenRoomQr extends StatelessWidget {
                     letterSpacing: 6,
                   ),
                   const SizedBox(height: 16),
-                  Text(
+                  MosiText(
                     GameLocale.select(
                       ko: 'QR을 스캔하거나 방 코드를 입력하세요.',
                       en: 'Scan the QR code or enter the room code.',
@@ -1734,7 +1735,7 @@ class _PlayerTileState extends State<_PlayerTile> {
                   key: ValueKey('player-nickname-${player.uid}'),
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
+                  child: MosiText(
                     player.nickname,
                     maxLines: 1,
                     style: MosiFonts.sans(
@@ -2060,27 +2061,23 @@ class _CopyableRoomCode extends StatelessWidget {
         onTap: () async {
           await Clipboard.setData(ClipboardData(text: roomCode));
           if (!context.mounted) return;
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(
-                  GameLocale.select(
-                    ko: '방 코드가 복사되었습니다.',
-                    en: 'Room code copied.',
-                    zhHans: '房间码已复制。',
-                    zhHant: '房間碼已複製。',
-                  ),
-                ),
-              ),
-            );
+          MosiAlert.show(
+            context,
+            GameLocale.select(
+              ko: '방 코드가 복사되었습니다.',
+              en: 'Room code copied.',
+              zhHans: '房间码已复制。',
+              zhHant: '房間碼已複製。',
+            ),
+            kind: MosiAlertKind.done,
+          );
         },
         child: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: alignment,
           child: staggered
               ? MosiStaggeredText(text: roomCode, style: style)
-              : Text(roomCode, style: style),
+              : MosiText(roomCode, style: style),
         ),
       ),
     );
@@ -2190,7 +2187,7 @@ class _CreatingRoomCover extends StatelessWidget {
                           left: 0,
                           right: 0,
                           top: center.dy + _orbitRadius + 30,
-                          child: Text(
+                          child: MosiText(
                             GameLocale.select(
                               ko: '방을 만들고 있어요',
                               en: 'Creating your room',
@@ -2601,7 +2598,7 @@ class _RoomCreateFailedCoverState extends State<_RoomCreateFailedCover>
                               shape: BoxShape.circle,
                               border: Border.all(color: ink, width: 3),
                             ),
-                            child: Text(
+                            child: MosiText(
                               '!',
                               style: MosiFonts.grotesk(
                                 locale: locale,
@@ -2617,7 +2614,7 @@ class _RoomCreateFailedCoverState extends State<_RoomCreateFailedCover>
                           450,
                           Column(
                             children: [
-                              Text(
+                              MosiText(
                                 GameLocale.select(
                                   ko: '방을 만들지 못했어요',
                                   en: "Couldn't create the room",

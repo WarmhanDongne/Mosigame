@@ -12,6 +12,7 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/shared/animations/fade_hold_fade.dart';
 import 'package:game_kit/phone/animations/game_start_animation.dart';
 import 'package:game_kit/game_flow/game_announcement.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -143,7 +144,7 @@ class GameAnnouncementLayer extends StatelessWidget {
           key: ValueKey(current.id),
           duration: duration,
           onCompleted: () => onCompleted?.call(current),
-          child: Text(
+          child: MosiText(
             localizedText,
             textAlign: style.textAlign,
             style: textStyle,
@@ -166,13 +167,13 @@ class GameAnnouncementLayer extends StatelessWidget {
         beginScale: style.beginScale,
         endScale: style.endScale,
         onCompleted: () => onCompleted?.call(current),
-        child: Text(
+        child: MosiText(
           localizedText,
           textAlign: style.textAlign,
           style: textStyle,
         ),
       ),
-      GameAnnouncementKind.persistent => Text(
+      GameAnnouncementKind.persistent => MosiText(
         localizedText,
         key: ValueKey(current.id),
         textAlign: style.textAlign,

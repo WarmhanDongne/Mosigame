@@ -109,7 +109,7 @@ class LiarsPokerQuickTutorial extends GameTutorial {
   );
 
   @override
-  Widget buildAutoEndSlogan(BuildContext context) => Text.rich(
+  Widget buildAutoEndSlogan(BuildContext context) => MosiText.rich(
     TextSpan(
       children: [
         TextSpan(
@@ -144,7 +144,7 @@ class LiarsPokerQuickTutorial extends GameTutorial {
             ).copyWith(
               shadows: const [Shadow(color: _ink, offset: Offset(0, 3))],
             ),
-        body: Text.rich(
+        body: MosiText.rich(
           TextSpan(
             children: [
               TextSpan(
@@ -759,7 +759,7 @@ class _QPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(99),
       border: Border.all(color: borderColor, width: border),
     ),
-    child: Text(
+    child: MosiText(
       text,
       style: LiarsPokerFonts.text(
         size: fontSize,
@@ -796,7 +796,7 @@ class _QStamp extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: border > 0 ? Border.all(color: color, width: border) : null,
       ),
-      child: Text(
+      child: MosiText(
         truth ? _t('진실', 'Truth', '真话', '真話') : _t('거짓', 'Lie', '谎话', '謊話'),
         style: LiarsPokerFonts.headline(
           size: fontSize,
@@ -982,7 +982,7 @@ class _QTablet extends StatelessWidget {
           child: Align(alignment: Alignment.topCenter, child: child),
         );
 
-  Widget _quote(String text, {Color color = _ink}) => Text(
+  Widget _quote(String text, {Color color = _ink}) => MosiText(
     text,
     style: LiarsPokerFonts.text(
       size: 26,
@@ -1010,7 +1010,7 @@ class _QTablet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: _ink, width: 2),
               ),
-              child: Text(
+              child: MosiText(
                 _t('믿고 내 카드 내기', 'Trust & play', '相信并出牌', '相信並出牌'),
                 style: LiarsPokerFonts.text(
                   size: 20,
@@ -1031,7 +1031,7 @@ class _QTablet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: _ink, width: 2),
               ),
-              child: Text(
+              child: MosiText(
                 'LIAR!',
                 textAlign: TextAlign.center,
                 style: LiarsPokerFonts.text(
@@ -1139,7 +1139,7 @@ class _QTablet extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: Text(
+                          child: MosiText(
                             survive
                                 ? _t('생존!', 'Safe!', '存活！', '存活！')
                                 : _t('탈락!', 'Out!', '淘汰！', '淘汰！'),
@@ -1242,7 +1242,7 @@ class _QTablet extends StatelessWidget {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    MosiText(
                       'LIARS',
                       style:
                           MosiFonts.grotesk(
@@ -1740,7 +1740,7 @@ class _QPhone extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: _ink, width: 2),
             ),
-            child: Text(
+            child: MosiText(
               _t('믿고 내 카드 내기', 'Trust & play', '相信并出牌', '相信並出牌'),
               style: LiarsPokerFonts.text(
                 size: 16,
@@ -1757,7 +1757,7 @@ class _QPhone extends StatelessWidget {
               const SizedBox(width: 8),
               _qCard('b', 48),
               const SizedBox(width: 8),
-              Text(
+              MosiText(
                 _t('다음 사람', 'Next player', '下一个人', '下一個人'),
                 style: LiarsPokerFonts.text(
                   size: 15,
@@ -1828,7 +1828,7 @@ class _QSkip extends StatelessWidget {
           ),
           boxShadow: const [BoxShadow(color: _qNavy, offset: Offset(0, 4))],
         ),
-        child: Text(
+        child: MosiText(
           on
               ? _t('건너뛰기 취소', 'Cancel skip', '取消跳过', '取消跳過')
               : _t('건너뛰기', 'Skip', '跳过', '跳過'),

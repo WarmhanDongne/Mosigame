@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:game_yut/src/rules.dart';
 
-/// 한옥 마당 윷놀이의 좌표와 던지기 안무입니다.
+/// 윷판의 좌표와 던지기 안무입니다.
 ///
 /// 물리 계산이 아니라 시간에 대한 함수라서, 같은 씨앗이면 언제 어디서 그려도
 /// 똑같이 움직입니다. 단위는 마당 좌표(윷 하나 길이 2.9)입니다.
@@ -86,7 +86,7 @@ abstract final class YardMap {
   static const halfX = 5.0;
   static const halfZ = 3.2;
 
-  /// 팀 색 띠가 시작하는 마당 끝입니다.
+  /// 말이 기다리는 자리까지 포함한 판의 끝입니다.
   static const edgeX = 6.76;
   static const edgeZ = 4.42;
 
@@ -124,42 +124,27 @@ abstract final class YardMap {
   /// 그 방향에서 윷이 날아오는 변입니다.
   static int sideOfSpot(int spot) => ((spot + 1) ~/ 2) % 4;
 
-  /// 변 [side]의 앞쪽(0)·뒤쪽(1) 절반이 누구 자리인지 찾습니다.
-  static int seatOfHalf(List<int> spots, int side, int half) {
-    final at = side * 2 + (half == 0 ? .5 : -.5);
-    var best = 0;
-    var near = double.infinity;
-    for (final (seat, spot) in spots.indexed) {
-      final d = ((spot - at) % 8 + 8) % 8, gap = math.min(d, 8 - d);
-      if (gap < near - .01) {
-        near = gap;
-        best = seat;
-      }
-    }
-    return best;
-  }
-
   /// 아직 판에 나가지 않은 말이 기다리는 곳입니다. [count]는 함께 기다리는 말의 수입니다.
   static (double, double) waiting(int spot, int index, [int count = 2]) {
     if (spot.isEven) {
-      final along = (index - (count - 1) / 2) * 1.02;
+      final along = (index - (count - 1) / 2) * 1.08;
       return switch (spot ~/ 2) {
-        0 => (6.33, along),
-        1 => (-along, 4.0),
-        2 => (-6.33, -along),
-        _ => (along, -4.0),
+        0 => (6.24, along),
+        1 => (-along, 3.98),
+        2 => (-6.24, -along),
+        _ => (along, -3.98),
       };
     }
-    final x = spot == 1 || spot == 7 ? 6.33 : -6.33;
+    final x = spot == 1 || spot == 7 ? 6.27 : -6.27;
     final down = spot == 1 || spot == 3 ? 1.0 : -1.0;
-    return (x, down * (3.87 - index * 1.0));
+    return (x, down * (3.34 - (index - (count - 1) / 2) * 1.08));
   }
 }
 
 /// 캐릭터 말의 치수입니다.
 abstract final class YardPieceSpec {
   /// 판 좌표 1을 캐릭터 그림 좌표 1로 바꾸는 비율입니다. 캐릭터 키가 약 1입니다.
-  static const artScale = .34;
+  static const artScale = .44;
 
   /// 자리에서 기다리는 말은 줄여 이름표·화면 끝과 겹치지 않게 합니다.
   static const waiting = .78;

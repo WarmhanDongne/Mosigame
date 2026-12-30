@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/theme/lobby_modal_tokens.dart';
@@ -484,7 +485,7 @@ class LobbyModalHeading extends StatelessWidget {
           badge,
           SizedBox(height: m.px(spec.badgeGap)),
         ],
-        Text(
+        MosiText(
           title,
           textAlign: TextAlign.center,
           style: LobbyProtoStyle.text(
@@ -646,3 +647,79 @@ LobbyModalSpec _specOf(BuildContext context) =>
     LobbyMetrics.of(context).design == LobbyProtoStyle.tabletCanvas
     ? LobbyModalSpec.tablet
     : LobbyModalSpec.phone;
+
+/// 화면 아래에 붙는 흰 시트의 틀입니다. [LobbyModalPresence] 안에서 바깥을 어둡게
+/// 하고 아래에서 올라옵니다. [onDismiss]가 없으면 바깥을 눌러도 닫히지 않습니다.
+class LobbyBottomSheetFrame extends StatelessWidget {
+  const LobbyBottomSheetFrame({
+    super.key,
+    required this.child,
+    required this.padding,
+    required this.semanticLabel,
+    this.onDismiss,
+    this.scrim = .36,
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+  final String semanticLabel;
+  final VoidCallback? onDismiss;
+
+  /// 뒤 화면을 어둡게 하는 정도입니다.
+  final double scrim;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return Stack(
+      children: <Widget>[
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onDismiss,
+            child: ColoredBox(
+              color: LobbyProtoStyle.ink.withValues(alpha: scrim),
+            ),
+          ),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: LobbyModalSheetMotion(
+            child: Semantics(
+              scopesRoute: true,
+              namesRoute: true,
+              explicitChildNodes: true,
+              label: semanticLabel,
+              child: Container(
+                width: double.infinity,
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .94,
+                ),
+                padding: m.insets(
+                  left: padding.left,
+                  top: padding.top,
+                  right: padding.right,
+                  bottom: padding.bottom,
+                ),
+                decoration: BoxDecoration(
+                  color: LobbyProtoStyle.surface,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(m.px(LobbySheetSpec.radius)),
+                  ),
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: LobbyProtoStyle.primaryA(.2),
+                      blurRadius: m.px(40),
+                      offset: Offset(0, -m.px(10)),
+                    ),
+                  ],
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

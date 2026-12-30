@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/preview/platform_first_launch_theme_preview.dart'
     as guide;
-import 'package:project00/preview/platform_auth_theme_preview.dart' as auth;
 import 'package:project00/preview/tablet_connection_error_preview.dart'
     as connection;
 import 'package:project00/preview/platform_announcement_theme_preview.dart'
@@ -43,7 +42,6 @@ void main() {
   final entries = <String, Widget Function()>{
     'controls': controls.buildPlatformControlsThemePreview,
     'guide': guide.buildPlatformFirstLaunchThemePreview,
-    'auth': auth.buildPlatformAuthThemePreview,
     'announcement': announcement.buildPlatformAnnouncementThemePreview,
     'kick': kick.buildPlatformKickThemePreview,
     'analytics': analytics.buildPlatformAnalyticsThemePreview,

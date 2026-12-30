@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
@@ -315,7 +316,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
+        MosiText(
           LobbyPayerText.question,
           style: LobbyProtoStyle.text(
             m.px(32),
@@ -325,7 +326,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
           ),
         ),
         SizedBox(height: m.px(6)),
-        Text(
+        MosiText(
           LobbyPayerText.subtitle,
           style: LobbyProtoStyle.text(
             m.px(17),
@@ -362,7 +363,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
           constraints: BoxConstraints(minHeight: m.px(30)),
           child: Semantics(
             liveRegion: true,
-            child: Text(
+            child: MosiText(
               message,
               textAlign: TextAlign.center,
               style: LobbyProtoStyle.text(
@@ -452,7 +453,7 @@ class _Order extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(
+        MosiText(
           TabletLobbyText.payTitle,
           style: LobbyProtoStyle.text(
             m.px(15),
@@ -461,7 +462,10 @@ class _Order extends StatelessWidget {
           ),
         ),
         SizedBox(height: m.px(2)),
-        Text(game.name, style: LobbyProtoStyle.title(m.px(40), locale: locale)),
+        MosiText(
+          game.name,
+          style: LobbyProtoStyle.title(m.px(40), locale: locale),
+        ),
         if (price != null) ...<Widget>[
           SizedBox(height: m.px(22)),
           LobbyGlassPanel(
@@ -475,7 +479,7 @@ class _Order extends StatelessWidget {
               textBaseline: TextBaseline.alphabetic,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                Text(
+                MosiText(
                   TabletLobbyText.payTotal,
                   style: LobbyProtoStyle.text(
                     m.px(16),
@@ -483,7 +487,7 @@ class _Order extends StatelessWidget {
                     locale: locale,
                   ),
                 ),
-                Text(
+                MosiText(
                   price,
                   style: LobbyProtoStyle.text(
                     m.px(28),
@@ -497,7 +501,7 @@ class _Order extends StatelessWidget {
           ),
         ],
         SizedBox(height: m.px(14)),
-        Text(
+        MosiText(
           TabletLobbyText.payOwn,
           style: LobbyProtoStyle.text(
             m.px(14),
@@ -555,7 +559,7 @@ class _PayerChoice extends StatelessWidget {
                 ),
               ),
               SizedBox(height: m.px(18 * scale)),
-              Text(
+              MosiText(
                 player.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -568,7 +572,7 @@ class _PayerChoice extends StatelessWidget {
               SizedBox(
                 height: m.px(20),
                 child: player.offline
-                    ? Text(
+                    ? MosiText(
                         LobbyPayerText.offline,
                         style: LobbyProtoStyle.text(
                           m.px(14),
@@ -646,7 +650,7 @@ class _Sent extends StatelessWidget {
               SizedBox(height: m.px(34)),
               Semantics(
                 liveRegion: true,
-                child: Text(
+                child: MosiText(
                   LobbyPayerText.sentTo(payer.name),
                   textAlign: TextAlign.center,
                   style: LobbyProtoStyle.text(
@@ -658,7 +662,7 @@ class _Sent extends StatelessWidget {
                 ),
               ),
               SizedBox(height: m.px(8)),
-              Text(
+              MosiText(
                 LobbyPayerText.sentSub,
                 style: LobbyProtoStyle.text(
                   m.px(17),
@@ -686,7 +690,7 @@ class _Sent extends StatelessWidget {
                           ),
                         ),
                         SizedBox(width: m.px(8)),
-                        Text(
+                        MosiText(
                           label,
                           style: LobbyProtoStyle.text(
                             m.px(16),
@@ -774,7 +778,7 @@ class _Done extends StatelessWidget {
                 ),
               ),
               SizedBox(height: m.px(24)),
-              Text(
+              MosiText(
                 TabletLobbyText.payDone,
                 style: LobbyProtoStyle.text(
                   m.px(30),
@@ -784,7 +788,7 @@ class _Done extends StatelessWidget {
                 ),
               ),
               SizedBox(height: m.px(10)),
-              Text(
+              MosiText(
                 TabletLobbyText.payDoneSub,
                 textAlign: TextAlign.center,
                 style: LobbyProtoStyle.text(
@@ -796,7 +800,7 @@ class _Done extends StatelessWidget {
               ),
               if (name != null) ...<Widget>[
                 SizedBox(height: m.px(8)),
-                Text(
+                MosiText(
                   LobbyPayerText.paidBy(name),
                   style: LobbyProtoStyle.text(
                     m.px(15),

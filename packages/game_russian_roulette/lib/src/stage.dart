@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';
 import 'package:game_russian_roulette/src/view.dart';
@@ -281,7 +282,7 @@ class RouletteStage extends StatelessWidget {
     Widget text({MosiColorTheme mosiTheme = MosiColorTheme.base}) => Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(
+        MosiText(
           model.label!,
           style: RouletteType.display(
             18,
@@ -293,7 +294,7 @@ class RouletteStage extends StatelessWidget {
           Container(
             color: mosiTheme.pick(MosiColorRole.primary, RouletteColors.red),
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
+            child: MosiText(
               model.labelTag!,
               style: RouletteType.number(
                 18,
@@ -481,7 +482,7 @@ class RouletteStage extends StatelessWidget {
           child: Container(
             color: mosiTheme.pick(MosiColorRole.primary, RouletteColors.red),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-            child: Text(
+            child: MosiText(
               model.banner!,
               style: RouletteType.display(
                 30,
@@ -557,7 +558,7 @@ class RouletteStage extends StatelessWidget {
                     size: 40,
                   ),
                   const SizedBox(width: 12),
-                  Text(
+                  MosiText(
                     stamp.blocked
                         ? rouletteText('막아냄', 'BLOCKED', '挡住', '擋住')
                         : rouletteText('탈락', 'OUT', '淘汰', '淘汰'),
@@ -819,7 +820,7 @@ class RouletteSeatPlate extends StatelessWidget {
         return _Block(
           color: red,
           children: [
-            Text(
+            MosiText(
               rouletteText('조준', 'AIM', '瞄准', '瞄準'),
               style: RouletteType.display(20, cream, height: 1.2),
             ),
@@ -835,7 +836,7 @@ class RouletteSeatPlate extends StatelessWidget {
           child: _Block(
             color: Colors.transparent,
             children: [
-              Text('?', style: RouletteType.display(34, cream, height: 1)),
+              MosiText('?', style: RouletteType.display(34, cream, height: 1)),
               _line(
                 rouletteText('공개 대기', 'Hidden', '待公开', '待公開'),
                 mosiTheme.pick(MosiColorRole.textMuted, RouletteColors.sub),
@@ -849,7 +850,7 @@ class RouletteSeatPlate extends StatelessWidget {
           color: red,
           children: [
             Icon(Icons.rotate_right, color: cream, size: 24),
-            Text(
+            MosiText(
               rouletteText('돌리기', 'Spin', '转动', '轉動'),
               style: RouletteType.display(15, cream),
             ),
@@ -860,7 +861,7 @@ class RouletteSeatPlate extends StatelessWidget {
           color: cream,
           children: [
             Icon(Icons.shield, color: ink, size: 24),
-            Text(
+            MosiText(
               rouletteText('방패', 'Shield', '护盾', '護盾'),
               style: RouletteType.display(15, ink),
             ),
@@ -876,7 +877,7 @@ class RouletteSeatPlate extends StatelessWidget {
             color: Colors.transparent,
             children: [
               Icon(Icons.remove_circle_outline, color: cream, size: 22),
-              Text(
+              MosiText(
                 rouletteText('안 함', 'Pass', '不行动', '不行動'),
                 style: RouletteType.display(15, cream),
               ),
@@ -888,7 +889,7 @@ class RouletteSeatPlate extends StatelessWidget {
           color: red,
           children: [
             Icon(Icons.shield, color: cream, size: 24),
-            Text(
+            MosiText(
               rouletteText('막아냄', 'Blocked', '挡住', '擋住'),
               style: RouletteType.display(16, cream),
             ),
@@ -904,7 +905,7 @@ class RouletteSeatPlate extends StatelessWidget {
             color: Colors.transparent,
             children: [
               Icon(Icons.close, color: red, size: 26),
-              Text(
+              MosiText(
                 rouletteText('탈락', 'Out', '淘汰', '淘汰'),
                 style: RouletteType.display(18, red),
               ),
@@ -916,7 +917,7 @@ class RouletteSeatPlate extends StatelessWidget {
         return _Block(
           color: win ? red : cream,
           children: [
-            Text(
+            MosiText(
               seat.rank == null
                   ? '–'
                   : rouletteText(
@@ -946,7 +947,7 @@ class RouletteSeatPlate extends StatelessWidget {
     }
   }
 
-  static Widget _line(String text, Color color, double size) => Text(
+  static Widget _line(String text, Color color, double size) => MosiText(
     text,
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
@@ -1007,7 +1008,7 @@ class _Badge extends StatelessWidget {
         width: 2,
       ),
     ),
-    child: Text(
+    child: MosiText(
       text,
       style: RouletteType.number(
         14,

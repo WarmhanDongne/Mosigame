@@ -9,6 +9,7 @@ import {
 } from "firebase-admin/database";
 import {assertOnboardingComplete} from
   "../auth/require-complete-onboarding.js";
+import {isBirthdayToday} from "../birthday/birthday.js";
 import {canUseCharacter} from "../common/collectible-characters.js";
 import {
   RecoveryRoom,
@@ -236,7 +237,7 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
         "로그인이 필요합니다.",
       );
     }
-    await assertOnboardingComplete(uid);
+    const user = await assertOnboardingComplete(uid);
     await assertPlatformMaintenanceInactive();
 
     const rawRoomCode = request.data?.roomCode;
@@ -280,8 +281,11 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
 
     // 가지지 않은 캐릭터여도 입장은 막지 않습니다. 앱은 답을 받지 못한 입장
     // 요청을 보관했다가 되풀이하므로, 거절하면 그 방에 계속 못 들어옵니다.
-    const allowedCharacterId = await canUseCharacter(uid, characterId) ?
+    const allowedCharacterId = canUseCharacter(user, characterId) ?
       characterId : null;
+    // 방 사람들에게는 날짜가 아니라 오늘이 생일인지만 알려 줍니다.
+    const birthday = isBirthdayToday(user.birthday, now) ?
+      {birthday: true} : {};
 
     const database = getDatabase();
     const roomRef = database.ref(`rooms/${roomCode}`);
@@ -379,6 +383,8 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
             nickname: effectiveNickname,
             characterId: effectiveCharacterId,
           };
+          delete updatedPlayer.birthday;
+          Object.assign(updatedPlayer, birthday);
           delete updatedPlayer.profileImageUrl;
           delete updatedPlayer.accentColor;
           players[uid] = updatedPlayer;
@@ -428,6 +434,7 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
           status: "active",
           penaltyAttemptCount: 0,
           joinedAt: now,
+          ...birthday,
         };
         currentRoom.joinPreview = buildRoomJoinPreview(players, now);
         currentRoom.players = players;

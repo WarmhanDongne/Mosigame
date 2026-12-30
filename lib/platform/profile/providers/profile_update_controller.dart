@@ -64,6 +64,7 @@ class ProfileUpdateController extends ChangeNotifier {
   PendingProfileUpdate? _pending;
   ProfileUpdateStatus _status = ProfileUpdateStatus.idle;
   String? _errorMessage;
+  Object? _lastError;
   FirebaseAuthService? _lastService;
   Future<void>? _activeSave;
 
@@ -157,6 +158,42 @@ class ProfileUpdateController extends ChangeNotifier {
     return (_queuedSave ??= Completer<void>()).future;
   }
 
+  /// [save]와 같지만, 연결이 끊겨 스스로 다시 보내는 동안에도 끝까지 기다립니다.
+  ///
+  /// 서버가 받으면 끝나고, 거절하거나([shouldAutoRetry]가 아닌 오류) 로그아웃하면
+  /// 오류로 끝납니다.
+  Future<void> saveUntilDone(
+    PendingProfileUpdate draft, {
+    required FirebaseAuthService service,
+  }) async {
+    try {
+      return await save(draft, service: service);
+    } on Object catch (error) {
+      if (!_isRetryable(error)) rethrow;
+    }
+    final done = Completer<void>();
+    void check() {
+      if (done.isCompleted) return;
+      if (_lastService == null) {
+        done.completeError(
+          const AuthServiceException('cancelled', _saveFailedMessage),
+        );
+      } else if (hasFailed && !_isRetryable(_lastError!)) {
+        done.completeError(_lastError!);
+      } else if (pendingFor(draft.ownerUid) == null) {
+        done.complete();
+      }
+    }
+
+    addListener(check);
+    check();
+    try {
+      await done.future;
+    } finally {
+      removeListener(check);
+    }
+  }
+
   Future<void> _send(
     PendingProfileUpdate draft,
     FirebaseAuthService service,
@@ -204,6 +241,9 @@ class ProfileUpdateController extends ChangeNotifier {
       if (!_isRetryable(error)) _settleChanges(requested);
       if (revision == _revision) {
         _status = ProfileUpdateStatus.failed;
+        _lastError = error;
+        // 거절된 이름과 캐릭터를 계속 보여 주지 않고 저장된 값으로 되돌립니다.
+        if (!_isRetryable(error)) _pending = null;
         _errorMessage = error is AuthServiceException
             ? error.message
             : _saveFailedMessage;

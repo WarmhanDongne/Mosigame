@@ -89,7 +89,7 @@ async function setup(t, count = 3, independent = false, gameType = 'liars_poker'
   t.mock.method(database, 'getDatabase', () => ({ref: path => {
     assert.equal(path, 'rooms/ABCDE'); return ref;
   }}));
-  t.mock.method(onboarding, 'assertOnboardingComplete', async () => {});
+  t.mock.method(onboarding, 'assertOnboardingComplete', async () => ({}));
   await (gameType === 'final_call' ? startFinalCall : start).run(ref.request('start-operation'));
   assert.equal(ref.value.game.public.phase, 'dealing');
   assert.equal(ref.value.game.private, undefined, 'real start empty private is absent after read-back');

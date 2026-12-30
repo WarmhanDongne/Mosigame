@@ -22,6 +22,7 @@ import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/widgets/noir_stage.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 
 part 'quick_tutorial.dart';
@@ -271,7 +272,7 @@ class _TabletCaption extends StatelessWidget {
             width: 800 / _preview,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Text.rich(
+              child: MosiText.rich(
                 _rich(text, _captionStyle(size / _preview)),
                 textAlign: TextAlign.center,
               ),
@@ -299,7 +300,7 @@ class _TabletBanner extends StatelessWidget {
       child: Center(
         child: SizedBox(
           width: 820 / _preview,
-          child: Text.rich(
+          child: MosiText.rich(
             _rich(text, _captionStyle(26 / _preview)),
             textAlign: TextAlign.center,
           ),
@@ -586,7 +587,7 @@ class _PhoneText extends StatelessWidget {
       top: top,
       width: width,
       child: IgnorePointer(
-        child: Text.rich(
+        child: MosiText.rich(
           TextSpan(
             children: [
               _rich(text, base, boldColor: const Color(0xFFFF8F87)),
@@ -627,7 +628,7 @@ class _PhoneChip extends StatelessWidget {
           width: 3,
         ),
       ),
-      child: Text(
+      child: MosiText(
         text,
         maxLines: 1,
         softWrap: false,

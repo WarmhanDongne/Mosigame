@@ -7,6 +7,8 @@ const packageTestTargets = <PackageTestTarget>[
   PackageTestTarget('game_yut'),
   PackageTestTarget('game_russian_roulette'),
   PackageTestTarget('game_eleven'),
+  PackageTestTarget('game_heavy_thirteen'),
+  PackageTestTarget('game_mafia'),
 ];
 
 final class PackageTestTarget {

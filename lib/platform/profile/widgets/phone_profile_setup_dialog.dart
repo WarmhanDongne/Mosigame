@@ -8,14 +8,15 @@ import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/auth/models/nickname_policy.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
+import 'package:project00/platform/profile/services/phone_profile_setup.dart';
 import 'package:project00/platform/theme/platform_paints.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:project00/platform/widgets/platform_components.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 // [phone_profile_setup_dialog.dart] 는 휴대폰 첫 실행 때 로비에서 띄우는
 // 닉네임 → 캐릭터 2단계 설정 창이다.
@@ -25,33 +26,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 // 중간에 앱을 꺼서 저장하지 못하면 다음 실행 때 1단계부터 다시 뜹니다.
 // 태블릿에는 띄우지 않습니다.
 // 디자인: Claude Design '첫 실행 닉네임 설정 모달' 휴대폰 · 1안 이름 다음 캐릭터 단계.
-
-/// 첫 실행 프로필 설정이 필요한지 판단하고, 마친 계정을 기억합니다.
-abstract final class PhoneProfileSetup {
-  static const _doneKeyPrefix = 'profile.setupDone.';
-
-  /// 이름이 아직 없는 로그인 계정이면 참입니다. 이 기기에서 이미 마친
-  /// 계정은 서버 반영이 늦어도 다시 묻지 않습니다.
-  static Future<bool> needsSetup(User? user) async {
-    if (user == null) return false;
-    if ((user.displayName ?? '').trim().isNotEmpty) return false;
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      return !(preferences.getBool('$_doneKeyPrefix${user.uid}') ?? false);
-    } catch (_) {
-      return true;
-    }
-  }
-
-  static Future<void> markDone(String uid) async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setBool('$_doneKeyPrefix$uid', true);
-    } catch (_) {
-      // 기록하지 못해도 서버 이름이 생겼으므로 다음 실행에 다시 뜨지 않습니다.
-    }
-  }
-}
 
 /// 닉네임(1/2) → 캐릭터(2/2) 설정 카드입니다.
 class PhoneProfileSetupDialog extends StatefulWidget {
@@ -167,7 +141,7 @@ class _PhoneProfileSetupDialogState extends State<PhoneProfileSetupDialog> {
       } else {
         await ProfileUpdateController.instance.save(draft, service: _auth);
       }
-      if (user != null) await PhoneProfileSetup.markDone(user.uid);
+      if (user != null) await PhoneProfileSetup.finish(user.uid);
       // 서버가 바꾼 표시 이름을 머리글이 바로 읽도록 계정을 새로 읽습니다.
       unawaited(user?.reload().catchError((_) {}) ?? Future<void>.value());
       if (!mounted) return;
@@ -301,7 +275,7 @@ class _PhoneProfileSetupDialogState extends State<PhoneProfileSetupDialog> {
         Row(
           children: [
             Expanded(
-              child: Text(
+              child: MosiText(
                 GameLocale.select(
                   ko: '닉네임',
                   en: 'Nickname',
@@ -316,7 +290,7 @@ class _PhoneProfileSetupDialogState extends State<PhoneProfileSetupDialog> {
                 ),
               ),
             ),
-            Text(
+            MosiText(
               '$_length / $nicknameMaxLength',
               style: MosiFonts.grotesk(
                 locale: locale,
@@ -378,7 +352,7 @@ class _PhoneProfileSetupDialogState extends State<PhoneProfileSetupDialog> {
           ],
         ),
         const SizedBox(height: 8),
-        Text(
+        MosiText(
           hint,
           key: const Key('profile-setup-hint'),
           style: MosiFonts.sans(
@@ -434,7 +408,7 @@ class _PhoneProfileSetupDialogState extends State<PhoneProfileSetupDialog> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 icon: const Icon(Icons.chevron_left_rounded, size: 20),
-                label: Text(
+                label: MosiText(
                   GameLocale.select(
                     ko: '이름',
                     en: 'Name',
@@ -487,7 +461,7 @@ class _PhoneProfileSetupDialogState extends State<PhoneProfileSetupDialog> {
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
-          Text(
+          MosiText(
             _error!,
             key: const Key('profile-setup-error'),
             textAlign: TextAlign.center,
@@ -522,7 +496,7 @@ class _StepLabel extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
+  Widget build(BuildContext context) => MosiText(
     text,
     style: MosiFonts.grotesk(
       locale: Localizations.maybeLocaleOf(context),
@@ -538,7 +512,7 @@ class _Title extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
+  Widget build(BuildContext context) => MosiText(
     text,
     style: TextStyle(
       fontFamily: 'packages/${MosiFonts.package}/${MosiFonts.logo}',

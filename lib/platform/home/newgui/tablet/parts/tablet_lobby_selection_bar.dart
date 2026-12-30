@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
@@ -116,7 +117,7 @@ class _TabletLobbySelectionBarState extends State<TabletLobbySelectionBar> {
                     ),
                     boxShadow: LobbyProtoStyle.cardShadow(m.scale),
                   ),
-                  child: Text(
+                  child: MosiText(
                     hint ?? '',
                     style: LobbyProtoStyle.text(
                       m.px(LobbyStartButtonSpec.hintFont),
@@ -142,7 +143,7 @@ class _TabletLobbySelectionBarState extends State<TabletLobbySelectionBar> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
+                  MosiText(
                     TabletLobbyText.picked,
                     style: LobbyProtoStyle.text(
                       m.px(15),
@@ -151,26 +152,16 @@ class _TabletLobbySelectionBarState extends State<TabletLobbySelectionBar> {
                     ),
                   ),
                   SizedBox(height: m.px(2)),
-                  Text(
+                  MosiText(
                     game.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: LobbyProtoStyle.title(m.px(52), locale: locale),
                   ),
                   SizedBox(height: m.px(10)),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      _Meta(
-                        icon: Icons.group_outlined,
-                        label: TabletLobbyText.players(game.players),
-                      ),
-                      SizedBox(width: m.px(20)),
-                      _Meta(
-                        icon: Icons.schedule,
-                        label: TabletLobbyText.minutes(game.playTime),
-                      ),
-                    ],
+                  LobbyGameMeta(
+                    players: TabletLobbyText.players(game.players),
+                    minutes: TabletLobbyText.minutes(game.playTime),
                   ),
                 ],
               ),
@@ -208,35 +199,6 @@ class _TabletLobbySelectionBarState extends State<TabletLobbySelectionBar> {
                 ],
               ),
             ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Meta extends StatelessWidget {
-  const _Meta({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = LobbyMetrics.of(context);
-    final locale = Localizations.maybeLocaleOf(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Icon(icon, size: m.px(20), color: LobbyProtoStyle.primary),
-        SizedBox(width: m.px(6)),
-        Text(
-          label,
-          style: LobbyProtoStyle.text(
-            m.px(20),
-            weight: FontWeight.w700,
-            color: LobbyProtoStyle.metaText,
-            locale: locale,
           ),
         ),
       ],

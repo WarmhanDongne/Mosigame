@@ -28,6 +28,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/core/layout/app_orientation.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/sound/game_background_music.dart';
 import 'package:game_kit/tutorial/tutorial_session.dart';
 
@@ -258,7 +259,7 @@ abstract class GameTutorial {
   Duration autoDuration(int step) => const Duration(seconds: 5);
 
   /// [autoPlay] 끝 화면의 한 줄 목표 문구입니다(태블릿).
-  Widget buildAutoEndSlogan(BuildContext context) => Text(
+  Widget buildAutoEndSlogan(BuildContext context) => MosiText(
     title,
     textAlign: TextAlign.center,
     style: const TextStyle(
@@ -728,7 +729,7 @@ class _StandaloneComplete extends StatelessWidget {
                       color: _lime,
                     ),
                     const SizedBox(height: 14),
-                    Text(
+                    MosiText(
                       _t('튜토리얼 완료!', 'Tutorial complete!', '教程完成！', '教學完成！'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -750,7 +751,7 @@ class _StandaloneComplete extends StatelessWidget {
                                 side: const BorderSide(color: _cream, width: 2),
                                 minimumSize: const Size.fromHeight(54),
                               ),
-                              child: Text(
+                              child: MosiText(
                                 _t('다시 보기', 'Replay', '重新观看', '重新觀看'),
                               ),
                             ),
@@ -767,7 +768,7 @@ class _StandaloneComplete extends StatelessWidget {
                                 foregroundColor: _ink,
                                 minimumSize: const Size.fromHeight(54),
                               ),
-                              child: Text(_t('닫기', 'Done', '完成', '完成')),
+                              child: MosiText(_t('닫기', 'Done', '完成', '完成')),
                             ),
                           ),
                         ),
@@ -976,7 +977,7 @@ class TutorialCoachTip extends StatelessWidget {
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(color: _ink, width: 2),
                 ),
-                child: Text(
+                child: MosiText(
                   badge,
                   style: TextStyle(
                     color: Colors.white,
@@ -987,7 +988,7 @@ class TutorialCoachTip extends StatelessWidget {
               ),
               SizedBox(width: 8 * scale),
               Expanded(
-                child: Text(
+                child: MosiText(
                   title,
                   style: TextStyle(
                     color: _navy,
@@ -1000,7 +1001,7 @@ class TutorialCoachTip extends StatelessWidget {
             ],
           ),
           SizedBox(height: 6 * scale),
-          Text(
+          MosiText(
             body,
             style: TextStyle(
               color: _muted,
@@ -1020,7 +1021,7 @@ class TutorialCoachTip extends StatelessWidget {
                 ),
                 SizedBox(width: 6 * scale),
                 Expanded(
-                  child: Text(
+                  child: MosiText(
                     action!,
                     style: TextStyle(
                       color: _violetDeep,
@@ -1531,7 +1532,7 @@ class _GameTutorialTabletHostState extends State<GameTutorialTabletHost> {
                                   size: 20,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
+                                MosiText(
                                   _t(
                                     '건너뛰기 $skips/${widget.players.length} · 모두 누르면 건너뛰어요',
                                     'Skip $skips/${widget.players.length} · skips when everyone taps',
@@ -2107,7 +2108,7 @@ class _AckPill extends StatelessWidget {
             ),
           ),
         SizedBox(width: math.max(0.0, 14 - 8.0 * (players.length - 1)) + 6),
-        Text(
+        MosiText(
           '$label ${done.length}/${players.length}',
           style: const TextStyle(
             color: _ink,
@@ -2177,7 +2178,7 @@ class _EndDialog extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                MosiText(
                   skipped
                       ? _t('튜토리얼 건너뛰기', 'Tutorial skipped', '已跳过教程', '已跳過教學')
                       : _t('튜토리얼 완료!', 'Tutorial complete!', '教程完成！', '教學完成！'),
@@ -2188,7 +2189,7 @@ class _EndDialog extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                MosiText(
                   _t('게임을 시작할까요?', 'Ready to play?', '开始游戏吗？', '開始遊戲嗎？'),
                   style: const TextStyle(
                     color: _ink,
@@ -2269,7 +2270,7 @@ class _ChoiceFace extends StatelessWidget {
                 width: 2,
               ),
             ),
-            child: Text(
+            child: MosiText(
               label,
               style: TextStyle(
                 color: choice == null ? _muted : _ink,
@@ -2298,7 +2299,7 @@ class _GameStartShade extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            const MosiText(
               'GAME START',
               style: TextStyle(
                 color: _sun,
@@ -2309,7 +2310,7 @@ class _GameStartShade extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
+            MosiText(
               _t(
                 '튜토리얼 끝! 진짜 $title을(를) 시작해요',
                 'Tutorial done! Let’s play $title',
@@ -2354,7 +2355,7 @@ class _SkipButton extends StatelessWidget {
               width: 2,
             ),
           ),
-          child: Text(
+          child: MosiText(
             on
                 ? _t('건너뛰기 취소', 'Cancel skip', '取消跳过', '取消跳過')
                 : _t('건너뛰기', 'Skip', '跳过', '跳過'),
@@ -2402,7 +2403,7 @@ class _BigButton extends StatelessWidget {
           border: Border.all(color: _ink, width: 3),
           boxShadow: const [BoxShadow(color: _ink, offset: Offset(5, 5))],
         ),
-        child: Text(
+        child: MosiText(
           label,
           style: TextStyle(
             color: _ink,
@@ -2438,7 +2439,7 @@ class _WaitingChip extends StatelessWidget {
             child: const Icon(Icons.check_rounded, size: 16, color: _ink),
           ),
           const SizedBox(width: 8),
-          Text(
+          MosiText(
             text,
             style: const TextStyle(
               color: _ink,
@@ -2498,7 +2499,7 @@ class _EndButtons extends StatelessWidget {
         ),
         if (choice != null) ...[
           const SizedBox(height: 12),
-          Text(
+          MosiText(
             _t(
               '다른 사람이 고를 때까지 기다려요',
               'Waiting for the others',
@@ -2717,7 +2718,7 @@ class TutorialAutoSkipButton extends StatelessWidget {
               width: 3,
             ),
           ),
-          child: Text(
+          child: MosiText(
             on
                 ? _t('건너뛰기 취소', 'Cancel skip', '取消跳过', '取消跳過')
                 : _t('건너뛰기', 'Skip', '跳过', '跳過'),
@@ -2925,7 +2926,7 @@ class TutorialAutoEnd extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Text(
+            MosiText(
               _t('다시 보기', 'Watch again', '再看一遍', '再看一遍'),
               style:
                   style.labelStyle ??
@@ -2949,7 +2950,7 @@ class TutorialAutoEnd extends StatelessWidget {
       border: Border.all(color: style.ink, width: 4),
       boxShadow: [BoxShadow(color: style.ink, offset: const Offset(0, 6))],
     ),
-    child: Text(
+    child: MosiText(
       completionLabel ?? _t('게임 시작!', 'Game start!', '游戏开始！', '遊戲開始！'),
       style:
           style.goStyle ??
@@ -3028,7 +3029,7 @@ class _CountNumberState extends State<_CountNumber>
         opacity: opacity.clamp(0, 1),
         child: Transform.scale(
           scale: scale,
-          child: Center(child: Text(widget.text, style: widget.style)),
+          child: Center(child: MosiText(widget.text, style: widget.style)),
         ),
       );
     },

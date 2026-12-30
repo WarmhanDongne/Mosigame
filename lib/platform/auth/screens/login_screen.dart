@@ -1,23 +1,51 @@
-import 'package:project00/platform/theme/platform_input_style.dart';
-import 'package:project00/platform/theme/platform_ui_effects.dart';
-import 'package:project00/platform/theme/platform_ui_dimensions.dart';
-import 'package:project00/platform/localization/platform_localizations.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/gen/assets.gen.dart';
 import 'package:project00/platform/auth/providers/auth_provider.dart';
 import 'package:project00/platform/auth/screens/register_screen.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
+import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
+import 'package:project00/platform/auth/widgets/auth_landing.dart';
+import 'package:project00/platform/auth/widgets/auth_stage.dart';
+import 'package:project00/platform/auth/widgets/auth_text.dart';
+import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
+import 'package:project00/platform/localization/platform_localizations.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
 
 enum _LoginAction { password, passwordReset, google, apple, guest }
 
+/// 첫 화면 위로 올라오는 창입니다. 창이 없으면 첫 화면입니다.
+enum _LoginSheet { signIn, reset, resetSent, register }
+
+/// 빨갛게 표시할 입력칸입니다.
+enum _Field { email, password }
+
+/// 로그인 첫 화면과, 그 위로 올라오는 이메일 로그인·비밀번호 찾기·회원가입
+/// 창입니다(디자인 캔버스 '로그인').
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.authService});
+  const LoginScreen({
+    super.key,
+    this.authService,
+    this.onboardingService,
+    this.guestFailure,
+    this.guestBusy = false,
+    this.onGuest,
+  });
 
   final FirebaseAuthService? authService;
+  final OnboardingService? onboardingService;
+
+  /// 자동으로 하던 게스트 로그인이 실패한 까닭입니다. 있으면 안내와 함께 엽니다.
+  final AuthLandingFailure? guestFailure;
+
+  /// 자동 게스트 로그인을 다시 하는 중인지입니다.
+  final bool guestBusy;
+
+  /// 게스트 버튼이 할 일입니다. 없으면 이 화면이 직접 게스트로 로그인합니다.
+  final VoidCallback? onGuest;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -26,19 +54,14 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   late final FirebaseAuthService _authService;
   late final AuthProvider _authProvider;
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _customDomainController = TextEditingController();
-  final _customDomainFocusNode = FocusNode();
-  _LoginAction? _action;
+  final AuthEmailInput _email = AuthEmailInput();
+  final TextEditingController _passwordController = TextEditingController();
+  late AuthLandingFailure? _guestFailure = widget.guestFailure;
   String? _errorMessage;
-  bool _isCustomDomain = false;
-  String _emailDomain = 'gmail.com';
-  bool _isRegistering = false;
-  bool _isResettingPassword = false;
-  bool _passwordResetSent = false;
-  bool _obscurePassword = true;
-  String? _resetTargetEmail;
+  _LoginAction? _action;
+  _LoginSheet? _sheet;
+  _Field? _invalid;
+  int _resetSentCount = 0;
 
   @override
   void initState() {
@@ -48,29 +71,32 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
+  void didUpdateWidget(LoginScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.guestFailure != oldWidget.guestFailure) {
+      _guestFailure = widget.guestFailure;
+    }
+  }
+
+  @override
   void dispose() {
     _authProvider.dispose();
-    _emailController.dispose();
+    _email.dispose();
     _passwordController.dispose();
-    _customDomainController.dispose();
-    _customDomainFocusNode.dispose();
     super.dispose();
   }
 
   //===========================[ 기본 로그인 ]======================
   Future<void> _signIn() async {
     if (_action != null) return;
-    final email = _email();
+    _email.complete();
+    final email = _email.address;
     final password = _passwordController.text;
-    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email) ||
-        password.isEmpty) {
-      setState(() => _errorMessage = context.l10n.checkCredentials);
-      return;
+    if (!_email.isValid) return _reject(AuthText.emailIncomplete);
+    if (password.isEmpty) {
+      return _reject(AuthText.passwordMissing, email: false);
     }
-    setState(() {
-      _action = _LoginAction.password;
-      _errorMessage = null;
-    });
+    _begin(_LoginAction.password);
     try {
       await _authService.signInWithEmailAndPassword(
         email: email,
@@ -79,75 +105,76 @@ class _LoginScreenState extends State<LoginScreen> {
       // 미인증 계정도 AuthGate의 이메일 확인 화면에서 가입을 이어갑니다.
     } on AuthServiceException catch (error) {
       if (!mounted) return;
-      setState(
-        () => _errorMessage = switch (error.code) {
-          'invalid-credential' => context.l10n.invalidCredentials,
-          'invalid-email' => context.l10n.invalidEmail,
-          'network-request-failed' => context.l10n.checkNetwork,
-          _ => error.message,
-        },
-      );
+      final (message, field) = switch (error.code) {
+        'invalid-credential' => (AuthText.credentialsWrong, _Field.password),
+        'invalid-email' => (context.l10n.invalidEmail, _Field.email),
+        'network-request-failed' => (context.l10n.checkNetwork, null),
+        _ => (error.message, null),
+      };
+      setState(() {
+        _errorMessage = message;
+        _invalid = field;
+      });
     } finally {
       if (mounted) setState(() => _action = null);
     }
   }
 
+  void _begin(_LoginAction action) => setState(() {
+    _action = action;
+    _errorMessage = null;
+    _guestFailure = null;
+    _invalid = null;
+  });
+
+  bool get _busy => _action != null || widget.guestBusy;
+
+  void _reject(String message, {bool email = true}) => setState(() {
+    _errorMessage = message;
+    _invalid = email ? _Field.email : _Field.password;
+  });
+
   Future<void> _signInAsGuest() async {
-    if (_action != null) return;
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _action = _LoginAction.guest;
-      _errorMessage = null;
-    });
+    if (_busy) return;
+    final onGuest = widget.onGuest;
+    if (onGuest != null) return onGuest();
+    _begin(_LoginAction.guest);
     try {
       await _authService.signInAsGuest();
     } on AuthServiceException catch (error) {
-      if (mounted) setState(() => _errorMessage = error.message);
+      if (!mounted) return;
+      setState(() => _guestFailure = AuthLandingFailure.from(error));
     } finally {
       if (mounted) setState(() => _action = null);
     }
   }
 
-  void _openPasswordReset() {
+  //===========================[ 창 열고 닫기 ]======================
+  void _show(_LoginSheet? sheet) {
     if (_action != null) return;
     FocusScope.of(context).unfocus();
     setState(() {
-      _isResettingPassword = true;
-      _passwordResetSent = false;
-      _resetTargetEmail = null;
+      _sheet = sheet;
       _errorMessage = null;
+      _invalid = null;
+      if (sheet == null) _passwordController.clear();
     });
   }
 
-  void _closePasswordReset() {
-    if (_action != null) return;
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _isResettingPassword = false;
-      _passwordResetSent = false;
-      _resetTargetEmail = null;
-      _errorMessage = null;
-    });
-  }
-
+  //=========================[ 비밀번호 재설정 ]======================
   Future<void> _sendPasswordResetEmail() async {
     if (_action != null) return;
-    final email = _email();
-    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
-      setState(() => _errorMessage = context.l10n.invalidEmail);
-      return;
-    }
+    _email.complete();
+    final email = _email.address;
+    if (!_email.isValid) return _reject(AuthText.emailIncomplete);
     FocusScope.of(context).unfocus();
-    setState(() {
-      _action = _LoginAction.passwordReset;
-      _errorMessage = null;
-    });
+    _begin(_LoginAction.passwordReset);
     try {
       await _authService.sendPasswordResetEmail(email: email);
       if (!mounted) return;
       setState(() {
-        _passwordResetSent = true;
-        _resetTargetEmail = email;
+        _sheet = _LoginSheet.resetSent;
+        _resetSentCount++;
       });
     } on AuthServiceException catch (error) {
       if (!mounted) return;
@@ -164,23 +191,10 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // _signIn에서 사용
-  String _email() {
-    final input = _emailController.text.trim().toLowerCase();
-    if (input.contains('@')) return input;
-    final domain = _isCustomDomain
-        ? _customDomainController.text.trim().toLowerCase()
-        : _emailDomain;
-    return '$input@$domain';
-  }
-
   //===========================[ 구글 로그인 ]======================
   Future<void> _signInWithGoogle() async {
     if (_action != null) return;
-    setState(() {
-      _action = _LoginAction.google;
-      _errorMessage = null;
-    });
+    _begin(_LoginAction.google);
     final credential = await _authProvider.signInWithGoogle();
     if (!mounted) return;
     setState(() {
@@ -193,16 +207,10 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
-  // Apple 로그인은 애플 플랫폼에서만 네이티브로 동작합니다. Android/웹에서 쓰려면
-  // sign_in_with_apple의 webAuthenticationOptions 설정이 추가로 필요합니다.
-
   //==========================[ 애플 로그인 ]======================
   Future<void> _signInWithApple() async {
     if (_action != null) return;
-    setState(() {
-      _action = _LoginAction.apple;
-      _errorMessage = null;
-    });
+    _begin(_LoginAction.apple);
     final credential = await _authProvider.signInWithApple();
     if (!mounted) return;
     setState(() {
@@ -214,17 +222,9 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
-  // 도메인 선택 시 드롭다운 또는 직접 입력 실행
-  void _changeDomain(String? value) {
-    if (value == null) return;
-    setState(() {
-      _isCustomDomain = value == 'custom';
-      if (!_isCustomDomain) _emailDomain = value;
-    });
-    if (_isCustomDomain) _customDomainFocusNode.requestFocus();
-  }
-
   // Apple 로그인 버튼을 표시할지 결정할 때 사용
+  // Android·웹에서 쓰려면 sign_in_with_apple의 webAuthenticationOptions 설정이
+  // 추가로 필요합니다.
   bool get _isAppleSignInAvailable =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.iOS ||
@@ -232,386 +232,234 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return MosiAuthScaffold(
-      child: MosiAuthTransition(
-        child: _isRegistering
-            ? RegisterScreen(
-                key: const ValueKey('register'),
-                onCancel: () => setState(() => _isRegistering = false),
-              )
-            : _isResettingPassword
-            ? KeyedSubtree(
-                key: ValueKey(
-                  _passwordResetSent
-                      ? 'password-reset-sent'
-                      : 'password-reset-request',
+    final sheet = _sheet;
+    final onLanding = sheet == null;
+    return PopScope(
+      // 가입 단계는 RegisterScreen이 스스로 뒤로 가기를 묻습니다.
+      canPop: onLanding || sheet == _LoginSheet.register,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || sheet == _LoginSheet.register) return;
+        _show(sheet == _LoginSheet.signIn ? null : _LoginSheet.signIn);
+      },
+      child: AuthStage(
+        landing: AuthLanding(
+          failure:
+              _guestFailure ??
+              (onLanding && _errorMessage != null
+                  ? AuthLandingFailure(message: _errorMessage)
+                  : null),
+          guestFailed: _guestFailure != null,
+          guestBusy: widget.guestBusy || _action == _LoginAction.guest,
+          busy: _busy,
+          onGuest: _signInAsGuest,
+          accounts: <Widget>[
+            AuthAccountButton(
+              key: const Key('login-google-button'),
+              label: 'Google',
+              semanticLabel: AuthText.google,
+              icon: Assets.images.logo.googleG.svg(width: 20, height: 20),
+              busy: _action == _LoginAction.google,
+              onPressed: _busy ? null : _signInWithGoogle,
+            ),
+            if (_isAppleSignInAvailable)
+              AuthAccountButton(
+                key: const Key('login-apple-button'),
+                label: 'Apple',
+                semanticLabel: AuthText.apple,
+                icon: Icon(Icons.apple, size: 24, color: LobbyProtoStyle.ink),
+                busy: _action == _LoginAction.apple,
+                onPressed: _busy ? null : _signInWithApple,
+              ),
+            AuthAccountButton(
+              key: const Key('login-email-button'),
+              label: AuthText.mail,
+              semanticLabel: AuthText.mailLogin,
+              icon: Icon(
+                Icons.mail_outline_rounded,
+                size: 21,
+                color: LobbyProtoStyle.primary,
+              ),
+              onPressed: _busy ? null : () => _show(_LoginSheet.signIn),
+            ),
+          ],
+        ),
+        sheetLabel: switch (sheet) {
+          _LoginSheet.signIn => AuthText.signInTitle,
+          _LoginSheet.reset || _LoginSheet.resetSent => AuthText.forgot,
+          _LoginSheet.register => AuthText.createTitle,
+          null => '',
+        },
+        onDismissSheet: sheet == _LoginSheet.register
+            ? null
+            : () => _show(null),
+        sheet: sheet == null
+            ? null
+            : Builder(
+                builder: (context) => MosiAuthTransition(
+                  child: switch (sheet) {
+                    _LoginSheet.signIn => _signInForm(context),
+                    _LoginSheet.reset => _resetForm(context),
+                    _LoginSheet.resetSent => _resetSent(context),
+                    _LoginSheet.register => RegisterScreen(
+                      key: const ValueKey('register'),
+                      onboardingService: widget.onboardingService,
+                      onCancel: () => _show(_LoginSheet.signIn),
+                    ),
+                  },
                 ),
-                child: _buildPasswordReset(context),
-              )
-            : KeyedSubtree(
-                key: const ValueKey('login'),
-                child: _buildLogin(context),
               ),
       ),
     );
   }
 
-  Widget _buildLogin(BuildContext context) {
-    final isBusy = _action != null;
-    final navy = context.mosiColor(MosiColors.navy);
-    final white = context.mosiColor(MosiColors.white);
-    final titleSize = isTabletLayout(context) ? 30.0 : 26.0;
+  Widget _signInForm(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    final busy = _action != null;
     return Column(
+      key: const ValueKey('login'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          context.l10n.login,
-          style: MosiFonts.sans(
-            locale: Localizations.maybeLocaleOf(context),
-            size: titleSize,
-            weight: FontWeight.w700,
-            color: navy,
-            letterSpacing: -1,
-          ),
-        ),
-        const SizedBox(height: 14),
-        MosiLabeledField(
-          label: context.l10n.email,
-          child: MosiEmailField(
-            emailController: _emailController,
-            customDomainController: _customDomainController,
-            customDomainFocusNode: _customDomainFocusNode,
-            emailDomain: _emailDomain,
-            isCustomDomain: _isCustomDomain,
-            enabled: !isBusy,
-            onDomainChanged: _changeDomain,
-          ),
-        ),
-        const SizedBox(height: 14),
-        MosiLabeledField(
-          label: context.l10n.password,
-          child: TextField(
-            key: const Key('login-password-field'),
-            controller: _passwordController,
-            enabled: !isBusy,
-            obscureText: _obscurePassword,
-            onSubmitted: (_) => _signIn(),
-            style: mosiFieldTextStyle(mosiTheme: MosiColorTheme.of(context)),
-            decoration: platformInputDecoration(
-              context,
-              hintText: context.l10n.password,
-              suffix: MosiPressSink(
-                child: IconButton(
-                  key: const Key('login-password-visibility-button'),
-                  tooltip: _obscurePassword
-                      ? GameLocale.select(
-                          ko: '비밀번호 보기',
-                          en: 'Show password',
-                          zhHans: '显示密码',
-                          zhHant: '顯示密碼',
-                        )
-                      : GameLocale.select(
-                          ko: '비밀번호 숨기기',
-                          en: 'Hide password',
-                          zhHans: '隐藏密码',
-                          zhHant: '隱藏密碼',
-                        ),
-                  onPressed: isBusy
-                      ? null
-                      : () => setState(
-                          () => _obscurePassword = !_obscurePassword,
-                        ),
-                  icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 18,
-                    color: navy,
-                  ),
-                ),
+      children: <Widget>[
+        MosiAuthHeader(title: AuthText.signInTitle, onClose: () => _show(null)),
+        SizedBox(height: m.px(14)),
+        AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _emailField(busy: busy),
+              SizedBox(height: m.px(16)),
+              AuthPasswordField(
+                fieldKey: const Key('login-password-field'),
+                visibilityKey: const Key('login-password-visibility-button'),
+                label: AuthText.password,
+                controller: _passwordController,
+                enabled: !busy,
+                invalid: _invalid == _Field.password,
+                onSubmitted: _signIn,
               ),
-            ),
+            ],
           ),
         ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: MosiPressSink(
-            child: TextButton(
-              key: const Key('forgot-password-button'),
-              onPressed: isBusy ? null : _openPasswordReset,
-              style: TextButton.styleFrom(
-                foregroundColor: navy,
-                padding: const EdgeInsets.fromLTRB(8, 8, 0, 4),
-                minimumSize: const Size(0, 36),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: MosiFonts.sans(
-                  locale: Localizations.maybeLocaleOf(context),
-                  size: PlatformUiDimensions.text13,
-                  weight: FontWeight.w700,
-                ),
-              ),
-              child: Text(context.l10n.forgotPassword),
-            ),
-          ),
+        ..._errorLine(m),
+        SizedBox(height: m.px(18)),
+        PhonePrimaryButton(
+          key: const Key('login-submit-button'),
+          label: _action == _LoginAction.password
+              ? AuthText.signInBusy
+              : AuthText.signIn,
+          busy: _action == _LoginAction.password,
+          onPressed: busy ? null : _signIn,
         ),
-        if (_errorMessage != null) ...[
-          const SizedBox(height: 10),
-          MosiNotice(message: _errorMessage!),
-        ],
-        const SizedBox(height: 14),
+        SizedBox(height: m.px(8)),
         Row(
-          children: [
+          children: <Widget>[
             Expanded(
-              flex: 10,
-              child: MosiButton(
-                label: context.l10n.signUp,
-                background: white,
-                height: PlatformUiDimensions.buttonHeight54,
-                expand: true,
-                onPressed: isBusy
-                    ? null
-                    : () {
-                        FocusScope.of(context).unfocus();
-                        setState(() => _isRegistering = true);
-                      },
+              child: AuthTextButton(
+                key: const Key('forgot-password-button'),
+                label: AuthText.forgot,
+                onPressed: busy ? null : () => _show(_LoginSheet.reset),
               ),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: m.px(8)),
             Expanded(
-              flex: 14,
-              child: MosiButton(
-                label: context.l10n.login,
-                height: PlatformUiDimensions.buttonHeight54,
-                expand: true,
-                loading: _action == _LoginAction.password,
-                onPressed: isBusy ? null : _signIn,
+              child: AuthTextButton(
+                key: const Key('login-sign-up-button'),
+                label: AuthText.signUp,
+                filled: true,
+                onPressed: busy ? null : () => _show(_LoginSheet.register),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 18),
-        const MosiOrDivider(),
-        const SizedBox(height: 14),
-        MosiButton(
-          key: const Key('login-guest-button'),
-          label: context.l10n.guestLogin,
-          background: white,
-          height: PlatformUiDimensions.buttonHeight50,
-          expand: true,
-          loading: _action == _LoginAction.guest,
-          onPressed: isBusy ? null : _signInAsGuest,
-        ),
-        const SizedBox(height: 10),
-        SocialLoginButton(
-          key: const Key('login-google-button'),
-          label: context.l10n.googleLogin,
-          icon: Assets.images.logo.googleG.svg(width: 22, height: 22),
-          enabled: !isBusy,
-          onPressed: _signInWithGoogle,
-        ),
-        if (_isAppleSignInAvailable) ...[
-          const SizedBox(height: 10),
-          SocialLoginButton(
-            key: const Key('login-apple-button'),
-            label: context.l10n.appleLogin,
-            dark: true,
-            // Apple 로고는 시각 중심이 살짝 위라 아래로 조금 내려 글자와 맞춥니다.
-            icon: Padding(
-              padding: EdgeInsets.only(bottom: 2),
-              child: Icon(Icons.apple, size: 24, color: white),
-            ),
-            enabled: !isBusy,
-            onPressed: _signInWithApple,
-          ),
-        ],
       ],
     );
   }
 
-  Widget _buildPasswordReset(BuildContext context) {
-    final isBusy = _action != null;
-    final navy = context.mosiColor(MosiColors.navy);
-    final white = context.mosiColor(MosiColors.white);
-    final lime = context.mosiColor(MosiColors.lime);
-    final ink = context.mosiColor(MosiColors.ink);
-    final navyDim = context.mosiColor(MosiColors.navyDim);
+  Widget _resetForm(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    final busy = _action != null;
     return Column(
+      key: const ValueKey('password-reset-request'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        MosiAuthHeader(
-          title: _passwordResetSent
-              ? context.l10n.resetEmailSentTitle
-              : context.l10n.resetPasswordTitle,
-          onBack: _closePasswordReset,
+      children: <Widget>[
+        _resetHeader(),
+        SizedBox(height: m.px(10)),
+        AuthBody(AuthText.resetBody),
+        SizedBox(height: m.px(16)),
+        _emailField(
+          busy: busy,
+          action: TextInputAction.done,
+          onSubmitted: _sendPasswordResetEmail,
         ),
-        const SizedBox(height: 18),
-        if (_passwordResetSent) ...[
-          Center(
-            child: Container(
-              width: 72,
-              height: 72,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: lime,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: ink, width: 3),
-                boxShadow: [
-                  BoxShadow(color: navy, offset: PlatformUiEffects.shadow5x5),
-                ],
-              ),
-              child: Icon(
-                Icons.mark_email_read_outlined,
-                size: 36,
-                color: navy,
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          MosiNotice(
-            tone: MosiNoticeTone.success,
-            message: context.l10n.resetEmailSentDescription,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _resetTargetEmail ?? _email(),
-            key: const Key('password-reset-target-email'),
-            textAlign: TextAlign.center,
-            style: MosiFonts.sans(
-              locale: Localizations.maybeLocaleOf(context),
-              size: PlatformUiDimensions.text15,
-              weight: FontWeight.w700,
-              color: navy,
-            ),
-          ),
-        ] else ...[
-          Text(
-            context.l10n.resetPasswordDescription,
-            style: MosiFonts.sans(
-              locale: Localizations.maybeLocaleOf(context),
-              size: PlatformUiDimensions.text14,
-              weight: FontWeight.w500,
-              color: navyDim,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 18),
-          MosiLabeledField(
-            label: context.l10n.email,
-            child: MosiEmailField(
-              emailController: _emailController,
-              customDomainController: _customDomainController,
-              customDomainFocusNode: _customDomainFocusNode,
-              emailDomain: _emailDomain,
-              isCustomDomain: _isCustomDomain,
-              enabled: !isBusy,
-              onDomainChanged: _changeDomain,
-            ),
-          ),
-        ],
-        if (_errorMessage != null) ...[
-          const SizedBox(height: 14),
-          MosiNotice(message: _errorMessage!),
-        ],
-        const SizedBox(height: 20),
-        MosiButton(
+        ..._errorLine(m),
+        SizedBox(height: m.px(18)),
+        PhonePrimaryButton(
           key: const Key('send-password-reset-button'),
-          label: _passwordResetSent
-              ? context.l10n.resendResetEmail
-              : context.l10n.sendResetEmail,
-          height: PlatformUiDimensions.buttonHeight54,
-          expand: true,
-          loading: _action == _LoginAction.passwordReset,
-          onPressed: isBusy ? null : _sendPasswordResetEmail,
-        ),
-        const SizedBox(height: 12),
-        MosiButton(
-          key: const Key('back-to-login-button'),
-          label: context.l10n.backToLogin,
-          background: white,
-          height: PlatformUiDimensions.buttonHeight50,
-          expand: true,
-          onPressed: isBusy ? null : _closePasswordReset,
+          label: busy ? AuthText.sending : AuthText.resetSend,
+          busy: busy,
+          onPressed: busy ? null : _sendPasswordResetEmail,
         ),
       ],
     );
   }
-}
 
-// 구글, 애플 로그인 버튼
-class SocialLoginButton extends StatelessWidget {
-  const SocialLoginButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.enabled,
-    required this.onPressed,
-    this.dark = false,
-  });
-
-  final String label;
-  final Widget icon;
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  /// Apple 버튼처럼 검은 바탕에 흰 글자로 그립니다.
-  final bool dark;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = context.mosiColor(MosiColors.ink);
-    final white = context.mosiColor(MosiColors.white);
-    final navy = context.mosiColor(MosiColors.navy);
-    final background = dark ? ink : white;
-    final foreground = dark ? white : navy;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      excludeSemantics: true,
-      onTap: enabled ? onPressed : null,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.5,
-        child: MosiPressShadow(
-          offset: enabled ? 4 : 0,
-          borderRadius: BorderRadius.circular(8),
-          child: Material(
-            color: background,
-            borderRadius: BorderRadius.circular(8),
-            child: MosiPressSink(
-              child: InkWell(
-                onTap: enabled ? onPressed : null,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  height: 52,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: dark ? ink : navy, width: 2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      icon,
-                      const SizedBox(width: 10),
-                      Text(
-                        label,
-                        style: MosiFonts.sans(
-                          locale: Localizations.maybeLocaleOf(context),
-                          size: PlatformUiDimensions.text15,
-                          weight: FontWeight.w700,
-                          color: foreground,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+  Widget _resetSent(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return Column(
+      key: const ValueKey('password-reset-sent'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _resetHeader(),
+        AuthMailSent(
+          title: AuthText.sentTitle,
+          body: AuthText.sentBody,
+          email: _email.address,
+          emailKey: const Key('password-reset-target-email'),
         ),
-      ),
+        ..._errorLine(m),
+        SizedBox(height: m.px(20)),
+        PhonePrimaryButton(
+          key: const Key('back-to-login-button'),
+          label: AuthText.backToSignIn,
+          onPressed: _action == null ? () => _show(_LoginSheet.signIn) : null,
+        ),
+        SizedBox(height: m.px(10)),
+        AuthResendButton(
+          key: const Key('resend-password-reset-button'),
+          sentCount: _resetSentCount,
+          onPressed: _action == null ? _sendPasswordResetEmail : null,
+        ),
+      ],
     );
   }
+
+  Widget _resetHeader() => MosiAuthHeader(
+    title: AuthText.forgot,
+    onBack: () => _show(_LoginSheet.signIn),
+    onClose: () => _show(null),
+  );
+
+  Widget _emailField({
+    required bool busy,
+    TextInputAction action = TextInputAction.next,
+    VoidCallback? onSubmitted,
+  }) => MosiLabeledField(
+    label: AuthText.email,
+    child: MosiEmailField(
+      input: _email,
+      enabled: !busy,
+      invalid: _invalid == _Field.email,
+      textInputAction: action,
+      onSubmitted: onSubmitted,
+    ),
+  );
+
+  List<Widget> _errorLine(LobbyMetrics m) => <Widget>[
+    if (_errorMessage case final message?) ...<Widget>[
+      SizedBox(height: m.px(10)),
+      MosiNotice(message: message),
+    ],
+  ];
 }

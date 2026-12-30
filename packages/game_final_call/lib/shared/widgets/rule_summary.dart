@@ -17,6 +17,7 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
 
 // ============================================================
@@ -234,7 +235,7 @@ class _DrawSource extends StatelessWidget {
         FinalCallCardBack(width: width),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Text(
+          child: MosiText(
             GameRuleCopy.or,
             style: scope.body(size: scope.isTablet ? 15 : 12.5),
           ),
@@ -287,7 +288,7 @@ class _CallBadge extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
+            MosiText(
               'CALL!',
               style:
                   MosiFonts.sans(
@@ -307,7 +308,7 @@ class _CallBadge extends StatelessWidget {
                   ),
             ),
             if (label)
-              Text(
+              MosiText(
                 _t('꾹 눌러서 선언', 'Hold to call', '长按宣布', '長按宣布'),
                 style: MosiFonts.sans(
                   size: 11,
@@ -374,7 +375,7 @@ class _HeartLoss extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
+          MosiText(
             '−$count',
             style: scope.title(
               size: big ? 20 : 14,
@@ -382,7 +383,7 @@ class _HeartLoss extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
+          MosiText(
             label,
             style: scope.body(size: big ? 14 : 11, color: scope.palette.fg),
           ),
@@ -445,10 +446,14 @@ class _ScoreNote extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(kind, maxLines: 1, style: scope.body(size: label)),
+              child: MosiText(
+                kind,
+                maxLines: 1,
+                style: scope.body(size: label),
+              ),
             ),
           ),
-          Text(
+          MosiText(
             formula,
             style: scope.title(
               size: expr,
@@ -463,7 +468,7 @@ class _ScoreNote extends StatelessWidget {
                 color: scope.palette.accent,
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: Text(
+              child: MosiText(
                 _t('내 점수', 'My score', '我的分数', '我的分數'),
                 style: MosiFonts.sans(
                   size: 12,
@@ -499,7 +504,7 @@ class _ScoreNote extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              MosiText(
                 _t(
                   '점수 = 둘 중 높은 쪽',
                   'Score = the higher one',

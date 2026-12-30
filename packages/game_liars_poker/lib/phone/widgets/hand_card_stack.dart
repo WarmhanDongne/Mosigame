@@ -15,6 +15,7 @@ import 'package:game_liars_poker/shared/widgets/card_face_view.dart';
 import 'package:game_kit/core/theme/game_shadow_colors.dart';
 import 'package:game_liars_poker/phone/providers/game_stage.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -846,7 +847,7 @@ class _SelectionLimitMessage extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-        child: Text(
+        child: MosiText(
           LiarsPokerCopy.selectionLimit(maxSelection),
           style: const TextStyle(
             color: Color(0xFFD8E2DB),

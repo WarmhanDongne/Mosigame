@@ -5,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/legal/signup_terms.dart';
 import 'package:project00/platform/auth/models/onboarding_state.dart';
 import 'package:project00/platform/auth/screens/guest_setup_screen.dart';
@@ -14,10 +13,8 @@ import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
 import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
+import 'package:project00/platform/auth/widgets/tablet_first_guide_page.dart';
 import 'package:project00/platform/home/home.dart';
-import 'package:project00/platform/theme/platform_paints.dart';
-import 'package:project00/platform/theme/platform_theme.dart';
-import 'package:project00/platform/theme/special_day_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/firebase_test_bootstrap.dart';
@@ -61,7 +58,7 @@ void main() {
 
     expect(find.byKey(_guideKey), findsOneWidget);
     expect(find.byType(LoginScreen), findsNothing);
-    expect(find.text('STEP 1'), findsOneWidget);
+    expect(find.byType(TabletFirstGuidePage), findsOneWidget);
     expect(find.text('1 / 4'), findsOneWidget);
 
     expect(find.byKey(_prevKey), findsNothing);
@@ -69,7 +66,7 @@ void main() {
     for (var step = 2; step <= 4; step++) {
       await tester.tap(find.byKey(_nextKey));
       await settle(tester);
-      expect(find.text('STEP $step'), findsOneWidget);
+      expect(find.text('$step / 4'), findsOneWidget);
       expect(find.byKey(_prevKey), findsOneWidget);
     }
     expect(find.text('시작하기'), findsOneWidget);
@@ -77,7 +74,7 @@ void main() {
     // 한 단계 뒤로 갔다가 다시 끝까지 갑니다.
     await tester.tap(find.byKey(_prevKey));
     await settle(tester);
-    expect(find.text('STEP 3'), findsOneWidget);
+    expect(find.text('3 / 4'), findsOneWidget);
     await tester.tap(find.byKey(_nextKey));
     await settle(tester);
 
@@ -250,7 +247,12 @@ void main() {
     unawaited(users.close());
   });
 
-  for (final size in [const Size(1194, 834), const Size(390, 844)]) {
+  for (final size in [
+    const Size(1194, 834),
+    const Size(834, 1194),
+    const Size(1280, 720),
+    const Size(390, 844),
+  ]) {
     testWidgets('안내 단계는 $size에서 넘치지 않고, 동작 줄이기면 바로 넘어간다', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -261,16 +263,16 @@ void main() {
           home: MediaQuery(
             data: MediaQueryData(size: size, disableAnimations: true),
             child: FirstLaunchGuide(
-              forTablet: size.width > size.height,
+              forTablet: size.shortestSide >= 600,
               onFinished: () => finished++,
             ),
           ),
         ),
       );
-      final count = size.width > size.height ? 4 : 3;
+      final count = size.shortestSide >= 600 ? 4 : 3;
       for (var step = 1; step <= count; step++) {
         await tester.pump();
-        expect(find.text('STEP $step'), findsOneWidget);
+        expect(find.text('$step / $count'), findsOneWidget);
         expect(find.byKey(_prevKey), step == 1 ? findsNothing : findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.tap(find.byKey(_nextKey));
@@ -281,113 +283,38 @@ void main() {
     });
   }
 
-  testWidgets('휴대폰 안내의 태블릿 화면은 특별일 키 컬러와 무관하게 검정이다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: PlatformTheme.light(
-          specialDayTheme: SpecialDayThemeData.fromMap({
-            'enabled': true,
-            'colors': {'primary': '#C62828'},
-          }),
-        ),
-        home: FirstLaunchGuide(forTablet: false, onFinished: () {}),
-      ),
-    );
-    await tester.pump();
-    await tester.tap(find.byKey(_nextKey));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.byKey(_nextKey));
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is ColoredBox &&
-            widget.color == PlatformPaints.guideTabletScreen,
-      ),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('앱 가이드 휴대폰 화면은 특별일 primary 빨강을 배경으로 쓰지 않는다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    const primaryRed = Color(0xFFC62828);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: PlatformTheme.light(
-          specialDayTheme: SpecialDayThemeData.fromMap({
-            'enabled': true,
-            'colors': {'primary': '#C62828'},
-          }),
-        ),
-        home: FirstLaunchGuide(forTablet: false, onFinished: () {}),
-      ),
-    );
-
-    for (var step = 0; step < 3; step++) {
-      await tester.pump();
-      expect(
-        find.byWidgetPredicate(
-          (widget) => widget is ColoredBox && widget.color == primaryRed,
-        ),
-        findsNothing,
-      );
-      if (step < 2) {
-        await tester.tap(find.byKey(_nextKey));
-        await tester.pump(const Duration(milliseconds: 500));
-      }
-    }
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('마지막 안내의 게임판과 네 휴대폰 내부 배경은 남색이다', (tester) async {
+  testWidgets('태블릿 안내는 설치 단계에만 앱 받기 QR을, 마지막에 두 화면 이름을 보여 준다', (tester) async {
     tester.view.physicalSize = const Size(1194, 834);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(home: FirstLaunchGuide(forTablet: true, onFinished: () {})),
     );
+    await tester.pumpAndSettle();
+    expect(find.text('App Store'), findsNothing);
 
-    for (var step = 0; step < 3; step++) {
+    await tester.tap(find.byKey(_nextKey));
+    await tester.pumpAndSettle();
+    expect(find.text('App Store'), findsOneWidget);
+    expect(find.text('Google Play'), findsOneWidget);
+
+    AnimatedOpacity chip(String label) => tester.widget<AnimatedOpacity>(
+      find
+          .ancestor(
+            of: find.text(label),
+            matching: find.byType(AnimatedOpacity),
+          )
+          .first,
+    );
+    expect(chip('함께 보는 화면').opacity, 0);
+
+    for (var step = 0; step < 2; step++) {
       await tester.tap(find.byKey(_nextKey));
       await tester.pumpAndSettle();
     }
-
-    final board = tester.widget<ColoredBox>(
-      find.byKey(const ValueKey('guide-shared-game-board')),
-    );
-    expect(board.color, MosiColors.navy);
-
-    for (final key in [
-      'guide-phone-top',
-      'guide-private-card',
-      'guide-phone-left',
-      'guide-phone-right',
-    ]) {
-      final phoneScreen = find.descendant(
-        of: find.byKey(ValueKey(key)),
-        matching: find.byType(ColoredBox),
-      );
-      expect(
-        tester.widget<ColoredBox>(phoneScreen.first).color,
-        MosiColors.navy,
-      );
-    }
-
-    for (final label in ['모두 함께 보는 게임판', '나만 보는 내 카드']) {
-      final chip = tester.widget<Container>(
-        find
-            .ancestor(of: find.text(label), matching: find.byType(Container))
-            .first,
-      );
-      expect((chip.decoration! as BoxDecoration).color, MosiColors.white);
-    }
+    expect(find.text('App Store'), findsNothing);
+    expect(chip('함께 보는 화면').opacity, 1);
+    expect(chip('나만 보는 화면').opacity, 1);
     expect(tester.takeException(), isNull);
   });
 }

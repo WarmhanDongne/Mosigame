@@ -341,3 +341,27 @@ DB를 읽거나 바꾸는 작업은 필요하지 않다. 규칙·설명 관리 �
 FULL과 운영 이전은 미실행이다. 기존 앱은 새 문서 ID를 인식하지 못하므로 사용 기기에
 새 앱과 서버 selectRealtimeRoomGame/beginRealtimeRoomSeating을 반영한 다음 이전한다.
 [상세 절차](../planning/tasks/LIARS-CATALOG-01.md)에 배포·마이그레이션·롤백 조건을 기록했다.
+
+
+## 2026-12-30 앱 전체 서버 통신 점검
+
+서버가 늦거나, 한 번 끊기거나, 저장은 됐는데 답만 잃었을 때 화면이 어떻게 되는지를
+가입부터 게임 시작까지 따라가며 확인했다. 다음 규칙으로 맞췄다.
+
+1. **무한정 기다리지 않는다.** `AuthenticatedCallable`은 20초, 게임 목록은 12초, 내 기록
+   읽기는 6초, 로그아웃 때 알림 해제는 4초에서 끊는다. 시간 초과는
+   `deadline-exceeded`로 바꿔 기존 오류 안내를 그대로 탄다.
+   게임 목록과 내 기록은 `RequestDeadline`이 시간을 재고, 화면이 닫히면 타이머도 치운다.
+2. **실패해도 보이던 것을 지우지 않는다.** 방 게임 목록을 다시 읽다 실패하면 마지막
+   목록을 남긴다. 시작할 수 있는지는 서버가 다시 확인한다.
+3. **저절로 다시 한다.** 태블릿 로비는 `TabletLobbyKeeper`가 방·게임 목록·상점을
+   2·4·8·15·30초 간격으로, 휴대폰 상점·내 게임은 `PhoneCollectionSession`이 1·2·4·8·15초
+   간격으로 다시 읽는다.
+4. **답을 잃으면 서버 값을 다시 읽어 판단한다.** 생일·도전과제·캐릭터 구매는 저장 실패
+   답을 받아도 서버 값이 이미 같으면 성공으로 본다. 회원탈퇴는 계정이 이미 없으면 끝난
+   것으로 본다. 계정 연결은 Firebase 연결이 끝난 뒤의 마무리 실패를 실패로 보지 않는다.
+5. **거절된 값은 되돌린다.** 서버가 거절한 닉네임·캐릭터는 초안을 지우고 저장된 값을
+   보인다. 연결 문제면 초안을 유지하고 다시 보낸다.
+
+확인: `test/tablet_lobby_keeper_test.dart`, `test/server_trouble_recovery_test.dart`,
+`test/phone_profile_setup_resume_test.dart`, `test/profile_update_controller_test.dart`.

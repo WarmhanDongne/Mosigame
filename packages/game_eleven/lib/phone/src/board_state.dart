@@ -251,17 +251,8 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
               ?.characterId;
     final leave = await SharedPhoneExitModal.show(
       context,
-      doorImage: const Icon(
-        Icons.logout_rounded,
-        size: 96,
-        color: ElevenColors.ink,
-      ),
       characterId: characterId,
-      surfaceColor: ElevenColors.background,
-      primaryColor: ElevenColors.blackTile,
-      titleColor: ElevenColors.ink,
-      descriptionColor: ElevenColors.ink,
-      showSurface: false,
+      roomCode: widget.roomCode,
     );
     _exitModalOpen = false;
     if (leave != true || !mounted) return;
@@ -276,29 +267,6 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
     showLeaveFailureNotice(context, widget.provider);
   }
 
-  /// 규칙(?) 버튼: 게임 화면 위에 공통 규칙 요약판(룰북 B안)을 엽니다.
-  /// 예전 마크다운 룰북([ElevenScreenCopy.rulebookMarkdown])은 남겨 둡니다.
-  void _showRules() {
-    // 844×390 판이 화면에 맞춰 줄어든 상태에서 ? 버튼(왼쪽 706, 위 18, 52×52)
-    // 가운데를 원형으로 펼쳐지는 시작점으로 씁니다.
-    final screen = MediaQuery.sizeOf(context);
-    final scale = math.min(screen.width / 844, screen.height / 390);
-    final origin = Offset(
-      (screen.width - 844 * scale) / 2 + 732 * scale,
-      (screen.height - 390 * scale) / 2 + 44 * scale,
-    );
-    showPhoneRippleDialog<void>(
-      context: context,
-      origin: origin,
-      barrierColor: elevenRuleBarrier,
-      builder: (_) => const UsageTelemetryView.rulebook(
-        gameId: 'eleven',
-        device: 'phone',
-        child: ElevenPhoneRuleSummary(),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final error = _initializationError;
@@ -308,7 +276,7 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
           context,
         ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
         body: Center(
-          child: Text(
+          child: MosiText(
             error ?? GameFlowCopy.gameOpenFailed,
             style: ElevenNoirText.topBar(
               color: MosiColorTheme.of(
@@ -372,7 +340,11 @@ class _ElevenPhoneGameState extends ConsumerState<ElevenPhoneGame>
             },
             onSubmit: () => unawaited(_submit(game, stage)),
             onExit: () => unawaited(_leaveRoom()),
-            onRules: _showRules,
+            rules: (_) => const UsageTelemetryView.rulebook(
+              gameId: 'eleven',
+              device: 'phone',
+              child: ElevenPhoneRuleSummary(),
+            ),
             turnProgress: _turnController.value,
             selectionProgress: _selectionController.value,
             endProgress: _endController.value,

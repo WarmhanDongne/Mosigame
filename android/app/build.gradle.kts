@@ -12,9 +12,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-fun selectedMosigameBackend(): String {
+// 서버를 적지 않으면 TEST에 연결합니다. packages/game_kit의 FirebaseBackend와 같습니다.
+fun explicitMosigameBackend(): String? {
     val defines = project.findProperty("dart-defines")?.toString().orEmpty()
-    val backend = defines
+    return defines
         .split(',')
         .asSequence()
         .filter { it.isNotBlank() }
@@ -25,7 +26,10 @@ fun selectedMosigameBackend(): String {
         }
         .firstOrNull { it.startsWith("MOSIGAME_BACKEND=") }
         ?.substringAfter('=')
-        ?: "server"
+}
+
+fun selectedMosigameBackend(): String {
+    val backend = explicitMosigameBackend() ?: "test"
     require(backend in setOf("server", "test", "local")) {
         "MOSIGAME_BACKEND must be server, test or local."
     }
@@ -41,6 +45,18 @@ val nativeFirebaseConfig = if (mosigameBackend == "server") {
     file("firebase/test/google-services.json")
 }
 logger.lifecycle("Mosigame Android Firebase native backend: $mosigameBackend")
+
+// 출시용 빌드가 서버를 빠뜨린 채 TEST에 연결되지 않도록 시작하기 전에 멈춥니다.
+if (explicitMosigameBackend() == null) {
+    val releaseTask = "${project.path}:preReleaseBuild"
+    gradle.taskGraph.whenReady {
+        if (hasTask(releaseTask)) {
+            throw GradleException(
+                "Release builds must set --dart-define=MOSIGAME_BACKEND=server (store) or test."
+            )
+        }
+    }
+}
 
 // The Google Services task creates resources used by FirebaseInitProvider and
 // background FCM before Dart starts. Override its input with the same backend

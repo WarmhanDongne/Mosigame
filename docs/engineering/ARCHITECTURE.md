@@ -72,7 +72,9 @@ Mosigame 정식 앱 바이너리
 │  ├─ game_final_call
 │  ├─ game_yut
 │  ├─ game_russian_roulette
-│  └─ game_eleven
+│  ├─ game_eleven
+│  ├─ game_heavy_thirteen
+│  └─ game_mafia
 └─ 복사용 스켈레톤
    └─ game_template (앱 dependency 아님)
 ```

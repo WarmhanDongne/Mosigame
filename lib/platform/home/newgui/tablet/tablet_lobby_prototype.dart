@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_brand.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/sound_effects.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
@@ -18,8 +21,12 @@ import 'package:project00/platform/home/newgui/common/lobby_start_state.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere_view.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
+import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_party_layer.dart';
+import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_people_notice.dart';
+import 'package:project00/platform/home/room/services/room_view_service.dart';
+import 'package:project00/platform/sound/lobby_music.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_float_layer.dart';
-import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_guide_layers.dart';
+import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_language_panel.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_join_layer.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_seat_layer.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_selection_bar.dart';
@@ -45,13 +52,13 @@ class TabletLobbyPrototype extends StatefulWidget {
     this.languages = LobbyLanguageOption.all,
     this.languageCode,
     this.onSelectGame,
+    this.onViewGame,
     this.onStartGame,
     this.onOpenTutorial,
     this.onRemovePlayer,
     this.onLanguage,
     this.onRequestPayment,
     this.onCreateRoom,
-    this.onPrivacy,
     this.startFromBoot = true,
     this.starting = false,
     this.playerCount,
@@ -74,6 +81,9 @@ class TabletLobbyPrototype extends StatefulWidget {
   final String? languageCode;
 
   final ValueChanged<LobbyGameView>? onSelectGame;
+
+  /// 보고 있는 게임(로비·상점)이나 자세히 보는지가 바뀌었습니다.
+  final ValueChanged<RoomGameView>? onViewGame;
   final ValueChanged<LobbyGameView>? onStartGame;
 
   /// 설명 보기 화면에서 전체 설명(튜토리얼)을 엽니다. 튜토리얼이 있는 게임에만
@@ -92,9 +102,6 @@ class TabletLobbyPrototype extends StatefulWidget {
 
   /// 방이 아직 없을 때 방을 만듭니다.
   final VoidCallback? onCreateRoom;
-
-  /// 위쪽 메뉴의 개인정보 단추를 눌렀을 때입니다. 없으면 단추가 없습니다.
-  final VoidCallback? onPrivacy;
 
   /// 첫 화면(로고 띄우기)부터 시작할지입니다.
   final bool startFromBoot;
@@ -172,15 +179,23 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
   void didUpdateWidget(TabletLobbyPrototype oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.roomCode == widget.roomCode) {
-      final before = {for (final p in oldWidget.players) p.id};
-      final after = {for (final p in widget.players) p.id};
-      if (after.difference(before).isNotEmpty) {
-        SoundEffects.play(context, AppSounds.enter);
-      } else if (before.difference(after).isNotEmpty) {
-        SoundEffects.play(context, AppSounds.leave);
-      }
+      _noticePeople(oldWidget.players);
+    }
+    if (oldWidget.roomCode != widget.roomCode) {
+      // 새 방의 휴대폰에도 지금 보는 게임을 알립니다. 축하는 앞 방에서 끝냅니다.
+      _viewed = null;
+      _endParty();
+      _notices.clear();
     }
     _syncFloaters();
+    if (oldWidget.roomCode == widget.roomCode) {
+      final before = {for (final player in oldWidget.players) player.id};
+      for (final player in widget.players) {
+        if (player.birthday && !player.left && !before.contains(player.id)) {
+          _startParty(player);
+        }
+      }
+    }
     _c
       ..slotCount = widget.games.length
       ..storeCount = widget.storeGames.length;
@@ -196,10 +211,111 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
         oldWidget.games.length != widget.games.length) {
       _syncSelection();
     }
+    _reportView();
+  }
+
+  final LobbyPeopleNotices _notices = LobbyPeopleNotices();
+
+  /// 들어오고 나간 사람을 소리와 알약으로 알립니다. 나간 사람은 목록에 남아 있어도
+  /// `left`로 표시되므로 방에 있는 사람만 비교합니다.
+  void _noticePeople(List<LobbyPlayerView> previous) {
+    Map<String, LobbyPlayerView> present(List<LobbyPlayerView> players) => {
+      for (final player in players)
+        if (!player.left) player.id: player,
+    };
+    final before = present(previous), after = present(widget.players);
+    final joined = <LobbyPlayerView>[
+      for (final player in after.values)
+        if (!before.containsKey(player.id)) player,
+    ];
+    final left = <LobbyPlayerView>[
+      for (final player in before.values)
+        if (!after.containsKey(player.id)) player,
+    ];
+    if (joined.isNotEmpty) {
+      SoundEffects.play(context, AppSounds.enter);
+    } else if (left.isNotEmpty) {
+      SoundEffects.play(context, AppSounds.leave);
+    }
+    if (!_showsPeople) return;
+    for (final player in joined) {
+      // 생일인 사람은 축하 화면이 이름을 크게 보여 줍니다.
+      if (!player.birthday) {
+        _notices.add(LobbyPeopleNotice(player, joined: true));
+      }
+    }
+    for (final player in left) {
+      _notices.add(LobbyPeopleNotice(player, joined: false));
+    }
+  }
+
+  bool get _showsPeople =>
+      _c.phase == TabletLobbyPhase.lobby || _c.phase == TabletLobbyPhase.join;
+
+  /// 생일 축하 중인 사람의 닉네임과, 노래를 멈추는 함수입니다.
+  String? _partyFor;
+  Timer? _partyTimer;
+  VoidCallback? _stopSong;
+
+  void _startParty(LobbyPlayerView player) {
+    _partyTimer?.cancel();
+    _stopSong ??= LobbyMusic.playBirthday(context);
+    _float.cheer(player.id);
+    _partyFor = player.name;
+    _partyTimer = Timer(TabletLobbyPartyLayer.duration, _endParty);
+  }
+
+  void _endParty() {
+    _partyTimer?.cancel();
+    _stopSong?.call();
+    _stopSong = null;
+    if (!mounted || _partyFor == null) return;
+    setState(() => _partyFor = null);
+  }
+
+  /// 표지를 직접 골랐는지입니다. 넘겨 보기만 할 때와 달리 휴대폰에 설명을 띄웁니다.
+  bool _picked = false;
+  RoomGameView? _viewed;
+  String? _reported;
+
+  /// 지금 보는 게임을 밖에 알립니다. 밀어서 가운데에 온 게임은 고른 것으로 칩니다.
+  void _reportView() {
+    final store = _storeMode, phase = _c.phase;
+    final game = store ? _selectedStoreGame : _selectedGame;
+    if (game == null || phase == TabletLobbyPhase.boot) return;
+    final detail =
+        phase.isDetail ||
+        phase == TabletLobbyPhase.toDetail ||
+        phase == TabletLobbyPhase.toStoreDetail;
+    // 밀어서 다른 게임을 찾는 동안에는 그대로 둡니다. 여기서 풀면 휴대폰의 설명
+    // 창이 닫혔다가, 게임을 고를 때마다 아래에서 다시 올라옵니다.
+    if (!(detail ||
+        phase == TabletLobbyPhase.lobby ||
+        phase == TabletLobbyPhase.fromDetail)) {
+      _picked = false;
+    }
+    if (!store && game.id != _reported) {
+      final first = _reported == null;
+      _reported = game.id;
+      if (!first && game.id != widget.selectedGameId) {
+        widget.onSelectGame?.call(game);
+      }
+    }
+    final view = RoomGameView(
+      gameId: game.id,
+      store: store,
+      detail: detail || (_picked && !store),
+    );
+    if (view == _viewed) return;
+    _viewed = view;
+    widget.onViewGame?.call(view);
   }
 
   @override
   void dispose() {
+    _notices.dispose();
+    _partyTimer?.cancel();
+    _stopSong?.call();
     _payTimer?.cancel();
     widget.openStoreRequests?.removeListener(_onStoreRequest);
     widget.seating?.removeListener(_syncSeating);
@@ -245,13 +361,11 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
             TabletLobbyPhase.toSeat => AppSounds.start,
             TabletLobbyPhase.toJoin ||
             TabletLobbyPhase.toStore ||
-            TabletLobbyPhase.toHow ||
             TabletLobbyPhase.toLang ||
             TabletLobbyPhase.toDetail ||
             TabletLobbyPhase.toStoreDetail => AppSounds.open,
             TabletLobbyPhase.fromJoin ||
             TabletLobbyPhase.fromStore ||
-            TabletLobbyPhase.fromHow ||
             TabletLobbyPhase.fromLang ||
             TabletLobbyPhase.fromSeat ||
             TabletLobbyPhase.fromDetail ||
@@ -261,12 +375,35 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
     if (sound != null) SoundEffects.play(context, sound);
   }
 
+  /// 앱을 처음 켰을 때 본 안내를 다시 보여 줍니다. 끝까지 보면 로비로 돌아옵니다.
+  /// 안내가 로비를 다 덮어도 로비 음악은 끊지 않고 이어 갑니다.
+  void _openGuide() {
+    SoundEffects.play(context, AppSounds.open);
+    final guideRoute = PageRouteBuilder<void>(
+      transitionDuration: MosiMotion.of(context, MosiMotion.enter),
+      reverseTransitionDuration: MosiMotion.of(context, MosiMotion.exit),
+      pageBuilder: (context, _, _) => FirstLaunchGuide(
+        forTablet: true,
+        onFinished: () => Navigator.of(context).pop(),
+      ),
+      transitionsBuilder: (_, animation, _, child) =>
+          FadeTransition(opacity: animation, child: child),
+    );
+    unawaited(
+      LobbyMusic.keepPlayingDuringRoute(
+        context,
+        () => Navigator.of(context).push<void>(guideRoute),
+      ),
+    );
+  }
+
   Object? _shownScreen;
 
   void _onControllerChanged() {
     _playPhaseSound();
     _syncSeating();
     _openPendingStore();
+    if (mounted) _reportView();
     if (!mounted || _shownScreen == _c.screen) return;
     // 구가 돌기만 하는 프레임은 [_buildSphere]가 구만 다시 그립니다.
     setState(() => _shownScreen = _c.screen);
@@ -425,10 +562,20 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
                       roomCode: widget.roomCode,
                       onStore: widget.storeGames.isEmpty ? null : _c.openStore,
                       onLanguage: _c.openLang,
-                      onHowTo: _c.openHow,
-                      onPrivacy: widget.onPrivacy,
+                      onHowTo: _openGuide,
                       onRoom: _openJoin,
                     ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: metrics.px(104),
+                right: metrics.px(40),
+                child: IgnorePointer(
+                  child: _FadeLayer(
+                    visible: _showsPeople,
+                    duration: const Duration(milliseconds: 300),
+                    child: TabletLobbyPeopleNoticeView(notices: _notices),
                   ),
                 ),
               ),
@@ -455,14 +602,6 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
                     ),
                   ),
                 ),
-              _layer(
-                visible: phase == TabletLobbyPhase.how,
-                child: TabletLobbyHowLayer(
-                  step: _c.howStep,
-                  onStep: _c.goHow,
-                  onClose: _c.closeHow,
-                ),
-              ),
               if (storeGame != null)
                 _layer(
                   visible: phase == TabletLobbyPhase.store,
@@ -606,6 +745,9 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
                   ),
                 ),
               Positioned.fill(
+                child: TabletLobbyPartyLayer(nickname: _partyFor),
+              ),
+              Positioned.fill(
                 child: _BootOverlay(visible: phase == TabletLobbyPhase.boot),
               ),
             ],
@@ -626,7 +768,6 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
   };
 
   Widget _buildSphere(LobbyMetrics metrics) {
-    final store = _storeMode;
     // 구에 붙는 표지·카드입니다. 화면 상태가 바뀔 때만 새로 만들고, 구가 도는
     // 동안에는 만들어 둔 것의 자리만 옮깁니다.
     final parts = <Object, Widget>{};
@@ -634,25 +775,10 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
         parts[id] ??= RepaintBoundary(child: create());
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onHorizontalDragStart: (details) {
-        if (store) return;
-        _c.dragStart(details.globalPosition.dx);
-      },
-      onHorizontalDragUpdate: (details) {
-        if (store) return;
-        _c.dragUpdate(details.globalPosition.dx);
-      },
-      onHorizontalDragEnd: (details) {
-        if (store) {
-          _c.storeSwipe(Offset(details.velocity.pixelsPerSecond.dx, 0));
-          return;
-        }
-        _c.dragEnd();
-      },
-      onVerticalDragEnd: store
-          ? (details) =>
-                _c.storeSwipe(Offset(0, details.velocity.pixelsPerSecond.dy))
-          : null,
+      onPanStart: (details) => _c.dragStart(details.globalPosition),
+      onPanUpdate: (details) => _c.dragUpdate(details.globalPosition),
+      onPanEnd: (details) => _c.dragEnd(details.velocity.pixelsPerSecond),
+      onPanCancel: _c.dragEnd,
       child: ListenableBuilder(
         listenable: _c,
         builder: (context, _) => _buildSphereFrame(metrics, part),
@@ -668,10 +794,6 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
     final store = _storeMode;
     final covers = store ? widget.storeGames : widget.games;
     final selected = store ? _c.storeSelected : _c.selected;
-    final howVisible =
-        _c.phase == TabletLobbyPhase.how ||
-        _c.phase == TabletLobbyPhase.toHow ||
-        _c.phase == TabletLobbyPhase.fromHow;
     final langVisible =
         _c.phase == TabletLobbyPhase.lang ||
         _c.phase == TabletLobbyPhase.toLang ||
@@ -718,19 +840,6 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
             distance: LobbySphereGeometry.radius + 1,
             child: part('qr', () => TabletLobbyQrTile(code: widget.roomCode)),
           ),
-        if (howVisible)
-          for (var i = 0; i < TabletLobbyHowLayer.stepCount; i++)
-            LobbySphereOverlay(
-              longitude: _c.howCardLongitude(i),
-              opacity: _c.phase == TabletLobbyPhase.how
-                  ? LobbySphereGeometry.cardVisibility(
-                          longitude: _c.howCardLongitude(i),
-                          rotationY: _c.motion.rotationY,
-                        ) *
-                        (i == _c.howStep ? 1 : .5)
-                  : 0,
-              child: part(('how', i), () => TabletLobbyHowCard(index: i)),
-            ),
         if (langVisible)
           LobbySphereOverlay(
             longitude: _c.languageLongitude,
@@ -754,11 +863,9 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
   }
 
   void _handlePickGame(int index) {
-    final before = _c.selected;
+    // 고른 게임은 [_reportView]가 밖에 알립니다.
+    _picked = true;
     _c.pickGame(index);
-    if (index != before && index < widget.games.length) {
-      widget.onSelectGame?.call(widget.games[index]);
-    }
   }
 
   /// 화면 전체를 덮는 한 층입니다. 보이지 않을 때는 눌러도 반응하지 않습니다.
@@ -835,7 +942,7 @@ class _BootOverlay extends StatelessWidget {
             children: <Widget>[
               LobbyBrandMark(height: 72, label: TabletLobbyText.logoAlt),
               SizedBox(height: m.px(22)),
-              Text(
+              MosiText(
                 TabletLobbyText.howSub,
                 style: LobbyProtoStyle.text(
                   m.px(20),

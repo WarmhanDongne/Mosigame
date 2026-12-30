@@ -73,7 +73,7 @@ class FirebaseAuthService {
       final user = await _linkGuestCredential(
         GoogleAuthProvider.credential(idToken: googleAuth.idToken),
       );
-      await syncGoogleUserProfile(user);
+      await _afterLink('프로필 동기화', () => syncGoogleUserProfile(user));
       await _markGuestAccountLinked(user);
     } on GoogleSignInException catch (error) {
       if (error.code == GoogleSignInExceptionCode.canceled) {
@@ -120,7 +120,7 @@ class FirebaseAuthService {
           ),
         ),
       );
-      await syncAppleUserProfile(user);
+      await _afterLink('프로필 동기화', () => syncAppleUserProfile(user));
       await _markGuestAccountLinked(user);
     } on SignInWithAppleAuthorizationException catch (error) {
       if (error.code == AuthorizationErrorCode.canceled) {
@@ -150,7 +150,10 @@ class FirebaseAuthService {
           '연결된 계정 정보를 확인하지 못했습니다.',
         );
       }
-      await user.getIdToken(true);
+      // 연결은 이미 끝났습니다. 토큰을 새로 받지 못해도 실패로 알리지 않습니다.
+      await _afterLink('토큰 갱신', () async {
+        await user.getIdToken(true);
+      });
       return user;
     } on FirebaseAuthException catch (error) {
       throw AuthServiceException(error.code, switch (error.code) {
@@ -165,17 +168,22 @@ class FirebaseAuthService {
     }
   }
 
-  Future<void> _markGuestAccountLinked(User user) async {
+  Future<void> _markGuestAccountLinked(User user) =>
+      _afterLink('연결 기록', () async {
+        await user.getIdToken(true);
+        await _callable.call<void>('markGuestAccountLinked');
+      });
+
+  /// 계정 연결이 끝난 뒤의 마무리입니다.
+  ///
+  /// Firebase Auth 연결은 이미 완료되어 UID와 사용자 데이터가 보존됩니다. 여기서
+  /// 끊긴 것을 전체 실패로 보여 주면 같은 계정을 다시 연결할 수도 없으므로, 기록만
+  /// 남기고 성공으로 봅니다.
+  Future<void> _afterLink(String step, Future<void> Function() action) async {
     try {
-      await user.getIdToken(true);
-      await _callable.call<void>('markGuestAccountLinked');
-    } on FirebaseFunctionsException catch (error) {
-      // Firebase Auth 연결은 이미 완료되어 UID와 사용자 데이터가 보존된다.
-      // 메타데이터 동기화 실패를 사용자에게 전체 연동 실패로 보여주면 같은
-      // 인증 수단을 재연결할 수도 없으므로, 진단 로그를 남기고 성공 처리한다.
-      debugPrint(
-        'Guest link metadata sync failed: ${error.code} ${error.message ?? ''}',
-      );
+      await action();
+    } on Object catch (error) {
+      debugPrint('계정 연결 뒤 $step 실패: $error');
     }
   }
 
@@ -334,11 +342,28 @@ class FirebaseAuthService {
     } on FirebaseAuthException catch (error) {
       throw _toServiceException(error);
     } on FirebaseFunctionsException catch (error) {
-      throw AuthServiceException(error.code, error.message ?? '회원탈퇴에 실패했습니다.');
+      // 서버가 지운 뒤 답만 끊겼을 수 있습니다. 계정이 이미 없으면 끝난 것입니다.
+      if (!await _accountGone(user)) {
+        throw AuthServiceException(
+          error.code,
+          error.message ?? '회원탈퇴에 실패했습니다.',
+        );
+      }
     }
 
     // 계정이 사라진 뒤에도 로컬 인증 상태는 남아 있어 직접 정리합니다.
     await _auth.signOut();
+  }
+
+  static Future<bool> _accountGone(User user) async {
+    try {
+      await user.reload();
+      return false;
+    } on FirebaseAuthException catch (error) {
+      return error.code == 'user-not-found' ||
+          error.code == 'user-token-expired' ||
+          error.code == 'invalid-user-token';
+    }
   }
 
   /// Apple 연결 계정은 Apple이 요구하는 재확인을 거쳐 authorization token을

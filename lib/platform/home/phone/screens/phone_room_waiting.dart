@@ -1,3 +1,9 @@
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
+import 'package:game_kit/recovery/models/game_recovery_context.dart';
+import 'package:project00/platform/home/newgui/common/game_start_gate.dart';
+import 'package:project00/platform/home/newgui/common/lobby_models.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_game_start_loading.dart';
+import 'package:project00/platform/theme/game_start_tokens.dart';
 import 'package:project00/platform/theme/platform_ui_effects.dart';
 import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:project00/platform/theme/platform_paints.dart';
@@ -23,6 +29,7 @@ import 'package:game_kit/core/layout/app_system_ui.dart';
 import 'package:game_kit/widgets/game_exit_route.dart';
 import 'package:game_kit/widgets/critical_network_guard.dart';
 import 'package:game_kit/core/error/user_error_message.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:project00/game_assets/game_asset_prepare.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
@@ -35,6 +42,7 @@ import 'package:project00/platform/home/phone/widgets/controller_reconnect_guard
 import 'package:project00/platform/home/phone/widgets/lobby_reconnect_guard.dart';
 import 'package:project00/platform/widgets/platform_confirm_dialog.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
+import 'package:project00/platform/home/collection/lobby_settlement.dart';
 import 'package:project00/platform/home/collection/play_settlement_watcher.dart';
 import 'package:project00/platform/home/newgui/phone/phone_settle_screen.dart';
 import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
@@ -64,7 +72,13 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
   bool _isOpeningGame = false;
   PhoneGameOrientation? _roomOrientation;
   Route<void>? _settlementRoute;
+
+  /// 게임을 열 때의 기록이 늦으면 정산을 기다리게 하지 않습니다.
+  static const _settlementReadLimit = Duration(seconds: 3);
   PlaySettlementWatcher? _settlementWatcher;
+
+  /// 이번에 연 게임에서 승부가 난 판이 있는지입니다.
+  bool _hasResult = false;
   bool _isHandlingForcedExit = false;
   OverlayEntry? _forcedExitOverlay;
   final Set<OverlayEntry> _removedForcedExitOverlays = <OverlayEntry>{};
@@ -188,7 +202,7 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       zhHans: '正在返回首页',
       zhHant: '正在返回首頁',
     );
-    final messenger = ScaffoldMessenger.of(context);
+    final alert = MosiAlert.maybeOf(context);
     final navigator = Navigator.of(context);
     final motion = MosiMotion.of(context, const Duration(milliseconds: 320));
     final routeExitMotion = MosiMotion.of(context, MosiMotion.exit);
@@ -233,14 +247,7 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       // 게임 화면 위에서 추방되어도 최상단 overlay는 유지됩니다. 홈까지
       // route를 정리한 뒤 걷어 중간 화면이나 빈 canvas가 보이지 않게 합니다.
       navigator.popUntil((route) => route.isFirst);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(message),
-            duration: const Duration(seconds: 2),
-          ),
-        );
+      alert?.showMessage(message, kind: MosiAlertKind.news);
       if (routeExitMotion > Duration.zero) {
         await Future<void>.delayed(routeExitMotion);
       }
@@ -323,8 +330,23 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       _latestGameStatus = status;
       // 게임 시작 안내 화면으로 바꾸려면 상태가 바뀔 때 다시 그립니다.
       if (changed && mounted) setState(() {});
+      if (changed && status == 'finished') unawaited(_noteResult(roomCode));
       _openGameIfReady(roomCode);
     }, onError: _showStatusError);
+  }
+
+  /// 게임이 끝나면 승부가 났는지 적어 둡니다. 다시 하기로 여러 판을 했으면 한 판만
+  /// 승부가 나도 정산할 기록이 있습니다.
+  Future<void> _noteResult(String roomCode) async {
+    bool settled;
+    try {
+      final reason = await widget.provider.readFinishReason(roomCode);
+      settled = reason == 'winner' || reason == 'draw';
+    } on Object {
+      // 읽지 못하면 승부가 난 것으로 보고 서버 기록을 기다립니다.
+      settled = true;
+    }
+    if (settled) _hasResult = true;
   }
 
   /// `selectedGame`과 `game/public/status`는 서로 다른 RTDB 경로이므로 도착
@@ -357,15 +379,14 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       context: UserErrorContext.roomSubscription,
     );
     if (message == null) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    MosiAlert.show(context, message, kind: MosiAlertKind.failed);
   }
 
   Future<void> _openGame(String roomCode, TemplateGame game) async {
     if (_isOpeningGame || !mounted) return;
     _isOpeningGame = true;
     _closeSettlement();
+    _hasResult = false;
     _roomOrientation = game.phoneOrientation;
 
     try {
@@ -378,11 +399,11 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       CrashReporting.recordError(error, stack, reason: '휴대폰 게임 에셋 확인');
       _isOpeningGame = false;
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('게임 파일을 다운로드하지 못했습니다.'.localized)),
-        );
+      MosiAlert.show(
+        context,
+        '게임 파일을 다운로드하지 못했습니다.'.localized,
+        kind: MosiAlertKind.failed,
+      );
       return;
     }
     if (!mounted ||
@@ -398,14 +419,34 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
     unawaited(AppSystemUi.enterGameFullscreen());
     unawaited(AppOrientation.applyPhoneGame(game.phoneOrientation));
 
-    final gameScreen = game.buildPhoneScreen(
-      roomCode: roomCode,
-      provider: widget.provider,
-      onExitRoom: () => widget.provider.leaveGame(game.id),
+    final uid = FirebaseBackend.auth.currentUser?.uid;
+    final gameName =
+        widget.provider.selectedGame?.localizedName(
+          Localizations.maybeLocaleOf(context) ?? const Locale('ko'),
+        ) ??
+        game.title;
+    final gameScreen = GameStartGate(
+      session: GameRecoverySession.forRoom(roomCode, uid ?? ''),
+      limit: GameStartSpec.phoneLimit,
+      loading: (_, stage) => PhoneGameStartLoading(
+        game: LobbyGameView(
+          id: game.id,
+          name: gameName,
+          players: '',
+          playTime: 0,
+        ),
+        room: widget.provider,
+        uid: uid,
+        stage: stage,
+      ),
+      child: game.buildPhoneScreen(
+        roomCode: roomCode,
+        provider: widget.provider,
+        onExitRoom: () => widget.provider.leaveGame(game.id),
+      ),
     );
     // 게임 안 태블릿 룰북이 여는 튜토리얼(게임마다 첫 플레이 또는 요약)을 모두 알아봅니다.
     final tutorial = game.firstPlayTutorial;
-    final uid = FirebaseBackend.auth.currentUser?.uid;
     final gameWithTutorial = tutorial == null || uid == null
         ? gameScreen
         : GameTutorialPhoneGate(
@@ -443,17 +484,13 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       ),
     );
     final settlement = uid == null ? null : PlaySettlementWatcher(uid: uid);
-    final gameName =
-        widget.provider.selectedGame?.localizedName(
-          Localizations.maybeLocaleOf(context) ?? const Locale('ko'),
-        ) ??
-        game.title;
     final routeResult = Navigator.of(context).push<bool>(gameRoute);
     final leftRoom = await routeResult;
     await gameRoute.completed;
 
     _isOpeningGame = false;
     if (!mounted) return;
+    final navigator = Navigator.of(context);
     if (leftRoom == true) {
       // 참여 코드·닉네임·방 대기 경로를 모두 닫아 휴대폰 홈으로 이동합니다.
       //================상태바 표시=================
@@ -464,38 +501,63 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
     // 않게 합니다. 방향 복원은 플랫폼 채널 응답을 기다리지 않습니다.
     _roomOrientation = null;
     _syncRoomOrientation();
-    if (leftRoom != true && settlement != null) {
-      unawaited(_showSettlement(settlement, gameName));
+    if (settlement != null) {
+      unawaited(
+        _showSettlement(
+          settlement,
+          gameName,
+          navigator: navigator,
+          leftRoom: leftRoom == true,
+        ),
+      );
     }
   }
 
-  /// 태블릿이 '로비로 나가기'를 누르면 이번에 바뀐 내 기록을 보여 줍니다.
-  /// 승부가 나지 않았거나 그사이 다른 게임이 열렸으면 아무것도 띄우지 않습니다.
+  /// 게임에서 나오면 내 기록을 보여 줍니다. 태블릿이 '로비로 나가기'를 누른 때와
+  /// 휴대폰에서 혼자 나온 때([leftRoom]) 모두입니다.
+  ///
+  /// 승부가 났으면 서버 기록을 기다리는 화면부터 띄우고, 아니면 지금까지의 기록만
+  /// 보여 줍니다. 그사이 다른 게임이 열렸으면 띄우지 않습니다.
   Future<void> _showSettlement(
     PlaySettlementWatcher watcher,
-    String gameName,
-  ) async {
-    _settlementWatcher = watcher;
-    final play = await watcher.finish(gameName);
-    if (identical(_settlementWatcher, watcher)) _settlementWatcher = null;
-    if (play == null ||
-        !mounted ||
-        _isOpeningGame ||
-        _isHandlingForcedExit ||
-        widget.provider.roomCode == null ||
-        _leaveStage != PhoneRoomLeaveStage.idle ||
-        !(ModalRoute.of(context)?.isCurrent ?? false)) {
-      return;
+    String gameName, {
+    required NavigatorState navigator,
+    required bool leftRoom,
+  }) async {
+    final hasResult = _hasResult;
+    final before = await watcher
+        .unchanged(
+          gameName,
+          hasResult ? LobbyGameOutcome.waiting : LobbyGameOutcome.unranked,
+        )
+        .timeout(_settlementReadLimit, onTimeout: () => null);
+    if (before == null || !navigator.mounted) return watcher.cancel();
+    if (!leftRoom &&
+        (!mounted ||
+            _isOpeningGame ||
+            _isHandlingForcedExit ||
+            widget.provider.roomCode == null ||
+            _leaveStage != PhoneRoomLeaveStage.idle ||
+            !(ModalRoute.of(context)?.isCurrent ?? false))) {
+      return watcher.cancel();
     }
     final uid = FirebaseBackend.auth.currentUser?.uid;
+    // builder는 여러 번 불릴 수 있으므로 기다리기는 밖에서 한 번만 시작합니다.
+    final result = hasResult ? watcher.finish(gameName) : null;
     final route = PhoneFlowRoute<void>(
       builder: (_) => PhoneSettleScreen(
-        play: play,
+        play: before,
+        result: result,
         characterId: ProfileUpdateController.instance.characterIdFor(uid),
       ),
     );
-    _settlementRoute = route;
-    await Navigator.of(context).push<void>(route);
+    if (!leftRoom) {
+      _settlementWatcher = watcher;
+      _settlementRoute = route;
+    }
+    await navigator.push<void>(route);
+    watcher.cancel();
+    if (identical(_settlementWatcher, watcher)) _settlementWatcher = null;
     if (identical(_settlementRoute, route)) _settlementRoute = null;
   }
 
@@ -638,20 +700,16 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       _leaveStage = PhoneRoomLeaveStage.idle;
       _leaveError = null;
     });
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            GameLocale.select(
-              ko: '퇴장 결과가 아직 확인되지 않았어요. 나가기를 눌러 다시 확인할 수 있어요.',
-              en: 'The leave result is still pending. Tap Leave again to retry.',
-              zhHans: '尚未确认离开结果。可再次点击离开重试。',
-              zhHant: '尚未確認離開結果。可再次點擊離開重試。',
-            ),
-          ),
-        ),
-      );
+    MosiAlert.show(
+      context,
+      GameLocale.select(
+        ko: '퇴장 결과가 아직 확인되지 않았어요. 나가기를 눌러 다시 확인할 수 있어요.',
+        en: 'The leave result is still pending. Tap Leave again to retry.',
+        zhHans: '尚未确认离开结果。可再次点击离开重试。',
+        zhHant: '尚未確認離開結果。可再次點擊離開重試。',
+      ),
+      kind: MosiAlertKind.failed,
+    );
   }
 
   /// 게임이 튜토리얼을 주면 자리 배치 대기 화면을 튜토리얼 문으로 감쌉니다.
@@ -726,21 +784,16 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || !mounted) return;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                GameLocale.select(
-                  ko: '그룹에서 나가려면 화면 위쪽의 나가기를 눌러주세요.',
-                  en: 'Use the leave button at the top to exit the room.',
-                  zhHans: '如需离开房间，请点击上方的离开按钮。',
-                  zhHant: '如需離開房間，請點擊上方的離開按鈕。',
-                ),
-              ),
-              duration: const Duration(seconds: 2),
-            ),
-          );
+        MosiAlert.show(
+          context,
+          GameLocale.select(
+            ko: '그룹에서 나가려면 화면 위쪽의 나가기를 눌러주세요.',
+            en: 'Use the leave button at the top to exit the room.',
+            zhHans: '如需离开房间，请点击上方的离开按钮。',
+            zhHant: '如需離開房間，請點擊上方的離開按鈕。',
+          ),
+          kind: MosiAlertKind.news,
+        );
       },
       child: LobbyConnectionBand(
         connectionChanges: _serverConnection,
@@ -749,15 +802,15 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
     );
   }
 
-  /// 아래 연결 띠가 듣는 서버 연결 상태입니다. 다시 그려도 같은 스트림을 씁니다.
+  /// 연결 알림이 듣는 서버 연결 상태입니다. 다시 그려도 같은 스트림을 씁니다.
   late final Stream<bool> _serverConnection = widget.provider
       .watchServerConnection();
 
   Widget _buildBody(BuildContext context) {
     final guarded = CriticalNetworkGuard(
       provider: widget.provider,
-      // 연결이 끊긴 동안에도 띠의 나가기 버튼으로 방을 떠날 수 있습니다.
-      showExitInBand: true,
+      // 연결이 끊긴 동안에도 알림의 나가기 버튼으로 방을 떠날 수 있습니다.
+      showExit: true,
       exitLabel: '나가기',
       onExit: () => unawaited(_leaveRoomWhileDisconnected()),
       child: LobbyReconnectGuard(
@@ -962,7 +1015,7 @@ class _PhoneRoomCode extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              MosiText(
                 'ROOM',
                 style: MosiFonts.grotesk(
                   size: PlatformUiDimensions.text8,
@@ -972,7 +1025,7 @@ class _PhoneRoomCode extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              Text(
+              MosiText(
                 code,
                 style: MosiFonts.grotesk(
                   size: PlatformUiDimensions.text18,
@@ -1159,7 +1212,7 @@ class _PhoneWaitingTabletPickingHeroState
             ),
           ),
           const SizedBox(height: 18),
-          Text(
+          MosiText(
             widget.title,
             textAlign: TextAlign.center,
             style: MosiFonts.sans(
@@ -1333,7 +1386,7 @@ class PhoneWaitingParticipantSummary extends StatelessWidget {
                                       width: 2,
                                     ),
                                   ),
-                                  child: Text(
+                                  child: MosiText(
                                     '나'.localized,
                                     style: MosiFonts.sans(
                                       size: PlatformUiDimensions.text10,
@@ -1358,7 +1411,7 @@ class PhoneWaitingParticipantSummary extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    MosiText(
                       players.isEmpty ? '아직 참여자가 없습니다.'.localized : names,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -1373,7 +1426,7 @@ class PhoneWaitingParticipantSummary extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    MosiText(
                       GameLocale.select(
                         ko: '${players.length}명 참여 중',
                         en: '${players.length} joined',
@@ -1472,7 +1525,7 @@ class _WaitingStatusBannerState extends State<_WaitingStatusBanner>
         const SizedBox(width: 6),
         Flexible(
           fit: widget.center ? FlexFit.loose : FlexFit.tight,
-          child: Text(
+          child: MosiText(
             widget.message,
             style: MosiFonts.sans(
               color: PlatformPaints.resolve(

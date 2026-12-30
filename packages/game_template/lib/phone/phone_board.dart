@@ -11,6 +11,7 @@ import 'package:game_kit/game_flow/game_announcement.dart';
 import 'package:game_kit/game_flow/game_flow_config.dart';
 import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/game_flow/phone_game_shell.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_template/phone/providers/game_stage.dart';
 
 part 'src/board_state.dart';

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_final_call/shared/widgets/rule_summary.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_liars_poker/shared/widgets/rule_summary.dart';
@@ -113,7 +114,7 @@ void main() {
     await pumpNote(tablet.notes.last, GameRuleSize.tablet);
     expect(
       tester
-          .widgetList<Text>(find.byType(Text))
+          .widgetList<MosiText>(find.byType(MosiText))
           .any((text) => text.data?.replaceAll('\u2060', '') == copy),
       isTrue,
     );
@@ -121,7 +122,7 @@ void main() {
     await pumpNote(phone.notes.single, GameRuleSize.phonePortrait);
     expect(
       tester
-          .widgetList<Text>(find.byType(Text))
+          .widgetList<MosiText>(find.byType(MosiText))
           .any((text) => text.data?.replaceAll('\u2060', '') == copy),
       isTrue,
     );

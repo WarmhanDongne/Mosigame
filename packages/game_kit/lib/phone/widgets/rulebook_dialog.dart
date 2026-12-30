@@ -11,6 +11,7 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_modal.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -149,7 +150,7 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(
+          child: MosiText(
             '게임 규칙'.localized,
             maxLines: 1,
             style: MosiFonts.sans(
@@ -169,7 +170,7 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
+            child: MosiText(
               widget.title,
               maxLines: 1,
               style: MosiFonts.sans(
@@ -207,7 +208,7 @@ class _PhoneGameRulebookDialogState extends State<PhoneGameRulebookDialog> {
                     ),
                     child: Row(
                       children: [
-                        Text(
+                        MosiText(
                           '${index + 1}',
                           style: MosiFonts.grotesk(
                             size: 12,

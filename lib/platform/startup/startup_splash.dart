@@ -15,6 +15,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/startup/startup_boot.dart';
 import 'package:project00/platform/startup/startup_intro_painter.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
@@ -357,7 +358,7 @@ class _StartupSplashState extends State<StartupSplash>
   Widget _introBlock(Size size, Color keyColor) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(
+      MosiText(
         _text(
           ko: '태블릿 하나로, 다 같이 한 판',
           en: 'One tablet, everyone plays',
@@ -377,7 +378,7 @@ class _StartupSplashState extends State<StartupSplash>
       AnimatedOpacity(
         opacity: _waitingShown ? 1 : 0,
         duration: MosiMotion.fade,
-        child: Text(
+        child: MosiText(
           _text(
             ko: '서버에 연결하는 중…',
             en: 'Connecting to the server…',

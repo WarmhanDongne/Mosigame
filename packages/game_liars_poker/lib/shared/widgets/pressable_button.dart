@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:game_liars_poker/game_assets.dart';
 import 'package:game_kit/core/theme/game_shadow_colors.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -231,7 +232,7 @@ class LiarsPokerArcadeButtonSurface extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: diameter * 0.1),
-                      child: Text(
+                      child: MosiText(
                         label,
                         maxLines: 1,
                         style: TextStyle(

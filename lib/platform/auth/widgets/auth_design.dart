@@ -1,295 +1,43 @@
-import 'package:project00/platform/theme/platform_input_style.dart';
-import 'package:project00/platform/theme/platform_ui_effects.dart';
-import 'package:project00/platform/theme/platform_ui_dimensions.dart';
-import 'package:project00/platform/theme/platform_paints.dart';
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:project00/platform/theme/special_day_theme_widgets.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:project00/platform/auth/models/password_policy.dart';
+import 'package:project00/platform/auth/widgets/auth_stage.dart';
+import 'package:project00/platform/auth/widgets/auth_text.dart';
+import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
+import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/platform_input_style.dart';
 
-//=======================로그인·회원가입 시안 부품==============================
-// 시안(로그인 · 회원가입): 태블릿은 왼쪽 보라 그림 + 오른쪽 흰 카드, 휴대폰은
-// 보라 머리 + 아래 흰 시트입니다.
+//=======================로그인·회원가입 부품==============================
+// 디자인 캔버스 '로그인'의 조각입니다. 바탕은 [AuthStage]가 그리고, 여기 있는
+// 부품은 모두 그 안(흰 창·카드)에서 씁니다.
 
-/// 화면 짧은 변이 600 이상이면 태블릿 배치를 씁니다.
+/// 화면 짧은 변이 태블릿 기준 이상이면 태블릿 배치를 씁니다.
 bool isTabletLayout(BuildContext context) =>
-    MediaQuery.sizeOf(context).shortestSide >= 600;
+    MediaQuery.sizeOf(context).shortestSide >= DeviceLayout.tabletBreakpoint;
 
-/// 인증 화면 바탕입니다. [child]는 흰 카드(태블릿)·흰 시트(휴대폰) 안에 들어갑니다.
-class MosiAuthScaffold extends StatelessWidget {
-  const MosiAuthScaffold({
-    super.key,
-    required this.child,
-    this.showTagline = true,
-    this.entrance = false,
-  });
-
-  final Widget child;
-
-  /// '모이면 시작하는 게임' 문구를 보일지 정합니다(로그인·가입 완료에서만).
-  final bool showTagline;
-
-  /// 첫 실행 안내에서 넘어올 때 한 번 재생하는 등장 연출입니다.
-  ///
-  /// 태블릿은 왼쪽 그림이 왼쪽에서, 흰 카드가 오른쪽에서 들어옵니다. 휴대폰은
-  /// 보라 머리가 위에서, 흰 시트가 아래에서 올라옵니다. 같은 화면 안에서는
-  /// 다시 재생되지 않습니다.
-  final bool entrance;
-
-  @override
-  Widget build(BuildContext context) {
-    // AuthGate 아래에서는 같은 배경·로고·카드를 재사용합니다. 독립 진입점도
-    // 동일한 화면을 그릴 수 있도록 바깥 shell이 없을 때만 생성합니다.
-    if (context.dependOnInheritedWidgetOfExactType<_AuthShellScope>() != null) {
-      return child;
-    }
-    final textColor = MosiColors.resolve(context, MosiColors.navy);
-    final card = DefaultTextStyle(
-      style: MosiFonts.sans(color: textColor),
-      child: _AuthShellScope(child: child),
-    );
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      // 보라 바탕 위라 상태바 글자를 흰색으로 둡니다.
-      value: SystemUiOverlayStyle.light,
-      child: _buildBody(context, card),
-    );
-  }
-
-  Widget _buildBody(BuildContext context, Widget card) {
-    final brand = MosiColors.resolve(context, MosiColors.violet);
-    final seasonal = SpecialDayThemeScope.of(context).enabled;
-    final surface = MosiColors.resolve(context, MosiColors.white);
-    final border = MosiColors.resolve(context, MosiColors.ink);
-    final onBrand = MosiColors.resolve(context, MosiColors.white);
-    if (isTabletLayout(context)) {
-      final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-      final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
-      return Scaffold(
-        backgroundColor: seasonal ? Colors.transparent : brand,
-        // Keep the hero and card anchored when iPad's input accessory appears.
-        // Only the form's scroll viewport yields to an overlapping keyboard.
-        resizeToAvoidBottomInset: false,
-        body: SeasonalScene(
-          scene: 'auth',
-          child: SafeArea(
-            maintainBottomViewPadding: true,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final showHero = constraints.maxWidth >= 900;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 64,
-                    vertical: 32,
-                  ),
-                  child: Row(
-                    children: [
-                      if (showHero) ...[
-                        Expanded(
-                          child: _AuthEntrancePiece(
-                            enabled: entrance,
-                            start: 0,
-                            end: 0.7,
-                            offset: const Offset(-28, 0),
-                            scaleFrom: 0.96,
-                            child: const _TabletHero(),
-                          ),
-                        ),
-                        const SizedBox(width: 56),
-                      ] else
-                        const Spacer(),
-                      SizedBox(
-                        width: 440,
-                        child: _AuthEntrancePiece(
-                          enabled: entrance,
-                          start: 0.15,
-                          end: 0.75,
-                          offset: const Offset(70, 0),
-                          child: LayoutBuilder(
-                            builder: (context, formConstraints) {
-                              final overlap = (keyboardInset - safeBottom - 32)
-                                  .clamp(0.0, formConstraints.maxHeight);
-                              return Padding(
-                                padding: EdgeInsets.only(bottom: overlap),
-                                child: SingleChildScrollView(
-                                  padding: const EdgeInsets.only(
-                                    right: 12,
-                                    bottom: 12,
-                                  ),
-                                  child: ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      minHeight: math.max(
-                                        0,
-                                        formConstraints.maxHeight - 12,
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: MosiBox(
-                                        padding: const EdgeInsets.all(32),
-                                        radius: 12,
-                                        shadowOffset: 12,
-                                        child: card,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                      if (!showHero) const Spacer(),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      );
-    }
-    return Scaffold(
-      backgroundColor: seasonal ? Colors.transparent : brand,
-      body: SeasonalScene(
-        scene: 'auth',
-        phone: true,
-        child: Column(
-          children: [
-            _AuthEntrancePiece(
-              enabled: entrance,
-              start: 0,
-              end: 0.45,
-              offset: const Offset(0, -16),
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    24,
-                    showTagline ? 30 : 20,
-                    24,
-                    24,
-                  ),
-                  child: Column(
-                    children: [
-                      const MosiLogo(markSize: 40),
-                      if (showTagline) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          GameLocale.select(
-                            ko: '모이면 시작하는 게임',
-                            en: 'Games begin when everyone gathers',
-                            zhHans: '人齐即开玩的游戏',
-                            zhHant: '人齊即開玩的遊戲',
-                          ),
-                          style: MosiFonts.sans(
-                            size: PlatformUiDimensions.text14,
-                            weight: FontWeight.w600,
-                            color: onBrand,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: _AuthEntrancePiece(
-                enabled: entrance,
-                start: 0.1,
-                end: 0.7,
-                offset: const Offset(0, 40),
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(26),
-                    ),
-                    border: Border(top: BorderSide(color: border, width: 3)),
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(22, 34, 22, 28),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 420),
-                          child: card,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// [MosiAuthScaffold.entrance]의 한 조각입니다. 한 번만 재생합니다.
+/// 가입 단계처럼 흰 창 하나로 이루어진 인증 화면의 틀입니다.
 ///
-/// [start]~[end]는 전체 1초 중 이 조각이 움직이는 구간입니다.
-class _AuthEntrancePiece extends StatelessWidget {
-  const _AuthEntrancePiece({
-    required this.enabled,
-    required this.start,
-    required this.end,
-    required this.offset,
-    required this.child,
-    this.scaleFrom = 1,
-  });
+/// 이미 [AuthStage] 안이면 [child]만 돌려주어, 화면이 바뀌어도 바탕이 그대로
+/// 이어집니다.
+class MosiAuthScaffold extends StatelessWidget {
+  const MosiAuthScaffold({super.key, required this.child});
 
-  final bool enabled;
-  final double start;
-  final double end;
-  final Offset offset;
-  final double scaleFrom;
   final Widget child;
 
-  static const _duration = Duration(milliseconds: 1000);
-
   @override
-  Widget build(BuildContext context) {
-    if (!enabled || MediaQuery.disableAnimationsOf(context)) return child;
-    final curve = Interval(start, end, curve: const Cubic(0.2, 0.8, 0.2, 1));
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: _duration,
-      child: child,
-      builder: (context, t, child) {
-        final p = curve.transform(t);
-        return IgnorePointer(
-          ignoring: t < 1,
-          child: Opacity(
-            opacity: p,
-            child: Transform.translate(
-              offset: offset * (1 - p),
-              child: Transform.scale(
-                scale: scaleFrom + (1 - scaleFrom) * p,
-                child: child,
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) =>
+      AuthStage.contains(context) ? child : AuthStage(sheet: child);
 }
 
-class _AuthShellScope extends InheritedWidget {
-  const _AuthShellScope({required super.child});
-
-  @override
-  bool updateShouldNotify(_AuthShellScope oldWidget) => false;
-}
-
-/// route를 추가하지 않고 인증 카드 안의 요소만 짧게 퇴장·등장시킵니다.
+/// 창 안의 내용만 짧게 바꿉니다. 창의 높이도 함께 부드럽게 바뀝니다.
 class MosiAuthTransition extends StatelessWidget {
   const MosiAuthTransition({super.key, required this.child});
 
@@ -342,707 +90,175 @@ class MosiAuthTransition extends StatelessWidget {
   }
 }
 
-/// 태블릿 왼쪽: 큰 로고 + 문구 + 테이블 그림(태블릿 한 대를 휴대폰이 둘러쌈).
-class _TabletHero extends StatefulWidget {
-  const _TabletHero();
-
-  @override
-  State<_TabletHero> createState() => _TabletHeroState();
-}
-
-class _TabletHeroState extends State<_TabletHero>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _bob = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 3200),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _bob.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const MosiLogo(markSize: 64),
-        const SizedBox(height: 16),
-        Text(
-          GameLocale.select(
-            ko: '모이면 시작하는 게임',
-            en: 'Games begin when everyone gathers',
-            zhHans: '人齐即开玩的游戏',
-            zhHant: '人齊即開玩的遊戲',
-          ),
-          style: MosiFonts.sans(
-            size: PlatformUiDimensions.text20,
-            weight: FontWeight.w600,
-            color: PlatformPaints.resolve(
-              MosiColorTheme.of(context),
-              MosiColors.white,
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 580,
-              height: 500,
-              child: AnimatedBuilder(
-                animation: _bob,
-                builder: (context, _) {
-                  double bob(double offset) =>
-                      -6 * math.sin((_bob.value + offset) * 2 * math.pi);
-                  return Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      const Positioned(
-                        left: 85,
-                        top: 120,
-                        child: _HeroTablet(),
-                      ),
-                      Positioned(
-                        left: 0,
-                        top: 160 + bob(0),
-                        child: _HeroPhone(
-                          rotate: -12,
-                          color: PlatformPaints.resolve(
-                            MosiColorTheme.of(context),
-                            MosiColors.lime,
-                          ),
-                          child: _HeroCard(
-                            label: 'A',
-                            color: PlatformPaints.resolve(
-                              MosiColorTheme.of(context),
-                              MosiColors.red,
-                            ),
-                            rotate: -6,
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 236,
-                        top: 6 + bob(0.25),
-                        child: _HeroPhone(
-                          rotate: 6,
-                          color: PlatformPaints.resolve(
-                            MosiColorTheme.of(context),
-                            MosiColors.sky,
-                          ),
-                          child: _heroChip(
-                            'CALL',
-                            PlatformPaints.resolve(
-                              MosiColorTheme.of(context),
-                              MosiColors.sun,
-                            ),
-                            6,
-                            mosiTheme: MosiColorTheme.of(context),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 492,
-                        top: 176 + bob(0.5),
-                        child: _HeroPhone(
-                          rotate: 10,
-                          color: PlatformPaints.resolve(
-                            MosiColorTheme.of(context),
-                            MosiColors.sun,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _HeroCard(
-                                label: 'Q',
-                                color: PlatformPaints.resolve(
-                                  MosiColorTheme.of(context),
-                                  MosiColors.ink,
-                                ),
-                                rotate: -10,
-                              ),
-                              _HeroCard(
-                                label: 'K',
-                                color: PlatformPaints.resolve(
-                                  MosiColorTheme.of(context),
-                                  MosiColors.red,
-                                ),
-                                rotate: 8,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 250,
-                        top: 356 + bob(0.75),
-                        child: _HeroPhone(
-                          rotate: -5,
-                          color: PlatformPaints.resolve(
-                            MosiColorTheme.of(context),
-                            MosiColors.coral,
-                          ),
-                          child: _heroChip(
-                            'LIAR!',
-                            PlatformPaints.resolve(
-                              MosiColorTheme.of(context),
-                              MosiColors.white,
-                            ),
-                            999,
-                            mosiTheme: MosiColorTheme.of(context),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 120,
-                        top: 404,
-                        child: Transform.rotate(
-                          angle: -12 * math.pi / 180,
-                          child: const _HeroDie(),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-Widget _heroChip(
-  String label,
-  Color color,
-  double radius, {
-  MosiColorTheme mosiTheme = MosiColorTheme.base,
-}) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-  decoration: BoxDecoration(
-    color: color,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(
-      color: PlatformPaints.resolve(mosiTheme, MosiColors.ink),
-      width: 2,
-    ),
-  ),
-  child: Text(
-    label,
-    style: MosiFonts.grotesk(
-      size: PlatformUiDimensions.text12,
-      color: PlatformPaints.resolve(mosiTheme, MosiColors.ink),
-    ),
-  ),
-);
-
-class _HeroTablet extends StatelessWidget {
-  const _HeroTablet();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 400,
-      height: 270,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: PlatformPaints.resolve(
-          MosiColorTheme.of(context),
-          MosiColors.ink,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: PlatformPaints.resolve(
-              MosiColorTheme.of(context),
-              MosiColors.navy,
-            ),
-            offset: PlatformUiEffects.shadow10x10,
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: ColoredBox(
-          color: PlatformPaints.resolve(
-            MosiColorTheme.of(context),
-            MosiColors.green,
-          ),
-          child: Stack(
-            children: [
-              Center(
-                child: MosiDashedBorder(
-                  color: PlatformPaints.resolve(
-                    MosiColorTheme.of(context),
-                    PlatformPaints.whiteAlpha59,
-                  ),
-                  radius: 70,
-                  strokeWidth: 3,
-                  child: const SizedBox(width: 240, height: 140),
-                ),
-              ),
-              Positioned(
-                left: 118,
-                top: 56,
-                child: Transform.rotate(
-                  angle: -10 * math.pi / 180,
-                  child: Container(
-                    width: 52,
-                    height: 74,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: PlatformPaints.resolve(
-                        MosiColorTheme.of(context),
-                        MosiColors.white,
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: PlatformPaints.resolve(
-                          MosiColorTheme.of(context),
-                          MosiColors.ink,
-                        ),
-                        width: 3,
-                      ),
-                    ),
-                    child: Text(
-                      '7',
-                      style: MosiFonts.grotesk(
-                        size: PlatformUiDimensions.text24,
-                        color: PlatformPaints.resolve(
-                          MosiColorTheme.of(context),
-                          MosiColors.red,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 164,
-                top: 50,
-                child: Transform.rotate(
-                  angle: 5 * math.pi / 180,
-                  child: Container(
-                    width: 52,
-                    height: 74,
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: PlatformPaints.resolve(
-                        MosiColorTheme.of(context),
-                        MosiColors.white,
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: PlatformPaints.resolve(
-                          MosiColorTheme.of(context),
-                          MosiColors.ink,
-                        ),
-                        width: 3,
-                      ),
-                    ),
-                    child: Container(
-                      color: PlatformPaints.resolve(
-                        MosiColorTheme.of(context),
-                        MosiColors.sky,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 234,
-                top: 96,
-                child: Transform.rotate(
-                  angle: 14 * math.pi / 180,
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: PlatformPaints.resolve(
-                        MosiColorTheme.of(context),
-                        MosiColors.sun,
-                      ),
-                      borderRadius: BorderRadius.circular(7),
-                      border: Border.all(
-                        color: PlatformPaints.resolve(
-                          MosiColorTheme.of(context),
-                          MosiColors.ink,
-                        ),
-                        width: 2.5,
-                      ),
-                    ),
-                    child: _Pips(
-                      color: PlatformPaints.resolve(
-                        MosiColorTheme.of(context),
-                        MosiColors.ink,
-                      ),
-                      diagonal: true,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroPhone extends StatelessWidget {
-  const _HeroPhone({
-    required this.rotate,
-    required this.color,
-    required this.child,
-  });
-
-  final double rotate;
-  final Color color;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: rotate * math.pi / 180,
-      child: Container(
-        width: 76,
-        height: 136,
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
-        decoration: BoxDecoration(
-          color: PlatformPaints.resolve(
-            MosiColorTheme.of(context),
-            MosiColors.ink,
-          ),
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: PlatformPaints.resolve(
-                MosiColorTheme.of(context),
-                MosiColors.navy,
-              ),
-              offset: PlatformUiEffects.shadow5x5,
-            ),
-          ],
-        ),
-        child: Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroCard extends StatelessWidget {
-  const _HeroCard({
-    required this.label,
-    required this.color,
-    required this.rotate,
-  });
-
-  final String label;
-  final Color color;
-  final double rotate;
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: rotate * math.pi / 180,
-      child: Container(
-        width: 26,
-        height: 36,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: PlatformPaints.resolve(
-            MosiColorTheme.of(context),
-            MosiColors.white,
-          ),
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(
-            color: PlatformPaints.resolve(
-              MosiColorTheme.of(context),
-              MosiColors.ink,
-            ),
-            width: 2,
-          ),
-        ),
-        child: Text(
-          label,
-          style: MosiFonts.grotesk(
-            size: PlatformUiDimensions.text15,
-            color: color,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroDie extends StatelessWidget {
-  const _HeroDie();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 48,
-      height: 48,
-      child: Stack(
-        children: [
-          Positioned(
-            left: 7,
-            top: 7,
-            child: Container(
-              width: 37,
-              height: 37,
-              decoration: BoxDecoration(
-                color: PlatformPaints.resolve(
-                  MosiColorTheme.of(context),
-                  MosiColors.navy,
-                ),
-                borderRadius: BorderRadius.circular(7),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 3,
-            top: 3,
-            child: Container(
-              width: 37,
-              height: 37,
-              decoration: BoxDecoration(
-                color: PlatformPaints.resolve(
-                  MosiColorTheme.of(context),
-                  MosiColors.white,
-                ),
-                borderRadius: BorderRadius.circular(7),
-                border: Border.all(
-                  color: PlatformPaints.resolve(
-                    MosiColorTheme.of(context),
-                    MosiColors.ink,
-                  ),
-                  width: 2,
-                ),
-              ),
-              child: _Pips(
-                color: PlatformPaints.resolve(
-                  MosiColorTheme.of(context),
-                  MosiColors.red,
-                ),
-                diagonal: false,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Pips extends StatelessWidget {
-  const _Pips({required this.color, required this.diagonal});
-
-  final Color color;
-  final bool diagonal;
-
-  @override
-  Widget build(BuildContext context) {
-    final dots = diagonal
-        ? const [
-            Alignment(-0.55, -0.55),
-            Alignment.center,
-            Alignment(0.55, 0.55),
-          ]
-        : const [
-            Alignment(-0.5, -0.5),
-            Alignment(0.5, -0.5),
-            Alignment(-0.5, 0.5),
-            Alignment(0.5, 0.5),
-          ];
-    return Stack(
-      children: [
-        for (final alignment in dots)
-          Align(
-            alignment: alignment,
-            child: Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-//=======================제목 + 단계==============================
+//=======================제목==============================
 /// 회원가입 진행 단계 이름입니다(약관 동의 → 이메일 인증 → 비밀번호 → 프로필).
 const signupSteps = ['약관 동의', '이메일 인증', '비밀번호', '프로필'];
 const passwordSignupSteps = ['약관 동의', '계정 만들기', '이메일 인증', '프로필'];
 
-/// 회원가입 머리: 뒤로 버튼 + 제목 + 단계 진행 막대.
+/// 창 맨 위의 뒤로·제목·단계·닫기 줄입니다.
 class MosiAuthHeader extends StatelessWidget {
   const MosiAuthHeader({
     super.key,
     required this.title,
     this.onBack,
+    this.onClose,
     this.stepIndex,
-    this.steps = const ['이메일 인증', '비밀번호', '프로필'],
+    this.steps = signupSteps,
   });
 
   final String title;
   final VoidCallback? onBack;
+  final VoidCallback? onClose;
 
-  /// 지금 단계(0부터). null이면 진행 막대를 그리지 않습니다.
+  /// 지금 단계(0부터)입니다. null이면 '2 / 4' 표시를 그리지 않습니다.
   final int? stepIndex;
   final List<String> steps;
 
   @override
   Widget build(BuildContext context) {
-    final titleSize = isTabletLayout(context) ? 30.0 : 26.0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            if (onBack != null) ...[
-              Tooltip(
-                message: '뒤로'.localized,
-                child: Semantics(
-                  button: true,
-                  label: '뒤로'.localized,
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    onTap: onBack,
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: PlatformPaints.resolve(
-                          MosiColorTheme.of(context),
-                          MosiColors.white,
-                        ),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: PlatformPaints.resolve(
-                            MosiColorTheme.of(context),
-                            MosiColors.navy,
-                          ),
-                          width: 2,
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.chevron_left_rounded,
-                        color: PlatformPaints.resolve(
-                          MosiColorTheme.of(context),
-                          MosiColors.navy,
-                        ),
-                        size: 26,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-            ],
-            Expanded(
-              child: MosiBalancedText(
+    final m = LobbyMetrics.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final stepIndex = this.stepIndex;
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: m.px(44)),
+      child: Row(
+        children: <Widget>[
+          if (onBack != null) ...<Widget>[
+            _HeaderButton(
+              icon: Icons.chevron_left_rounded,
+              iconSize: 28,
+              label: AuthText.back,
+              onPressed: onBack!,
+            ),
+            SizedBox(width: m.px(10)),
+          ],
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: MosiText(
                 title,
-                maxLines: 2,
-                style: MosiFonts.sans(
-                  size: titleSize,
-                  weight: FontWeight.w700,
-                  color: PlatformPaints.resolve(
-                    MosiColorTheme.of(context),
-                    MosiColors.navy,
-                  ),
-                  letterSpacing: -1,
+                style: LobbyProtoStyle.text(
+                  m.px(22),
+                  weight: FontWeight.w900,
+                  height: 1.36,
+                  letterSpacing: m.px(-.5),
+                  locale: locale,
                 ),
               ),
             ),
-          ],
-        ),
-        if (stepIndex != null) ...[
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              for (final (i, label) in steps.indexed) ...[
-                if (i > 0) const SizedBox(width: 6),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AnimatedContainer(
-                        duration: MosiMotion.state,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: i < stepIndex!
-                              ? PlatformPaints.resolve(
-                                  MosiColorTheme.of(context),
-                                  MosiColors.navy,
-                                )
-                              : i == stepIndex
-                              ? PlatformPaints.resolve(
-                                  MosiColorTheme.of(context),
-                                  MosiColors.lime,
-                                )
-                              : PlatformPaints.resolve(
-                                  MosiColorTheme.of(context),
-                                  MosiColors.white,
-                                ),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: PlatformPaints.resolve(
-                              MosiColorTheme.of(context),
-                              MosiColors.navy,
-                            ),
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        label.localized,
-                        style: MosiFonts.sans(
-                          size: PlatformUiDimensions.text12,
-                          weight: i == stepIndex
-                              ? FontWeight.w700
-                              : FontWeight.w400,
-                          color: i <= stepIndex!
-                              ? PlatformPaints.resolve(
-                                  MosiColorTheme.of(context),
-                                  MosiColors.navy,
-                                )
-                              : PlatformPaints.resolve(
-                                  MosiColorTheme.of(context),
-                                  PlatformPaints.muted,
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
           ),
+          if (stepIndex != null) ...<Widget>[
+            SizedBox(width: m.px(8)),
+            Semantics(
+              label: '${steps[stepIndex].localized}, ${_step(stepIndex)}',
+              excludeSemantics: true,
+              child: AuthPill(_step(stepIndex)),
+            ),
+          ],
+          if (onClose != null) ...<Widget>[
+            SizedBox(width: m.px(8)),
+            _HeaderButton(
+              icon: Icons.close_rounded,
+              iconSize: 22,
+              label: AuthText.close,
+              onPressed: onClose!,
+            ),
+          ],
         ],
-      ],
+      ),
+    );
+  }
+
+  String _step(int index) => '${index + 1} / ${steps.length}';
+}
+
+class _HeaderButton extends StatelessWidget {
+  const _HeaderButton({
+    required this.icon,
+    required this.iconSize,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final double iconSize;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: MosiPressable(
+        onPressed: onPressed,
+        semanticLabel: label,
+        builder: (context, pressed) => Container(
+          width: m.px(44),
+          height: m.px(44),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: LobbyProtoStyle.primaryA(pressed ? .16 : .08),
+          ),
+          child: Icon(icon, size: m.px(iconSize), color: LobbyProtoStyle.ink),
+        ),
+      ),
     );
   }
 }
 
+/// 단계·이메일 주소를 담는 연보라 알약입니다.
+class AuthPill extends StatelessWidget {
+  const AuthPill(this.text, {super.key, this.color});
+
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return Container(
+      padding: m.insets(left: 14, top: 7, right: 14, bottom: 7),
+      decoration: BoxDecoration(
+        color: LobbyProtoStyle.primarySoft,
+        borderRadius: BorderRadius.circular(m.px(99)),
+      ),
+      child: MosiText(
+        text,
+        style: LobbyProtoStyle.text(
+          m.px(15),
+          weight: FontWeight.w700,
+          color: color ?? LobbyProtoStyle.primaryDeep,
+          locale: Localizations.maybeLocaleOf(context),
+        ),
+      ),
+    );
+  }
+}
+
+/// 제목 아래에 두는 설명 글입니다.
+class AuthBody extends StatelessWidget {
+  const AuthBody(this.text, {super.key, this.textAlign});
+
+  final String text;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) => MosiText(
+    text,
+    textAlign: textAlign,
+    style: LobbyProtoStyle.text(
+      LobbyMetrics.of(context).px(15),
+      height: 1.53,
+      color: LobbyProtoStyle.textBody,
+      locale: Localizations.maybeLocaleOf(context),
+    ),
+  );
+}
+
 //=======================입력칸==============================
-/// 굵은 라벨 + 시안 입력칸.
+/// 굵은 이름 + 입력칸입니다.
 class MosiLabeledField extends StatelessWidget {
   const MosiLabeledField({
     super.key,
@@ -1057,343 +273,462 @@ class MosiLabeledField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final hint = this.hint;
+    TextStyle style(FontWeight weight, double opacity) => LobbyProtoStyle.text(
+      m.px(14),
+      weight: weight,
+      height: 1.43,
+      color: LobbyProtoStyle.inkA(opacity),
+      locale: locale,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(text: label),
-              if (hint != null)
-                TextSpan(
-                  text: ' · $hint',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w400,
-                    color: PlatformPaints.resolve(
-                      MosiColorTheme.of(context),
-                      PlatformPaints.muted,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          style: MosiFonts.sans(
-            size: PlatformUiDimensions.text13,
-            weight: FontWeight.w700,
-            color: PlatformPaints.resolve(
-              MosiColorTheme.of(context),
-              MosiColors.navy,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: MosiText(label, style: style(FontWeight.w700, .72)),
             ),
-          ),
+            if (hint != null) MosiText(hint, style: style(FontWeight.w500, .6)),
+          ],
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: m.px(8)),
         child,
       ],
     );
   }
 }
 
-TextStyle mosiFieldTextStyle({
-  MosiColorTheme mosiTheme = MosiColorTheme.base,
-}) => MosiFonts.sans(
-  size: PlatformUiDimensions.text16,
-  color: PlatformPaints.resolve(mosiTheme, MosiColors.navy),
-);
+/// 이메일 주소와 고른 뒷부분(@gmail.com 등)을 함께 다룹니다.
+///
+/// 앞부분만 적고 뒷부분을 고르면 주소를 완성해 주고, '@'를 직접 적으면 그대로
+/// 씁니다.
+class AuthEmailInput extends ChangeNotifier {
+  AuthEmailInput() {
+    controller.addListener(notifyListeners);
+    focusNode.addListener(() {
+      if (!focusNode.hasFocus) complete();
+    });
+  }
 
-/// 이메일 아이디 + '@도메인' 단추. 단추를 누르면 도메인을 고르거나 직접 입력합니다.
+  static const List<String> domains = <String>[
+    '@gmail.com',
+    '@naver.com',
+    '@daum.net',
+  ];
+  static final RegExp _pattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+
+  final TextEditingController controller = TextEditingController();
+  final FocusNode focusNode = FocusNode();
+  String? _domain;
+
+  /// 서버로 보낼 주소입니다.
+  String get address {
+    final text = controller.text.trim().toLowerCase();
+    if (text.isEmpty || text.contains('@')) return text;
+    return '$text${_domain ?? ''}';
+  }
+
+  bool get isValid => _pattern.hasMatch(address);
+
+  /// 켜 보여 줄 뒷부분입니다.
+  String? get selectedDomain {
+    final text = controller.text.trim().toLowerCase();
+    if (!text.contains('@')) return _domain;
+    return domains.where(text.endsWith).firstOrNull;
+  }
+
+  void pick(String domain) {
+    _domain = domain;
+    final id = controller.text.trim().split('@').first;
+    if (id.isEmpty) {
+      notifyListeners();
+    } else {
+      _write('$id$domain');
+    }
+  }
+
+  /// 앞부분만 적었으면 고른 뒷부분을 붙입니다.
+  void complete() {
+    final domain = _domain;
+    final text = controller.text.trim();
+    if (text.isEmpty || text.contains('@') || domain == null) return;
+    _write('$text$domain');
+  }
+
+  void _write(String text) => controller.value = TextEditingValue(
+    text: text,
+    selection: TextSelection.collapsed(offset: text.length),
+  );
+
+  @override
+  void dispose() {
+    controller.dispose();
+    focusNode.dispose();
+    super.dispose();
+  }
+}
+
+/// 이메일 입력칸과 그 아래의 뒷부분 버튼 셋입니다.
 class MosiEmailField extends StatelessWidget {
   const MosiEmailField({
     super.key,
-    required this.emailController,
-    required this.customDomainController,
-    required this.customDomainFocusNode,
-    required this.emailDomain,
-    required this.isCustomDomain,
-    required this.onDomainChanged,
+    required this.input,
     this.enabled = true,
-    this.showDomain = true,
-    this.trailing,
+    this.showDomains = true,
+    this.invalid = false,
+    this.textInputAction = TextInputAction.next,
+    this.onSubmitted,
   });
 
-  final TextEditingController emailController;
-  final TextEditingController customDomainController;
-  final FocusNode customDomainFocusNode;
-  final String emailDomain;
-  final bool isCustomDomain;
-  final ValueChanged<String?> onDomainChanged;
+  final AuthEmailInput input;
   final bool enabled;
-  final bool showDomain;
-  final Widget? trailing;
-
-  static const _domains = ['gmail.com', 'naver.com', 'daum.net'];
+  final bool showDomains;
+  final bool invalid;
+  final TextInputAction textInputAction;
+  final VoidCallback? onSubmitted;
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => ValueListenableBuilder<TextEditingValue>(
-    valueListenable: emailController,
-    builder: (context, value, _) => LayoutBuilder(
-      builder: (context, constraints) {
-        // 전체 주소를 붙여 넣었다면 실제로 쓰이지 않는 도메인 선택은 숨깁니다.
-        final hasDomain = showDomain && !value.text.contains('@');
-        final domainWidth = (constraints.maxWidth * .48).clamp(120.0, 180.0);
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('email-local-field'),
-                  controller: emailController,
-                  enabled: enabled,
-                  keyboardType: TextInputType.emailAddress,
-                  autocorrect: false,
-                  textAlignVertical: TextAlignVertical.center,
-                  style: mosiFieldTextStyle(
-                    mosiTheme: MosiColorTheme.of(context),
-                  ),
-                  decoration: platformInputDecoration(
-                    context,
-                    hintText: '이메일'.localized,
-                  ),
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return ListenableBuilder(
+      listenable: input,
+      builder: (context, _) {
+        final selected = input.selectedDomain;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            TextField(
+              key: const Key('email-local-field'),
+              controller: input.controller,
+              focusNode: input.focusNode,
+              enabled: enabled,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: textInputAction,
+              autofillHints: const <String>[AutofillHints.email],
+              autocorrect: false,
+              enableSuggestions: false,
+              onSubmitted: onSubmitted == null ? null : (_) => onSubmitted!(),
+              style: platformFieldTextStyle(context, scale: m.scale),
+              decoration: platformInputDecoration(
+                context,
+                hintText: AuthText.emailHint,
+                scale: m.scale,
+                invalid: invalid,
+              ),
+            ),
+            if (showDomains) ...<Widget>[
+              SizedBox(height: m.px(8)),
+              Semantics(
+                container: true,
+                explicitChildNodes: true,
+                label: AuthText.domains,
+                child: Row(
+                  children: <Widget>[
+                    for (final (index, domain)
+                        in AuthEmailInput.domains.indexed) ...<Widget>[
+                      if (index > 0) SizedBox(width: m.px(6)),
+                      Expanded(
+                        // 글자가 긴 주소일수록 넓은 자리를 줍니다.
+                        flex: domain.length,
+                        child: _DomainChip(
+                          domain,
+                          selected: domain == selected,
+                          onPressed: enabled ? () => input.pick(domain) : null,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (hasDomain) ...[
-                const SizedBox(width: 8),
-                SizedBox(
-                  key: const Key('email-domain-block'),
-                  width: domainWidth,
-                  child: PopupMenuButton<String>(
-                    key: const Key('email-domain-menu'),
-                    tooltip: '도메인 목록'.localized,
-                    enabled: enabled,
-                    position: PopupMenuPosition.under,
-                    offset: const Offset(0, 6),
-                    constraints: BoxConstraints.tightFor(width: domainWidth),
-                    onSelected: onDomainChanged,
-                    color: PlatformPaints.resolve(
-                      MosiColorTheme.of(context),
-                      MosiColors.cream,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      side: BorderSide(
-                        color: PlatformPaints.resolve(
-                          MosiColorTheme.of(context),
-                          MosiColors.navy,
-                        ),
-                        width: 2,
-                      ),
-                    ),
-                    itemBuilder: (context) => [
-                      for (final domain in [..._domains, 'custom'])
-                        PopupMenuItem(
-                          value: domain,
-                          child: Text(
-                            domain == 'custom' ? '직접 입력'.localized : '@$domain',
-                            style: MosiFonts.sans(
-                              size: PlatformUiDimensions.text14,
-                              weight:
-                                  (isCustomDomain
-                                      ? domain == 'custom'
-                                      : domain == emailDomain)
-                                  ? FontWeight.w700
-                                  : FontWeight.w400,
-                              color: PlatformPaints.resolve(
-                                MosiColorTheme.of(context),
-                                MosiColors.navy,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                    child: isCustomDomain
-                        ? Builder(
-                            builder: (buttonContext) => TextField(
-                              key: const Key('email-custom-domain-field'),
-                              controller: customDomainController,
-                              focusNode: customDomainFocusNode,
-                              enabled: enabled,
-                              keyboardType: TextInputType.emailAddress,
-                              autocorrect: false,
-                              textAlignVertical: TextAlignVertical.center,
-                              style: mosiFieldTextStyle(
-                                mosiTheme: MosiColorTheme.of(context),
-                              ),
-                              decoration:
-                                  platformInputDecoration(
-                                    context,
-                                    hintText: '직접 입력'.localized,
-                                    suffix: MosiPressSink(
-                                      child: IconButton(
-                                        tooltip: '도메인 목록'.localized,
-                                        onPressed: enabled
-                                            ? () => buttonContext
-                                                  .findAncestorStateOfType<
-                                                    PopupMenuButtonState<String>
-                                                  >()!
-                                                  .showButtonMenu()
-                                            : null,
-                                        icon: const Icon(
-                                          Icons.expand_more_rounded,
-                                          size: 20,
-                                        ),
-                                      ),
-                                    ),
-                                  ).copyWith(
-                                    prefixText: '@',
-                                    suffixIconConstraints: const BoxConstraints(
-                                      minWidth: 36,
-                                      minHeight: 48,
-                                    ),
-                                  ),
-                            ),
-                          )
-                        : Container(
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(
-                              color: PlatformPaints.resolve(
-                                MosiColorTheme.of(context),
-                                MosiColors.cream,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: enabled
-                                    ? PlatformPaints.resolve(
-                                        MosiColorTheme.of(context),
-                                        MosiColors.navy,
-                                      )
-                                    : PlatformPaints.resolve(
-                                        MosiColorTheme.of(context),
-                                        MosiColors.navyFaint,
-                                      ),
-                                width: 2,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    '@$emailDomain',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: MosiFonts.sans(
-                                      size: PlatformUiDimensions.text14,
-                                      weight: FontWeight.w700,
-                                      color: enabled
-                                          ? PlatformPaints.resolve(
-                                              MosiColorTheme.of(context),
-                                              MosiColors.navy,
-                                            )
-                                          : PlatformPaints.resolve(
-                                              MosiColorTheme.of(context),
-                                              MosiColors.navyDim,
-                                            ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.expand_more_rounded,
-                                  size: 16,
-                                  color: PlatformPaints.resolve(
-                                    MosiColorTheme.of(context),
-                                    MosiColors.navy,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                  ),
-                ),
-              ],
-              if (trailing != null) ...[
-                const SizedBox(width: 8),
-                Center(child: trailing!),
-              ],
             ],
-          ),
+          ],
         );
       },
-    ),
-  );
+    );
+  }
 }
 
-//=======================알림 띠==============================
+class _DomainChip extends StatelessWidget {
+  const _DomainChip(
+    this.domain, {
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final String domain;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return Semantics(
+      selected: selected,
+      child: MosiPressable(
+        onPressed: onPressed,
+        semanticLabel: domain,
+        builder: (context, pressed) => AnimatedContainer(
+          duration: MosiMotion.of(context, MosiMotion.state),
+          constraints: BoxConstraints(minHeight: m.px(40)),
+          alignment: Alignment.center,
+          padding: m.insets(left: 4, right: 4),
+          decoration: BoxDecoration(
+            color: selected
+                ? LobbyProtoStyle.primarySoft
+                : LobbyProtoStyle.surface,
+            borderRadius: BorderRadius.circular(m.px(14)),
+            border: Border.all(
+              color: selected
+                  ? LobbyProtoStyle.primary
+                  : LobbyProtoStyle.primaryA(.18),
+              width: 1.5,
+            ),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: MosiText(
+              domain,
+              maxLines: 1,
+              style: LobbyProtoStyle.text(
+                m.px(14),
+                weight: FontWeight.w700,
+                color: selected
+                    ? LobbyProtoStyle.primaryDeep
+                    : LobbyProtoStyle.textBody,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 눈 버튼으로 가렸다 보일 수 있는 비밀번호 입력칸입니다.
+class AuthPasswordField extends StatefulWidget {
+  const AuthPasswordField({
+    super.key,
+    this.fieldKey,
+    this.visibilityKey,
+    required this.label,
+    required this.controller,
+    this.enabled = true,
+    this.invalid = false,
+    this.isNew = false,
+    this.textInputAction = TextInputAction.done,
+    this.onSubmitted,
+  });
+
+  final Key? fieldKey;
+  final Key? visibilityKey;
+  final String label;
+  final TextEditingController controller;
+  final bool enabled;
+  final bool invalid;
+
+  /// 새로 정하는 비밀번호인지입니다. 기기의 비밀번호 제안에 씁니다.
+  final bool isNew;
+  final TextInputAction textInputAction;
+  final VoidCallback? onSubmitted;
+
+  @override
+  State<AuthPasswordField> createState() => _AuthPasswordFieldState();
+}
+
+class _AuthPasswordFieldState extends State<AuthPasswordField> {
+  bool _hidden = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    final onSubmitted = widget.onSubmitted;
+    return MosiLabeledField(
+      label: widget.label,
+      child: TextField(
+        key: widget.fieldKey,
+        controller: widget.controller,
+        enabled: widget.enabled,
+        obscureText: _hidden,
+        textInputAction: widget.textInputAction,
+        autofillHints: <String>[
+          widget.isNew ? AutofillHints.newPassword : AutofillHints.password,
+        ],
+        onSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
+        style: platformFieldTextStyle(context, scale: m.scale),
+        decoration: platformInputDecoration(
+          context,
+          hintText: widget.label,
+          scale: m.scale,
+          invalid: widget.invalid,
+          suffix: Padding(
+            padding: EdgeInsets.only(right: m.px(6)),
+            child: IconButton(
+              key: widget.visibilityKey,
+              tooltip: _hidden ? AuthText.showPassword : AuthText.hidePassword,
+              onPressed: widget.enabled
+                  ? () => setState(() => _hidden = !_hidden)
+                  : null,
+              icon: Icon(
+                _hidden
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                size: m.px(22),
+                color: LobbyProtoStyle.textMuted,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 비밀번호 조건 넷입니다. 채운 조건은 초록으로 켜집니다.
+class AuthPasswordRules extends StatelessWidget {
+  const AuthPasswordRules({super.key, required this.password});
+
+  final String password;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    final met = <bool>[
+      PasswordPolicy.hasMinimumLength(password),
+      PasswordPolicy.hasLetter(password),
+      PasswordPolicy.hasNumber(password),
+      PasswordPolicy.hasSpecialCharacter(password),
+    ];
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: AuthText.rules,
+      child: Wrap(
+        spacing: m.px(14),
+        runSpacing: m.px(6),
+        children: <Widget>[
+          for (final (index, rule) in AuthText.passwordRules.indexed)
+            _Rule(rule, met: met[index]),
+        ],
+      ),
+    );
+  }
+}
+
+class _Rule extends StatelessWidget {
+  const _Rule(this.label, {required this.met});
+
+  final String label;
+  final bool met;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return Semantics(
+      label: '$label, ${met ? AuthText.ruleMet : AuthText.ruleUnmet}',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            width: m.px(16),
+            height: m.px(16),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: met ? LobbyProtoStyle.successText : null,
+              border: Border.all(
+                color: met
+                    ? LobbyProtoStyle.successText
+                    : LobbyProtoStyle.inkA(.34),
+                width: 1.5,
+              ),
+            ),
+            child: met
+                ? Icon(
+                    Icons.check_rounded,
+                    size: m.px(11),
+                    color: LobbyProtoStyle.surface,
+                  )
+                : null,
+          ),
+          SizedBox(width: m.px(5)),
+          MosiText(
+            label,
+            style: LobbyProtoStyle.text(
+              m.px(14),
+              weight: FontWeight.w700,
+              color: met
+                  ? LobbyProtoStyle.successText
+                  : LobbyProtoStyle.textMuted,
+              locale: Localizations.maybeLocaleOf(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+//=======================안내==============================
 enum MosiNoticeTone { error, success, info }
 
+/// 입력 아래의 안내입니다. 오류는 빨간 한 줄, 나머지는 옅은 판입니다.
 class MosiNotice extends StatelessWidget {
   const MosiNotice({
     super.key,
     required this.message,
     this.tone = MosiNoticeTone.error,
-    this.leading,
   });
 
   final String message;
   final MosiNoticeTone tone;
-  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
-    final (bg, border, fg, icon) = switch (tone) {
+    final m = LobbyMetrics.of(context);
+    final error = tone == MosiNoticeTone.error;
+    final (color, background, icon) = switch (tone) {
       MosiNoticeTone.error => (
-        PlatformPaints.resolve(
-          MosiColorTheme.of(context),
-          PlatformPaints.authDangerSoft,
-        ),
-        PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.red),
-        PlatformPaints.resolve(
-          MosiColorTheme.of(context),
-          PlatformPaints.authDanger,
-        ),
+        LobbyProtoStyle.fresh,
+        null,
         Icons.error_outline_rounded,
       ),
       MosiNoticeTone.success => (
-        PlatformPaints.resolve(
-          MosiColorTheme.of(context),
-          PlatformPaints.authSuccessSoft,
-        ),
-        PlatformPaints.resolve(
-          MosiColorTheme.of(context),
-          PlatformPaints.authSuccess,
-        ),
-        PlatformPaints.resolve(
-          MosiColorTheme.of(context),
-          PlatformPaints.authSuccessText,
-        ),
-        Icons.check_rounded,
+        LobbyProtoStyle.successText,
+        LobbyProtoStyle.successSoft,
+        Icons.check_circle_outline_rounded,
       ),
       MosiNoticeTone.info => (
-        PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.cream),
-        PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.navy),
-        PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.navy),
+        LobbyProtoStyle.primaryDeep,
+        LobbyProtoStyle.primaryA(.06),
         Icons.info_outline_rounded,
       ),
     };
     return Semantics(
       liveRegion: true,
       child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: error
+            ? EdgeInsets.zero
+            : m.insets(left: 14, top: 12, right: 14, bottom: 12),
         decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: border, width: 2),
+          color: background,
+          borderRadius: BorderRadius.circular(m.px(16)),
         ),
         child: Row(
-          children: [
-            leading ?? Icon(icon, size: 18, color: fg),
-            const SizedBox(width: 8),
+          children: <Widget>[
+            Icon(icon, size: m.px(error ? 17 : 20), color: color),
+            SizedBox(width: m.px(error ? 6 : 10)),
             Expanded(
-              child: MosiBalancedText(
+              child: MosiText(
                 message,
-                maxLines: 5,
-                style: MosiFonts.sans(
-                  size: PlatformUiDimensions.text13,
-                  weight: FontWeight.w600,
-                  color: fg,
+                style: LobbyProtoStyle.text(
+                  m.px(14),
+                  weight: FontWeight.w700,
+                  height: 1.43,
+                  color: color,
+                  locale: Localizations.maybeLocaleOf(context),
                 ),
               ),
             ),
@@ -1404,129 +739,284 @@ class MosiNotice extends StatelessWidget {
   }
 }
 
-/// '또는' 구분선.
-class MosiOrDivider extends StatelessWidget {
-  const MosiOrDivider({super.key});
+/// 답을 기다리는 동안의 연보라 줄입니다.
+class AuthWaitingStrip extends StatelessWidget {
+  const AuthWaitingStrip(this.label, {super.key});
+
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Divider(
-            color: PlatformPaints.resolve(
-              MosiColorTheme.of(context),
-              PlatformPaints.divider,
-            ),
-            thickness: 2,
-          ),
+    final m = LobbyMetrics.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        constraints: BoxConstraints(minHeight: m.px(44)),
+        padding: m.insets(left: 14, top: 8, right: 14, bottom: 8),
+        decoration: BoxDecoration(
+          color: LobbyProtoStyle.primarySoft,
+          borderRadius: BorderRadius.circular(m.px(16)),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            '또는'.localized,
-            style: MosiFonts.sans(
-              size: PlatformUiDimensions.text13,
-              color: PlatformPaints.resolve(
-                MosiColorTheme.of(context),
-                PlatformPaints.muted,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            const PhoneLoadingDots(size: 7),
+            SizedBox(width: m.px(10)),
+            Flexible(
+              child: MosiText(
+                label,
+                style: LobbyProtoStyle.text(
+                  m.px(15),
+                  weight: FontWeight.w700,
+                  color: LobbyProtoStyle.primaryDeep,
+                  locale: Localizations.maybeLocaleOf(context),
+                ),
               ),
             ),
-          ),
+          ],
         ),
-        Expanded(
-          child: Divider(
-            color: PlatformPaints.resolve(
-              MosiColorTheme.of(context),
-              PlatformPaints.divider,
+      ),
+    );
+  }
+}
+
+/// 메일을 보낸 뒤의 그림·제목·설명·받는 주소입니다.
+class AuthMailSent extends StatelessWidget {
+  const AuthMailSent({
+    super.key,
+    required this.title,
+    required this.body,
+    required this.email,
+    this.emailKey,
+  });
+
+  final String title;
+  final String body;
+  final String email;
+  final Key? emailKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return Column(
+      children: <Widget>[
+        SizedBox(height: m.px(22)),
+        ExcludeSemantics(
+          child: CustomPaint(
+            size: Size(m.px(104), m.px(84)),
+            painter: _MailPainter(
+              envelope: LobbyProtoStyle.primary,
+              line: LobbyProtoStyle.surface,
+              badge: MosiColors.sun,
+              check: LobbyProtoStyle.ink,
             ),
-            thickness: 2,
           ),
         ),
+        SizedBox(height: m.px(18)),
+        MosiText(
+          title,
+          textAlign: TextAlign.center,
+          style: LobbyProtoStyle.text(
+            m.px(22),
+            weight: FontWeight.w900,
+            height: 1.36,
+            letterSpacing: m.px(-.5),
+            locale: Localizations.maybeLocaleOf(context),
+          ),
+        ),
+        SizedBox(height: m.px(6)),
+        AuthBody(body, textAlign: TextAlign.center),
+        if (email.isNotEmpty) ...<Widget>[
+          SizedBox(height: m.px(14)),
+          AuthPill(email, key: emailKey, color: LobbyProtoStyle.ink),
+        ],
       ],
     );
   }
 }
 
-/// 회원가입·프로필 설정을 멈출지 묻습니다. 멈추면 true.
+/// 104×84 시안의 편지 봉투입니다.
+class _MailPainter extends CustomPainter {
+  const _MailPainter({
+    required this.envelope,
+    required this.line,
+    required this.badge,
+    required this.check,
+  });
+
+  final Color envelope;
+  final Color line;
+  final Color badge;
+  final Color check;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 104);
+    Paint stroke(Color color, double width) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(8, 16, 82, 58),
+        const Radius.circular(14),
+      ),
+      Paint()..color = envelope,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(10, 26)
+        ..lineTo(43, 51)
+        ..quadraticBezierTo(49, 55.5, 55, 51)
+        ..lineTo(88, 26),
+      stroke(line, 4),
+    );
+    const center = Offset(87, 19);
+    canvas.drawCircle(center, 17, Paint()..color = line);
+    canvas.drawCircle(center, 13, Paint()..color = badge);
+    canvas.drawPath(
+      Path()
+        ..moveTo(81, 19.5)
+        ..lineTo(85.5, 24)
+        ..lineTo(93.5, 15),
+      stroke(check, 3.4),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MailPainter oldDelegate) =>
+      oldDelegate.envelope != envelope ||
+      oldDelegate.line != line ||
+      oldDelegate.badge != badge ||
+      oldDelegate.check != check;
+}
+
+//=======================버튼==============================
+/// 테두리 없는 글자 버튼입니다. [filled]면 연보라 바탕을 깝니다.
+class AuthTextButton extends StatelessWidget {
+  const AuthTextButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.filled = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    final color = onPressed == null
+        ? LobbyProtoStyle.textMuted
+        : filled
+        ? LobbyProtoStyle.primaryDeep
+        : LobbyProtoStyle.textBody;
+    return MosiPressable(
+      onPressed: onPressed,
+      builder: (context, pressed) => Container(
+        width: double.infinity,
+        constraints: BoxConstraints(minHeight: m.px(48)),
+        alignment: Alignment.center,
+        padding: m.insets(left: 8, right: 8),
+        decoration: BoxDecoration(
+          color: filled || pressed ? LobbyProtoStyle.primaryA(.08) : null,
+          borderRadius: BorderRadius.circular(m.px(16)),
+        ),
+        child: MosiText(
+          label,
+          textAlign: TextAlign.center,
+          style: LobbyProtoStyle.text(
+            m.px(15),
+            weight: FontWeight.w700,
+            color: color,
+            locale: Localizations.maybeLocaleOf(context),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 메일 다시 보내기 버튼입니다. [sentCount]가 늘 때마다 30초를 셉니다.
+class AuthResendButton extends StatefulWidget {
+  const AuthResendButton({
+    super.key,
+    required this.sentCount,
+    required this.onPressed,
+  });
+
+  /// 지금까지 보낸 횟수입니다. 0이면(아직 못 보냈으면) 기다리지 않습니다.
+  final int sentCount;
+  final VoidCallback? onPressed;
+
+  static const int cooldownSeconds = 30;
+
+  @override
+  State<AuthResendButton> createState() => _AuthResendButtonState();
+}
+
+class _AuthResendButtonState extends State<AuthResendButton> {
+  Timer? _timer;
+  int _left = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.sentCount > 0) _start();
+  }
+
+  @override
+  void didUpdateWidget(AuthResendButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.sentCount > oldWidget.sentCount) _start();
+  }
+
+  void _start() {
+    _timer?.cancel();
+    _left = AuthResendButton.cooldownSeconds;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() => _left--);
+      if (_left <= 0) timer.cancel();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AuthTextButton(
+    label: _left > 0 ? AuthText.resendIn(_left) : AuthText.resend,
+    onPressed: _left > 0 ? null : widget.onPressed,
+  );
+}
+
+/// 회원가입·프로필 설정을 멈출지 묻습니다. 멈추면 true입니다.
 Future<bool?> showMosiLeaveDialog(
   BuildContext context, {
   required String title,
   required String message,
-}) {
-  return showMosiDialog<bool>(
-    context: context,
-    builder: (dialogContext) => MosiDialogFrame(
-      width: 320,
-      padding: const EdgeInsets.all(20),
-      radius: 10,
-      shadowOffset: 6,
-      semanticLabel: title,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          MosiBalancedText(
-            title,
-            maxLines: 2,
-            style: MosiFonts.sans(
-              size: PlatformUiDimensions.text18,
-              weight: FontWeight.w700,
-              color: PlatformPaints.resolve(
-                MosiColorTheme.of(context),
-                MosiColors.navy,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          MosiBalancedText(
-            message,
-            maxLines: 5,
-            style: MosiFonts.sans(
-              size: PlatformUiDimensions.text13,
-              color: PlatformPaints.resolve(
-                MosiColorTheme.of(context),
-                MosiColors.muted,
-              ),
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: MosiButton(
-                  label: '계속하기'.localized,
-                  height: PlatformUiDimensions.buttonHeight46,
-                  fontSize: PlatformUiDimensions.buttonFontSize14,
-                  borderWidth: PlatformUiDimensions.buttonBorderWidth2,
-                  expand: true,
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: MosiButton(
-                  label: '중단하기'.localized,
-                  background: PlatformPaints.resolve(
-                    MosiColorTheme.of(context),
-                    MosiColors.white,
-                  ),
-                  foreground: PlatformPaints.resolve(
-                    MosiColorTheme.of(context),
-                    PlatformPaints.authDanger,
-                  ),
-                  height: PlatformUiDimensions.buttonHeight46,
-                  fontSize: PlatformUiDimensions.buttonFontSize14,
-                  borderWidth: PlatformUiDimensions.buttonBorderWidth2,
-                  expand: true,
-                  onPressed: () => Navigator.of(dialogContext).pop(true),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+}) => showLobbyModal<bool>(
+  context: context,
+  builder: (dialogContext) => LobbyModalCard(
+    semanticLabel: title,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        LobbyModalHeading(title: title, message: message),
+        LobbyModalActions(
+          primaryLabel: '계속하기'.localized,
+          onPrimary: () => Navigator.of(dialogContext).pop(false),
+          secondaryLabel: '중단하기'.localized,
+          onSecondary: () => Navigator.of(dialogContext).pop(true),
+        ),
+      ],
     ),
-  );
-}
+  ),
+);

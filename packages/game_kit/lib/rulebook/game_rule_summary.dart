@@ -26,6 +26,7 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_modal.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 
 // ============================================================
@@ -143,10 +144,14 @@ class GameRuleChoice {
     required this.label,
     required this.options,
     this.artHeight,
+    this.link,
   });
 
   final String label;
   final List<GameRuleStep> options;
+
+  /// 칸 사이 동그라미의 글자입니다. 비우면 '또는'입니다.
+  final String? link;
 
   /// 그림 칸 높이를 자리 기본값 대신 씁니다(그림이 큰 게임).
   final double? artHeight;
@@ -678,7 +683,7 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(
+          child: MosiText(
             GameRuleCopy.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -710,7 +715,7 @@ class GameRuleBadge extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: palette.badgeBg, shape: BoxShape.circle),
-      child: Text(
+      child: MosiText(
         '$number',
         style: MosiFonts.sans(
           size: size >= 24 ? 13 : 12,
@@ -910,7 +915,7 @@ class _RuleBodyText extends StatelessWidget {
         final protectedData =
             Localizations.maybeLocaleOf(context)?.languageCode == 'zh'
             ? data
-            : _keepRuleWordsTogether(data);
+            : mosiKeepWords(data);
         final effectiveStyle = DefaultTextStyle.of(
           context,
         ).style.merge(style).copyWith(inherit: false);
@@ -961,7 +966,7 @@ class _RuleBodyText extends StatelessWidget {
             fittedStyle = effectiveStyle.copyWith(fontSize: lower);
           }
         }
-        return Text(
+        return MosiText(
           protectedData,
           style: fittedStyle,
           textAlign: textAlign,
@@ -973,14 +978,6 @@ class _RuleBodyText extends StatelessWidget {
     );
   }
 }
-
-/// 지정 줄 안의 단어를 Flutter가 다시 음절 단위로 나누지 못하게 합니다.
-/// 공백과 줄바꿈은 그대로 두므로 작성자가 고른 줄 경계만 유지됩니다.
-String _keepRuleWordsTogether(String value) => value.splitMapJoin(
-  RegExp(r'\S+'),
-  onMatch: (match) =>
-      match.group(0)!.runes.map(String.fromCharCode).join('\u2060'),
-);
 
 /// ② — '내 차례에는 둘 중 하나' + 선택지 사이 '또는'.
 class _ChoiceBlock extends StatelessWidget {
@@ -1015,7 +1012,9 @@ class _ChoiceBlock extends StatelessWidget {
         cells.add(
           SizedBox(
             height: artHeight,
-            child: Center(child: GameRuleOr(size: orb)),
+            child: Center(
+              child: GameRuleOr(size: orb, label: choice.link),
+            ),
           ),
         );
       }
@@ -1072,13 +1071,18 @@ class _ChoiceBlock extends StatelessWidget {
 
 /// 선택지 사이의 '또는' 동그라미입니다.
 class GameRuleOr extends StatelessWidget {
-  const GameRuleOr({super.key, this.size = 48});
+  const GameRuleOr({super.key, this.size = 48, this.label});
 
   final double size;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
     final palette = GameRuleScope.of(context).palette;
+    // 강조색과 선이 둘 다 어두우면 글자가 묻히므로 번호 글자색을 씁니다.
+    final blends =
+        ThemeData.estimateBrightnessForColor(palette.accent) ==
+        ThemeData.estimateBrightnessForColor(palette.line);
     return Container(
       width: size,
       height: size,
@@ -1088,12 +1092,12 @@ class GameRuleOr extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: palette.line, width: 2),
       ),
-      child: Text(
-        GameRuleCopy.or,
+      child: MosiText(
+        label ?? GameRuleCopy.or,
         style: MosiFonts.sans(
           size: size * .29,
           weight: FontWeight.w700,
-          color: palette.line,
+          color: blends ? palette.badgeFg : palette.line,
         ),
       ),
     );
@@ -1228,7 +1232,7 @@ class GameRuleTip extends StatelessWidget {
             color: scope.palette.line,
             borderRadius: BorderRadius.circular(6),
           ),
-          child: Text(
+          child: MosiText(
             tag,
             style: MosiFonts.sans(
               size: size - 1.5,
@@ -1302,7 +1306,7 @@ class _TutorialButton extends StatelessWidget {
               ),
               const SizedBox(width: 9),
               Flexible(
-                child: Text(
+                child: MosiText(
                   GameRuleCopy.replay,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1350,7 +1354,7 @@ class _OkButton extends StatelessWidget {
               ),
             ],
           ),
-          child: Text(
+          child: MosiText(
             GameRuleCopy.ok,
             style: MosiFonts.sans(
               size: fontSize,

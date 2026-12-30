@@ -6,6 +6,7 @@ import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/models/tiles.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 /// The two fixed hand rows from the phone design. Only the owner's tiles are read.
 class ElevenTileRack extends StatelessWidget {
@@ -113,7 +114,7 @@ class ElevenTileRack extends StatelessWidget {
                     color: ElevenNoirColors.red,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(
+                  child: MosiText(
                     '$order',
                     style: ElevenNoirText.tag(mosiTheme: mosiTheme),
                   ),

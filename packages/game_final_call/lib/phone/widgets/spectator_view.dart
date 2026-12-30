@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 /// 탈락자는 손패를 기다리지 않고 남은 팀의 경기를 관전합니다.
 class FinalCallSpectatorView extends StatelessWidget {
@@ -34,7 +35,7 @@ class FinalCallSpectatorView extends StatelessWidget {
                   ).pick(MosiColorRole.primary, FinalCallColors.violet),
                 ),
                 const SizedBox(height: 12),
-                Text(
+                MosiText(
                   GameLocale.select(
                     ko: '우리 팀 탈락 · 관전 중',
                     en: 'Our team is out · Spectating',
@@ -47,7 +48,7 @@ class FinalCallSpectatorView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                MosiText(
                   waitingForResult
                       ? GameLocale.select(
                           ko: '태블릿에서 최종 결과를 확인해 주세요.',

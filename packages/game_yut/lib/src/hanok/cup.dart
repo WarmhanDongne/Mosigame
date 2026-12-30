@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:game_yut/src/hanok/motion.dart';
+import 'package:game_yut/src/hanok/board_art.dart';
 import 'package:game_yut/src/hanok/render.dart';
-import 'package:game_yut/src/hanok/theme.dart';
+import 'package:game_yut/src/view.dart';
 
 class _CupStick {
   double x = 0, y = 0, z = 0, vx = 0, vy = 0, vz = 0;
@@ -188,11 +189,7 @@ class _YutCupState extends State<YutCup> with SingleTickerProviderStateMixin {
   Future<void> _load() async {
     final skins = [
       for (var i = 0; i < 4; i++)
-        await StickSkin.paint(
-          cap: HanokColors.stickRed,
-          trim: HanokColors.stickGreen,
-          backDo: i == 0,
-        ),
+        await StickSkin.load(YutLook.wood, backDo: i == 0),
     ];
     if (mounted) {
       setState(() => _skins = skins);
@@ -315,11 +312,11 @@ class YutChoiceStick extends StatefulWidget {
     super.key,
     required this.flat,
     required this.sent,
-    required this.cap,
+    required this.team,
   });
   final bool flat;
   final bool sent;
-  final Color cap;
+  final YutTeam? team;
 
   @override
   State<YutChoiceStick> createState() => _YutChoiceStickState();
@@ -345,7 +342,7 @@ class _YutChoiceStickState extends State<YutChoiceStick>
   }
 
   Future<void> _load() async {
-    final skin = await StickSkin.paint(cap: widget.cap);
+    final skin = await StickSkin.load(YutLook.pond, team: widget.team);
     if (!mounted) {
       skin.dispose();
       return;
@@ -358,7 +355,7 @@ class _YutChoiceStickState extends State<YutChoiceStick>
   @override
   void didUpdateWidget(YutChoiceStick old) {
     super.didUpdateWidget(old);
-    if (old.cap != widget.cap) unawaited(_load());
+    if (old.team != widget.team) unawaited(_load());
     final still = MediaQuery.disableAnimationsOf(context);
     if (old.flat != widget.flat) {
       final target = widget.flat ? 0.0 : math.pi;

@@ -14,11 +14,14 @@ import 'package:project00/platform/theme/special_day_theme.dart';
 
 /// 로비·상점 배경음악 경로입니다.
 abstract final class LobbyTracks {
-  static const lobby = 'assets/sounds/lobby_mosigame.m4a';
+  static const lobby = 'assets/sounds/lobby.m4a';
   static const christmasLobby = 'assets/sounds/lobby_christmas.m4a';
   static const newYearLobby = 'assets/sounds/lobby_new_year.m4a';
   static const newYearFireworks = 'assets/sounds/fireworks_new_year.mp3';
   static const store = 'assets/sounds/store.m4a';
+
+  /// 생일인 사람이 들어왔을 때 한 번 나오는 오르골 노래입니다.
+  static const birthday = 'assets/sounds/birthday.mp3';
   static const christmasStore = 'assets/sounds/store_christmas.mp3';
 
   static String lobbyForSeason(SpecialDayThemeData season) =>
@@ -71,6 +74,23 @@ class LobbyMusic extends StatefulWidget {
       music._releaseRetainedRoute();
       rethrow;
     }
+  }
+
+  /// 로비 곡을 작게 깔고 생일 노래를 한 번 틉니다. 돌려준 함수를 부르면 로비 곡이
+  /// 제 크기로 돌아오고, 노래가 남아 있으면 멈춥니다.
+  static VoidCallback playBirthday(BuildContext context) {
+    final sound = SoundEffects.of(context);
+    if (sound == null) return () {};
+    sound.duckBgm(true);
+    unawaited(
+      sound
+          .playSustainedEffect(LobbyTracks.birthday)
+          .catchError((Object error) => debugPrint('생일 노래를 틀지 못했습니다: $error')),
+    );
+    return () {
+      sound.duckBgm(false);
+      unawaited(sound.stopSustainedEffect().catchError((Object _) {}));
+    };
   }
 
   final String track;
@@ -222,7 +242,13 @@ class _LobbyMusicDirector with WidgetsBindingObserver {
     final previous = _playing;
     _playing = want;
     if (want != null && want != previous) {
-      _run(sound.playBgm(want));
+      _run(
+        sound.playBgm(want).catchError((Object error) {
+          // 틀지 못했으면 나오는 중으로 남기지 않아, 다음 기회에 다시 틉니다.
+          if (_playing == want) _playing = null;
+          throw error;
+        }),
+      );
     } else if (want == null && previous != null) {
       _run(sound.stopBgmIfCurrent(previous));
     }

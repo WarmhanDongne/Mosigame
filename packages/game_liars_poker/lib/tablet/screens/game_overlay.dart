@@ -7,7 +7,6 @@ import 'package:game_liars_poker/tablet/widgets/rulebook.dart';
 import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
 import 'package:game_liars_poker/tablet/providers/game_stage.dart';
 import 'package:game_kit/tablet/widgets/game_menu_overlay.dart';
-import 'package:game_liars_poker/gen/assets.gen.dart';
 import 'package:game_kit/models/game_room_context.dart';
 
 // ============================================================
@@ -44,13 +43,10 @@ class LiarsPokerTabletGameOverlay extends StatelessWidget {
       return const SizedBox.expand();
     }
 
-    final icons = Assets.games.liarsPoker.images.icons;
     return TabletGameMenuOverlay(
       visible: true,
-      roleIcon: icons.iconRole.image(fit: BoxFit.contain),
-      settingIcon: icons.iconSetting.image(fit: BoxFit.contain),
-      roleDialogBuilder: (_) => LiarsPokerTabletRulebook(provider: provider),
-      settingDialogBuilder: (_) => TabletGameSettingsDialog(
+      rules: (_) => LiarsPokerTabletRulebook(provider: provider),
+      settings: (_) => TabletGameSettingsDialog(
         provider: provider,
         onRestartGame: onRestartGame,
         onEndGame: onEndGame,

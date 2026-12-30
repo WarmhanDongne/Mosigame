@@ -8,17 +8,17 @@ const localeMap = (ko, en, zhHans, zhHant) => Object.freeze({
 });
 
 const strategyRules = localeMap(
-  "4명이 마주 앉은 둘씩 청팀·홍팀으로 나뉩니다. 매 차례 네 명 모두 무표식 윷 하나의 앞·뒤를 비공개로 골라 동시에 공개하고, 평평한 뒷면 수로 빽도·개·걸·윷·모를 정합니다. 뒷면이 1개면 한 칸 뒤로 가는 빽도입니다. 윷·모가 나오거나 상대 말을 잡으면 한 번 더 합니다. 팀 말 4개 중 2개를 먼저 내보내는 팀이 이깁니다.",
-  "Four players sit face to face in two teams, Blue and Red. Each turn, all four privately choose front or back on one unmarked stick and reveal together. The number of flat backs decides Back-do (1), Gae (2), Geol (3), Yut (4), or Mo (0). Yut, Mo, or a capture gives another turn. The first team to bring two of its four pieces home wins.",
-  "4名玩家对坐，两人一队，分为青队和红队。每回合四人各自秘密选择一根无标记柶的正面或反面，再同时公开。平坦反面的数量决定结果：1个为退道，2个为开，3个为杰，4个为柶，0个为模。掷出柶、模或吃子可再来一次。率先让本队4枚棋子中的2枚到家的一队获胜。",
-  "4名玩家對坐，兩人一隊，分為青隊和紅隊。每回合四人各自秘密選擇一根無標記柶的正面或反面，再同時公開。平坦反面的數量決定結果：1個為退道，2個為開，3個為傑，4個為柶，0個為模。擲出柶、模或吃子可再來一次。率先讓本隊4枚棋子中的2枚到家的一隊獲勝。",
+  "4명이 마주 앉은 둘씩 청팀·홍팀으로 나뉩니다. 매 차례 네 명 모두 무표식 윷 하나의 앞·뒤를 비공개로 골라 동시에 공개하고, 평평한 뒷면 수로 빽도·개·걸·윷·모를 정합니다. 뒷면이 1개면 한 칸 뒤로 가는 빽도입니다. 윷·모가 나오거나 상대 말을 잡으면 한 번 더 합니다. 천국 칸에 멈춘 말은 바로 들어오고, 지옥 칸에 멈춘 말은 처음부터 다시 출발합니다. 팀 말 4개 중 2개를 먼저 내보내는 팀이 이깁니다.",
+  "Four players sit face to face in two teams, Blue and Red. Each turn, all four privately choose front or back on one unmarked stick and reveal together. The number of flat backs decides Back-do (1), Gae (2), Geol (3), Yut (4), or Mo (0). Yut, Mo, or a capture gives another turn. A piece that stops on Heaven goes straight home, and one that stops on Hell starts over. The first team to bring two of its four pieces home wins.",
+  "4名玩家对坐，两人一队，分为青队和红队。每回合四人各自秘密选择一根无标记柶的正面或反面，再同时公开。平坦反面的数量决定结果：1个为退道，2个为开，3个为杰，4个为柶，0个为模。掷出柶、模或吃子可再来一次。停在天堂的棋子直接到家，停在地狱的棋子重新出发。率先让本队4枚棋子中的2枚到家的一队获胜。",
+  "4名玩家對坐，兩人一隊，分為青隊和紅隊。每回合四人各自秘密選擇一根無標記柶的正面或反面，再同時公開。平坦反面的數量決定結果：1個為退道，2個為開，3個為傑，4個為柶，0個為模。擲出柶、模或吃子可再來一次。停在天堂的棋子直接到家，停在地獄的棋子重新出發。率先讓本隊4枚棋子中的2枚到家的一隊獲勝。",
 );
 
 const classicRules = localeMap(
-  "2~4명이 태블릿 네 변에 앉아 각자 말 2개로 겨룹니다. 첫 순서는 무작위입니다. 휴대폰을 흔들다 멈추거나 버튼을 꾹 누르다 떼면 윷 4개가 던져지고, 6초를 넘기면 낙으로 차례를 잃습니다. 윷·모가 나오거나 상대 말을 잡으면 한 번 더 던집니다. 모아 둔 결과와 움직일 말은 휴대폰에서 고릅니다. 모서리나 가운데에 멈춘 말은 다음에 지름길로 갑니다. 말 2개를 먼저 내보낸 순서대로 등수가 정해집니다.",
-  "Two to four players sit around the tablet with two pieces each. The first turn is random. Shake the phone and stop, or press and hold and let go, to throw four sticks. Past six seconds the throw is out and the turn is lost. Yut, Mo, or a capture gives another throw. Pick the result and the piece on your phone. A piece that stops on a corner or the center takes the shortcut next. Players are ranked in the order they bring both pieces home.",
-  "2至4名玩家坐在平板四边，每人2枚棋子。首位随机决定。摇动手机后停下，或长按按钮后松手，即可掷出四根柶；超过6秒算落，失去本回合。掷出柶、模或吃子可再掷一次。在手机上选择要用的结果和棋子。停在角上或中央的棋子下次走捷径。按2枚棋子都到家的先后顺序决定名次。",
-  "2至4名玩家坐在平板四邊，每人2枚棋子。首位隨機決定。搖動手機後停下，或長按按鈕後鬆手，即可擲出四根柶；超過6秒算落，失去本回合。擲出柶、模或吃子可再擲一次。在手機上選擇要用的結果和棋子。停在角上或中央的棋子下次走捷徑。按2枚棋子都到家的先後順序決定名次。",
+  "2~4명이 태블릿 네 변에 앉아 각자 말 2개로 겨룹니다. 첫 순서는 무작위입니다. 휴대폰을 흔들다 멈추거나 버튼을 꾹 누르다 떼면 윷 4개가 던져지고, 3초를 넘기면 낙으로 차례를 잃습니다. 윷·모가 나오거나 상대 말을 잡으면 한 번 더 던집니다. 모아 둔 결과와 움직일 말은 휴대폰에서 고릅니다. 모서리나 가운데에 멈춘 말은 다음에 지름길로 갑니다. 말 2개를 먼저 내보낸 순서대로 등수가 정해집니다.",
+  "Two to four players sit around the tablet with two pieces each. The first turn is random. Shake the phone and stop, or press and hold and let go, to throw four sticks. Past three seconds the throw is out and the turn is lost. Yut, Mo, or a capture gives another throw. Pick the result and the piece on your phone. A piece that stops on a corner or the center takes the shortcut next. Players are ranked in the order they bring both pieces home.",
+  "2至4名玩家坐在平板四边，每人2枚棋子。首位随机决定。摇动手机后停下，或长按按钮后松手，即可掷出四根柶；超过3秒算落，失去本回合。掷出柶、模或吃子可再掷一次。在手机上选择要用的结果和棋子。停在角上或中央的棋子下次走捷径。按2枚棋子都到家的先后顺序决定名次。",
+  "2至4名玩家坐在平板四邊，每人2枚棋子。首位隨機決定。搖動手機後停下，或長按按鈕後鬆手，即可擲出四根柶；超過3秒算落，失去本回合。擲出柶、模或吃子可再擲一次。在手機上選擇要用的結果和棋子。停在角上或中央的棋子下次走捷徑。按2枚棋子都到家的先後順序決定名次。",
 );
 
 const genres = (ko, en, zhHans, zhHant) => localeMap(ko, en, zhHans, zhHant);

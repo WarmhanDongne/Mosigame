@@ -49,8 +49,8 @@ void main() {
             flattenedSlots: transition?.flattenedSlots,
             boardOpen: transition?.boardOpen ?? true,
             onPick: (_) {},
-            onRules: () {},
-            onSettings: () {},
+            rules: (_) => const SizedBox(),
+            settings: (_) => const SizedBox(),
             onRestart: () {},
             onHome: () {},
             resultClock: resultMs == null

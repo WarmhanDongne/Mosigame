@@ -31,6 +31,7 @@ dev_dependencies:
   flutter_gen_runner: ^5.15.0
 flutter:
   assets:
+    - assets/images/character_mood/
     - assets/images/character_move/
     - assets/images/character_top/
     - assets/images/phone_result/

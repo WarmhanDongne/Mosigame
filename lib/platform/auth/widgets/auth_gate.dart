@@ -1,6 +1,4 @@
-import 'package:project00/platform/theme/platform_ui_effects.dart';
 import 'package:project00/platform/theme/platform_ui_dimensions.dart';
-import 'package:project00/platform/theme/platform_paints.dart';
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,6 +7,7 @@ import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:project00/platform/auth/screens/guest_setup_screen.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/auth/models/onboarding_state.dart';
 import 'package:project00/platform/auth/screens/login_screen.dart';
 import 'package:project00/platform/auth/screens/email_verification_screen.dart';
@@ -17,9 +16,14 @@ import 'package:project00/platform/auth/screens/register_screen.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
+import 'package:project00/platform/auth/widgets/auth_landing.dart';
+import 'package:project00/platform/auth/widgets/auth_stage.dart';
 import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
 import 'package:project00/platform/auth/widgets/guest_sign_in_error_view.dart';
 import 'package:project00/platform/home/home.dart';
+import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/notifications/push_notification_host.dart';
 import 'package:project00/platform/analytics/widgets/analytics_consent_ui.dart';
 import 'package:game_kit/template_game.dart';
@@ -98,10 +102,14 @@ class _AuthGateState extends State<AuthGate> {
   int _onboardingGeneration = 0;
   bool _isRestoringAuth = true;
   bool _guestSignInStarted = false;
-  bool _showManualLogin = false;
   bool _wasSignedIn = false;
   int _guestSignInGeneration = 0;
-  String? _guestSignInError;
+  AuthLandingFailure? _guestSignInError;
+
+  /// 자동 게스트 로그인이 실패해 로그인 첫 화면을 보여 주는 중인지입니다. 다시
+  /// 시도하는 동안에도 그 화면에 머뭅니다.
+  bool _guestLoginShown = false;
+  Timer? _guestRetryTimer;
   bool _automaticGuestLaunchLoaded = false;
   bool _automaticGuestLaunchConsumed = false;
   bool _automaticGuestFlowActive = false;
@@ -111,9 +119,6 @@ class _AuthGateState extends State<AuthGate> {
   // 로그인 전에 단계 안내를 보여 줍니다. 이미 쓰던 기기는 그대로입니다.
   bool _firstLaunchGuideSeen = true;
   bool _firstLaunchGuideActive = false;
-
-  /// 안내에서 넘어온 인증 화면이 등장 연출을 한 번 재생할지입니다.
-  bool _authEntranceFromGuide = false;
 
   @override
   void initState() {
@@ -147,6 +152,7 @@ class _AuthGateState extends State<AuthGate> {
     _onboardingGeneration++;
     _emailLinkSubscription?.cancel();
     _onboardingSubscription?.cancel();
+    _guestRetryTimer?.cancel();
     super.dispose();
   }
 
@@ -169,28 +175,26 @@ class _AuthGateState extends State<AuthGate> {
             });
           }
         }
-        if (view is Home || view is AnalyticsConsentGate) {
-          _authEntranceFromGuide = false;
-        }
         return _AuthSurfaceTransition(
           child: KeyedSubtree(
             key: ValueKey(switch (view) {
               Home() || AnalyticsConsentGate() => 'home',
               FirstLaunchGuide() => 'guide',
+              GuestSetupScreen() => 'guest',
+              LoginScreen() => 'login',
+              _GateErrorView() => 'error',
               _ => 'auth',
             }),
-            // 오류 화면은 보라 바탕 + 아래 시트를 직접 그리고, 첫 실행 안내는
-            // 화면 전체를 쓰므로 틀 없이 둡니다.
+            // 로그인·오류·첫 실행 안내·게스트 시작은 화면 전체를 스스로 그립니다.
             child:
                 view is Home ||
                     view is AnalyticsConsentGate ||
                     view is _GateErrorView ||
-                    view is FirstLaunchGuide
+                    view is LoginScreen ||
+                    view is FirstLaunchGuide ||
+                    view is GuestSetupScreen
                 ? view
-                : MosiAuthScaffold(
-                    entrance: _authEntranceFromGuide,
-                    child: MosiAuthTransition(child: view),
-                  ),
+                : MosiAuthScaffold(child: MosiAuthTransition(child: view)),
           ),
         );
       },
@@ -250,22 +254,22 @@ class _AuthGateState extends State<AuthGate> {
       }
       if (!_automaticGuestFlowActive) {
         if (_automaticGuestLaunchConsumed) {
-          return LoginScreen(authService: _resolvedAuthService);
+          return LoginScreen(
+            authService: _resolvedAuthService,
+            onboardingService: _onboardingService,
+          );
         }
         _automaticGuestFlowActive = true;
         unawaited(_consumeAutomaticGuestLaunch());
       }
-      if (_showManualLogin) {
-        return LoginScreen(authService: _resolvedAuthService);
-      }
-      final guestError = _guestSignInError;
-      if (guestError != null) {
-        return GuestSignInErrorView(
-          message: guestError,
-          onRetry: _retryGuestSignIn,
-          onUseExistingAccount: () {
-            setState(() => _showManualLogin = true);
-          },
+      if (_guestLoginShown) {
+        if (_guestSignInError == null) _ensureGuestSignIn();
+        return LoginScreen(
+          authService: _resolvedAuthService,
+          onboardingService: _onboardingService,
+          guestFailure: _guestSignInError,
+          guestBusy: _guestSignInError == null,
+          onGuest: _retryGuestSignIn,
         );
       }
       _ensureGuestSignIn();
@@ -339,6 +343,7 @@ class _AuthGateState extends State<AuthGate> {
       return GuestSetupScreen(
         key: ValueKey('guest-${user.uid}'),
         service: _onboardingService,
+        onCompleted: () => _finishGuestSetup(user.uid),
       );
     }
     if (onboarding == null) {
@@ -383,14 +388,13 @@ class _AuthGateState extends State<AuthGate> {
     _activateFirstLaunchGuideIfNeeded();
     if (user == null) {
       _automaticGuestFlowActive = true;
-      _showManualLogin = false;
       _ensureGuestSignIn();
     }
     if (_firstLaunchGuideActive) return _buildFirstLaunchGuide(context);
     unawaited(_consumeAutomaticGuestLaunch());
     if (user != null) return _buildHome(user);
     if (_guestSignInError != null) {
-      return GuestSignInErrorView.tablet(onRetry: _retryGuestSignIn);
+      return GuestSignInErrorView(onRetry: _retryGuestSignIn);
     }
     return _AppInitializingView(
       key: const ValueKey('automatic-guest-sign-in'),
@@ -412,8 +416,7 @@ class _AuthGateState extends State<AuthGate> {
     if (_wasSignedIn) {
       _wasSignedIn = false;
       _automaticGuestFlowActive = false;
-      _guestSignInStarted = false;
-      _guestSignInError = null;
+      _resetGuestSignIn();
     }
     unawaited(PushDeviceRegistration.clearSignedOutToken());
     _clearOnboardingWatch();
@@ -424,9 +427,14 @@ class _AuthGateState extends State<AuthGate> {
     _wasSignedIn = true;
     _automaticGuestFlowActive = false;
     _guestSignInGeneration++;
+    _resetGuestSignIn();
+  }
+
+  void _resetGuestSignIn() {
+    _guestRetryTimer?.cancel();
     _guestSignInStarted = false;
     _guestSignInError = null;
-    _showManualLogin = false;
+    _guestLoginShown = false;
   }
 
   Widget _buildFirstLaunchGuide(BuildContext context) => FirstLaunchGuide(
@@ -448,7 +456,6 @@ class _AuthGateState extends State<AuthGate> {
     setState(() {
       _firstLaunchGuideActive = false;
       _firstLaunchGuideSeen = true;
-      _authEntranceFromGuide = true;
     });
     unawaited(() async {
       try {
@@ -461,9 +468,7 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   void _ensureGuestSignIn() {
-    if (_guestSignInStarted || _guestSignInError != null || _showManualLogin) {
-      return;
-    }
+    if (_guestSignInStarted || _guestSignInError != null) return;
     _guestSignInStarted = true;
     final generation = ++_guestSignInGeneration;
     scheduleMicrotask(() async {
@@ -471,10 +476,7 @@ class _AuthGateState extends State<AuthGate> {
         await _resolvedAuthService.signInAsGuest();
       } on AuthServiceException catch (error) {
         if (!mounted || generation != _guestSignInGeneration) return;
-        setState(() {
-          _guestSignInStarted = false;
-          _guestSignInError = error.message;
-        });
+        _failGuestSignIn(AuthLandingFailure.from(error));
       }
     });
   }
@@ -515,23 +517,28 @@ class _AuthGateState extends State<AuthGate> {
   void _handleGuestSignInTimeout() {
     if (!_guestSignInStarted || _wasSignedIn || !mounted) return;
     _guestSignInGeneration++;
+    _failGuestSignIn(const AuthLandingFailure());
+  }
+
+  void _failGuestSignIn(AuthLandingFailure failure) {
+    _guestRetryTimer?.cancel();
     setState(() {
       _guestSignInStarted = false;
-      _guestSignInError = GameLocale.select(
-        ko: '게스트 로그인이 지연되고 있습니다. 다시 시도해주세요.',
-        en: 'Guest sign-in is taking too long. Try again.',
-        zhHans: '访客登录时间过长，请重试。',
-        zhHant: '訪客登入時間過長，請重試。',
-      );
+      _guestSignInError = failure;
+      _guestLoginShown = true;
     });
   }
 
   void _retryGuestSignIn() {
     _guestSignInGeneration++;
+    _guestRetryTimer?.cancel();
+    _guestRetryTimer = Timer(
+      _AppInitializingView.timeout,
+      _handleGuestSignInTimeout,
+    );
     setState(() {
       _guestSignInStarted = false;
       _guestSignInError = null;
-      _showManualLogin = false;
     });
   }
 
@@ -574,6 +581,20 @@ class _AuthGateState extends State<AuthGate> {
             setState(() => _onboardingFailed = true);
           },
         );
+  }
+
+  /// 서버가 게스트 가입을 마쳤으면 Firestore 알림이 늦어도 로비를 엽니다.
+  void _finishGuestSetup(String uid) {
+    if (!mounted || _watchedOnboardingUid != uid) return;
+    setState(() {
+      _onboarding = UserOnboarding(
+        uid: uid,
+        status: OnboardingStatus.complete,
+        provider: OnboardingProvider.anonymous,
+      );
+      _onboardingLoaded = true;
+      _onboardingFailed = false;
+    });
   }
 
   /// 저장된 로그인 정보를 복원하지 못하고 멈춘 경우입니다.
@@ -641,9 +662,7 @@ class _AuthGateState extends State<AuthGate> {
     Navigator.of(context).popUntil((route) => route.isFirst);
     setState(() {
       _guestSignInGeneration++;
-      _guestSignInStarted = false;
-      _guestSignInError = null;
-      _showManualLogin = false;
+      _resetGuestSignIn();
       _emailLink = link;
       _emailLinkError = null;
     });
@@ -669,9 +688,8 @@ class _AuthSurfaceTransition extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
-    final violet = MosiColors.resolve(context, MosiColors.violet);
     return ColoredBox(
-      color: violet,
+      color: LobbyProtoStyle.canvasTint,
       child: AnimatedSwitcher(
         duration: reducedMotion ? Duration.zero : MosiTransitions.swap,
         reverseDuration: reducedMotion ? Duration.zero : MosiTransitions.swap,
@@ -782,10 +800,9 @@ class _LegacyRecoveryViewState extends State<_LegacyRecoveryView> {
   }
 }
 
-/// 계정·가입 상태를 불러오지 못했을 때의 화면입니다(시안 07-B).
+/// 계정·가입 상태를 불러오지 못했을 때의 화면입니다.
 ///
-/// 로비와 같은 보라 점무늬 바탕에 노란 느낌표 스티커와 큰 안내를 두고,
-/// 아래 흰 시트에 원인 한 줄과 로그아웃 · 다시 시도 버튼을 나란히 둡니다.
+/// 로그인 첫 화면과 같은 바탕에 까닭 한 줄과 다시 시도·로그아웃을 둡니다.
 class _GateErrorView extends StatelessWidget {
   const _GateErrorView({required this.message, required this.onRetry});
 
@@ -793,225 +810,47 @@ class _GateErrorView extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final violet = MosiColors.resolve(context, MosiColors.violet);
-    final sun = MosiColors.resolve(context, MosiColors.sun);
-    final ink = MosiColors.resolve(context, MosiColors.ink);
-    final navy = MosiColors.resolve(context, MosiColors.navy);
-    final white = MosiColors.resolve(context, MosiColors.white);
-    final cream = MosiColors.resolve(context, MosiColors.cream);
-    final coral = MosiColors.resolve(context, MosiColors.coral);
-    final red = MosiColors.resolve(context, MosiColors.red);
-    return Material(
-      color: violet,
-      child: CustomPaint(
-        painter: _GateDotsPainter(color: white.withValues(alpha: .13)),
-        child: Column(
+  Widget build(BuildContext context) => AuthStage(
+    landing: Builder(
+      builder: (context) {
+        final m = LobbyMetrics.of(context);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: SafeArea(
-                bottom: false,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(28, 48, 28, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ExcludeSemantics(
-                        child: Transform.rotate(
-                          angle: -0.1,
-                          child: Container(
-                            width: 88,
-                            height: 88,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: sun,
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: ink, width: 4),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: navy,
-                                  offset: PlatformUiEffects.shadow0x7,
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              '!',
-                              style: MosiFonts.sans(
-                                size: PlatformUiDimensions.text52,
-                                weight: FontWeight.w800,
-                                color: ink,
-                                height: 1,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      Text(
-                        GameLocale.select(
-                          ko: '계정 상태를\n불러오지 못했어요',
-                          en: 'Couldn’t load\nyour account',
-                          zhHans: '无法加载\n账号状态',
-                          zhHant: '無法載入\n帳號狀態',
-                        ),
-                        style: MosiFonts.sans(
-                          size: PlatformUiDimensions.text30,
-                          weight: FontWeight.w700,
-                          color: white,
-                          height: 1.35,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        GameLocale.select(
-                          ko: '잠깐 연결이 불안했을 수 있어요.\n로그인 정보는 지워지지 않았어요.',
-                          en: 'The connection may have dropped for a moment.\nYou are still signed in.',
-                          zhHans: '可能是网络短暂不稳定。\n登录信息没有被删除。',
-                          zhHant: '可能是網路短暫不穩定。\n登入資訊沒有被刪除。',
-                        ),
-                        style: MosiFonts.sans(
-                          size: PlatformUiDimensions.text15,
-                          color: PlatformPaints.resolve(
-                            MosiColorTheme.of(context),
-                            PlatformPaints.brandSoft,
-                          ),
-                          height: 1.6,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+          children: <Widget>[
+            AuthHeadline(
+              GameLocale.select(
+                ko: '계정 상태를\n불러오지 못했어요',
+                en: 'Couldn’t load\nyour account',
+                zhHans: '无法加载\n账号状态',
+                zhHant: '無法載入\n帳號狀態',
               ),
             ),
-            Container(
-              padding: EdgeInsets.fromLTRB(22, 22, 22, 24 + bottomInset),
-              decoration: BoxDecoration(
-                color: white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                border: Border(top: BorderSide(color: ink, width: 4)),
+            SizedBox(height: m.px(8)),
+            AuthBody(
+              GameLocale.select(
+                ko: '로그인 정보는 지워지지 않았어요',
+                en: 'You are still signed in',
+                zhHans: '登录信息没有被删除',
+                zhHant: '登入資訊沒有被刪除',
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    liveRegion: true,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: cream,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: ink, width: 3),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 10,
-                            height: 10,
-                            margin: const EdgeInsets.only(top: 5),
-                            decoration: BoxDecoration(
-                              color: coral,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: ink, width: 2),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: MosiBalancedText(
-                              message,
-                              maxLines: 4,
-                              style: MosiFonts.sans(
-                                size: PlatformUiDimensions.text13,
-                                weight: FontWeight.w600,
-                                color: navy,
-                                height: 1.45,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 5,
-                        child: MosiButton(
-                          label: '로그아웃'.localized,
-                          expand: true,
-                          height: PlatformUiDimensions.buttonHeight56,
-                          radius: PlatformUiDimensions.buttonRadius14,
-                          shadowOffset:
-                              PlatformUiDimensions.buttonShadowOffset5,
-                          background: PlatformPaints.resolve(
-                            MosiColorTheme.of(context),
-                            MosiColors.white,
-                          ),
-                          foreground: red,
-                          // 누를 때 찾습니다. 빌드할 때 찾으면 Firebase 준비가 늦거나 실패한
-                          // 상황에서 **이 오류 화면 자체가 다시 터집니다.**
-                          onPressed: () =>
-                              unawaited(FirebaseBackend.auth.signOut()),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 8,
-                        child: MosiButton(
-                          label: '다시 시도'.localized,
-                          expand: true,
-                          height: PlatformUiDimensions.buttonHeight56,
-                          fontSize: PlatformUiDimensions.buttonFontSize17,
-                          radius: PlatformUiDimensions.buttonRadius14,
-                          shadowOffset:
-                              PlatformUiDimensions.buttonShadowOffset5,
-                          background: PlatformPaints.resolve(
-                            MosiColorTheme.of(context),
-                            MosiColors.lime,
-                          ),
-                          foreground: ink,
-                          onPressed: onRetry,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+            ),
+            SizedBox(height: m.px(14)),
+            AuthFailureCard(AuthLandingFailure(message: message)),
+            SizedBox(height: m.px(18)),
+            PhonePrimaryButton(label: '다시 시도'.localized, onPressed: onRetry),
+            SizedBox(height: m.px(8)),
+            AuthTextButton(
+              label: '로그아웃'.localized,
+              // 누를 때 찾습니다. 빌드할 때 찾으면 Firebase 준비가 늦거나 실패한
+              // 상황에서 **이 오류 화면 자체가 다시 터집니다.**
+              onPressed: () => unawaited(FirebaseBackend.auth.signOut()),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 로비와 같은 옅은 흰 점무늬입니다.
-class _GateDotsPainter extends CustomPainter {
-  const _GateDotsPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    const gap = 22.0;
-    for (var y = gap / 2; y < size.height; y += gap) {
-      for (var x = gap / 2; x < size.width; x += gap) {
-        canvas.drawCircle(Offset(x, y), 1.8, paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _GateDotsPainter oldDelegate) =>
-      oldDelegate.color != color;
+        );
+      },
+    ),
+  );
 }
 
 /// 앱을 준비하는 동안 보여 주는 화면입니다.
@@ -1098,7 +937,7 @@ class _AppInitializingViewState extends State<_AppInitializingView> {
           MosiLoadingDots(color: white, size: 10),
           if (_isSlow) ...[
             const SizedBox(height: 16),
-            Text(
+            MosiText(
               GameLocale.select(
                 ko: '${widget.step} 중…',
                 en: '${widget.step.localized}…',

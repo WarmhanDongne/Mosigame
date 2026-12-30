@@ -12,6 +12,7 @@ import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -136,7 +137,7 @@ class _GameConnectingOverlayState extends State<GameConnectingOverlay> {
                           MosiPressSink(
                             child: TextButton(
                               onPressed: widget.onRetry,
-                              child: Text('다시 연결하기'.localized),
+                              child: MosiText('다시 연결하기'.localized),
                             ),
                           ),
                         if (widget.onExit != null)
@@ -151,7 +152,7 @@ class _GameConnectingOverlayState extends State<GameConnectingOverlay> {
                                   vertical: 10,
                                 ),
                               ),
-                              child: Text(GameFlowCopy.leaveGame.localized),
+                              child: MosiText(GameFlowCopy.leaveGame.localized),
                             ),
                           ),
                       ],

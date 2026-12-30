@@ -2,7 +2,7 @@ import 'package:flutter/painting.dart';
 
 /// 휴대폰 로비 QR 네모의 치수·시간입니다(디자인 캔버스 390×844 px).
 abstract final class LobbyScannerSpec {
-  static const double size = 300;
+  static const double size = 272;
   static const double radius = 30;
 
   /// 네 모서리 표시입니다.

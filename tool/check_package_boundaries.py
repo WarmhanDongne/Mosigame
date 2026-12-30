@@ -47,6 +47,8 @@ BUNDLED_GAME_PACKAGES = {
     "game_yut",
     "game_russian_roulette",
     "game_eleven",
+    "game_heavy_thirteen",
+    "game_mafia",
 }
 
 REQUIRED_WORKSPACE_PACKAGES = FIXED_APP_PACKAGES | BUNDLED_GAME_PACKAGES

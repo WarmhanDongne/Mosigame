@@ -10,6 +10,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -667,7 +668,7 @@ class _MosiStaggeredTextState extends State<MosiStaggeredText>
       final elapsed = _controller.value * totalMs;
       final color = widget.style.color ?? const Color(0xFF000000);
       final chars = widget.text.characters.toList();
-      return Text.rich(
+      return MosiText.rich(
         TextSpan(
           children: [
             for (var index = 0; index < chars.length; index++)

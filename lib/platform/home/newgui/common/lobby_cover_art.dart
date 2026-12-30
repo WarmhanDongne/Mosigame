@@ -7,13 +7,15 @@ import 'package:game_kit/gen/assets.gen.dart';
 /// 커지는 순간 그림이 튀지 않습니다.
 @immutable
 class LobbyCoverArt {
-  const LobbyCoverArt._({required this.image, required this.preview});
+  const LobbyCoverArt._({required this.image, this.preview});
 
   /// 멈춰 있을 때의 표지 그림입니다.
   final AssetGenImage image;
 
   /// 소리 없이 되풀이되는 미리보기 영상의 asset 경로입니다.
-  final String preview;
+  ///
+  /// 영상이 아직 없는 게임은 null이고, 눌러도 표지 그림이 그대로 커집니다.
+  final String? preview;
 
   /// 표지가 아직 없는 게임은 null이며, 기존 표지를 그대로 씁니다.
   static LobbyCoverArt? of(String gameId) {
@@ -35,7 +37,19 @@ class LobbyCoverArt {
         image: covers.lobbyStrategyYutWebp,
         preview: covers.lobbyStrategyYutMp4,
       ),
+      'heavy_thirteen' => LobbyCoverArt._(image: covers.lobbyHeavyThirteen),
+      'mafia' => LobbyCoverArt._(image: covers.lobbyMafia),
       _ => null,
+    };
+  }
+
+  /// 시작 화면을 가득 채우는 그림입니다. 표지가 없는 게임은 글자 없는 그림을 따로 씁니다.
+  static AssetGenImage? startOf(String gameId) {
+    final covers = Assets.images.covers;
+    return switch (gameId) {
+      'eleven' => covers.startEleven,
+      'liars_poker' => covers.startLiarsPoker,
+      _ => of(gameId)?.image,
     };
   }
 }

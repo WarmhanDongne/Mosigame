@@ -9,6 +9,7 @@ import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 /// 두 가지 셈입니다. 같은 색은 한 장도 되고, 같은 숫자는 두 장부터입니다.
 ({List<FinalCallCard> color, List<FinalCallCard> number}) finalCallSums(
@@ -76,7 +77,7 @@ class FinalCallScoreBar extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
+                MosiText(
                   preview
                       ? FinalCallCopy.ifReplaced
                       : four
@@ -90,7 +91,7 @@ class FinalCallScoreBar extends StatelessWidget {
                     scale: Tween<double>(begin: 1.3, end: 1).animate(animation),
                     child: FadeTransition(opacity: animation, child: child),
                   ),
-                  child: Text(
+                  child: MosiText(
                     GameLocale.select(
                       ko: '${best.score}점',
                       en: '${best.score}',
@@ -174,7 +175,7 @@ class _SumRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Text(label, style: finalCallPopText(15, color: Colors.white)),
+            MosiText(label, style: finalCallPopText(15, color: Colors.white)),
             const SizedBox(width: 8),
             Expanded(
               child: FittedBox(
@@ -197,7 +198,7 @@ class _SumRow extends StatelessWidget {
                               width: 2,
                             ),
                           ),
-                          child: Text(
+                          child: MosiText(
                             '${card.value}',
                             style: finalCallPopText(
                               15,
@@ -212,7 +213,7 @@ class _SumRow extends StatelessWidget {
                 ),
               ),
             ),
-            Text(
+            MosiText(
               sum == 0 ? '-' : '$sum',
               style: finalCallPopText(24, color: Colors.white, height: 1),
             ),

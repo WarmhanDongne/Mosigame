@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/announcements/models/platform_announcement.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
@@ -155,7 +156,7 @@ class _MaintenancePeriod extends StatelessWidget {
               color: LobbyProtoStyle.textBody,
             ),
             SizedBox(width: m.px(spec.messageGap)),
-            Text(
+            MosiText(
               _Text.period,
               style: LobbyProtoStyle.text(
                 m.px(spec.messageSize),
@@ -166,7 +167,7 @@ class _MaintenancePeriod extends StatelessWidget {
             ),
             SizedBox(width: m.px(spec.buttonGap)),
             Expanded(
-              child: Text(
+              child: MosiText(
                 period,
                 key: const Key('platform-announcement-period'),
                 textAlign: TextAlign.end,

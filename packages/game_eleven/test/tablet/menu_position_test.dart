@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
 import 'screen_fixtures.dart';
 
-/// 화면 비율이 1194:834와 달라 시안 둘레에 여백이 생겨도 룰북·설정 버튼은
-/// 실제 화면 오른쪽 위에 붙어야 한다.
+/// 화면 비율이 1194:834와 달라 시안 둘레에 여백이 생겨도 메뉴 버튼은
+/// 실제 화면 위쪽 가장자리에 붙어야 한다.
 void main() {
   const sizes = {
     'iPad Pro 11 (구형)': Size(1194, 834),
@@ -16,20 +15,12 @@ void main() {
     'iPad 9세대 (4:3)': Size(1080, 810),
     'iPad Pro 13 (4:3)': Size(1376, 1032),
   };
-  const padding = EdgeInsets.only(top: 20, right: 12);
 
-  for (final entry in sizes.entries) {
-    testWidgets('${entry.key} 화면에서 메뉴가 오른쪽 위 모서리에 붙는다', (tester) async {
-      final size = entry.value;
+  for (final MapEntry(key: name, value: size) in sizes.entries) {
+    testWidgets('$name 화면에서 메뉴가 위쪽 가장자리에 붙고 규칙과 설정을 연다', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
-      tester.view.padding = FakeViewPadding(
-        top: padding.top,
-        right: padding.right,
-      );
       addTearDown(tester.view.reset);
-      var rules = 0;
-      var settings = 0;
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -38,8 +29,8 @@ void main() {
               screen: ElevenTabletScreen.t04FirstChoosing,
               animate: false,
               onPick: (_) {},
-              onRules: () => rules++,
-              onSettings: () => settings++,
+              rules: (_) => const Text('규칙 창'),
+              settings: (_) => const Text('설정 창'),
               onRestart: () {},
               onHome: () {},
             ),
@@ -48,21 +39,21 @@ void main() {
       );
       await tester.pump();
 
-      final scale = [
-        size.width / 1194,
-        size.height / 834,
-      ].reduce((a, b) => a < b ? a : b);
-      final menu = tester.getRect(
-        find.byKey(const ValueKey('eleven-tablet-menu')),
-      );
-      expect(menu.right, closeTo(size.width - padding.right - 24 * scale, 0.5));
-      expect(menu.top, closeTo(padding.top + 24 * scale, 0.5));
-      expect(menu.width, closeTo(130 * scale, 0.5));
+      final tab = tester.getRect(find.byKey(const ValueKey('game-menu-tab')));
+      expect(tab.top, 0);
+      expect(tab.center.dx, closeTo(size.width * .752, 1));
 
-      await tester.tap(find.byTooltip(ElevenScreenCopy.menuRules));
-      await tester.tap(find.byTooltip(ElevenScreenCopy.menuSettings));
-      expect(rules, 1);
-      expect(settings, 1);
+      for (final (item, dialog) in [('규칙', '규칙 창'), ('설정', '설정 창')]) {
+        await tester.tap(find.text('메뉴'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text(item));
+        await tester.pumpAndSettle();
+        expect(find.text(dialog), findsOneWidget);
+        await tester.tapAt(const Offset(20, 400));
+        await tester.pumpAndSettle();
+        expect(find.text(dialog), findsNothing);
+      }
       expect(tester.takeException(), isNull);
     });
   }

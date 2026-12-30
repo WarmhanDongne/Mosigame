@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:project00/platform/analytics/widgets/analytics_consent_ui.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
@@ -88,7 +89,7 @@ class _LobbyPrivacySectionState extends State<LobbyPrivacySection> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Text(
+                          MosiText(
                             PhoneAccountText.stats,
                             style: LobbyProtoStyle.text(
                               m.px(LobbySheetSpec.rowTitle),
@@ -97,7 +98,7 @@ class _LobbyPrivacySectionState extends State<LobbyPrivacySection> {
                             ),
                           ),
                           SizedBox(height: m.px(3)),
-                          Text(
+                          MosiText(
                             switch (on) {
                               null => '',
                               true => PhoneAccountText.statsOn,
@@ -150,7 +151,7 @@ class LobbyRowButton extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Expanded(
-              child: Text(
+              child: MosiText(
                 label,
                 style: LobbyProtoStyle.text(
                   m.px(LobbySheetSpec.bodyText),

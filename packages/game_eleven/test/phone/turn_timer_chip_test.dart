@@ -30,14 +30,17 @@ Widget _host({
 
 Color _chipColor(WidgetTester tester) {
   final box = tester.widget<Container>(
-    find.ancestor(of: find.byType(Text), matching: find.byType(Container)),
+    find.ancestor(of: find.bySubtype<Text>(), matching: find.byType(Container)),
   );
   return (box.decoration! as BoxDecoration).color!;
 }
 
 double _chipScale(WidgetTester tester) => tester
     .widget<Transform>(
-      find.ancestor(of: find.byType(Text), matching: find.byType(Transform)),
+      find.ancestor(
+        of: find.bySubtype<Text>(),
+        matching: find.byType(Transform),
+      ),
     )
     .transform
     .getMaxScaleOnAxis();
@@ -94,7 +97,7 @@ void main() {
   testWidgets('내 차례가 아니면 칩도 경고도 없다', (tester) async {
     await tester.pumpWidget(_host(now: () => _deadline - 5000, visible: false));
     await _settle(tester);
-    expect(find.byType(Text), findsNothing);
+    expect(find.bySubtype<Text>(), findsNothing);
     expect(find.byType(ElevenTimeWarningFlash), findsNothing);
     await _tearDown(tester);
   });

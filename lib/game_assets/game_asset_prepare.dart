@@ -3,6 +3,7 @@ import 'package:game_kit/core/assets/game_asset_store.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/template_game.dart';
 
 /// 게임 진입 직전에 캐시를 검증하고, 다운로드 게임이면 사용자 진입 동작을
@@ -128,7 +129,7 @@ class _AssetRepairDialog extends StatelessWidget {
                                   width: 2.5,
                                 ),
                               ),
-                              child: Text(
+                              child: MosiText(
                                 GameLocale.select(
                                   ko: '파일 확인 필요',
                                   en: 'Files need attention',

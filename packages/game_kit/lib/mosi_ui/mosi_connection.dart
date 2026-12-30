@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -281,7 +282,7 @@ class MosiConnectionLayout extends StatelessWidget {
         ),
       if (footnote != null) ...[
         const SizedBox(height: 12),
-        Text(
+        MosiText(
           footnote!.localized,
           textAlign: TextAlign.center,
           style: MosiFonts.sans(size: wide ? 14 : 12, color: muted),
@@ -319,7 +320,7 @@ class MosiConnectionTag extends StatelessWidget {
         border: Border.all(color: ink, width: 2),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
+      child: MosiText(
         label.localized,
         style: MosiFonts.sans(
           size: large ? 14 : 12,
@@ -378,7 +379,7 @@ class MosiConnectionStatus extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
+              child: MosiText(
                 text.localized,
                 maxLines: 1,
                 softWrap: false,
@@ -596,7 +597,7 @@ Widget _bubble(String text, {double size = 18, bool grotesk = false}) =>
           bottomLeft: Radius.circular(4),
         ),
       ),
-      child: Text(
+      child: MosiText(
         text,
         style: grotesk
             ? MosiFonts.grotesk(
@@ -642,7 +643,7 @@ class MosiWifiLostScene extends StatelessWidget {
           226,
           52,
           _badge(
-            Text(
+            MosiText(
               '!',
               style: MosiFonts.sans(
                 size: 20,
@@ -765,7 +766,7 @@ class _OfflineTablet extends StatelessWidget {
             child: CustomPaint(painter: _WifiOffPainter()),
           ),
           const SizedBox(height: 8),
-          Text(
+          MosiText(
             label,
             style: MosiFonts.grotesk(
               size: 11,
@@ -1119,7 +1120,7 @@ class MosiReturnTableScene extends StatelessWidget {
               border: Border.all(color: MosiColors.ink, width: 2),
               borderRadius: BorderRadius.circular(999),
             ),
-            child: Text(
+            child: MosiText(
               seatLabel.localized,
               textAlign: TextAlign.center,
               style: MosiFonts.sans(
@@ -1238,7 +1239,7 @@ class MosiPlayerWaitScene extends StatelessWidget {
               border: Border.all(color: MosiColors.ink, width: 3),
               borderRadius: BorderRadius.circular(999),
             ),
-            child: Text(
+            child: MosiText(
               badge.localized,
               textAlign: TextAlign.center,
               style: MosiFonts.sans(
@@ -1259,7 +1260,7 @@ class MosiPlayerWaitScene extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
+              MosiText(
                 '$seconds',
                 style: MosiFonts.grotesk(
                   size: 44,
@@ -1269,7 +1270,7 @@ class MosiPlayerWaitScene extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              Text(
+              MosiText(
                 GameLocale.select(ko: '초', en: 'sec', zhHans: '秒', zhHant: '秒'),
                 style: MosiFonts.sans(
                   size: 18,
@@ -1284,7 +1285,7 @@ class MosiPlayerWaitScene extends StatelessWidget {
           left: 0,
           right: 0,
           top: 342,
-          child: Text(
+          child: MosiText(
             caption.localized,
             textAlign: TextAlign.center,
             style: MosiFonts.sans(size: 13, color: MosiColors.lilac),

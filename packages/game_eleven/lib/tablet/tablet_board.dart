@@ -40,6 +40,7 @@ import 'package:game_eleven/tablet/src/draw_to_game_clock.dart';
 import 'package:game_eleven/tablet/src/phase_clock.dart';
 import 'package:game_eleven/tablet/src/sound_cues.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 part 'src/board_state.dart';
 
@@ -60,43 +61,6 @@ class ElevenTabletGame extends ConsumerStatefulWidget {
   @override
   ConsumerState<ElevenTabletGame> createState() => _ElevenTabletGameState();
 }
-
-/// 실제 태블릿 메뉴와 검수 캡처가 같은 규칙 창을 엽니다.
-/// 휴대폰과 같은 규칙 요약판(룰북 B안)을 딤 .86 위 가운데에 엽니다. 예전 마크다운
-/// 룰북([ElevenScreenCopy.rulebookMarkdown]) 문구는 남겨 둡니다.
-/// [provider]를 주면 '게임 설명 다시 보기'(1분 요약 튜토리얼)가 함께 보입니다.
-Future<void> showElevenTabletRules(
-  BuildContext context, {
-  GameRoomContext? provider,
-}) => showDialog<void>(
-  context: context,
-  barrierColor: elevenRuleBarrier,
-  builder: (_) => Align(
-    child: Material(
-      type: MaterialType.transparency,
-      child: UsageTelemetryView.rulebook(
-        gameId: 'eleven',
-        device: 'tablet',
-        child: ElevenTabletRuleSummary(provider: provider),
-      ),
-    ),
-  ),
-);
-
-/// 실제 태블릿 메뉴와 검수 캡처가 같은 설정 창을 엽니다.
-Future<void> showElevenTabletSettings(
-  BuildContext context, {
-  required GameRoomContext provider,
-  required VoidCallback onRestartGame,
-  required VoidCallback onEndGame,
-}) => showDialog<void>(
-  context: context,
-  builder: (_) => TabletGameSettingsDialog(
-    provider: provider,
-    onRestartGame: onRestartGame,
-    onEndGame: onEndGame,
-  ),
-);
 
 /// 단계별 머리 문구입니다. 화면 교체 지점은 board_state의 build입니다.
 (String title, String subtitle) elevenTabletHeadline(

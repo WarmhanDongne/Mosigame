@@ -17,6 +17,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_russian_roulette/game_sounds.dart';
 import 'package:game_russian_roulette/src/stage.dart';
@@ -164,7 +165,7 @@ class RussianRouletteTutorial extends GameTutorial {
   );
 
   @override
-  Widget buildAutoEndSlogan(BuildContext context) => Text.rich(
+  Widget buildAutoEndSlogan(BuildContext context) => MosiText.rich(
     TextSpan(
       children: [
         TextSpan(
@@ -216,7 +217,7 @@ class RussianRouletteTutorial extends GameTutorial {
       body: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
+          MosiText(
             _t('총구가 누구를 겨누는지', 'Always check who', '一定要看清枪口', '一定要看清槍口'),
             textAlign: TextAlign.center,
             style: RouletteType.body(
@@ -231,7 +232,7 @@ class RussianRouletteTutorial extends GameTutorial {
           Container(
             color: MosiColorTheme.of(context).pick(MosiColorRole.primary, _red),
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(
+            child: MosiText(
               _t('꼭 확인하세요', 'the gun is aiming at', '对准了谁', '對準了誰'),
               style: RouletteType.body(
                 30,
@@ -497,7 +498,7 @@ class _Winner extends StatelessWidget {
       final chip = Container(
         color: MosiColorTheme.of(context).pick(MosiColorRole.text, _ink),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-        child: Text(
+        child: MosiText(
           _t('최후의 1인', 'Last one standing', '最后的1人', '最後的1人'),
           style: RouletteType.display(
             34,
@@ -557,7 +558,7 @@ class _ShieldDemo extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              MosiText(
                 title,
                 style: RouletteType.display(
                   18,
@@ -598,7 +599,7 @@ class _ShieldDemo extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
+              MosiText(
                 foot,
                 textAlign: TextAlign.center,
                 style: RouletteType.body(
@@ -1005,7 +1006,7 @@ class _IntroVisual extends StatelessWidget {
                       context,
                     ).pick(MosiColorRole.primary, _red),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Text(
+                    child: MosiText(
                       _t('+1칸', '+1 seat', '+1格', '+1格'),
                       style: RouletteType.display(
                         24,
@@ -1079,7 +1080,7 @@ class _IntroVisual extends StatelessWidget {
                           width: 3,
                         ),
                       ),
-                      child: Text(
+                      child: MosiText(
                         _t(
                           '2턴 연속 사용 불가',
                           'Not two turns in a row',
@@ -1251,7 +1252,7 @@ class _Buttons extends StatelessWidget {
                           width: 2,
                         ),
                       ),
-                      child: Text(
+                      child: MosiText(
                         _t('자동 선택', 'Auto pick', '自动选择', '自動選擇'),
                         style: RouletteType.display(
                           16,
@@ -1271,7 +1272,7 @@ class _Buttons extends StatelessWidget {
             fade: _ms(300),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
+              child: MosiText(
                 desc,
                 style: RouletteType.display(
                   18,
@@ -1331,7 +1332,7 @@ class _RrActionBox extends StatelessWidget {
                   ).pick(MosiColorRole.surface, _cream),
           ),
           const SizedBox(height: 6),
-          Text(
+          MosiText(
             label,
             textAlign: TextAlign.center,
             style: RouletteType.display(
@@ -1421,7 +1422,7 @@ class _RrSkip extends StatelessWidget {
             width: 4,
           ),
         ),
-        child: Text(
+        child: MosiText(
           on
               ? _t('건너뛰기 취소', 'Cancel skip', '取消跳过', '取消跳過')
               : _t('건너뛰기', 'Skip', '跳过', '跳過'),

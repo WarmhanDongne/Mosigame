@@ -14,6 +14,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_modal.dart';
 import 'package:video_player/video_player.dart';
 import 'package:game_kit/game_assets.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -112,7 +113,7 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
               children: [
                 Row(
                   children: [
-                    Text(
+                    MosiText(
                       '게임 규칙'.localized,
                       style: MosiFonts.sans(
                         size: 34,
@@ -132,7 +133,7 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                           color: theme.deep,
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: Text(
+                        child: MosiText(
                           widget.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -150,7 +151,7 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                 _RuleVideo(videoUrl: widget.videoUrl, theme: theme),
                 const SizedBox(height: 16),
                 if (widget.cards.isNotEmpty) ...[
-                  Text(
+                  MosiText(
                     '카드'.localized,
                     style: MosiFonts.sans(
                       size: 15,
@@ -176,7 +177,7 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                     ),
                   ),
                 ] else if (widget.cardImages.isNotEmpty) ...[
-                  Text(
+                  MosiText(
                     '카드'.localized,
                     style: MosiFonts.sans(
                       size: 15,
@@ -257,7 +258,7 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                                       width: 2,
                                     ),
                                   ),
-                                  child: Text(
+                                  child: MosiText(
                                     item.title,
                                     style: MosiFonts.sans(
                                       size: 13,
@@ -302,7 +303,7 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            MosiText(
                               '${(_page + 1).toString().padLeft(2, '0')} / '
                               '${_pages.length.toString().padLeft(2, '0')}',
                               style: MosiFonts.grotesk(
@@ -312,7 +313,7 @@ class _TabletGameRulebookDialogState extends State<TabletGameRulebookDialog> {
                               ),
                             ),
                             const SizedBox(height: 10),
-                            Text(
+                            MosiText(
                               page.title,
                               style: MosiFonts.sans(
                                 size: 28,
@@ -612,7 +613,7 @@ class _RuleVideoState extends State<_RuleVideo> {
                     color: const Color(0xA6000000),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(
+                  child: MosiText(
                     label,
                     style: MosiFonts.sans(
                       size: 12,

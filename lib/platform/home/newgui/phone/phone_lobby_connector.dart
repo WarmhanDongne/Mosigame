@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
@@ -7,6 +8,9 @@ import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
+import 'package:project00/platform/home/collection/lobby_birthday.dart';
+import 'package:project00/platform/home/newgui/common/lobby_welcome_strings.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_my_games_sheet.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_account_sheet.dart';
@@ -22,7 +26,7 @@ import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/localization/locale_settings.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
-import 'package:project00/platform/profile/widgets/phone_profile_setup_dialog.dart';
+import 'package:project00/platform/profile/services/phone_profile_setup.dart';
 import 'package:project00/platform/theme/lobby_enter_button_tokens.dart';
 
 /// 시안 휴대폰 화면을 실제 방 입장·프로필에 연결합니다.
@@ -41,7 +45,13 @@ class NewGuiPhoneLobby extends StatefulWidget {
     this.requireProfileSetup = false,
     this.onProfileSetupDone,
     this.scanMemory,
+    this.readUser,
+    this.collection,
   });
+
+  /// 테스트에서 Firebase 대신 쓸 계정과 기록입니다.
+  final User? Function()? readUser;
+  final PhoneCollectionSession? collection;
 
   /// 마지막으로 쓴 QR입니다. 로비가 다시 그려져도 남도록 바깥이 가집니다.
   final PhoneScanMemory? scanMemory;
@@ -78,30 +88,53 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
   bool _cameraReady = false;
   bool _profileOpen = false;
   bool _profileRequired = false;
+
+  /// 처음 정하는 닉네임입니다. 빈칸에서 시작하고, 정하다 앱을 껐으면 그때 적은
+  /// 이름부터 이어서 보여 줍니다.
+  String _setupNickname = '';
+
+  /// 서버가 내 것으로 잡아 준 닉네임입니다. 그대로 두면 다시 확인하지 않습니다.
+  String? _reservedNickname;
+
+  /// 처음 정한 프로필입니다. 서버가 받을 때까지 화면은 이 값을 보여 줍니다.
+  PhoneProfileDraft? _setupDraft;
+  String? _setupError;
+  bool _sendingSetup = false;
   String? _enterError;
   bool _enterCheckCode = false;
   String _nickname = '';
   String _characterId = defaultRoomCharacterId;
-  late final PhoneCollectionSession _collection = PhoneCollectionSession(
-    authService: widget.authService,
-  );
+  late final PhoneCollectionSession _collection =
+      widget.collection ??
+      PhoneCollectionSession(authService: widget.authService);
+  bool _loadStarted = false;
 
   @override
   void initState() {
     super.initState();
+    // 서버를 읽기 전에 방에 들어가도 이름이 비지 않게, 기기에 있는 이름부터 씁니다.
+    _nickname = _resolveNickname(_user, ProfileUpdateController.instance);
+    _characterId = ProfileUpdateController.instance.characterIdFor(_user?.uid);
     _collection.collection.addListener(_onCollection);
-    unawaited(_loadProfile());
+    _collection.games.addListener(_onCollection);
     unawaited(_prepareCamera());
-    if (widget.requireProfileSetup) {
-      _profileOpen = true;
-      _profileRequired = true;
-    }
+    if (widget.requireProfileSetup) _openSetup();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 게임 이름에 쓸 언어는 initState에서 읽을 수 없어 여기서 한 번만 시작합니다.
+    if (_loadStarted) return;
+    _loadStarted = true;
+    unawaited(_loadProfile());
   }
 
   @override
   void dispose() {
     _enterTimer?.cancel();
     _collection.collection.removeListener(_onCollection);
+    _collection.games.removeListener(_onCollection);
     _collection.dispose();
     super.dispose();
   }
@@ -114,11 +147,53 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
   void didUpdateWidget(NewGuiPhoneLobby oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.requireProfileSetup && !oldWidget.requireProfileSetup) {
-      setState(() {
-        _profileOpen = true;
-        _profileRequired = true;
-      });
+      setState(_openSetup);
     }
+  }
+
+  /// 두 단계 설정 창을 엽니다. 다 정할 때까지 닫을 수 없습니다.
+  void _openSetup() {
+    _profileOpen = true;
+    _profileRequired = true;
+    if (_setupNickname.isEmpty) unawaited(_resumeNickname());
+  }
+
+  Future<void> _resumeNickname() async {
+    final user = _user;
+    if (user == null) return;
+    final nickname = await PhoneProfileSetup.unfinishedNickname(user.uid);
+    if (!mounted || nickname.isEmpty || _setupNickname.isNotEmpty) return;
+    setState(() => _setupNickname = nickname);
+  }
+
+  /// '다음'을 눌렀을 때 다른 사람이 쓰는 닉네임인지 서버에 확인합니다. 쓸 수 있으면
+  /// 서버가 바로 내 것으로 잡아 두고, 아니면 보여 줄 까닭을 돌려줍니다.
+  Future<String?> _checkNickname(String nickname) async {
+    _setupNickname = nickname;
+    final user = _user;
+    if (user == null || nickname == _reservedNickname) return null;
+    await PhoneProfileSetup.begin(user.uid, nickname);
+    try {
+      await _auth.updateProfile(
+        nickname: nickname,
+        nicknameChanged: true,
+        profileCharacterId: _characterId,
+      );
+      _reservedNickname = nickname;
+      return null;
+    } on Object catch (error) {
+      return _setupMessage(error);
+    }
+  }
+
+  String _setupMessage(Object error) {
+    if (error is! AuthServiceException ||
+        ProfileUpdateController.instance.shouldAutoRetry(error)) {
+      return PhoneNicknameText.unreachable;
+    }
+    return error.code == 'already-exists'
+        ? PhoneNicknameText.taken
+        : error.message.localized;
   }
 
   /// 오른쪽 위 얼굴을 눌렀습니다. 프로필을 아직 정하지 않았으면 두 단계
@@ -127,18 +202,24 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
     final needsSetup = await PhoneProfileSetup.needsSetup(_user);
     if (!mounted) return;
     if (needsSetup) {
-      setState(() => _profileOpen = true);
+      setState(_openSetup);
       return;
     }
     await showPhoneAccountSheet(
       context,
       authService: _auth,
       characters: _collection.collection.value.selectable,
+      birthday: _birthday,
+      onSaveBirthday: _user == null ? null : _collection.saveBirthday,
     );
     if (mounted) await _loadProfile();
   }
 
+  LobbyBirthday? get _birthday =>
+      _setupDraft?.birthday ?? _collection.collection.value.birthday;
+
   User? get _user {
+    if (widget.readUser case final read?) return read();
     try {
       return FirebaseBackend.auth.currentUser;
     } on Object {
@@ -150,14 +231,42 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
   /// 저장된 닉네임과 캐릭터를 읽어 화면에 보여 줍니다.
   Future<void> _loadProfile() async {
     final user = _user;
-    unawaited(_collection.collection.refresh(user?.uid));
+    final collected = _collection.collection.refresh(user?.uid);
+    _collection.loadGames(Localizations.maybeLocaleOf(context));
     final updates = ProfileUpdateController.instance;
-    await updates.ensureLoaded(user?.uid);
+    final draft = user == null
+        ? null
+        : await PhoneProfileSetup.pending(user.uid);
+    final unsaved = draft?.profileSaved ?? true ? null : draft;
+    // 서버가 아직 모르는 프로필이면 서버에서 읽을 것이 없습니다.
+    if (unsaved == null) await updates.ensureLoaded(user?.uid);
     if (!mounted) return;
     setState(() {
-      _nickname = _resolveNickname(user, updates);
-      _characterId = updates.characterIdFor(user?.uid);
+      _setupDraft = draft;
+      _nickname = unsaved?.nickname ?? _resolveNickname(user, updates);
+      _characterId = unsaved?.characterId ?? updates.characterIdFor(user?.uid);
     });
+    // 지난번에 서버까지 가지 못한 설정이 있으면 이어서 보냅니다.
+    if (user != null && draft != null) unawaited(_sendSetup(user, draft));
+    await collected;
+    await _celebrate();
+  }
+
+  /// 생일 축하는 홈에 있고 다른 창이 없을 때만 띄웁니다.
+  Future<void> _celebrate() async {
+    if (!mounted ||
+        _profileOpen ||
+        _entering ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return;
+    }
+    await _collection.celebrate(
+      context,
+      uid: _user?.uid,
+      guest: _user?.isAnonymous ?? true,
+      nickname: _nickname,
+      characterId: _characterId,
+    );
   }
 
   String _resolveNickname(User? user, ProfileUpdateController updates) {
@@ -197,6 +306,15 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
     ),
   );
 
+  void _openMyGames() => unawaited(
+    _collection.openMyGames(
+      context,
+      uid: _user?.uid,
+      nickname: _nickname,
+      onUsed: _onCharacterUsed,
+    ),
+  );
+
   Future<void> _prepareCamera() async {
     final needsSetup = await PhoneProfileSetup.needsSetup(_user);
     if (mounted && !needsSetup) setState(() => _cameraReady = true);
@@ -208,9 +326,11 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
     if (open != true || !mounted) return;
     final opened = await CameraSettingsService.open();
     if (opened || !mounted) return;
-    ScaffoldMessenger.of(
+    MosiAlert.show(
       context,
-    ).showSnackBar(SnackBar(content: Text(PhoneLobbyText.cameraSettingsHint)));
+      PhoneLobbyText.cameraSettingsHint,
+      kind: MosiAlertKind.failed,
+    );
   }
 
   /// 방 코드를 확인하고 저장된 프로필로 바로 들어갑니다. [source]는 QR과 직접
@@ -289,27 +409,89 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
     });
   }
 
-  Future<void> _saveProfile(String nickname, String characterId) async {
+  Future<void> _saveProfile(
+    String nickname,
+    String characterId,
+    LobbyBirthday? birthday,
+  ) async {
     final user = _user;
-    final ownerUid = user?.uid;
+    final draft = PhoneProfileDraft(
+      nickname: nickname,
+      characterId: characterId,
+      birthday: birthday,
+    );
     setState(() {
       _nickname = nickname;
       _characterId = characterId;
+      _setupDraft = draft;
+      _setupError = null;
       _profileOpen = false;
       _profileRequired = false;
       _cameraReady = true;
     });
     widget.onProfileSetupDone?.call();
-    if (ownerUid == null || ownerUid.isEmpty) return;
-    final draft = PendingProfileUpdate(
-      ownerUid: ownerUid,
-      nickname: nickname,
-      nicknameChanged: true,
-      profileCharacterId: characterId,
+    if (user == null) return;
+    // 서버를 기다리지 않고 먼저 기기에 적습니다. 그래야 저장이 늦거나 끊겨도 이미
+    // 정한 프로필을 다시 묻지 않습니다.
+    await PhoneProfileSetup.remember(user.uid, draft);
+    await _sendSetup(user, draft);
+  }
+
+  /// 처음 정한 프로필과 생일을 서버로 보냅니다. 연결이 끊기면 다시 보내고, 앱을
+  /// 껐다 켜도 [_loadProfile]이 이어서 보냅니다.
+  Future<void> _sendSetup(User user, PhoneProfileDraft draft) async {
+    if (_sendingSetup) return;
+    _sendingSetup = true;
+    try {
+      if (!draft.profileSaved) {
+        await ProfileUpdateController.instance.saveUntilDone(
+          PendingProfileUpdate(
+            ownerUid: user.uid,
+            nickname: draft.nickname,
+            nicknameChanged: true,
+            profileCharacterId: draft.characterId,
+          ),
+          service: _auth,
+        );
+        await PhoneProfileSetup.remember(user.uid, draft.onlyBirthday);
+        unawaited(user.reload().catchError((_) {}));
+      }
+      await _sendBirthday(user.uid, draft.birthday);
+    } on AuthServiceException catch (error) {
+      // 로그아웃으로 끊긴 저장은 다음에 이어서 보냅니다.
+      if (error.code == 'cancelled') return;
+      await PhoneProfileSetup.reject(user.uid);
+      if (!mounted) return;
+      setState(() {
+        _setupDraft = null;
+        _setupError = _setupMessage(error);
+        _setupNickname = draft.nickname;
+        _reservedNickname = null;
+        _openSetup();
+      });
+    } on Object catch (error) {
+      debugPrint('처음 정한 프로필을 보내지 못했습니다: $error');
+    } finally {
+      _sendingSetup = false;
+    }
+  }
+
+  /// 생일은 선택이라 저장하지 못해도 시작을 막지 않고 알리기만 합니다.
+  Future<void> _sendBirthday(String uid, LobbyBirthday? birthday) async {
+    final saved = birthday == null
+        ? LobbyBirthdaySave.done
+        : await _collection.saveBirthday(birthday);
+    // 닿지 못한 생일은 남겨 두고 다음에 홈으로 돌아왔을 때 다시 보냅니다.
+    if (saved != LobbyBirthdaySave.failed) await PhoneProfileSetup.finish(uid);
+    if (!mounted) return;
+    if (saved != LobbyBirthdaySave.failed) setState(() => _setupDraft = null);
+    if (birthday == null) return;
+    if (saved == LobbyBirthdaySave.done) return _celebrate();
+    MosiAlert.show(
+      context,
+      LobbyBirthdayText.failed,
+      kind: MosiAlertKind.failed,
     );
-    await ProfileUpdateController.instance.save(draft, service: _auth);
-    await PhoneProfileSetup.markDone(ownerUid);
-    unawaited(user?.reload().catchError((_) {}) ?? Future<void>.value());
   }
 
   @override
@@ -318,7 +500,7 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
     return PhoneLobbyPrototype(
       step: _step,
       players: const <LobbyPlayerView>[],
-      nickname: _nickname,
+      nickname: _profileRequired ? _setupNickname : _nickname,
       characterId: _characterId,
       languageCode: settings?.language.name,
       enterStatus: widget.busy && _enter == PhoneEnterStatus.idle
@@ -327,6 +509,7 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
       enterError: _enterError,
       enterCheckCode: _enterCheckCode,
       showProfile: _profileOpen,
+      profileError: _setupError,
       profileRequired: _profileRequired,
       scanner: PhoneScannerView(
         enabled:
@@ -362,8 +545,15 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
       onCloseProfile: () {
         if (!_profileRequired) setState(() => _profileOpen = false);
       },
-      onSaveProfile: (nickname, characterId) =>
-          unawaited(_saveProfile(nickname, characterId)),
+      onCheckNickname: _checkNickname,
+      onSaveProfile: (nickname, characterId, birthday) =>
+          unawaited(_saveProfile(nickname, characterId, birthday)),
+      birthday: _birthday,
+      myGames: PhoneMyGames(
+        _collection.collection.value,
+        _collection.games.value,
+      ).mine,
+      onOpenMyGames: _openMyGames,
       onLanguage: (option) => unawaited(
         settings?.save(option.language, settings.region) ??
             Future<bool>.value(false),

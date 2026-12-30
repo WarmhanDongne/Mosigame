@@ -5,7 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
-import 'package:game_kit/mosi_ui/mosi_connection_band.dart';
+import 'package:game_kit/mosi_ui/mosi_connection_alert.dart';
 import 'package:game_kit/recovery/models/game_recovery_context.dart';
 import 'package:game_kit/recovery/models/room_session_identity.dart';
 import 'package:game_kit/recovery/services/controller_room_session_store.dart';
@@ -1235,7 +1235,7 @@ void main() {
 
     expect(provider.players.single.isConnected, true);
     expect(find.textContaining('연결을 복구하지 못했어요'), findsNothing);
-    expect(find.byType(MosiConnectionBand), findsNothing);
+    expect(find.byType(MosiConnectionAlert), findsNothing);
   });
 
   test(

@@ -268,7 +268,7 @@ class _TopBarPreviewState extends State<_TopBarPreview> {
               onSelect: (value) => _set(() => _selected = value),
               onSubmit: () {},
               onExit: () {},
-              onRules: () {},
+              rules: (_) => const SizedBox(),
             ),
           ),
         ],

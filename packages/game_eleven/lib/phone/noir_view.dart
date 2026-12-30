@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:game_kit/phone/widgets/game_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_eleven/game_copy.dart';
@@ -14,9 +15,9 @@ import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
 import 'package:game_eleven/shared/widgets/noir_crown.dart';
 import 'package:game_eleven/shared/widgets/noir_dashed_box.dart';
-import 'package:game_eleven/shared/widgets/noir_icons.dart';
 import 'package:game_eleven/shared/widgets/noir_stage.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 /// The 844×390 design surface, scaled as a whole for smaller landscape phones.
 class ElevenPhoneNoirView extends StatelessWidget {
@@ -46,7 +47,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
     required this.onSelect,
     required this.onSubmit,
     required this.onExit,
-    required this.onRules,
+    required this.rules,
     this.turnProgress = 1,
     this.selectionProgress = 1,
     this.endProgress = 1,
@@ -61,7 +62,9 @@ class ElevenPhoneNoirView extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final VoidCallback onSubmit;
   final VoidCallback onExit;
-  final VoidCallback onRules;
+
+  /// 메뉴에서 여는 규칙 화면입니다.
+  final WidgetBuilder rules;
   final double turnProgress;
   final double selectionProgress;
   final double endProgress;
@@ -272,7 +275,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
     double size,
     TextStyle letterStyle,
   ) => characterId.isEmpty
-      ? Text(seatLetter, style: letterStyle)
+      ? MosiText(seatLetter, style: letterStyle)
       : ClipOval(
           child: MosiFace(
             key: ValueKey('eleven-avatar-$characterId'),
@@ -281,7 +284,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
           ),
         );
 
-  /// 상단 줄(시안 P05-W): [점수 칩] [상태 칩 flex:1] [?] [나가기], 간격 14.
+  /// 상단 줄(시안 P05-W): [점수 칩] [상태 칩 flex:1] [메뉴], 간격 14.
   /// 결과 화면(P08–P10)에는 상단 줄이 없다.
   Widget _topBar({
     required int mySeat,
@@ -322,9 +325,12 @@ class ElevenPhoneNoirView extends StatelessWidget {
             ),
           ),
           const SizedBox(width: ElevenNoirSpacing.topBarGap),
-          _menuButton(true, ElevenScreenCopy.rules, onRules),
-          const SizedBox(width: ElevenNoirSpacing.topBarGap),
-          _menuButton(false, ElevenCopy.toLobby, onExit),
+          PhoneGameMenu(
+            key: const ValueKey('eleven-phone-menu'),
+            size: ElevenNoirSpacing.menuButtonSize,
+            rules: rules,
+            onExit: (_) => onExit(),
+          ),
         ],
       ),
     );
@@ -360,7 +366,10 @@ class ElevenPhoneNoirView extends StatelessWidget {
                   letterColor: ElevenNoirColors.ink,
                 ),
                 const SizedBox(width: ElevenNoirSpacing.playerChipGap),
-                Text('$mine : $theirs', style: ElevenNoirText.topBarScore()),
+                MosiText(
+                  '$mine : $theirs',
+                  style: ElevenNoirText.topBarScore(),
+                ),
                 const SizedBox(width: ElevenNoirSpacing.playerChipGap),
                 _scoreAvatar(
                   key: const ValueKey('eleven-phone-avatar-opponent'),
@@ -439,31 +448,6 @@ class ElevenPhoneNoirView extends StatelessWidget {
     if (t < .6) return -ElevenV2TurnMotion.phoneShakeOffset * (t - .5) / .1;
     return 0;
   }
-
-  Widget _menuButton(bool rules, String label, VoidCallback callback) =>
-      SizedBox(
-        key: ValueKey(rules ? 'eleven-phone-rules' : 'eleven-phone-exit'),
-        width: ElevenNoirSpacing.menuButtonSize,
-        height: ElevenNoirSpacing.menuButtonSize,
-        child: Semantics(
-          label: label,
-          button: true,
-          child: GestureDetector(
-            onTap: callback,
-            child: _card(
-              radius: ElevenNoirRadius.phoneButton,
-              child: Center(
-                child: rules
-                    ? Text(
-                        '?',
-                        style: ElevenNoirText.body(22, weight: FontWeight.w900),
-                      )
-                    : const ElevenNoirIcon(ElevenNoirIconKind.exit),
-              ),
-            ),
-          ),
-        ),
-      );
 
   List<Widget> _playArea(
     bool reducedMotion, {
@@ -575,7 +559,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  MosiText(
                     screen == ElevenPhoneScreen.p07LastTile
                         ? ElevenScreenCopy.lastTileLabel
                         : screen == ElevenPhoneScreen.p06AutoSubmitted
@@ -589,12 +573,12 @@ class ElevenPhoneNoirView extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: ElevenNoirText.panelLabel(),
                   ),
-                  Text(
+                  MosiText(
                     ElevenScreenCopy.tileName(colorName, value),
                     style: ElevenNoirText.panelValue(),
                   ),
                   if (isPreselect || isSubmitted)
-                    Text(
+                    MosiText(
                       isPreselect
                           ? ElevenScreenCopy.preselectChangeLater
                           : screen == ElevenPhoneScreen.p06AutoSubmitted
@@ -617,11 +601,11 @@ class ElevenPhoneNoirView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  MosiText(
                     ElevenScreenCopy.pickTilePrompt,
                     style: ElevenNoirText.panelLabel(),
                   ),
-                  Text(
+                  MosiText(
                     ElevenScreenCopy.emptyValue,
                     style: ElevenNoirText.panelValue(),
                   ),
@@ -663,7 +647,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              child: Text(
+              child: MosiText(
                 isPreselect
                     ? ElevenScreenCopy.myTurnAfter
                     : ElevenScreenCopy.submitIsFinal,
@@ -699,7 +683,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
           borderRadius: BorderRadius.circular(ElevenNoirRadius.phoneButton),
           boxShadow: ElevenNoirShadow.regular,
         ),
-        child: Text(
+        child: MosiText(
           preselect ? ElevenScreenCopy.submitLocked : ElevenScreenCopy.submit,
           style: ElevenNoirText.submitButton(
             locked: preselect,
@@ -788,7 +772,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
+              MosiText(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -799,7 +783,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                 height: 66,
                 child: screen == ElevenPhoneScreen.g7EarlyEnd
                     ? Center(
-                        child: Text(
+                        child: MosiText(
                           '$mine : $theirs',
                           style: ElevenNoirText.earlyEndScore(),
                         ),
@@ -821,7 +805,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                             const SizedBox(
                               width: ElevenNoirSpacing.guideImageGap,
                             ),
-                            Text(
+                            MosiText(
                               ElevenScreenCopy.versus,
                               style: ElevenNoirText.versus(
                                 mosiTheme: mosiTheme,
@@ -857,14 +841,14 @@ class ElevenPhoneNoirView extends StatelessWidget {
                     ElevenNoirSpacing.guideImageBottom +
                     ElevenNoirSpacing.guideBodyTop,
               ),
-              Text(
+              MosiText(
                 body,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: ElevenNoirText.guideBody(mosiTheme: mosiTheme),
               ),
               const SizedBox(height: ElevenNoirSpacing.guideSubTop),
-              Text(
+              MosiText(
                 sub,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -919,7 +903,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
       children: [
         tile(mineColor, outcome),
         const SizedBox(width: ElevenNoirSpacing.guideImageGap),
-        Text(
+        MosiText(
           ElevenScreenCopy.versus,
           style: ElevenNoirText.versus(size: 22, mosiTheme: mosiTheme),
         ),
@@ -975,7 +959,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
             const SizedBox(height: 6),
             SizedBox(
               width: 400,
-              child: Text(
+              child: MosiText(
                 // 휴대폰은 상대 닉네임을 표시하지 않아요.
                 winner == null
                     ? ''
@@ -988,7 +972,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                 style: ElevenNoirText.winnerName(mosiTheme: mosiTheme),
               ),
             ),
-            Text(
+            MosiText(
               ElevenScreenCopy.winnerLabel,
               style: ElevenNoirText.winnerLabel(),
             ),
@@ -1100,7 +1084,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
           const ElevenNoirCrown(size: Size(68, 40)),
           _endAvatar(seat, characterId, 96, mosiTheme: mosiTheme),
           const SizedBox(height: 4),
-          Text(
+          MosiText(
             name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1176,7 +1160,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                                 horizontal: 30,
                               ),
                               alignment: Alignment.center,
-                              child: Text(
+                              child: MosiText(
                                 ElevenScreenCopy.gameDraw,
                                 style: ElevenNoirText.body(
                                   28,
@@ -1203,7 +1187,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Text(
+                    MosiText(
                       '$mine',
                       style: ElevenNoirText.number(
                         60,
@@ -1215,7 +1199,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 14),
-                    Text(
+                    MosiText(
                       ':',
                       style: ElevenNoirText.number(
                         44,
@@ -1224,7 +1208,7 @@ class ElevenPhoneNoirView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 14),
-                    Text(
+                    MosiText(
                       '$theirs',
                       style: ElevenNoirText.number(
                         60,
@@ -1295,7 +1279,7 @@ class ElevenPhoneStatusChip extends StatelessWidget {
               color: ElevenNoirColors.ink,
               borderRadius: BorderRadius.circular(ElevenNoirRadius.tag),
             ),
-            child: Text(tag, style: ElevenNoirText.tag()),
+            child: MosiText(tag, style: ElevenNoirText.tag()),
           ),
           const SizedBox(width: ElevenNoirSpacing.statusChipGap),
           Expanded(
@@ -1390,7 +1374,7 @@ class ElevenPhoneStatusText extends StatelessWidget {
       );
       return Align(
         alignment: AlignmentDirectional.centerStart,
-        child: Text(
+        child: MosiText(
           message,
           key: textKey,
           maxLines: lines,

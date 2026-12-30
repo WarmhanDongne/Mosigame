@@ -12,6 +12,8 @@ const RESTARTABLE_PLAYER_COUNTS: Readonly<Record<string, (count: number) => bool
   liars_poker: (count) => count >= 2 && count <= 6,
   russian_roulette: (count) => count >= 2 && count <= 8,
   eleven: (count) => count === 2,
+  heavy_thirteen: (count) => count >= 4 && count <= 7,
+  mafia: (count) => count >= 5 && count <= 8,
   final_call: (count) => count === 4 || count === 6,
 };
 

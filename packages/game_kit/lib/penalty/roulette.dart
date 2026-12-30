@@ -19,6 +19,7 @@ import 'package:game_kit/core/diagnostics/game_communication_log.dart';
 import 'package:game_kit/game_feedback.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/sound/sound_effects.dart';
@@ -465,7 +466,7 @@ class _PenaltyRouletteState extends State<PenaltyRoulette>
                             width: 3,
                           ),
                         ),
-                        child: Text(
+                        child: MosiText(
                           GameLocale.select(
                             ko: '조금 더 세게 휙 돌려요',
                             en: 'Give it a stronger flick',

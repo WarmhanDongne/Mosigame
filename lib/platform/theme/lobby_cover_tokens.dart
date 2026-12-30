@@ -12,6 +12,9 @@ abstract final class LobbyCoverSpec {
   /// 커지기 시작할 때 표지의 이름이 사라지는 구간입니다([grow] 가운데 0.1~0.5초).
   static const Curve headingOut = Interval(1 / 9, 5 / 9, curve: Curves.ease);
 
+  /// 다 커질 무렵 기다리는 모습이 나타나는 구간입니다.
+  static const Curve waitingIn = Interval(.78, 1, curve: Curves.easeOut);
+
   /// 커지기 전 가운데 표지의 모서리와 흰 테두리입니다.
   static const double radius = 28;
   static const double ring = 4;

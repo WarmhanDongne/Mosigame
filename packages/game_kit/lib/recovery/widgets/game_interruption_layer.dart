@@ -5,6 +5,7 @@ import 'package:game_kit/recovery/models/game_interruption.dart';
 import 'package:game_kit/recovery/widgets/game_request_notice.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 enum GameInterruptionPresentation { player, tabletController }
 
@@ -116,6 +117,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
     if (!controller) {
       // 휴대폰의 기존 상단바·퇴장 모달을 유지하며 오류 안내만 재사용합니다.
       return GameRequestNotice(
+        paused: widget.failureMessage == null,
         message:
             widget.failureMessage ??
             GameLocale.select(
@@ -260,7 +262,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
                                 width: 2.5,
                               ),
                             ),
-                            child: Text(
+                            child: MosiText(
                               GameLocale.select(
                                 ko: '일시정지',
                                 en: 'Paused',
@@ -276,7 +278,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(
+                          MosiText(
                             GameLocale.select(
                               ko: '게임을 잠시 멈췄어요',
                               en: 'Game paused',
@@ -338,7 +340,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
                           if (_confirmEnd)
                             Padding(
                               padding: const EdgeInsets.only(top: 8),
-                              child: Text(
+                              child: MosiText(
                                 GameLocale.select(
                                   ko: '게임을 종료할까요?',
                                   en: 'End the game?',
@@ -413,7 +415,7 @@ class _DecisionChip extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
+        MosiText(
           GameLocale.select(
             ko: '$name · 결정 필요',
             en: '$name · needs a decision',
@@ -481,7 +483,7 @@ class _DecisionButton extends StatelessWidget {
               ),
               textStyle: MosiFonts.sans(size: 17, weight: FontWeight.w700),
             ),
-            child: Text(label),
+            child: MosiText(label),
           ),
         ),
       ),
@@ -515,7 +517,7 @@ class _CountdownRing extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              MosiText(
                 '$seconds',
                 style: MosiFonts.grotesk(
                   size: 34,
@@ -523,7 +525,7 @@ class _CountdownRing extends StatelessWidget {
                   height: 1,
                 ),
               ),
-              Text(
+              MosiText(
                 GameLocale.select(ko: '초', en: 'sec', zhHans: '秒', zhHant: '秒'),
                 style: MosiFonts.sans(
                   size: 12,

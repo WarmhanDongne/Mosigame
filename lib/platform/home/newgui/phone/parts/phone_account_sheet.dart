@@ -1,14 +1,22 @@
 import 'dart:async';
 
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:project00/platform/auth/models/nickname_policy.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
+import 'package:project00/platform/home/collection/lobby_birthday.dart';
+import 'package:project00/platform/home/newgui/common/lobby_collection_parts.dart';
+import 'package:project00/platform/home/newgui/common/lobby_welcome_strings.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_birthday_field.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_guide_view.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
@@ -29,11 +37,17 @@ Future<void> showPhoneAccountSheet(
   BuildContext context, {
   FirebaseAuthService? authService,
   List<RoomCharacter> characters = roomCharacters,
+  LobbyBirthday? birthday,
+  Future<LobbyBirthdaySave> Function(LobbyBirthday? birthday)? onSaveBirthday,
 }) {
   return showLobbySheet<void>(
     context: context,
-    builder: (_) =>
-        PhoneAccountSheet(authService: authService, characters: characters),
+    builder: (_) => PhoneAccountSheet(
+      authService: authService,
+      characters: characters,
+      birthday: birthday,
+      onSaveBirthday: onSaveBirthday,
+    ),
   );
 }
 
@@ -49,6 +63,8 @@ class PhoneAccountSheet extends StatefulWidget {
     this.authService,
     this.readUser,
     this.characters = roomCharacters,
+    this.birthday,
+    this.onSaveBirthday,
     this.consentStore,
     this.tracker,
   });
@@ -58,6 +74,11 @@ class PhoneAccountSheet extends StatefulWidget {
   /// 테스트·Preview에서 로그인 사용자를 바꿔 끼울 때 씁니다.
   final User? Function()? readUser;
   final List<RoomCharacter> characters;
+
+  /// 서버에 저장된 생일입니다. [onSaveBirthday]가 없으면 생일 칸을 숨깁니다.
+  final LobbyBirthday? birthday;
+  final Future<LobbyBirthdaySave> Function(LobbyBirthday? birthday)?
+  onSaveBirthday;
   final AnalyticsConsentStore? consentStore;
   final MosigameAnalytics? tracker;
 
@@ -78,8 +99,10 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
   String _character = '';
   bool _touched = false;
   bool _saving = false;
-  bool _showSaved = false;
-  Timer? _savedTimer;
+
+  late LobbyBirthday? _savedBirthday = widget.birthday;
+  late LobbyBirthday? _birthday = widget.birthday;
+  bool _savingBirthday = false;
   _Provider? _linking;
   bool _emailOpen = false;
   String? _linkError;
@@ -139,7 +162,6 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
 
   @override
   void dispose() {
-    _savedTimer?.cancel();
     _nickname.dispose();
     _email.dispose();
     _password.dispose();
@@ -169,7 +191,6 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
         service: _auth,
       );
       if (!mounted) return;
-      _savedTimer?.cancel();
       setState(() {
         _savedNickname = nickname;
         // 닉네임만 바꿨으면 서버에 있던 캐릭터가 그대로 남아 있습니다.
@@ -177,21 +198,60 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
         // 저장하는 동안 다른 캐릭터를 골랐으면 그 선택을 남겨 둡니다.
         if (_character == character) _character = _savedCharacter;
         _saving = false;
-        _showSaved = true;
       });
-      _savedTimer = Timer(const Duration(milliseconds: 1800), () {
-        if (mounted) setState(() => _showSaved = false);
-      });
+      _say(PhoneAccountText.saved, MosiAlertKind.done);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
+      // 연결이 끊긴 것이면 뒤에서 계속 다시 보냅니다. 그동안 화면도 새 값을 씁니다.
+      if (_updates.shouldAutoRetry(error)) {
+        setState(() {
+          _savedNickname = nickname;
+          _savedCharacter = character;
+        });
+        _say(PhoneAccountText.saveLater, MosiAlertKind.unstable);
+        return;
+      }
       final message = error is AuthServiceException
           ? error.message
           : PhoneAccountText.saveFailed;
-      ScaffoldMessenger.maybeOf(context)
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      MosiAlert.show(context, message, kind: MosiAlertKind.failed);
     }
+  }
+
+  void _say(String message, MosiAlertKind kind) =>
+      MosiAlert.show(context, message, kind: kind);
+
+  /// 생일은 1년에 한 번만 바꿀 수 있어, 고르는 즉시가 아니라 버튼을 눌러 저장합니다.
+  Future<void> _saveBirthday() async {
+    final save = widget.onSaveBirthday, birthday = _birthday;
+    if (save == null || _savingBirthday || birthday == _savedBirthday) return;
+    setState(() => _savingBirthday = true);
+    final result = await save(birthday);
+    if (!mounted) return;
+    setState(() {
+      _savingBirthday = false;
+      switch (result) {
+        case LobbyBirthdaySave.done:
+          _savedBirthday = birthday;
+        case LobbyBirthdaySave.locked:
+          _birthday = _savedBirthday;
+        case LobbyBirthdaySave.failed:
+          break;
+      }
+    });
+    final (message, kind) = switch (result) {
+      LobbyBirthdaySave.done => (LobbyBirthdayText.saved, MosiAlertKind.done),
+      LobbyBirthdaySave.locked => (
+        LobbyBirthdayText.locked,
+        MosiAlertKind.news,
+      ),
+      LobbyBirthdaySave.failed => (
+        LobbyBirthdayText.failed,
+        MosiAlertKind.failed,
+      ),
+    };
+    _say(message, kind);
   }
 
   Future<void> _link(_Provider provider) async {
@@ -230,18 +290,24 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
             password: _password.text,
           );
       }
-      await _user?.reload();
-      if (!mounted) return;
-      setState(() {
-        _linking = null;
-        _emailOpen = false;
-      });
+      // 연결은 끝났으므로 새로 읽지 못해도 실패로 보지 않습니다.
+      try {
+        await _user?.reload();
+      } on Object catch (error) {
+        debugPrint('연결한 계정을 새로 읽지 못했습니다: $error');
+      }
+      if (mounted) setState(() => _emailOpen = false);
     } on AuthServiceException catch (error) {
       if (!mounted) return;
-      setState(() {
-        _linking = null;
-        _linkError = error.code == 'canceled' ? null : error.message;
-      });
+      setState(
+        () => _linkError = error.code == 'canceled' ? null : error.message,
+      );
+    } on Object catch (error) {
+      debugPrint('계정을 연결하지 못했습니다: $error');
+      if (mounted) setState(() => _linkError = PhoneAccountText.linkFailed);
+    } finally {
+      // 어떤 까닭으로 끝나도 버튼이 멈춘 채 남지 않게 합니다.
+      if (mounted) setState(() => _linking = null);
     }
   }
 
@@ -269,7 +335,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
 
   Future<void> _withdraw() async {
     final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final alert = MosiAlert.maybeOf(context);
     await showPlatformConfirmDialog(
       context: context,
       badge: LobbyModalBadge.avatar(
@@ -289,9 +355,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
           if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
           return true;
         } on AuthServiceException catch (error) {
-          messenger
-            ?..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(error.message)));
+          alert?.showMessage(error.message, kind: MosiAlertKind.failed);
           return false;
         }
       },
@@ -302,53 +366,46 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
   Widget build(BuildContext context) {
     return LobbyModalScope(
       builder: (context, m, _) {
-        final media = MediaQuery.of(context);
-        final height =
-            media.size.height - media.padding.top - m.px(LobbySheetSpec.top);
-        return Material(
-          type: MaterialType.transparency,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-            child: Container(
-              key: const ValueKey('phone-account-sheet'),
-              height: height,
-              decoration: BoxDecoration(
-                color: LobbyProtoStyle.canvasTint,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(m.px(LobbySheetSpec.radius)),
-                ),
-                boxShadow: LobbyProtoStyle.floatShadow(m.scale),
-              ),
-              child: Stack(
+        return LobbyTallSheet(
+          key: const ValueKey('phone-account-sheet'),
+          child: Stack(
+            children: <Widget>[
+              Column(
                 children: <Widget>[
-                  Column(
-                    children: <Widget>[
-                      _header(m),
-                      Expanded(
-                        child: ListView(
-                          padding: _scaled(m, LobbySheetSpec.bodyPadding),
-                          children: <Widget>[
-                            _profileSection(m),
-                            _gap(m),
-                            _accountSection(m),
-                            _gap(m),
-                            LobbyPrivacySection(
-                              store: widget.consentStore,
-                              tracker: widget.tracker,
-                              statsKey: const ValueKey('phone-account-stats'),
-                              policyKey: const ValueKey('phone-account-policy'),
-                            ),
-                            _gap(m),
-                            Center(child: _withdrawButton(m)),
-                          ],
-                        ),
-                      ),
-                    ],
+                  LobbySheetHeader(
+                    title: PhoneAccountText.title,
+                    closeKey: const ValueKey('phone-account-close'),
+                    closeLabel: PhoneLobbyText.close,
+                    onClose: () => Navigator.of(context).maybePop(),
                   ),
-                  _savedToast(m),
+                  Expanded(
+                    child: ListView(
+                      padding: _scaled(m, LobbySheetSpec.bodyPadding),
+                      children: <Widget>[
+                        _profileSection(m),
+                        _gap(m),
+                        if (widget.onSaveBirthday != null) ...<Widget>[
+                          _birthdaySection(m),
+                          _gap(m),
+                        ],
+                        _accountSection(m),
+                        _gap(m),
+                        _guideSection(m),
+                        _gap(m),
+                        LobbyPrivacySection(
+                          store: widget.consentStore,
+                          tracker: widget.tracker,
+                          statsKey: const ValueKey('phone-account-stats'),
+                          policyKey: const ValueKey('phone-account-policy'),
+                        ),
+                        _gap(m),
+                        Center(child: _withdrawButton(m)),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-            ),
+            ],
           ),
         );
       },
@@ -378,49 +435,6 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
     height: height,
     locale: Localizations.maybeLocaleOf(context),
   );
-
-  Widget _header(LobbyMetrics m) {
-    return Padding(
-      padding: _scaled(m, LobbySheetSpec.headerPadding),
-      child: Column(
-        children: <Widget>[
-          Container(
-            width: m.px(LobbySheetSpec.handleWidth),
-            height: m.px(LobbySheetSpec.handleHeight),
-            decoration: BoxDecoration(
-              color: LobbyProtoStyle.inkA(.18),
-              borderRadius: BorderRadius.circular(m.px(3)),
-            ),
-          ),
-          SizedBox(height: m.px(10)),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    PhoneAccountText.title,
-                    style: _text(
-                      m,
-                      LobbySheetSpec.titleSize,
-                      weight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ),
-              LobbyCircleButton(
-                key: const ValueKey('phone-account-close'),
-                diameter: LobbySheetSpec.closeSize,
-                icon: Icons.close_rounded,
-                semanticLabel: PhoneLobbyText.close,
-                onPressed: () => Navigator.of(context).maybePop(),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 
   BoxDecoration _section(LobbyMetrics m) => BoxDecoration(
     color: LobbyProtoStyle.surface,
@@ -470,7 +484,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
                     Row(
                       children: <Widget>[
                         Expanded(
-                          child: Text(
+                          child: MosiText(
                             PhoneLobbyText.pNick,
                             style: _text(
                               m,
@@ -480,7 +494,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
                             ),
                           ),
                         ),
-                        Text(
+                        MosiText(
                           '${_draft.runes.length} / $nicknameMaxLength',
                           style: _text(
                             m,
@@ -507,7 +521,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
                       ),
                     ),
                     SizedBox(height: m.px(6)),
-                    Text(
+                    MosiText(
                       short ? PhoneLobbyText.pShort : PhoneLobbyText.pHint,
                       style: _text(
                         m,
@@ -600,7 +614,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(
+                child: MosiText(
                   PhoneAccountText.link,
                   style: _text(
                     m,
@@ -620,7 +634,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
                       : LobbyProtoStyle.successSoft,
                   borderRadius: BorderRadius.circular(m.px(999)),
                 ),
-                child: Text(
+                child: MosiText(
                   status,
                   style: _text(
                     m,
@@ -635,7 +649,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
             ],
           ),
           SizedBox(height: m.px(6)),
-          Text(
+          MosiText(
             guest ? PhoneAccountText.guestSub : PhoneAccountText.linkedSub,
             style: _text(
               m,
@@ -662,7 +676,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
               SizedBox(height: m.px(8)),
             ],
             if (_linkError != null)
-              Text(
+              MosiText(
                 _linkError!,
                 style: _text(
                   m,
@@ -738,7 +752,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
           padding: EdgeInsets.symmetric(horizontal: m.px(16)),
           child: Center(
             widthFactor: 1,
-            child: Text(
+            child: MosiText(
               PhoneAccountText.withdraw,
               style: _text(
                 m,
@@ -753,45 +767,72 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
     );
   }
 
-  Widget _savedToast(LobbyMetrics m) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: m.px(34),
-      child: IgnorePointer(
-        child: AnimatedOpacity(
-          opacity: _showSaved ? 1 : 0,
-          duration: reduce ? Duration.zero : LobbyModalMotionSpec.exit,
-          child: Center(
-            child: Semantics(
-              liveRegion: true,
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: m.px(18),
-                  vertical: m.px(12),
-                ),
-                decoration: BoxDecoration(
-                  color: LobbyProtoStyle.ink,
-                  borderRadius: BorderRadius.circular(m.px(16)),
-                  boxShadow: LobbyProtoStyle.cardShadow(m.scale),
-                ),
-                child: Text(
-                  PhoneAccountText.saved,
-                  style: _text(
-                    m,
-                    14,
-                    weight: FontWeight.w700,
-                    color: LobbyProtoStyle.surface,
-                  ),
-                ),
-              ),
-            ),
+  Widget _birthdaySection(LobbyMetrics m) {
+    final changed = _birthday != _savedBirthday;
+    return Container(
+      padding: _scaled(m, LobbySheetSpec.sectionPadding),
+      decoration: _section(m),
+      child: Column(
+        children: <Widget>[
+          PhoneBirthdayField(
+            value: _birthday,
+            enabled: !_savingBirthday,
+            onChanged: (value) => setState(() => _birthday = value),
           ),
-        ),
+          if (changed) ...<Widget>[
+            SizedBox(height: m.px(12)),
+            if (_savingBirthday)
+              SizedBox(
+                height: m.px(LobbySheetSpec.buttonHeight),
+                child: const Center(child: PhoneLoadingDots(size: 8)),
+              )
+            else
+              PhonePrimaryButton(
+                key: const ValueKey('phone-birthday-save'),
+                label: LobbyBirthdayText.save,
+                height: LobbySheetSpec.buttonHeight,
+                radius: LobbySheetSpec.buttonRadius,
+                fontSize: LobbySheetSpec.buttonFont,
+                onPressed: () => unawaited(_saveBirthday()),
+              ),
+          ],
+        ],
       ),
     );
   }
+
+  /// 첫 사용 안내를 다시 봅니다.
+  Widget _guideSection(LobbyMetrics m) => MosiPressable(
+    key: const ValueKey('phone-account-guide'),
+    onPressed: () => unawaited(showPhoneGuide(context)),
+    semanticLabel: PhoneGuideText.open,
+    builder: (context, pressed) => Container(
+      height: m.px(LobbySheetSpec.rowHeight),
+      padding: m.insets(left: 16, right: 12),
+      decoration: _section(m),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            Icons.help_outline_rounded,
+            size: m.px(22),
+            color: LobbyProtoStyle.primary,
+          ),
+          SizedBox(width: m.px(10)),
+          Expanded(
+            child: MosiText(
+              PhoneGuideText.open,
+              style: _text(m, LobbySheetSpec.rowTitle, weight: FontWeight.w900),
+            ),
+          ),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: m.px(22),
+            color: LobbyProtoStyle.textSubtle,
+          ),
+        ],
+      ),
+    ),
+  );
 
   static String _providerName(_Provider? provider) => switch (provider) {
     _Provider.google => 'Google',
@@ -921,7 +962,7 @@ class _ProviderRow extends StatelessWidget {
                 color: markColor,
                 shape: BoxShape.circle,
               ),
-              child: Text(
+              child: MosiText(
                 mark,
                 style: LobbyProtoStyle.text(
                   m.px(14),
@@ -932,7 +973,7 @@ class _ProviderRow extends StatelessWidget {
             ),
             SizedBox(width: m.px(12)),
             Expanded(
-              child: Text(
+              child: MosiText(
                 name,
                 style: LobbyProtoStyle.text(
                   m.px(LobbySheetSpec.bodyText),
@@ -950,7 +991,7 @@ class _ProviderRow extends StatelessWidget {
                 ),
               )
             else
-              Text(
+              MosiText(
                 actionLabel,
                 style: LobbyProtoStyle.text(
                   m.px(LobbySheetSpec.labelText),

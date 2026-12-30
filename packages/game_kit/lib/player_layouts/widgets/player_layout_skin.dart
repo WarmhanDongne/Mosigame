@@ -8,6 +8,7 @@
 
 // ========================[ import ]==========================
 import 'package:flutter/widgets.dart';
+import 'package:game_kit/player_layouts/player_slot_positions.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 
@@ -95,9 +96,52 @@ abstract class PlayerLayoutSkin {
   Duration get startDuration;
 
   /// 설정 완료를 누르면 화면 맨 위에 올리는 시작 연출입니다. [progress]가 1이면
-  /// 화면 전체를 가려야 하고, 준비에 실패하면 거꾸로 돌아갑니다.
-  Widget buildStart(BuildContext context, Animation<double> progress);
+  /// 화면 전체를 가려야 하고, 준비에 실패하면 거꾸로 돌아갑니다. 서버가 게임을 준비하는
+  /// 동안에는 1에서 멈춰 있으므로, 확정한 자리([layout])로 기다리는 모습을 그립니다.
+  Widget buildStart(
+    BuildContext context,
+    Animation<double> progress,
+    PlayerLayoutModel layout,
+  );
 
   /// 팀 게임에서 양쪽 팀 카드 위에 붙는 이름입니다.
   Widget buildTeamHeading(BuildContext context, MosiSeatTeamSide team);
+}
+
+/// 자리마다 이름 카드의 왼쪽 위 좌표(0~1)입니다. 순서는 게임의 자리 번호입니다.
+///
+/// 자리 배치 화면과, 그 자리를 그대로 이어받는 시작 화면이 함께 씁니다.
+List<Offset> seatSlotPositions({
+  required int playerCount,
+  required SeatLayoutMode mode,
+  required Size boardSize,
+  required Size cardSize,
+  PlayerLayoutSkin? skin,
+  SeatingCardPositionsBuilder? sidesBuilder,
+  bool teams = false,
+}) {
+  final sides = mode == SeatLayoutMode.sides;
+  final build = sides
+      ? sidesBuilder ?? sideSeatingCardTopLeftPositions
+      : seatingCardTopLeftPositions;
+  final base = build(
+    playerCount: playerCount,
+    boardSize: boardSize,
+    cardSize: cardSize,
+  );
+  // 게임이 직접 정한 면 좌표는 규칙이므로 스킨이 다듬지 않습니다.
+  final positions = skin == null || (sides && sidesBuilder != null)
+      ? base
+      : skin.arrangeSlots(
+          positions: base,
+          mode: mode,
+          boardSize: boardSize,
+          cardSize: cardSize,
+        );
+  // 서버의 전략 윷 팀 규칙은 짝수 좌석=청군, 홀수 좌석=백군입니다.
+  // 일반 4인 원형 자리의 아래 두 위치만 바꿔 각 팀을 좌우에 모읍니다.
+  // 면 자리는 짝수·홀수가 이미 마주 앉아 있어 그대로 둡니다.
+  return teams && playerCount == 4 && !sides
+      ? [positions[0], positions[1], positions[3], positions[2]]
+      : positions;
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_float_field.dart';
 import 'package:project00/platform/home/newgui/common/lobby_float_painter.dart';
@@ -348,7 +349,7 @@ class _NameTag extends StatelessWidget {
             constraints: BoxConstraints(
               maxWidth: m.px(LobbyFloatSpec.nameMaxWidth),
             ),
-            child: Text(
+            child: MosiText(
               player.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -362,7 +363,7 @@ class _NameTag extends StatelessWidget {
           ),
           if (gray) ...<Widget>[
             SizedBox(width: m.px(LobbyFloatSpec.tagGap)),
-            Text(
+            MosiText(
               TabletLobbyText.offline,
               style: LobbyProtoStyle.text(
                 m.px(LobbyFloatSpec.noteFont),
@@ -372,7 +373,7 @@ class _NameTag extends StatelessWidget {
             ),
           ] else if (player.isNew) ...<Widget>[
             SizedBox(width: m.px(LobbyFloatSpec.tagGap)),
-            Text(
+            MosiText(
               'NEW',
               style: LobbyProtoStyle.text(
                 m.px(LobbyFloatSpec.newFont),

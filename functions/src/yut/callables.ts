@@ -50,7 +50,7 @@ export const game_yut_start_game = onCall<Data>({region: REGION}, async (request
 });
 
 export const game_yut_roll = onCall<Data>({region: REGION}, (request) => playerMutation(request, "game_yut_roll", (game, uid, now) => {
-  // 6초 넘게 흔들면 낙입니다. 예전 앱은 heldMs를 보내지 않아 그대로 던져집니다.
+  // 3초 넘게 흔들면 낙입니다. 예전 앱은 heldMs를 보내지 않아 그대로 던져집니다.
   if (isFallenThrow(game.public, Number(request.data?.heldMs ?? 0), now)) {
     applyClassicFall(game, uid, now);
     return {success: true, fallen: true};

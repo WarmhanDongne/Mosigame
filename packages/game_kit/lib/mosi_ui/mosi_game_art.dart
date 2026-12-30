@@ -11,8 +11,10 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/gen/assets.gen.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 part 'mosi_game_art_yut_covers.dart';
 
@@ -31,12 +33,16 @@ class MosiGameArt {
     required this.spineText,
     required this.accent,
     this.detailShelfTheme,
+    this.cover,
   });
 
   final String id;
   final String koreanName;
   final String englishName;
   final MosiShelfTheme shelfTheme;
+
+  /// 앱에 넣어 둔 표지 그림입니다. 있으면 코드로 그리지 않고 이것을 씁니다.
+  final AssetGenImage? cover;
 
   /// 룰북에서 쓰는 테마입니다. 없으면 [shelfTheme]과 같습니다.
   final MosiShelfTheme? detailShelfTheme;
@@ -174,13 +180,55 @@ class MosiGameArt {
     accent: Color(0xFFE23A3A),
   );
 
-  static const _known = <String, MosiGameArt>{
+  static final heavyThirteen = MosiGameArt(
+    id: 'heavy_thirteen',
+    koreanName: '무거운 13',
+    englishName: 'HEAVY 13',
+    shelfTheme: const MosiShelfTheme(
+      ground: Color(0xFF1E8C93),
+      fg: MosiColors.white,
+      fgDim: Color(0xCCFFFFFF),
+      deep: Color(0xFF0C4650),
+      btnBg: Color(0xFFFFE1A0),
+      btnFg: Color(0xFF10333A),
+      accA: Color(0xFFFFE1A0),
+      accB: Color(0xFFE2503F),
+    ),
+    spineColor: const Color(0xFF14666E),
+    spineText: MosiColors.white,
+    accent: const Color(0xFFFFE1A0),
+    cover: Assets.images.covers.lobbyHeavyThirteen,
+  );
+
+  static final mafia = MosiGameArt(
+    id: 'mafia',
+    koreanName: '마피아',
+    englishName: 'MAFIA',
+    shelfTheme: const MosiShelfTheme(
+      ground: Color(0xFF26262C),
+      fg: Color(0xFFFFF6D8),
+      fgDim: Color(0xCCFFF6D8),
+      deep: Color(0xFF101014),
+      btnBg: Color(0xFFA61E2B),
+      btnFg: MosiColors.white,
+      accA: Color(0xFFFFD23F),
+      accB: Color(0xFFA61E2B),
+    ),
+    spineColor: const Color(0xFFA61E2B),
+    spineText: const Color(0xFFFFF6D8),
+    accent: const Color(0xFFFFD23F),
+    cover: Assets.images.covers.lobbyMafia,
+  );
+
+  static final _known = <String, MosiGameArt>{
     'liars_poker': liarsPoker,
     'final_call': finalCall,
     'yut': yut,
     'strategy_yut': strategyYut,
     'russian_roulette': russianRoulette,
     'eleven': eleven,
+    'heavy_thirteen': heavyThirteen,
+    'mafia': mafia,
   };
 
   /// 표지 그림이 등록된 게임인지 알려 줍니다.
@@ -243,7 +291,9 @@ class MosiGameCover extends StatelessWidget {
         : artInfo.englishName;
     final imageUrl = fallbackImageUrl;
     Widget art;
-    if (gameId == 'yut' || gameId == 'strategy_yut') {
+    if (artInfo.cover case final cover?) {
+      art = _ImageCover(image: cover, title: localizedTitle, width: width);
+    } else if (gameId == 'yut' || gameId == 'strategy_yut') {
       art = _YutCoverArtwork(gameId: gameId, width: width, height: height);
     } else if (gameId == 'final_call') {
       // 코드로 그린 새 표지입니다. 300×400 판을 상자 크기에 맞춰 줄입니다.
@@ -305,6 +355,59 @@ class MosiGameCover extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 앱에 넣어 둔 표지 그림에 게임 이름을 얹습니다.
+class _ImageCover extends StatelessWidget {
+  const _ImageCover({
+    required this.image,
+    required this.title,
+    required this.width,
+  });
+
+  final AssetGenImage image;
+  final String title;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: width * 4 / 3,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        image.image(fit: BoxFit.cover),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment(0, -.3),
+              colors: [Color(0x99000000), Color(0x00000000)],
+            ),
+          ),
+        ),
+        Positioned(
+          left: width * .07,
+          right: width * .07,
+          top: width * .07,
+          height: width * .18,
+          child: FittedBox(
+            alignment: Alignment.centerLeft,
+            child: MosiText(
+              title,
+              maxLines: 1,
+              style: MosiFonts.sans(
+                size: 40,
+                weight: FontWeight.w900,
+                color: MosiColors.white,
+                height: 1.1,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// 윷놀이 표지는 게임 디자인(300×400)을 그대로 코드로 그립니다. 벡터 그림은
@@ -534,7 +637,7 @@ class _GenericCover extends StatelessWidget {
       color: violet,
       padding: EdgeInsets.all(width * 0.08),
       alignment: Alignment.topLeft,
-      child: Text(
+      child: MosiText(
         name,
         style: MosiFonts.sans(
           size: width * 0.13,
@@ -1393,7 +1496,7 @@ class MosiGameSpine extends StatelessWidget {
     final englishTitleValue = englishName?.trim().isNotEmpty == true
         ? englishName!.trim()
         : art.englishName;
-    final englishTitle = Text(
+    final englishTitle = MosiText(
       englishTitleValue,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -1511,7 +1614,7 @@ class MosiGameSpine extends StatelessWidget {
                 ),
                 _ => RotatedBox(
                   quarterTurns: 1,
-                  child: Text(
+                  child: MosiText(
                     localizedTitle,
                     style: MosiFonts.sans(
                       size: 11,
@@ -1544,6 +1647,18 @@ String _localizedGameTitle(MosiGameArt art) => switch (art.id) {
     en: 'Strategy Yut',
     zhHans: '策略掷柶',
     zhHant: '策略擲柶',
+  ),
+  'heavy_thirteen' => GameLocale.select(
+    ko: '무거운 13',
+    en: 'Heavy 13',
+    zhHans: '沉重的13',
+    zhHant: '沉重的13',
+  ),
+  'mafia' => GameLocale.select(
+    ko: '마피아',
+    en: 'Mafia',
+    zhHans: '黑手党',
+    zhHant: '黑手黨',
   ),
   'liars_poker' => GameLocale.select(
     ko: '라이어스 포커',
@@ -1609,7 +1724,7 @@ class _SpineBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(3),
         border: Border.all(color: border, width: 1.5),
       ),
-      child: Text(
+      child: MosiText(
         label,
         style: MosiFonts.playfair(size: 14, color: labelColor),
       ),
@@ -1643,7 +1758,7 @@ class MosiEmptySpine extends StatelessWidget {
                 Icon(Icons.add_rounded, size: 16, color: color),
                 RotatedBox(
                   quarterTurns: 1,
-                  child: Text(
+                  child: MosiText(
                     'COMING SOON',
                     style: MosiFonts.grotesk(
                       size: 12,
@@ -1832,6 +1947,34 @@ class MosiSeatTheme {
     ring: Color(0x99F7F0E4),
   );
 
+  /// 무거운 13: 바다와 짐배의 색입니다.
+  static const heavyThirteen = MosiSeatTheme(
+    ground: Color(0xFF17747C),
+    deep: Color(0xFF0C4650),
+    table: Color(0xFF2FA3A8),
+    dots: Color(0x14FFFFFF),
+    pill: Color(0x660C4650),
+    pillLine: Color(0x99FFE1A0),
+    button: Color(0xFFFFE1A0),
+    buttonFg: Color(0xFF10333A),
+    selected: Color(0xFFFFE1A0),
+    ring: Color(0x99FFE1A0),
+  );
+
+  /// 마피아: 불 꺼진 취조실의 색입니다.
+  static const mafia = MosiSeatTheme(
+    ground: Color(0xFF26262C),
+    deep: Color(0xFF101014),
+    table: Color(0xFF3F4D4B),
+    dots: Color(0x12FFF6D8),
+    pill: Color(0x99101014),
+    pillLine: Color(0x99FFD23F),
+    button: Color(0xFFA61E2B),
+    buttonFg: MosiColors.white,
+    selected: Color(0xFFFFD23F),
+    ring: Color(0x99FFD23F),
+  );
+
   /// 전략 윷놀이(한옥 마당): 마주 앉은 두 사람이 한 팀입니다. 짝수 자리가
   /// 청팀, 홀수 자리가 홍팀입니다.
   static const hanokYut = MosiSeatTheme(
@@ -1884,6 +2027,8 @@ class MosiSeatTheme {
     'strategy_yut' => hanokYut,
     'russian_roulette' => russianRoulette,
     'eleven' => eleven,
+    'heavy_thirteen' => heavyThirteen,
+    'mafia' => mafia,
     _ => fallback,
   };
 }
@@ -1924,12 +2069,12 @@ class _ElevenSpine extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final ch in title.characters)
-                if (ch.trim().isNotEmpty) Text(ch, style: titleStyle),
+                if (ch.trim().isNotEmpty) MosiText(ch, style: titleStyle),
             ],
           )
         : RotatedBox(
             quarterTurns: 1,
-            child: Text(
+            child: MosiText(
               title,
               maxLines: 1,
               style: titleStyle.copyWith(fontSize: 34 * s, height: 1),
@@ -1969,7 +2114,7 @@ class _ElevenSpine extends StatelessWidget {
             ),
             Padding(
               padding: EdgeInsets.only(bottom: 18 * s),
-              child: Text(
+              child: MosiText(
                 '11',
                 style: TextStyle(
                   fontFamily: 'StardosStencil',
@@ -2030,7 +2175,7 @@ class _ElevenSplitCardIcon extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Text(
+              MosiText(
                 '?',
                 style: TextStyle(
                   fontFamily: 'StardosStencil',
@@ -2040,7 +2185,7 @@ class _ElevenSplitCardIcon extends StatelessWidget {
                   foreground: _stroke(_ElevenSpine._ink, 4 * s),
                 ),
               ),
-              Text(
+              MosiText(
                 '?',
                 style: TextStyle(
                   fontFamily: 'StardosStencil',
@@ -2119,7 +2264,7 @@ class _RouletteSpine extends StatelessWidget {
               for (final ch in title.characters)
                 ch.trim().isEmpty
                     ? const SizedBox(height: 10)
-                    : Text(
+                    : MosiText(
                         ch,
                         style: MosiFonts.sans(
                           size: 22,
@@ -2132,7 +2277,7 @@ class _RouletteSpine extends StatelessWidget {
           )
         : RotatedBox(
             quarterTurns: 1,
-            child: Text(
+            child: MosiText(
               title,
               maxLines: 1,
               style: MosiFonts.sans(
@@ -2173,7 +2318,7 @@ class _RouletteSpine extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
+            child: MosiText(
               _russianRoulettePlayerRange,
               style: MosiFonts.grotesk(size: 11, color: _cream),
             ),
@@ -2234,10 +2379,10 @@ Widget _fcTitleText(String text, double size, {double stroke = 10}) {
     children: [
       Transform.translate(
         offset: Offset(0, size * .09),
-        child: Text(text, style: style(foreground: pen(stroke + 2))),
+        child: MosiText(text, style: style(foreground: pen(stroke + 2))),
       ),
-      Text(text, style: style(foreground: pen(stroke))),
-      Text(text, style: style(color: Colors.white)),
+      MosiText(text, style: style(foreground: pen(stroke))),
+      MosiText(text, style: style(color: Colors.white)),
     ],
   );
 }
@@ -2317,7 +2462,7 @@ class _FcCard extends StatelessWidget {
         border: Border.all(color: _fcInk, width: 3),
         boxShadow: const [BoxShadow(color: _fcInk, offset: Offset(0, 4))],
       ),
-      child: Text(
+      child: MosiText(
         '$value',
         style: TextStyle(
           fontFamily: MosiFonts.body,
@@ -2392,7 +2537,7 @@ class _FinalCallCover extends StatelessWidget {
           child: CustomPaint(
             painter: const _FcBurst(),
             child: Center(
-              child: Text(
+              child: MosiText(
                 'VS',
                 style: TextStyle(
                   fontFamily: MosiFonts.body,

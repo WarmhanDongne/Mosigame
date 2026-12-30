@@ -28,9 +28,6 @@ abstract final class LobbyCollectionSpec {
   static const double burstReach = 82;
   static const double burstDot = 10;
 
-  /// 알림이 떠 있는 시간입니다.
-  static const Duration toast = Duration(milliseconds: 1800);
-
   // --- 상점 구 ------------------------------------------------------------------
 
   /// 한 바퀴 스무 칸입니다. 캐릭터는 0번 칸부터, 게임은 [gameSlot]번 칸부터

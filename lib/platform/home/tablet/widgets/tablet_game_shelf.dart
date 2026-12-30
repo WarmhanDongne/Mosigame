@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
 import 'package:project00/platform/home/gamelist/widgets/game_metadata_badge.dart';
@@ -128,7 +129,7 @@ class _TabletGameShelfState extends State<TabletGameShelf> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                MosiText(
                   errorMessage.localized,
                   style: MosiFonts.sans(
                     locale: Localizations.maybeLocaleOf(context),
@@ -173,7 +174,7 @@ class _TabletGameShelfState extends State<TabletGameShelf> {
                     const SizedBox(height: 18),
                     Expanded(
                       child: Center(
-                        child: Text(
+                        child: MosiText(
                           widget.onlyPlayable && canFilter
                               ? GameLocale.select(
                                   ko: '지금 $playerCount명이 할 수 있는 게임이 없어요',
@@ -656,7 +657,7 @@ class _PlayableToggle extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Flexible(
-                child: Text.rich(
+                child: MosiText.rich(
                   TextSpan(
                     children: [
                       TextSpan(
@@ -802,7 +803,7 @@ class _ShelfBody extends StatelessWidget {
                         width: double.infinity,
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(
+                          child: MosiText(
                             displayName,
                             key: const Key('shelf-info-title'),
                             maxLines: 1,

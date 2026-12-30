@@ -13,6 +13,7 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/shared/animations/curve_intervals.dart';
 import 'package:game_kit/shared/widgets/game_card_face.dart';
 import 'package:game_kit/game_assets.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -341,7 +342,7 @@ class _CardReceiveAnimationState extends State<CardReceiveAnimation>
                         horizontal: 16,
                         vertical: 7,
                       ),
-                      child: Text(
+                      child: MosiText(
                         '카드를 눌러 펼쳐 보세요'.localized,
                         maxLines: 1,
                         style: const TextStyle(

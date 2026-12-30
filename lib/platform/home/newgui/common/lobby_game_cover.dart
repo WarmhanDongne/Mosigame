@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
 import 'package:project00/platform/home/newgui/common/lobby_cover_art.dart';
@@ -108,7 +109,7 @@ class LobbyGameCover extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: Text(
+                        child: MosiText(
                           game.owned ? PhoneStoreText.owned : game.price!,
                           style: LobbyProtoStyle.text(
                             m.px(15),
@@ -161,7 +162,8 @@ class LobbyCoverArtwork extends StatelessWidget {
         fit: StackFit.expand,
         children: <Widget>[
           art.image.image(fit: BoxFit.cover),
-          LobbyCoverMotion(asset: art.preview, phase: motion),
+          if (art.preview case final preview?)
+            LobbyCoverMotion(asset: preview, phase: motion),
         ],
       );
     }
@@ -215,7 +217,7 @@ class LobbyCoverHeading extends StatelessWidget {
               alignment: Alignment.topLeft,
               child: Padding(
                 padding: m.insets(left: 18, right: 18, top: 16),
-                child: Text(
+                child: MosiText(
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

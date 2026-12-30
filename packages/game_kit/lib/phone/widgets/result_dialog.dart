@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/game_assets.dart';
 import 'package:game_kit/gen/assets.gen.dart';
 import 'package:game_kit/core/constants/room_character.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -147,7 +148,7 @@ class _WinnerText extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        MosiText(
           nickname,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -160,7 +161,7 @@ class _WinnerText extends StatelessWidget {
           ),
         ),
         SizedBox(height: isLandscape ? 4 : 7),
-        Text(
+        MosiText(
           resultLabel,
           textAlign: TextAlign.center,
           style: TextStyle(

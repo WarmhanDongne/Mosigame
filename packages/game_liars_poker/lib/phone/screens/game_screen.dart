@@ -15,12 +15,13 @@ import 'package:game_kit/game_flow/game_flow_config.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/errors/widgets/leave_failure_notice.dart';
 import 'package:game_kit/models/game_room_context.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_liars_poker/shared/providers/game_controller.dart';
 import 'package:game_liars_poker/shared/widgets/wood_table_background.dart';
 import 'package:game_liars_poker/phone/widgets/hand_card_stack.dart';
 import 'package:game_liars_poker/phone/widgets/liar_accusation.dart';
 import 'package:game_liars_poker/phone/widgets/penalty_status.dart';
-import 'package:game_liars_poker/phone/widgets/exit_modal.dart';
+import 'package:game_kit/phone/widgets/exit_modal.dart';
 import 'package:game_liars_poker/phone/widgets/turn_timer.dart';
 import 'package:game_liars_poker/phone/widgets/top_bar.dart';
 import 'package:game_liars_poker/phone/widgets/my_profile_plate.dart';
@@ -29,7 +30,6 @@ import 'package:game_liars_poker/phone/widgets/truth_count_hint.dart';
 import 'package:game_liars_poker/phone/widgets/turn_action_switcher.dart';
 import 'package:game_liars_poker/shared/widgets/pressable_button.dart';
 import 'package:game_liars_poker/shared/widgets/rule_summary.dart';
-import 'package:game_kit/phone/widgets/ripple_dialog.dart';
 import 'package:game_kit/shared/widgets/game_announcement_layer.dart';
 import 'package:game_liars_poker/gen/assets.gen.dart';
 import 'package:game_liars_poker/game_assets.dart';
@@ -221,17 +221,17 @@ class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
     setState(() => _hasCompletedGameStart = true);
   }
 
-  Future<void> _showExitModal({Offset? origin}) async {
+  Future<void> _showExitModal() async {
     // 모달을 열기 전에 판정합니다. 가드가 없으면 빠른 두 번 탭에 확인 모달이
     // 두 개 쌓입니다.
     if (_isExitModalOpen) return;
     _isExitModalOpen = true;
     final controller = widget.controller;
     final me = controller == null ? null : controller.players[controller.uid];
-    final shouldExit = await PhoneExitModal.show(
+    final shouldExit = await SharedPhoneExitModal.show(
       context,
-      origin: origin,
       characterId: me?.characterId,
+      roomCode: widget.provider?.roomCode,
     );
     _isExitModalOpen = false;
     if (!mounted || shouldExit != true) return;
@@ -353,15 +353,8 @@ class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
     );
   }
 
-  void _showRules([Offset? origin]) {
-    final screenSize = MediaQuery.sizeOf(context);
-    showPhoneRippleDialog<void>(
-      context: context,
-      origin: origin ?? Offset(screenSize.width - 82, 28),
-      builder: (_) =>
-          LiarsPokerPhoneRuleSummary(uid: widget.controller?.uid ?? ''),
-    );
-  }
+  Widget _rules(BuildContext _) =>
+      LiarsPokerPhoneRuleSummary(uid: widget.controller?.uid ?? '');
 
   /// 상단바 왼쪽의 내 프로필 명패입니다. 내 플레이어 정보가 아직 없으면 비웁니다.
   Widget? _buildMyProfilePlate(
@@ -686,7 +679,7 @@ class _LiarsPokerPhoneGameScreenState extends State<LiarsPokerPhoneGameScreen>
   // 손패가 없을 때 가로·세로에서 공통으로 사용하는 문구입니다.
   Widget _emptyHandMessage() {
     return Center(
-      child: Text(
+      child: MosiText(
         LiarsPokerCopy.noCards,
         style: const TextStyle(color: Colors.white70, fontSize: 17),
       ),

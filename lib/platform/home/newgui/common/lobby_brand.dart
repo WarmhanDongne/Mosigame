@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/gen/assets.gen.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
@@ -54,7 +55,7 @@ class LobbyBrandMark extends StatelessWidget {
             ),
             if (!korean) ...<Widget>[
               SizedBox(width: m.px(height * .25)),
-              Text(
+              MosiText(
                 'MosiGame',
                 style: LobbyProtoStyle.title(
                   m.px(height * .94),

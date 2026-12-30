@@ -54,11 +54,8 @@ extension _PortraitGameView on _LiarsPokerPhoneGameScreenState {
                     entryAnimation: controller?.recoverySession.canSend == false
                         ? null
                         : _controlsEntryController,
-                    onTipPressed: _showRules,
-                    onOutPressed: () => unawaited(_showExitModal()),
-                    onTipPressedAt: _showRules,
-                    onOutPressedAt: (origin) =>
-                        unawaited(_showExitModal(origin: origin)),
+                    rules: _rules,
+                    onExit: () => unawaited(_showExitModal()),
                   ),
                 ),
               // 서버 deadline을 표시할 뿐 로컬에서 턴 결과를 판정하지 않습니다.

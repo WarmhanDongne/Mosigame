@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:game_yut/src/hanok/board_art.dart';
 import 'package:game_yut/src/hanok/theme.dart';
 import 'package:game_yut/src/rules.dart';
 import 'package:game_yut/src/theme.dart';
@@ -64,7 +66,7 @@ class HanokButton extends StatelessWidget {
               BoxShadow(
                 color: primary
                     ? HanokColors.buttonShade
-                    : HanokColors.paperShade,
+                    : YutLookScope.of(context).paperShade,
                 offset: const Offset(0, HanokShape.buttonDepth),
               ),
           ],
@@ -73,7 +75,7 @@ class HanokButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
+            child: MosiText(
               label,
               maxLines: 1,
               softWrap: false,
@@ -118,7 +120,7 @@ class HanokPill extends StatelessWidget {
     decoration: BoxDecoration(color: background, borderRadius: HanokShape.pill),
     child: Center(
       widthFactor: 1,
-      child: Text(
+      child: MosiText(
         text,
         maxLines: 1,
         softWrap: false,
@@ -289,7 +291,10 @@ class _HanokShakeCountState extends State<HanokShakeCount> {
   Widget build(BuildContext context) {
     final elapsed = ServerClock.nowMillis() - widget.startedAt;
     final left = YutTiming.countdown.inMilliseconds - elapsed;
-    return widget.builder(context, (left / 1000).ceil().clamp(0, 5));
+    return widget.builder(
+      context,
+      (left / 1000).ceil().clamp(0, YutTiming.countdown.inSeconds),
+    );
   }
 }
 
@@ -429,7 +434,7 @@ class HanokResultChart extends StatelessWidget {
                 const SizedBox(height: 5),
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
+                  child: MosiText(
                     YutCopy.result(result),
                     maxLines: 1,
                     softWrap: false,

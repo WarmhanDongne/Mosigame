@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:game_kit/tablet/widgets/game_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
@@ -20,6 +21,7 @@ import 'package:game_eleven/shared/widgets/noir_stage.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/widgets/draw_grid.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 /// 판정 직후에는 이번 기록을 작은 전적칸으로 확정하지 않습니다.
 List<ElevenHistoryEntry> visibleElevenTabletHistory(ElevenGameState game) => [
@@ -35,8 +37,8 @@ class ElevenTabletBoardView extends StatelessWidget {
     required this.game,
     required this.screen,
     required this.onPick,
-    required this.onRules,
-    required this.onSettings,
+    required this.rules,
+    required this.settings,
     required this.onRestart,
     required this.onHome,
     this.animate = true,
@@ -62,8 +64,10 @@ class ElevenTabletBoardView extends StatelessWidget {
   final ElevenGameState game;
   final ElevenTabletScreen screen;
   final ValueChanged<int> onPick;
-  final VoidCallback onRules;
-  final VoidCallback onSettings;
+
+  /// 메뉴에서 여는 규칙·설정 창입니다.
+  final WidgetBuilder rules;
+  final WidgetBuilder settings;
   final VoidCallback onRestart;
   final VoidCallback onHome;
   final bool animate;
@@ -173,7 +177,7 @@ class ElevenTabletBoardView extends StatelessWidget {
                         ),
                       if (screen == ElevenTabletScreen.closing)
                         Center(
-                          child: Text(
+                          child: MosiText(
                             ElevenScreenCopy.toastGameOver,
                             style: ElevenNoirText.toast(),
                           ),
@@ -182,9 +186,9 @@ class ElevenTabletBoardView extends StatelessWidget {
                   ),
                 ),
               ),
-              _screenMenu(
-                _designScale(constraints),
-                mosiTheme: MosiColorTheme.of(context),
+              // 시안 판이 아니라 실제 화면의 위쪽 가장자리에 붙입니다.
+              Positioned.fill(
+                child: TabletGameMenu(rules: rules, settings: settings),
               ),
             ],
           );
@@ -229,47 +233,6 @@ class ElevenTabletBoardView extends StatelessWidget {
         bottom: -bleed.bottom,
         child: child,
       );
-
-  /// 룰북·설정 버튼은 고정 시안이 아니라 실제 화면의 오른쪽 위에 붙입니다.
-  /// 기기 화면 비율이 1194:834와 다르면 시안 둘레에 여백이 생기는데, 시안 안에
-  /// 두면 버튼이 그 여백만큼 안쪽으로 밀려 보입니다.
-  Widget _screenMenu(
-    double scale, {
-    MosiColorTheme mosiTheme = MosiColorTheme.base,
-  }) => SafeArea(
-    child: Align(
-      alignment: Alignment.topRight,
-      child: Padding(
-        padding: EdgeInsets.all(24 * scale),
-        child: SizedBox(
-          key: const ValueKey('eleven-tablet-menu'),
-          width: 130 * scale,
-          height: 60 * scale,
-          child: FittedBox(
-            fit: BoxFit.contain,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _menuButton(
-                  true,
-                  ElevenScreenCopy.menuRules,
-                  onRules,
-                  mosiTheme: mosiTheme,
-                ),
-                const SizedBox(width: 10),
-                _menuButton(
-                  false,
-                  ElevenScreenCopy.menuSettings,
-                  onSettings,
-                  mosiTheme: mosiTheme,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 
   List<Widget> _drawToGameSurface(
     bool motion,
@@ -561,7 +524,7 @@ class ElevenTabletBoardView extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
         ),
         alignment: Alignment.center,
-        child: Text(
+        child: MosiText(
           '?',
           style: ElevenNoirText.number(
             66,
@@ -578,7 +541,7 @@ class ElevenTabletBoardView extends StatelessWidget {
           mosiTheme: mosiTheme,
         ),
         child: Center(
-          child: Text(
+          child: MosiText(
             '?',
             style: ElevenNoirText.number(
               66,
@@ -708,19 +671,19 @@ class ElevenTabletBoardView extends StatelessWidget {
       children: [
         Transform.translate(
           offset: const Offset(0, 8),
-          child: Text(text, style: stroke),
+          child: MosiText(text, style: stroke),
         ),
         Transform.translate(
           offset: const Offset(0, 8),
-          child: Text(
+          child: MosiText(
             text,
             style: fill.copyWith(
               color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
             ),
           ),
         ),
-        Text(text, style: stroke),
-        Text(text, style: fill),
+        MosiText(text, style: stroke),
+        MosiText(text, style: fill),
       ],
     );
   }
@@ -968,7 +931,7 @@ class ElevenTabletBoardView extends StatelessWidget {
       child: RotatedBox(
         quarterTurns: seat == 1 ? 2 : 0,
         child: Center(
-          child: Text(
+          child: MosiText(
             word,
             style: ElevenNoirText.number(
               22,
@@ -1008,7 +971,7 @@ class ElevenTabletBoardView extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: big ? 5 : 4),
-        child: Text(
+        child: MosiText(
           ElevenScreenCopy.firstBadge,
           style: ElevenNoirText.firstBadge(
             inHistoryRow: !big,
@@ -1065,7 +1028,7 @@ class ElevenTabletBoardView extends StatelessWidget {
         ? CustomPaint(
             painter: ElevenDashedBorderPainter(radius: big ? 16 : 10, width: 2),
             child: Center(
-              child: Text(
+              child: MosiText(
                 round.toString(),
                 style: ElevenNoirText.number(big ? 78 : 32, color: emptyInk),
               ),
@@ -1164,7 +1127,7 @@ class ElevenTabletBoardView extends StatelessWidget {
           children: [
             Opacity(
               opacity: 0.6,
-              child: Text(
+              child: MosiText(
                 ElevenScreenCopy.remainingTiles,
                 style: ElevenNoirText.body(
                   26,
@@ -1233,7 +1196,7 @@ class ElevenTabletBoardView extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 10),
-      Text(count.toString(), style: ElevenNoirText.number(50, color: ink)),
+      MosiText(count.toString(), style: ElevenNoirText.number(50, color: ink)),
     ],
   );
 
@@ -1541,7 +1504,7 @@ class ElevenTabletBoardView extends StatelessWidget {
           mosiTheme: mosiTheme,
         ),
         const SizedBox(height: 18),
-        Text(
+        MosiText(
           ElevenScreenCopy.finalScoreLabel,
           style: ElevenNoirText.body(
             20,
@@ -1559,7 +1522,7 @@ class ElevenTabletBoardView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text(
+            MosiText(
               ownScore.toString(),
               style: ElevenNoirText.number(
                 84,
@@ -1572,7 +1535,7 @@ class ElevenTabletBoardView extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 18),
-            Text(
+            MosiText(
               ':',
               style: ElevenNoirText.number(
                 64,
@@ -1581,7 +1544,7 @@ class ElevenTabletBoardView extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 18),
-            Text(
+            MosiText(
               otherScore.toString(),
               style: ElevenNoirText.number(
                 84,
@@ -1637,7 +1600,7 @@ class ElevenTabletBoardView extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       boxShadow: ElevenNoirShadow.regular,
     ),
-    child: Text(
+    child: MosiText(
       label,
       style: ElevenNoirText.body(
         30,
@@ -1707,7 +1670,7 @@ class ElevenTabletBoardView extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             ExcludeSemantics(
-              child: Text(
+              child: MosiText(
                 label,
                 style: ElevenNoirText.body(
                   21,
@@ -1720,35 +1683,6 @@ class ElevenTabletBoardView extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    ),
-  );
-
-  Widget _menuButton(
-    bool rules,
-    String label,
-    VoidCallback action, {
-    MosiColorTheme mosiTheme = MosiColorTheme.base,
-  }) => SizedBox(
-    width: 60,
-    height: 60,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
-        border: Border.all(
-          color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
-          width: 3,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: ElevenNoirShadow.regular,
-      ),
-      child: IconButton(
-        padding: EdgeInsets.zero,
-        tooltip: label,
-        onPressed: action,
-        icon: ElevenNoirIcon.tablet(
-          rules ? ElevenNoirIconKind.rules : ElevenNoirIconKind.settings,
         ),
       ),
     ),

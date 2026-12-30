@@ -168,6 +168,9 @@ abstract final class PushDeviceRegistration {
     }
   }
 
+  /// 인터넷이 끊겨도 로그아웃이 오래 멈춰 있지 않게 잠깐만 기다립니다.
+  static const Duration _signOutTimeout = Duration(seconds: 4);
+
   /// Best effort: a failed push cleanup must never prevent account sign-out.
   static Future<void> unregisterBeforeSignOut() async {
     final token = registeredToken;
@@ -177,15 +180,17 @@ abstract final class PushDeviceRegistration {
       final user = FirebaseBackend.auth.currentUser;
       if (user != null) {
         await AuthenticatedCallable(
-          auth: FirebaseBackend.auth,
-          functions: FirebaseBackend.functions,
-        ).call<void>('unregisterPushDevice', {'token': token});
+              auth: FirebaseBackend.auth,
+              functions: FirebaseBackend.functions,
+            )
+            .call<void>('unregisterPushDevice', {'token': token})
+            .timeout(_signOutTimeout);
       }
     } catch (error) {
       debugPrint('게임 알림 해제 실패: ${error.runtimeType}');
     }
     try {
-      await FirebaseMessaging.instance.deleteToken();
+      await FirebaseMessaging.instance.deleteToken().timeout(_signOutTimeout);
     } catch (error) {
       debugPrint('게임 알림 토큰 삭제 실패: ${error.runtimeType}');
     }

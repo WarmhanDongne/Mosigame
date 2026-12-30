@@ -13,6 +13,7 @@ import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -153,7 +154,7 @@ class _TimerFace extends StatelessWidget {
           color: background,
           borderRadius: BorderRadius.circular(ElevenNoirRadius.timer),
         ),
-        child: Text(label, style: ElevenNoirText.topBar(color: foreground)),
+        child: MosiText(label, style: ElevenNoirText.topBar(color: foreground)),
       ),
     );
   }

@@ -10,12 +10,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/mosi_ui/mosi_connection_band.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_alert_style.dart';
+import 'package:game_kit/mosi_ui/mosi_connection_alert.dart';
 
 // ============================================================
 
-/// 서버 연결이 필수인 화면에서만 사용하는 네트워크 연결 상태 띠입니다.
+/// 서버 연결이 필수인 화면에서만 사용하는 네트워크 연결 알림입니다.
 ///
 /// [connectionChanges]를 전달하지 않으면 아무 연결도 감시하지 않습니다. 앱 루트는
 /// 이 비활성 형태를 사용해 초기 Firebase 연결 수립 과정만으로 팝업이 나타나는 것을
@@ -30,7 +30,7 @@ class AppNetworkGuard extends StatefulWidget {
     this.onExit,
     this.exitLabel = '홈으로',
     this.blockChildInput = true,
-    this.showExitInBand = false,
+    this.showExit = false,
     this.noticeDelay = const Duration(seconds: 3),
     this.showDelay = const Duration(seconds: 10),
   });
@@ -45,11 +45,11 @@ class AppNetworkGuard extends StatefulWidget {
   /// retaining access to recovery and exit controls. Lobby routes block input.
   final bool blockChildInput;
 
-  /// 연결 띠 오른쪽에 [onExit]을 부르는 나가기 버튼을 둡니다.
+  /// 연결 알림에 [onExit]을 부르는 나가기 버튼을 둡니다.
   ///
   /// 입력을 막는 화면(대기실)은 연결이 돌아오지 않으면 나갈 방법이 없으므로
-  /// 띠 안에 나가기를 둡니다. 띠의 나머지와 화면 전체는 계속 재시도입니다.
-  final bool showExitInBand;
+  /// 알림 안에 나가기를 둡니다. 나머지 화면은 계속 재시도입니다.
+  final bool showExit;
 
   /// 이 시간 이전에는 안내를 숨깁니다. 게임 입력은 연결 단절 즉시 보호합니다.
   final Duration noticeDelay;
@@ -313,10 +313,10 @@ class _AppNetworkGuardState extends State<AppNetworkGuard>
     if (_hasParentGuard || widget.connectionChanges == null) {
       return widget.child;
     }
-    // 상태 띠가 올라와도 child의 위치를 유지합니다. wrapper를 빼면 게임 State와
+    // 알림이 떠도 child의 위치를 유지합니다. wrapper를 빼면 게임 State와
     // 구독이 폐기됩니다. 가려진 화면에서는 안내·입력 차단만 비활성화합니다.
     final active = _isCurrentRoute;
-    final showBand =
+    final showNotice =
         active &&
         _needsRecovery &&
         (_isNoticeVisible || _isModalVisible || _isRetrying);
@@ -324,12 +324,12 @@ class _AppNetworkGuardState extends State<AppNetworkGuard>
         _isConnected && _isModalVisible && !_isRetrying && _needsRecovery;
     final canTapToRetry = active && _needsRecovery && !_isRetrying;
     final useFullScreenRetrySurface = canTapToRetry && widget.blockChildInput;
-    final bandLabel = retryFailed
+    final message = retryFailed
         ? GameLocale.select(
-            ko: '연결을 복구하지 못했어요 · 눌러서 다시 시도',
-            en: 'Could not recover the connection · Tap to retry',
-            zhHans: '连接恢复失败 · 点按重试',
-            zhHant: '連線恢復失敗 · 點按重試',
+            ko: '연결을 복구하지 못했어요',
+            en: 'Could not recover the connection',
+            zhHans: '连接恢复失败',
+            zhHant: '連線恢復失敗',
           )
         : _isConnected && _isRetrying
         ? GameLocale.select(
@@ -351,10 +351,9 @@ class _AppNetworkGuardState extends State<AppNetworkGuard>
             zhHans: '正在检查网络连接…',
             zhHant: '正在檢查網路連線…',
           );
-    final showExit = showBand && widget.showExitInBand && widget.onExit != null;
-    final bandPhase = retryFailed || !_isConnected && !_isModalVisible
-        ? MosiConnectionBandPhase.lost
-        : MosiConnectionBandPhase.reconnecting;
+    final phase = retryFailed || !_isConnected && !_isModalVisible
+        ? MosiConnectionPhase.lost
+        : MosiConnectionPhase.reconnecting;
     return _NetworkGuardScope(
       child: Stack(
         fit: StackFit.expand,
@@ -389,40 +388,33 @@ class _AppNetworkGuardState extends State<AppNetworkGuard>
                 ),
               ),
             ),
-          if (showBand)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Material(
-                type: MaterialType.transparency,
-                child: MosiPressSink(
-                  child: InkWell(
-                    onTap: canTapToRetry ? _retryFromUserTap : null,
-                    child: MosiConnectionBand(
-                      phase: bandPhase,
-                      trailingReserve: showExit ? _BandExitButton.reserve : 0,
-                      labels: MosiConnectionBandLabels(
-                        lost: bandLabel,
-                        reconnecting: bandLabel,
-                        restored: bandLabel,
-                      ),
+          if (showNotice)
+            Positioned.fill(
+              // 재시도 영역이 사라져도 같은 알림이 이어지게 합니다.
+              key: const ValueKey('network-recovery-notice'),
+              child: MosiConnectionAlert(
+                phase: phase,
+                kind: retryFailed ? MosiAlertKind.failed : null,
+                labels: MosiConnectionLabels.same(message),
+                // 입력을 막는 화면은 비켜 줄 까닭이 없어 접지 않습니다.
+                foldAfter: widget.blockChildInput
+                    ? null
+                    : MosiAlertStyle.foldAfter,
+                actions: [
+                  if (canTapToRetry)
+                    MosiAlertAction(
+                      label: retryFailed
+                          ? MosiConnectionCopy.retry
+                          : MosiConnectionCopy.reconnect,
+                      onPressed: _retryFromUserTap,
                     ),
-                  ),
-                ),
-              ),
-            ),
-          // 재시도 영역 위에 두어 이 버튼의 터치만 나가기로 처리합니다.
-          if (showExit)
-            Positioned(
-              right: 8,
-              bottom: MediaQuery.paddingOf(context).bottom,
-              height: MosiConnectionBand.height,
-              child: Center(
-                child: _BandExitButton(
-                  label: widget.exitLabel.localized,
-                  onPressed: widget.onExit!,
-                ),
+                  if (widget.showExit && widget.onExit != null)
+                    MosiAlertAction(
+                      key: const ValueKey('network-alert-exit'),
+                      label: widget.exitLabel.localized,
+                      onPressed: widget.onExit!,
+                    ),
+                ],
               ),
             ),
         ],
@@ -437,57 +429,4 @@ class _NetworkGuardScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_NetworkGuardScope oldWidget) => false;
-}
-
-/// 연결 띠 오른쪽의 흰 알약 모양 나가기 버튼입니다.
-class _BandExitButton extends StatelessWidget {
-  const _BandExitButton({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  /// 띠 문구가 버튼과 겹치지 않도록 띠가 비워 두는 너비입니다.
-  static const double reserve = 76;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: const ValueKey('network-band-exit'),
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: reserve),
-          child: MosiPressShadow(
-            offset: 3,
-            borderRadius: BorderRadius.circular(999),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: MosiColors.white,
-                border: Border.all(color: MosiColors.ink, width: 2),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: MosiFonts.sans(
-                    locale: Localizations.maybeLocaleOf(context),
-                    size: 12,
-                    weight: FontWeight.w700,
-                    color: MosiColors.ink,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 /// 카드 한 장의 종류입니다. [back]은 공개되지 않은 카드입니다.
 enum LiarsCardFace {
@@ -130,7 +131,7 @@ class LiarsPokerClaimBadge extends StatelessWidget {
         border: Border.all(color: _bone.withValues(alpha: .7)),
         boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8)],
       ),
-      child: Text(
+      child: MosiText(
         label,
         style: TextStyle(
           color: _bone,

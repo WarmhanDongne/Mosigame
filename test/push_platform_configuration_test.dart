@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('develop 기본 backend는 Dart·Android·iOS 모두 운영을 사용한다', () {
+  test('서버를 적지 않으면 Dart·Android·iOS 모두 TEST에 연결한다', () {
     final backend = File(
       'packages/game_kit/lib/firebase/firebase_backend.dart',
     ).readAsStringSync();
@@ -13,9 +13,9 @@ void main() {
       'tool/select_ios_firebase_config.sh',
     ).readAsStringSync();
 
-    expect(backend, contains("defaultValue: 'server'"));
-    expect(gradle, contains('?: "server"'));
-    expect(iosSelector, contains('backend="server"'));
+    expect(backend, contains("defaultValue: 'test'"));
+    expect(gradle, contains('?: "test"'));
+    expect(iosSelector, contains('backend="test"'));
   });
 
   test('develop 이메일 링크는 운영 도메인에서 앱을 연다', () {
@@ -80,6 +80,8 @@ void main() {
     ).readAsStringSync();
 
     expect(selector, contains('MOSIGAME_BACKEND='));
+    expect(selector, contains('backend="test"'));
+    expect(selector, contains('Release*)'));
     expect(selector, contains(r'GoogleService-Info-${config_name}.plist'));
     expect(project, contains('Select Firebase Configuration'));
     expect(project, contains('select_ios_firebase_config.sh'));
@@ -133,6 +135,8 @@ void main() {
 
     expect(gradle, contains('project.findProperty("dart-defines")'));
     expect(gradle, contains('MOSIGAME_BACKEND='));
+    expect(gradle, contains('explicitMosigameBackend() ?: "test"'));
+    expect(gradle, contains(':preReleaseBuild'));
     expect(gradle, contains('firebase/test/google-services.json'));
     expect(gradle, contains('firebase/server/google-services.json'));
     expect(gradle, contains('GoogleServicesTask'));

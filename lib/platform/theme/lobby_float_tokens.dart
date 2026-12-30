@@ -103,6 +103,21 @@ abstract final class LobbyFloatSpec {
   static const double pokeArms = .45;
   static const double pokeSquash = .22;
 
+  /// 다른 사람과 이만큼 겹치게, 이보다 빠르게 부딪히면 놀랍니다.
+  static const double bumpOverlap = radius * .35;
+  static const double bumpSpeed = 380;
+  static const double bumpGap = 3;
+
+  /// 이보다 빠르게 던지면 어지러워합니다.
+  static const double flingSpeed = 700;
+
+  /// 이만큼(초) 아무 일이 없으면 졸고, 이만큼 졸면 깹니다.
+  static const double calmSeconds = 45;
+  static const double napSeconds = 14;
+
+  /// 생일인 사람이 들어왔을 때 모두 웃는 시간(초)입니다.
+  static const double cheerSeconds = 6;
+
   // --- 나타나기·회색 ----------------------------------------------------------
 
   /// 들어온 사람이 톡 튀어나오는 시간(초)입니다.
@@ -144,7 +159,11 @@ abstract final class LobbyFloatSpec {
 
   // --- 비켜 갈 자리 -----------------------------------------------------------
 
-  /// 입장 화면: 제목·QR·방 코드·게임 고르기입니다.
+  /// 오른쪽 위의 '○○ 님이 들어왔어요' 알약 자리입니다.
+  static Rect _notice(Size size) =>
+      Rect.fromLTRB(size.width - 280, 0, size.width, 156);
+
+  /// 입장 화면: 제목·QR·방 코드·게임 고르기·알림입니다.
   static List<Rect> joinObstacles(Size size) => <Rect>[
     Rect.fromLTWH(size.width / 2 - 277, 0, 554, 96),
     Rect.fromCenter(
@@ -154,9 +173,10 @@ abstract final class LobbyFloatSpec {
     ),
     Rect.fromLTRB(0, 730, 350, size.height),
     Rect.fromLTRB(size.width - 264, size.height - 110, size.width, size.height),
+    _notice(size),
   ];
 
-  /// 게임 선택 화면: 위쪽 줄·게임 표지·고른 게임 판입니다.
+  /// 게임 선택 화면: 위쪽 줄·게임 표지·고른 게임 판·알림입니다.
   static List<Rect> lobbyObstacles(Size size) => <Rect>[
     Rect.fromLTRB(0, 0, size.width, 100),
     Rect.fromLTRB(
@@ -166,5 +186,6 @@ abstract final class LobbyFloatSpec {
       size.height,
     ),
     Rect.fromLTRB(size.width - 504, size.height - 234, size.width, size.height),
+    _notice(size),
   ];
 }

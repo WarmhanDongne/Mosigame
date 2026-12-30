@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/theme/lobby_enter_button_tokens.dart';
@@ -221,7 +222,7 @@ class _PhoneEnterButtonState extends State<PhoneEnterButton>
     _Look kind,
     Color color,
   ) {
-    final label = Text(
+    final label = MosiText(
       _label,
       style: LobbyProtoStyle.text(
         m.px(

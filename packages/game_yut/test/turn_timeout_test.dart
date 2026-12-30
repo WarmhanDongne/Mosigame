@@ -7,6 +7,7 @@ import 'package:game_kit/recovery/models/game_recovery_context.dart';
 import 'package:game_yut/src/hanok/parts.dart';
 import 'package:game_yut/src/hanok/tablet.dart';
 import 'package:game_yut/src/session.dart';
+import 'package:game_kit/session/game_turn_timeout.dart';
 import 'package:game_yut/src/timing.dart';
 import 'package:game_yut/src/turn_timeout.dart';
 import 'package:game_yut/src/view.dart';
@@ -49,7 +50,7 @@ void main() {
     testWidgets('기기 시계가 느려도 서버 마감이 지나면 바로 보낸다', (tester) async {
       ServerClock.debugSetOffset(10000);
       timeout.sync(_game(deviceNow() + 5000));
-      await tester.pump(YutTiming.timeoutGrace);
+      await tester.pump(GameTurnTimeout.grace);
       expect(sent, 1);
       timeout.cancel();
     });
@@ -57,11 +58,11 @@ void main() {
     testWidgets('서버 시각을 받기 전에는 보내지 않고, 받은 뒤에 보낸다', (tester) async {
       expect(ServerClock.hasSynced, isFalse);
       timeout.sync(_game(deviceNow() - 5000));
-      await tester.pump(YutTiming.timeoutGrace);
-      await tester.pump(YutTiming.timeoutRetry * 3);
+      await tester.pump(GameTurnTimeout.grace);
+      await tester.pump(GameTurnTimeout.retry * 3);
       expect(sent, 0);
       ServerClock.debugSetOffset(0);
-      await tester.pump(YutTiming.timeoutRetry);
+      await tester.pump(GameTurnTimeout.retry);
       expect(sent, 1);
       timeout.cancel();
     });
@@ -70,16 +71,16 @@ void main() {
       ServerClock.debugSetOffset(0);
       final game = _game(deviceNow() - 5000);
       timeout.sync(game);
-      await tester.pump(YutTiming.timeoutGrace);
+      await tester.pump(GameTurnTimeout.grace);
       expect(sent, 1);
       // 화면이 같은 상태를 다시 그려도 예약이 새로 시작되지 않습니다.
       timeout.sync(game);
-      await tester.pump(YutTiming.timeoutRetry);
+      await tester.pump(GameTurnTimeout.retry);
       expect(sent, 2);
       for (var i = 0; i < 10; i++) {
-        await tester.pump(YutTiming.timeoutRetry);
+        await tester.pump(GameTurnTimeout.retry);
       }
-      expect(sent, YutTiming.timeoutAttempts);
+      expect(sent, GameTurnTimeout.attempts);
     });
 
     testWidgets('차례가 넘어가거나 멈추거나 화면이 닫히면 다시 보내지 않는다', (tester) async {
@@ -93,10 +94,10 @@ void main() {
       for (final stop in stops) {
         sent = 0;
         timeout.sync(_game(past));
-        await tester.pump(YutTiming.timeoutGrace);
+        await tester.pump(GameTurnTimeout.grace);
         expect(sent, 1);
         stop();
-        await tester.pump(YutTiming.timeoutRetry * 3);
+        await tester.pump(GameTurnTimeout.retry * 3);
         expect(sent, 1);
         timeout.cancel();
       }
@@ -119,12 +120,12 @@ void main() {
 
       ServerClock.debugSetOffset(0);
       final late = await _pumpTablet(tester, gameId, deviceNow() - 5000);
-      await tester.pump(YutTiming.timeoutGrace);
+      await tester.pump(GameTurnTimeout.grace);
       expect(late.commands, 1);
-      await tester.pump(YutTiming.timeoutRetry);
+      await tester.pump(GameTurnTimeout.retry);
       expect(late.commands, 2);
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(YutTiming.timeoutRetry * 3);
+      await tester.pump(GameTurnTimeout.retry * 3);
       expect(late.commands, 2, reason: '닫힌 화면은 다시 보내지 않습니다.');
     });
   }
@@ -143,7 +144,7 @@ void main() {
         },
       ),
     );
-    expect(shown, 5);
+    expect(shown, YutTiming.countdown.inSeconds);
   });
 }
 

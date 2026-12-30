@@ -54,10 +54,14 @@ export interface YutMoveRecord {
   result: YutResultName;
   captured: {owner: string; pieceIds: number[]}[];
   extraThrow: boolean;
+  /** 전략판: 천국(바로 남) 또는 지옥(처음부터)에 멈췄습니다. */
+  fate?: YutFate;
   createdAt: number;
 }
 
-/** 낙: 6초 넘게 흔들어 윷이 판 밖으로 나간 기록입니다. */
+export type YutFate = "heaven" | "hell";
+
+/** 낙: 3초 넘게 흔들어 윷이 판 밖으로 나간 기록입니다. */
 export interface YutFallRecord {
   actorUid: string;
   createdAt: number;

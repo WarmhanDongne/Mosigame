@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
 
@@ -531,7 +532,7 @@ class _PreparingBadge extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
+                      MosiText(
                         context.l10n.gamePreparing,
                         style: MosiFonts.sans(
                           locale: Localizations.maybeLocaleOf(context),

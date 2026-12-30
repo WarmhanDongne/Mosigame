@@ -63,34 +63,45 @@ abstract final class RouletteShowColors {
 /// 무대 치수입니다. 시안 태블릿(1194×834)에서 판 좌표 1이 [unit]px입니다.
 abstract final class RouletteShowSpec {
   static const width = 1194.0;
+
+  /// 이보다 좁은 화면(4:3보다 정사각형에 가까운 기기)은 무대를 통째로 줄여, 어느
+  /// 기기에서나 총과 자리 사이 간격이 같게 합니다.
+  static const minWidth = 1112.0;
   static const height = 834.0;
   static const unit = 63.4;
-  static const ringX = 6.0;
-  static const ringY = 4.05;
+  static const ringX = 6.35;
+  static const ringY = 4.6;
   static const pad = 1.16;
   static const padRingIn = .98;
   static const padRingOut = 1.05;
   static const divider = 5.6;
-  static const discOuter = 2.92;
-  static const discInner = 2.75;
-  static const discLine = 2.38;
-  static const tick = 2.55;
-  static const gunScale = 1.08;
+
+  /// 총과 원판입니다. 총구와 가장 가까운 자리의 이름표 사이가 비도록 정한 크기입니다.
+  static const discOuter = 2.34;
+  static const discInner = 2.2;
+  static const discLine = 1.9;
+  static const tick = 2.04;
+  static const gunScale = .86;
   static const gunImageUnits = 5.0;
   static const baseImageUnits = 2.5;
-  static const baseScale = .92;
-  static const beamStart = 2.2;
+  static const baseScale = .74;
+  static const beamStart = 1.75;
 
   /// 화면 모서리보다 멀어 빛이 항상 화면 끝까지 닿습니다.
   static const beamEnd = 13.6;
   static const beamStartHalf = .12;
   static const beamEndHalf = 1.78;
-  static const muzzle = 2.55;
-  static const footInset = .7;
-  static const shieldInset = 1.45;
+  static const muzzle = 2.03;
+  static const characterScale = .9;
+  static const footInset = .55;
+  static const shieldInset = 1.85;
+
+  /// 방패가 가운데에서 떨어지는 가장 짧은 거리입니다. 위아래 자리는 총과 가까워서
+  /// 이만큼 캐릭터 쪽으로 물러나야 총구가 방패를 파고들지 않습니다.
+  static const shieldNear = muzzle + .42;
 
   /// 이름표를 자리 가운데에서 총 쪽으로 옮긴 거리입니다. 캐릭터 발 아래에 놓입니다.
-  static const tagIn = 1.06;
+  static const tagIn = 1.3;
 
   /// 공개한 선택 아이콘의 크기입니다. 사람이 많으면 자리가 좁아 줄입니다.
   static const markSize = 6.4;

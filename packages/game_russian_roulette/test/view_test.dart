@@ -20,6 +20,7 @@ import 'package:game_russian_roulette/game_sounds.dart';
 import 'package:game_russian_roulette/src/phone.dart';
 import 'package:game_russian_roulette/src/session.dart';
 import 'package:game_russian_roulette/src/show_stage.dart';
+import 'package:game_russian_roulette/src/show_tokens.dart';
 import 'package:game_russian_roulette/src/stage.dart';
 import 'package:game_russian_roulette/src/tablet.dart';
 import 'package:game_russian_roulette/src/timing.dart';
@@ -128,6 +129,29 @@ void main() {
       final top = Offset(math.sin(turn), -math.cos(turn));
       final head = Offset.fromDirection(layout.direction(theta));
       expect((top - head).distance, lessThan(1e-9), reason: '자리 $i');
+    }
+  });
+
+  test('총구와 이름표 사이는 어느 화면 비율에서도 비어 있다', () {
+    const u = RouletteShowSpec.unit;
+    const gunTip =
+        RouletteShowSpec.gunImageUnits * RouletteShowSpec.gunScale / 2;
+    for (final size in const [
+      Size(1194, 834),
+      Size(1024, 768),
+      Size(1280, 720),
+      Size(1000, 900),
+    ]) {
+      final layout = RouletteShowLayout(size);
+      expect(layout.width * layout.scale, closeTo(size.width, 1e-6));
+      expect(layout.height * layout.scale, closeTo(size.height, 1e-6));
+      for (var i = 0; i < 16; i++) {
+        final theta = i * math.pi / 8;
+        final tag = (layout.tag(theta) - layout.center).distance / u;
+        // 이름표 두께의 절반(.28)을 빼고도 총구에서 떨어져 있어야 합니다.
+        expect(tag - .28 - gunTip, greaterThan(.8), reason: '$size $i');
+        expect(tag - .28, greaterThan(RouletteShowSpec.discOuter));
+      }
     }
   });
 

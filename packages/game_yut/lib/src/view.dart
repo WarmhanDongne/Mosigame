@@ -110,6 +110,7 @@ class YutMoveView {
     required this.captured,
     required this.extraThrow,
     required this.createdAt,
+    this.fate,
   });
   final String owner;
   final List<int> pieceIds;
@@ -118,6 +119,19 @@ class YutMoveView {
   final Map<String, List<int>> captured;
   final bool extraThrow;
   final int createdAt;
+
+  /// 이 이동으로 천국이나 지옥 칸에 닿았으면 그 칸입니다.
+  final YutFate? fate;
+}
+
+/// 전략 윷놀이의 두 특별한 칸입니다. 천국은 바로 완주, 지옥은 처음부터 다시입니다.
+enum YutFate {
+  heaven,
+  hell;
+
+  int get node => this == heaven ? YutBoard.heaven : YutBoard.hell;
+  static YutFate? fromWire(Object? raw) =>
+      values.where((fate) => fate.name == raw).firstOrNull;
 }
 
 /// 휴대폰에서 고르는 중인 말과 결과입니다.
@@ -229,6 +243,7 @@ class YutGameView {
               },
               extraThrow: move['extraThrow'] == true,
               createdAt: _int(move['createdAt']),
+              fate: YutFate.fromWire(move['fate']),
             ),
       winnerUid: pub['winnerUid'] as String?,
       winningTeam: YutTeam.fromWire(pub['winningTeam']),
@@ -277,7 +292,7 @@ class YutGameView {
   /// 지금 윷을 흔들기 시작한 시각입니다. 흔드는 중이 아니면 0입니다.
   final int throwStartedAt;
 
-  /// 마지막 낙(6초 초과)을 낸 사람과 시각입니다.
+  /// 마지막 낙(3초 초과)을 낸 사람과 시각입니다.
   final String? fallenUid;
   final int fallenAt;
   final YutPreview? preview;

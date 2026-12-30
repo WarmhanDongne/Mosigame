@@ -64,11 +64,8 @@ extension _LandscapeGameView on _LiarsPokerPhoneGameScreenState {
                               onTimeout: () => _handleTurnTimeout(controller),
                             )
                           : null,
-                      onTipPressed: _showRules,
-                      onOutPressed: () => unawaited(_showExitModal()),
-                      onTipPressedAt: _showRules,
-                      onOutPressedAt: (origin) =>
-                          unawaited(_showExitModal(origin: origin)),
+                      rules: _rules,
+                      onExit: () => unawaited(_showExitModal()),
                     ),
                   ),
                 ),

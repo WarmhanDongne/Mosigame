@@ -2,49 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:game_yut/src/theme.dart';
 import 'package:game_yut/src/view.dart';
 
-/// 한옥 마당 디자인(윷놀이·전략 윷놀이)의 색입니다.
+/// 윷놀이 두 게임이 함께 쓰는 색입니다.
 abstract final class HanokColors {
   static const ink = Color(0xFF2A2A31);
   static const paper = Color(0xFFFFFBF0);
   static const cream = Color(0xFFFFF6E2);
   static const pale = Color(0xFFF1E3C2);
-  static const hanji = Color(0xFFF2E4C4);
-  static const hanjiLine = Color(0xFFE4D0A2);
   static const muted = Color(0xFF6B5F4C);
 
   static const button = Color(0xFFB9301F);
   static const buttonShade = Color(0xFF85200F);
   static const warning = Color(0xFFB9301F);
 
-  // 마당
+  // 나무 윷판
   static const sand = Color(0xFFE0C28C);
-  static const sandLight = Color(0xFFEDD4A3);
-  static const broomLight = Color(0x57FFF0CE);
-  static const broomDark = Color(0x2B966C34);
-  static const grainLight = Color(0x47FFF0CE);
-  static const grainDark = Color(0x479C7238);
-  static const brickShade = Color(0x595A3C18);
-  static const bricks = [
-    Color(0xFFA59C8B),
-    Color(0xFF958C7C),
-    Color(0xFFB0A795),
-  ];
-  static const stoneShade = Color(0x6B503210);
-  static const stone = Color(0xFFFBF1DA);
-  static const stoneLine = Color(0xFFCDBB95);
-  static const tile = Color(0xFF363B45);
-  static const tileLine = Color(0xFF59606C);
-  static const tileDot = Color(0xFFC9BFA6);
   static const gold = Color(0xFFE8B23A);
-  static const start = Color(0xFFB9301F);
   static const shade = Color(0xFF503210);
   static const dust = Color(0xFFF0D8A8);
-  static const latticeShade = Color(0x12000000);
 
   // 윷
   static const stickRound = Color(0xFF2A2A31);
   static const stickFlat = Color(0xFFFFF3D8);
-  static const stickStitch = Color(0x613C2814);
   static const stickRed = Color(0xFFB9301F);
   static const stickGreen = Color(0xFF1F7A5F);
   static const backDo = Color(0xFFCB382C);
@@ -53,11 +31,6 @@ abstract final class HanokColors {
   static const blue = Color(0xFF1F5FAE);
   static const green = Color(0xFF2C7D4E);
   static const purple = Color(0xFF7C4A9C);
-
-  // 차례 표시
-  static const turn = Color(0xFFFFD24D);
-  static const turnShade = Color(0xFFB9851B);
-  static const bandShade = Color(0xFF0E0907);
 
   // 시작·결과 장면
   static const night = Color(0xFF0E0907);
@@ -75,11 +48,17 @@ abstract final class HanokColors {
     Color(0xFF7C4A8E),
   ];
 
-  // 휴대폰 윷판
-  static const boardLine = Color(0xFFE6DBC2);
-  static const boardDot = Color(0xFFD8C9A2);
-  static const cardShade = Color(0xFFDCC898);
-  static const paperShade = Color(0xFFC9B78F);
+  // 연못·천국·지옥
+  static const ripple = Color(0xFFBFEDEA);
+  static const petal = Color(0xFFFFD6E2);
+  static const beam = Color(0xFFFFE9A8);
+  static const fire = Color(0xFFFF5A1C);
+  static const fireCore = Color(0xFFFFD257);
+  static const pit = Color(0xFF1A0503);
+
+  // 나무 홈에 켜지는 차례 불빛
+  static const trayLight = Color(0xFFFFB648);
+
   static const redMate = Color(0xFFEE9384);
   static const blueMate = Color(0xFF86B4E6);
 }
@@ -145,6 +124,10 @@ abstract final class HanokTeam {
     YutTeam.north => HanokColors.purple,
     null => HanokColors.ink,
   };
+
+  /// 연못에서 차례인 디딤돌 아래 물이 빛나는 색입니다.
+  static Color glow(YutTeam? team) =>
+      team == YutTeam.blue ? const Color(0xFF4FA0FF) : const Color(0xFFFF6A52);
 
   /// 전략판에서 짝꿍의 윷을 구분하는 옅은 색입니다.
   static Color stick(YutPlayerView player) => player.seatIndex < 2

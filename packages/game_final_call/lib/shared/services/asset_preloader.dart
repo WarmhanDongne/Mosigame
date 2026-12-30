@@ -39,7 +39,6 @@ Future<void> preloadFinalCallAssets(
       images: images.map((image) => image.provider()),
       characterIds: characterIds,
       effects: FinalCallSounds.preloadTargets,
-      narration: FinalCallSounds.narrationTargets,
     ),
   );
 }

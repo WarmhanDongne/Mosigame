@@ -20,6 +20,7 @@ import 'package:game_kit/phone/widgets/game_action_tour.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -539,13 +540,16 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     });
   }
 
+  /// 지금 놓인 자리를 담은 배치입니다.
+  PlayerLayoutModel get _completed => widget.initialLayout
+      .updateSeats(_playerSlotIndexes)
+      .withSeatLayoutMode(_seatLayoutMode);
+
   Future<void> _completeSetting() async {
     if (_isCompleting || _layoutModeController.isAnimating) return;
     var handedOffToGame = false;
 
-    final completedLayout = widget.initialLayout
-        .updateSeats(_playerSlotIndexes)
-        .withSeatLayoutMode(_seatLayoutMode);
+    final completedLayout = _completed;
 
     debugPrint('플레이어 자리 번호: ${completedLayout.seatIndexes}');
     setState(() {
@@ -674,7 +678,11 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                   ),
                   if (_isCompleting)
                     Positioned.fill(
-                      child: skin.buildStart(context, _startController),
+                      child: skin.buildStart(
+                        context,
+                        _startController,
+                        _completed,
+                      ),
                     ),
                 ] else
                   SafeArea(
@@ -734,7 +742,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
   Widget _buildTopBar(MosiSeatTheme theme) {
     final hint = _hint;
     final tools = widget.showSeatLayoutTools;
-    final pillText = Text(
+    final pillText = MosiText(
       hint,
       textAlign: TextAlign.center,
       maxLines: 1,
@@ -868,40 +876,15 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
     final theme = widget.seatTheme;
     final metrics = _metricsFor(boardSize);
     final skin = widget.skin;
-    final base = switch (_seatLayoutMode) {
-      SeatLayoutMode.corners => seatingCardTopLeftPositions(
-        playerCount: _playerCount,
-        boardSize: boardSize,
-        cardSize: metrics.size,
-      ),
-      SeatLayoutMode.sides =>
-        (widget.slotPositionsBuilder ?? sideSeatingCardTopLeftPositions)(
-          playerCount: _playerCount,
-          boardSize: boardSize,
-          cardSize: metrics.size,
-        ),
-    };
-    // 게임이 직접 정한 면 좌표는 규칙이므로 스킨이 다듬지 않습니다.
-    final ownSlots =
-        _seatLayoutMode == SeatLayoutMode.sides &&
-        widget.slotPositionsBuilder != null;
-    final positions = skin == null || ownSlots
-        ? base
-        : skin.arrangeSlots(
-            positions: base,
-            mode: _seatLayoutMode,
-            boardSize: boardSize,
-            cardSize: metrics.size,
-          );
-    // 서버의 전략 윷 팀 규칙은 짝수 좌석=청군, 홀수 좌석=백군입니다.
-    // 일반 4인 원형 자리의 아래 두 위치만 바꿔 각 팀을 좌우에 모읍니다.
-    // 면 자리는 짝수·홀수가 이미 마주 앉아 있어 그대로 둡니다.
-    _slotPositions =
-        theme.teams != null &&
-            _playerCount == 4 &&
-            _seatLayoutMode == SeatLayoutMode.corners
-        ? [positions[0], positions[1], positions[3], positions[2]]
-        : positions;
+    _slotPositions = seatSlotPositions(
+      playerCount: _playerCount,
+      mode: _seatLayoutMode,
+      boardSize: boardSize,
+      cardSize: metrics.size,
+      skin: skin,
+      sidesBuilder: widget.slotPositionsBuilder,
+      teams: theme.teams != null,
+    );
     return AnimatedBuilder(
       animation: _tour,
       builder: (context, _) => Stack(
@@ -1154,7 +1137,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
             opacity: opacity,
             child: Column(
               children: [
-                Text(
+                MosiText(
                   '◆ ${side.name}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1164,7 +1147,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                     weight: FontWeight.w800,
                   ),
                 ),
-                Text(
+                MosiText(
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1449,7 +1432,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
+                        MosiText(
                           GameLocale.select(
                             ko: '태블릿',
                             en: 'TABLET',
@@ -1463,7 +1446,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        MosiText(
                           GameLocale.select(
                             ko: '테이블 중앙',
                             en: 'TABLE CENTER',
@@ -1736,7 +1719,7 @@ class _SeatCardState extends State<_SeatCard> with TickerProviderStateMixin {
                         child: FittedBox(
                           alignment: Alignment.centerLeft,
                           fit: BoxFit.scaleDown,
-                          child: Text(
+                          child: MosiText(
                             _seatCardNickname(widget.player.nickname),
                             maxLines: 1,
                             textScaler: TextScaler.noScaling,
@@ -1785,7 +1768,7 @@ class _SeatCardState extends State<_SeatCard> with TickerProviderStateMixin {
                           horizontal: 8,
                           vertical: 2,
                         ),
-                        child: Text(
+                        child: MosiText(
                           '${teamSide.mark} · ${widget.teamSeatNumber}',
                           style: MosiFonts.sans(
                             color: teamSide.badgeFg,

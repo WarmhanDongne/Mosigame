@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:project00/platform/profile/services/phone_profile_setup.dart';
 import 'package:project00/platform/profile/widgets/phone_profile_setup_dialog.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
 import 'package:project00/platform/theme/platform_theme.dart';

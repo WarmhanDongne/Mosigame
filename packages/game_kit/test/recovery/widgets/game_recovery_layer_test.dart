@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_kit/mosi_ui/mosi_connection_band.dart';
+import 'package:game_kit/mosi_ui/mosi_connection_alert.dart';
 import 'package:game_kit/recovery/models/game_interruption.dart';
 import 'package:game_kit/recovery/models/game_recovery_context.dart';
 import 'package:game_kit/game_flow/game_screen_phase.dart';
@@ -75,9 +75,9 @@ void main() {
           ),
         ),
       );
-      expect(find.textContaining('재시도'), findsOneWidget);
+      expect(find.text('다시 시도'), findsOneWidget);
       expect(find.text('메뉴'), findsOneWidget);
-      await tester.tap(find.textContaining('재시도'));
+      await tester.tap(find.text('다시 시도'));
       expect(retries, 1);
       await tester.pumpWidget(const SizedBox.shrink());
       session.dispose();
@@ -315,7 +315,7 @@ void main() {
     expect(find.byType(GameRequestNotice), findsOneWidget);
     expect(find.textContaining('화면 준비 실패'), findsOneWidget);
     expect(find.text('게임과 그룹 나가기'), findsNothing);
-    await tester.tap(find.textContaining('재시도'));
+    await tester.tap(find.text('다시 시도'));
     expect(retries, 1);
     await tester.tap(find.text('기존 메뉴 나가기'));
     expect(exits, 1);
@@ -343,19 +343,22 @@ void main() {
 
     expect(find.text('마지막 정상 게임 화면'), findsOneWidget);
     expect(find.textContaining('연결을 복구하지 못했어요. 다시 시도해주세요.'), findsOneWidget);
-    expect(find.textContaining('재시도'), findsOneWidget);
-    await tester.tap(find.textContaining('재시도'));
+    expect(find.text('다시 시도'), findsOneWidget);
+    await tester.tap(find.text('다시 시도'));
     expect(retries, 1);
 
     session.recoveryRetrying = true;
     session.changed();
     await tester.pump();
-    expect(find.text('최신 게임 상황을 불러오고 있습니다…'), findsOneWidget);
+    // 불러오는 중은 그림만 보입니다.
+    expect(find.byKey(const ValueKey('mosi-alert-mini')), findsOneWidget);
     expect(
-      tester.widget<MosiConnectionBand>(find.byType(MosiConnectionBand)).phase,
-      MosiConnectionBandPhase.reconnecting,
+      tester
+          .widget<MosiConnectionAlert>(find.byType(MosiConnectionAlert))
+          .phase,
+      MosiConnectionPhase.reconnecting,
     );
-    expect(find.textContaining('재시도'), findsNothing);
+    expect(find.text('다시 시도'), findsNothing);
   });
 
   testWidgets('서버 중단 중 본인 준비 실패도 안내 한 곳에서 재시도한다', (tester) async {
@@ -386,7 +389,7 @@ void main() {
     );
     expect(find.byType(GameRequestNotice), findsOneWidget);
     expect(find.textContaining('본인 화면 준비 실패'), findsOneWidget);
-    await tester.tap(find.textContaining('재시도'));
+    await tester.tap(find.text('다시 시도'));
     expect(retries, 1);
     expect(find.text('내가 나가기'), findsNothing);
     expect(find.text('게임과 그룹 나가기'), findsNothing);

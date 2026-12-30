@@ -131,14 +131,12 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
     final enteredPhase = previousPhase != game.phase;
     previousPhase = game.phase;
 
-    // CALL이 선언되는 순간 나레이션을 한 번 냅니다(태블릿만 — 여러 기기가
-    // 울리면 말이 겹칩니다). 선언자는 라운드가 끝나면 지워지므로, 없다가
+    // CALL이 선언되는 순간 소리를 한 번 냅니다(태블릿만). 선언자는 라운드가 끝나면 지워지므로, 없다가
     // 생긴 순간만 잡습니다.
     final caller = game.callerUid;
     if (caller != null && caller != _announcedCallerUid) {
       _announcedCallerUid = caller;
-      SoundEffects.play(context, AppSounds.call);
-      SoundEffects.play(context, FinalCallSounds.voiceCall);
+      SoundEffects.play(context, FinalCallSounds.call);
     } else if (caller == null) {
       _announcedCallerUid = null;
     }
@@ -149,7 +147,7 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
     _lastCue = cue;
     if (last != null && game.phase != 'dealing') {
       if (cue.$1 != null && cue.$1 != last.$1) {
-        SoundEffects.play(context, AppSounds.turn);
+        SoundEffects.play(context, FinalCallSounds.turn);
       }
       if (cue.$2 != last.$2 && cue.$2 != null) {
         SoundEffects.play(context, AppSounds.whoosh);
@@ -224,13 +222,11 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
     final winSound = buildFinalCallTabletFlowConfig(
       closingMessage: '',
     ).stepFor(FinalCallTabletStage.result).sound;
-    if (winSound != null) SoundEffects.play(context, winSound);
-    // 승리음(음악) 위에 결과 나레이션을 얹습니다.
-    final resultVoice = FinalCallSounds.resultVoiceFor(
-      isDraw: game.finishReason == 'draw',
-      winningTeam: game.winningTeam,
+    if (winSound == null) return;
+    SoundEffects.play(
+      context,
+      game.finishReason == 'draw' ? FinalCallSounds.draw : winSound,
     );
-    if (resultVoice != null) SoundEffects.play(context, resultVoice);
   }
 
   // ============================================================================
@@ -427,11 +423,11 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
         stageBeforeExit = null;
       });
       final message = controller?.actionErrorMessage;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(message ?? '게임을 종료하지 못했습니다.'.localized)),
-        );
+      MosiAlert.show(
+        context,
+        message ?? '게임을 종료하지 못했습니다.'.localized,
+        kind: MosiAlertKind.failed,
+      );
       return;
     }
     exitGameRoute(context);
@@ -527,7 +523,7 @@ class _FinalCallTabletGameState extends ConsumerState<FinalCallTabletGame> {
     if (game == null) {
       return Scaffold(
         body: Center(
-          child: Text(initializationError ?? '게임을 열 수 없습니다.'.localized),
+          child: MosiText(initializationError ?? '게임을 열 수 없습니다.'.localized),
         ),
       );
     }

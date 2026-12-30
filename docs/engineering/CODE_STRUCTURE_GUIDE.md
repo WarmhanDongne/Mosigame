@@ -207,7 +207,25 @@ tutorial/                      튜토리얼
 `newgui/phone/parts/phone_pay_request_dialog.dart`와 `store/services/game_purchase_gateway.dart`는 옛 파일이
 아니라 **결제를 붙일 때 쓸 준비 코드**다. 결제 작업에서는 새로 만들지 말고 이 파일을 연결한다.
 
-마피아·홀덤과 옛 태블릿 게임 상세 화면은 2026-12-26에 지웠다. 다시 만들지 않는다.
+홀덤과 옛 태블릿 게임 상세 화면은 2026-12-26에 지웠다. 다시 만들지 않는다. 마피아는 2026-12-30에 새로 만들었으며
+지운 옛 마피아 코드를 가져오지 않는다.
+
+### 새 디자인 게임이 함께 쓰는 틀
+
+무거운 13과 마피아는 아래를 그대로 쓰고 게임 폴더에는 규칙 값·무대·화면만 둔다. 새 게임도 여기서 시작한다.
+
+| 하는 일 | 파일 (`packages/game_kit/lib/`) |
+| --- | --- |
+| 앱 등록 | `session/game_play_registration.dart` |
+| 구독·명령·다시 하기·시간 초과 | `session/game_play_session.dart`, `game_turn_timeout.dart` |
+| 서버 값 읽기, 마감 계산 | `session/game_play_values.dart` |
+| 정해진 서버 시각에 화면 바꾸기 | `session/server_moment_builder.dart` |
+| 휴대폰 바깥 틀(끊김·나가기)과 390폭 화면 | `phone/widgets/show_frame.dart`, `show_canvas.dart`, `show_header.dart` |
+| 태블릿 바깥 틀, 결과, 이름표 | `tablet/widgets/show_frame.dart`, `show_menu.dart`, `table_sign.dart` |
+| 누른 결과·소식·인터넷 알림(로비와 모든 게임 공통) | `mosi_ui/mosi_alert.dart`(잠깐 뜨는 알림), `mosi_ui/mosi_connection_alert.dart`(이어지는 알림), 색·시간은 `mosi_ui/mosi_alert_style.dart`. SnackBar를 새로 쓰지 않습니다 |
+| 게임 중 메뉴(모든 게임 공통) | `tablet/widgets/game_menu.dart`, `phone/widgets/game_menu.dart`, 색·버튼은 `mosi_ui/game_menu_style.dart` |
+| 연출 순서와 위에서 내려다보는 좌표 | `tablet/scene_queue.dart`, `table_camera.dart` |
+| 캐릭터 표정 | `characters/character_mood.dart`, `character_mood_view.dart` |
 
 ## 10. 끝내기 전 확인
 

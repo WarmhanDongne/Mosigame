@@ -13,7 +13,7 @@ class _Guide extends StatefulWidget {
 }
 
 class _GuideState extends State<_Guide> {
-  bool tablet = false;
+  bool tablet = true;
   int revision = 0;
   @override
   Widget build(BuildContext context) => Column(

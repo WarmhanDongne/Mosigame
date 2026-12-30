@@ -16,6 +16,7 @@ import 'package:game_kit/rulebook/game_rule_summary.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
 import 'package:game_eleven/tutorial/tutorial.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -281,7 +282,7 @@ class _SumRows extends StatelessWidget {
               : ElevenTileState.guideLose,
         ),
         SizedBox(width: tileHeight * .34),
-        Text(
+        MosiText(
           text,
           maxLines: 1,
           style: MosiFonts.sans(
@@ -360,7 +361,7 @@ class _MustKnowNote extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text.rich(
+              child: MosiText.rich(
                 TextSpan(
                   children: [
                     TextSpan(
@@ -406,7 +407,7 @@ class _MustKnowNote extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        MosiText(
           _t('꼭 알아야 할 규칙', 'Good to know', '必须知道的规则', '必須知道的規則'),
           maxLines: 1,
           style: scope.title(size: tablet ? 21 : scope.titleSize),
@@ -465,7 +466,7 @@ class _TimerBadge extends StatelessWidget {
           color: palette.line,
           border: Border.all(color: palette.accent, width: 2),
         ),
-        child: Text(
+        child: MosiText(
           '60',
           style: MosiFonts.sans(
             size: size * .4,

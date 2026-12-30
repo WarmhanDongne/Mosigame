@@ -150,7 +150,7 @@ widgets/phone/final_call_phone_layout.dart
 | 훅 | 라이어스포커가 바꾼 이유 |
 | --- | --- |
 | `watchPrivateStream()` | 개인 상태 전체가 아니라 `private/{uid}/hand` 만 구독한다 |
-| `handleSubscriptionError()` | 태블릿은 SnackBar로 알리고, 초기 데이터 대기를 풀어 줘야 한다 |
+| `handleSubscriptionError()` | 태블릿은 `MosiAlert`로 알리고, 초기 데이터 대기를 풀어 줘야 한다 |
 | `excludeInterruptedPlayerAndContinue()` | 진행자 버튼이라 게임 조작을 잠그면 안 된다 — 메뉴 명령 플래그를 쓴다 |
 
 초안을 쌓는 `_draft` 는 남아 있지만 **더 이상 [state]의 사본이 아닙니다.** 발행

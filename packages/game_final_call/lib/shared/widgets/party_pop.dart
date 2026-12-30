@@ -14,6 +14,7 @@ import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -352,58 +353,6 @@ class FinalCallPopIconButton extends StatelessWidget {
   );
 }
 
-/// 나가기 아이콘(문과 화살표)입니다.
-class FinalCallExitGlyph extends StatelessWidget {
-  const FinalCallExitGlyph({super.key, this.size = 18});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: Size.square(size),
-    painter: _ExitGlyphPainter(mosiTheme: MosiColorTheme.of(context)),
-  );
-}
-
-class _ExitGlyphPainter extends CustomPainter {
-  final MosiColorTheme mosiTheme;
-
-  const _ExitGlyphPainter({this.mosiTheme = MosiColorTheme.base});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final scale = size.width / 24;
-    final paint = Paint()
-      ..color = mosiTheme.pick(MosiColorRole.text, FinalCallColors.ink)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6 * scale
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    Offset p(double x, double y) => Offset(x * scale, y * scale);
-    canvas
-      ..drawPath(
-        Path()
-          ..moveTo(p(14, 4).dx, p(14, 4).dy)
-          ..lineTo(p(19, 4).dx, p(19, 4).dy)
-          ..lineTo(p(19, 20).dx, p(19, 20).dy)
-          ..lineTo(p(14, 20).dx, p(14, 20).dy),
-        paint,
-      )
-      ..drawPath(
-        Path()
-          ..moveTo(p(10, 8).dx, p(10, 8).dy)
-          ..lineTo(p(6, 12).dx, p(6, 12).dy)
-          ..lineTo(p(10, 16).dx, p(10, 16).dy),
-        paint,
-      )
-      ..drawLine(p(6, 12), p(16, 12), paint);
-  }
-
-  @override
-  bool shouldRepaint(_ExitGlyphPainter oldDelegate) =>
-      oldDelegate.mosiTheme != mosiTheme || (false);
-}
-
 // ---------------------------------------------------------------------------
 // 하트
 // ---------------------------------------------------------------------------
@@ -567,7 +516,7 @@ class FinalCallPopTag extends StatelessWidget {
     ),
     child: FittedBox(
       fit: BoxFit.scaleDown,
-      child: Text(
+      child: MosiText(
         label,
         maxLines: 1,
         softWrap: false,

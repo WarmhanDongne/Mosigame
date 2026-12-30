@@ -40,7 +40,7 @@ void main() {
             onSelect: (_) {},
             onSubmit: onSubmit ?? () {},
             onExit: () {},
-            onRules: () {},
+            rules: (_) => const SizedBox(),
             turnProgress: turnProgress,
           ),
         ),
@@ -71,11 +71,10 @@ void main() {
         );
       }
       final isEnd = const {'P08', 'P09', 'P10'}.contains(fixture.id);
-      // #365: 게임 종료 화면에는 시안대로 상단 줄(점수 칩·?·나가기)이 없다.
+      // #365: 게임 종료 화면에는 시안대로 상단 줄(점수 칩·메뉴)이 없다.
       for (final key in const [
         'eleven-phone-score-chip',
-        'eleven-phone-rules',
-        'eleven-phone-exit',
+        'eleven-phone-menu',
       ]) {
         expect(
           find.byKey(ValueKey(key)),
@@ -157,7 +156,7 @@ void main() {
     );
   });
 
-  testWidgets('top bar follows P05-W: score, status flex, ?, exit, gap 14', (
+  testWidgets('top bar follows P05-W: score, status flex, menu, gap 14', (
     tester,
   ) async {
     await render(tester, phoneCases.firstWhere((item) => item.id == 'P05'));
@@ -165,21 +164,16 @@ void main() {
       find.byKey(const ValueKey('eleven-phone-score-chip')),
     );
     final status = tester.getRect(find.byType(ElevenPhoneStatusChip));
-    final rules = tester.getRect(
-      find.byKey(const ValueKey('eleven-phone-rules')),
-    );
-    final exit = tester.getRect(
-      find.byKey(const ValueKey('eleven-phone-exit')),
+    final menu = tester.getRect(
+      find.byKey(const ValueKey('eleven-phone-menu')),
     );
     expect(score.left, 20);
     expect(score.height, 52);
     expect(status.height, 52);
-    expect(rules.size, const Size(52, 52));
-    expect(exit.size, const Size(52, 52));
-    expect(exit.right, 844 - 20);
+    expect(menu.size, const Size(52, 52));
+    expect(menu.right, 844 - 20);
     expect(status.left - score.right, 14);
-    expect(rules.left - status.right, 14);
-    expect(exit.left - rules.right, 14);
+    expect(menu.left - status.right, 14);
     expect(score.center.dy, 16 + 28);
   });
 

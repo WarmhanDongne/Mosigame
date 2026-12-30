@@ -12,6 +12,7 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
 import 'package:game_liars_poker/shared/widgets/card_face_view.dart';
 import 'package:game_liars_poker/shared/widgets/pressable_button.dart';
@@ -246,7 +247,7 @@ class _JudgeRows extends StatelessWidget {
           LiarsPokerCardView(face: faces[i], width: cardWidth),
         ],
         const SizedBox(width: 6),
-        Text(
+        MosiText(
           '→ $who',
           style: MosiFonts.sans(
             size: fontSize,
@@ -304,7 +305,7 @@ class _PenaltyNote extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              MosiText(
                 _t('벌칙', 'Penalty', '惩罚', '懲罰'),
                 style: scope.title(size: tablet ? 17 : 15),
               ),
@@ -334,11 +335,11 @@ class _PenaltyNote extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    MosiText(
                       orders[i],
                       style: scope.body(size: tablet ? 14 : 12.5),
                     ),
-                    Text(
+                    MosiText(
                       '${(_spins[i].$2 * 100 / _spins[i].$1).round()}%',
                       style: scope.title(
                         size: tablet ? 18 : 15,

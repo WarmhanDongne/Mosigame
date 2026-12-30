@@ -8,6 +8,7 @@ import 'package:game_kit/tablet/animations/board_element_entrance.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_liars_poker/gen/assets.gen.dart';
 import 'package:game_liars_poker/game_assets.dart';
 import 'package:game_liars_poker/shared/widgets/wood_table_background.dart';
@@ -455,7 +456,7 @@ class _RemainingCardCounterState extends State<_RemainingCardCounter>
       opacity: opacity.clamp(0.0, 1.0),
       child: Transform.translate(
         offset: Offset(_numberOffsetX, offsetY),
-        child: Text('$count', style: _numberStyle),
+        child: MosiText('$count', style: _numberStyle),
       ),
     );
   }

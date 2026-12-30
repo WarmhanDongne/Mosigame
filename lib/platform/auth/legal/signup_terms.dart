@@ -8,6 +8,7 @@
 import 'dart:convert';
 
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 회원가입 때 보여 주는 약관 묶음의 버전입니다.
@@ -65,35 +66,39 @@ class SignupConsents {
 class SignupConsentStore {
   static const _key = 'auth.signupConsents';
 
-  Future<void> save(SignupConsents consents) async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(_key, jsonEncode(consents.toJson()));
-  }
+  // 기기 저장소를 쓰지 못해도 가입이 멈추지 않습니다. 그때는 약관을 한 번 더
+  // 물을 뿐입니다.
+  Future<void> save(SignupConsents consents) => _use<void>(
+    (preferences) => preferences.setString(_key, jsonEncode(consents.toJson())),
+  );
 
   /// 지금 버전에 필수 항목까지 동의한 기록만 돌려줍니다.
-  Future<SignupConsents?> read() async {
-    final preferences = await SharedPreferences.getInstance();
+  Future<SignupConsents?> read() => _use((preferences) async {
     final raw = preferences.getString(_key);
     if (raw == null) return null;
-    try {
-      final json = jsonDecode(raw);
-      if (json is! Map || json['version'] != SignupTermsVersion.current) {
-        return null;
-      }
-      final consents = SignupConsents(
-        age14: json['age14'] == true,
-        terms: json['terms'] == true,
-        privacy: json['privacy'] == true,
-      );
-      return consents.requiredAgreed ? consents : null;
-    } on FormatException {
+    final json = jsonDecode(raw);
+    if (json is! Map || json['version'] != SignupTermsVersion.current) {
       return null;
     }
-  }
+    final consents = SignupConsents(
+      age14: json['age14'] == true,
+      terms: json['terms'] == true,
+      privacy: json['privacy'] == true,
+    );
+    return consents.requiredAgreed ? consents : null;
+  });
 
-  Future<void> clear() async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(_key);
+  Future<void> clear() => _use<void>((preferences) => preferences.remove(_key));
+
+  static Future<T?> _use<T>(
+    Future<T?> Function(SharedPreferences preferences) action,
+  ) async {
+    try {
+      return await action(await SharedPreferences.getInstance());
+    } on Object catch (error) {
+      debugPrint('약관 동의 기록을 쓰지 못했습니다: $error');
+      return null;
+    }
   }
 }
 
@@ -317,7 +322,7 @@ const _privacyPolicyKo = LegalDocument(
           '• 게스트 시작: 임시 계정 식별값, 자동으로 만든 닉네임(예: 게스트a1b2c3). 이메일·비밀번호·소셜 계정 정보는 수집하지 않습니다. ([게스트로 시작하기]를 선택하면 자동 생성)\n'
           '• 소셜 로그인 프로필: Google 계정 이름과 프로필 사진 주소(URL), Apple 계정 이름(이용자가 제공한 경우). 닉네임과 프로필 사진의 처음 값으로 쓰이며, 이용자가 바꿀 수 있습니다. (Google·Apple 로그인 시 해당 사업자로부터 제공)\n'
           '• 약관 동의 기록: 만 14세 이상 확인, 이용약관·개인정보 수집·이용 동의 여부, 동의한 약관 버전과 동의 시각 (가입 시 이용자가 직접 선택)\n'
-          '• 프로필: 닉네임, 프로필 사진(선택), 보유 게임 정보 (이용자가 직접 입력·선택)\n'
+          '• 프로필: 닉네임, 프로필 사진(선택), 생일(월·일, 선택), 보유 게임 정보 (이용자가 직접 입력·선택)\n'
           '• 게임 이용(방): 방 코드, 방에서 사용하는 닉네임과 캐릭터 아이콘, 접속 상태와 마지막 접속 시각, 게임 진행 정보 (서비스 이용 중 자동 생성)\n'
           '• 오류·장애 대응: 오류 보고서(앱 오류 정보, 기기 모델과 운영체제 버전, 회원 식별값), 서버 처리 기록(회원 식별값, 방 코드, 처리 결과) (서비스 이용 중 자동 생성·수집)\n'
           '• 선택적 익명 사용 통계: 앱 실행·세션 시간, 기기 종류·운영체제·앱 버전, 방 생성·입장 결과, 게임별 시작·종료·중도 종료·다시 하기·이용 시간·참가 인원, 튜토리얼·룰북 이용 횟수 (이용자가 별도 동의한 경우에만 수집)\n'
@@ -1012,7 +1017,7 @@ const _privacyPolicyEn = LegalDocument(
           '• Guest start: temporary account ID and an automatically created nickname (for example, Guesta1b2c3). No email, password, or social account information is collected. (created automatically when [Start as guest] is chosen)\n'
           '• Social sign-in profile: Google account name and profile photo URL, Apple account name (if the user shares it). Used as the initial nickname and profile photo, which the user can change. (provided by Google or Apple at sign-in)\n'
           '• Consent records: confirmation of age 14 or older, consent to the Terms of Service and the collection and use of personal information, the terms version and time of consent (selected by the user at sign-up)\n'
-          '• Profile: nickname, profile photo (optional), owned games (entered or selected by the user)\n'
+          '• Profile: nickname, profile photo (optional), birthday (month and day, optional), owned games (entered or selected by the user)\n'
           '• Game use (rooms): room code, nickname and character icon used in the room, connection status and last connection time, game progress (generated during use)\n'
           '• Error and outage handling: crash reports (app error information, device model and OS version, member ID) and server processing logs (member ID, room code, result) (generated or collected during use)\n'
           '• Optional anonymous usage statistics: app launches and session time, device type, OS and app version, room creation/join results, per-game starts, finishes, abandons, replays, play time and participant count, and tutorial/rulebook use (collected only after separate consent)\n'
@@ -1138,7 +1143,7 @@ const _privacyPolicyZhHans = LegalDocument(
           '• 游客开始：临时账号标识、自动生成的昵称（例：游客a1b2c3）。不收集邮箱、密码或社交账号信息。（选择［以游客身份开始］时自动生成）\n'
           '• 社交登录资料：Google 账号名称和头像地址（URL）、Apple 账号名称（用户提供时）。用作昵称和头像的初始值，用户可以修改。（Google、Apple 登录时由该公司提供）\n'
           '• 条款同意记录：年满14周岁确认、是否同意使用条款及个人信息的收集和使用、同意的条款版本及同意时间（注册时由用户选择）\n'
-          '• 个人资料：昵称、头像（可选）、已拥有的游戏信息（由用户输入或选择）\n'
+          '• 个人资料：昵称、头像（可选）、生日（月日，可选）、已拥有的游戏信息（由用户输入或选择）\n'
           '• 游戏使用（房间）：房间代码、房间内使用的昵称和角色图标、连接状态及最后连接时间、游戏进行信息（使用服务时自动生成）\n'
           '• 错误与故障处理：错误报告（应用错误信息、设备型号与操作系统版本、会员标识）、服务器处理记录（会员标识、房间代码、处理结果）（使用服务时自动生成或收集）\n'
           '• 可选的匿名使用统计：应用启动与会话时间、设备类型、操作系统与应用版本、房间创建与加入结果、各游戏开始、结束、中途退出、再次开始、游戏时间与参与人数，以及教程和规则书使用情况（仅在单独同意后收集）\n'
@@ -1261,7 +1266,7 @@ const _privacyPolicyZhHant = LegalDocument(
           '• 遊客開始：臨時帳號標識、自動生成的暱稱（例：遊客a1b2c3）。不收集電子郵件信箱、密碼或社交帳號資訊。（選擇［以遊客身份開始］時自動生成）\n'
           '• 社交登入資料：Google 帳號名稱和頭像地址（URL）、Apple 帳號名稱（使用者提供時）。用作暱稱和頭像的初始值，使用者可以修改。（Google、Apple 登入時由該公司提供）\n'
           '• 條款同意記錄：年滿14週歲確認、是否同意使用條款及個人資訊的收集和使用、同意的條款版本及同意時間（註冊時由使用者選擇）\n'
-          '• 個人資料：暱稱、頭像（可選）、已擁有的遊戲資訊（由使用者輸入或選擇）\n'
+          '• 個人資料：暱稱、頭像（可選）、生日（月日，可選）、已擁有的遊戲資訊（由使用者輸入或選擇）\n'
           '• 遊戲使用（房間）：房間代碼、房間內使用的暱稱和角色圖示、連線狀態及最後連線時間、遊戲進行資訊（使用服務時自動生成）\n'
           '• 錯誤與故障處理：錯誤報告（應用錯誤資訊、裝置型號與作業系統版本、會員標識）、伺服器處理記錄（會員標識、房間代碼、處理結果）（使用服務時自動生成或收集）\n'
           '• 可選的匿名使用統計：應用啟動與工作階段時間、裝置類型、作業系統與應用程式版本、房間建立與加入結果、各遊戲開始、結束、中途退出、再次開始、遊戲時間與參與人數，以及教學與規則書使用情況（僅在單獨同意後收集）\n'

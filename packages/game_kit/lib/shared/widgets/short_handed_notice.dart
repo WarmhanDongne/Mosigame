@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/phone/widgets/show_header.dart';
 
 /// 안내에 보여 줄 한 사람입니다.
@@ -245,7 +246,7 @@ class _GameShortHandedNoticeState extends State<GameShortHandedNotice> {
   );
 
   Widget _text(String text, double size, Color color, FontWeight weight) =>
-      Text(
+      MosiText(
         text,
         textAlign: TextAlign.center,
         style: MosiFonts.sans(
@@ -273,7 +274,7 @@ class _GameShortHandedNoticeState extends State<GameShortHandedNotice> {
               SizedBox(height: size * .1),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(
+                child: MosiText(
                   player.nickname,
                   maxLines: 1,
                   style: MosiFonts.sans(
@@ -469,12 +470,12 @@ class _LobbyButton extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Text('$seconds', style: text.copyWith(fontSize: 19)),
+                    MosiText('$seconds', style: text.copyWith(fontSize: 19)),
                   ],
                 ),
               ),
               const SizedBox(width: 14),
-              Text(label, style: text),
+              MosiText(label, style: text),
             ],
           ),
         ),

@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -139,7 +140,7 @@ class _FinalCallTimeoutAlarmState extends State<FinalCallTimeoutAlarm>
                               ),
                             ),
                             const SizedBox(height: 6),
-                            Text(
+                            MosiText(
                               title,
                               style: finalCallPopText(
                                 30,
@@ -148,7 +149,7 @@ class _FinalCallTimeoutAlarmState extends State<FinalCallTimeoutAlarm>
                               ),
                             ),
                             const SizedBox(height: 6),
-                            Text(
+                            MosiText(
                               widget.kind.message,
                               textAlign: TextAlign.center,
                               style: finalCallPopText(

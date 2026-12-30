@@ -1,5 +1,16 @@
 # Cloud Functions 정리
 
+## 2026-12-30 — 무거운 13·마피아·생일 함수 (TEST 배포, 운영 배포 전)
+
+- 새 함수 19개를 더해 127개입니다. `rooms/{code}/view` 규칙이 새로 필요하므로 Realtime Database 규칙을 함수보다 먼저
+  올립니다. 커밋 전 작업 폴더(기준 `5da62907`)에서 사용자가 직접 배포했습니다.
+- `ban-pick-simulator`에 규칙과 함수 127개를 올렸습니다. 전체 배포를 두 번 했고, 한 번은 127개 모두 성공했습니다.
+  다른 한 번은 107개만 성공했습니다. 서울 함수 20개가 `Quota exceeded for total allowable CPU per project per region`으로
+  갱신되지 않았지만 두 배포의 코드가 같아 앞서 올린 revision이 그대로 요청을 받습니다. 묶음 함수(싱가포르)는 모두 성공했습니다.
+- `games/heavy_thirteen`·`games/mafia`를 `free`·`enabled`·`storeVisible`로 만들었습니다(`npm run catalog:new-games:seed`).
+- 전체 배포를 연달아 하면 CPU 한도에 걸립니다. 바꾼 함수만 올리거나 몇 분 쉬었다 다시 합니다.
+- 운영 `project0000-ec01e`는 바꾸지 않았습니다. 실기기에서 새 동작은 아직 확인하지 않았습니다.
+
 ## 2026-12-28 — 룰렛 고른 자리·전략 윷놀이 퇴장·시즌 테마 6종·에디션 삭제 (TEST 배포, 운영 배포 전)
 
 - `game_russian_roulette_*`: 공개 상태에 이번 턴에 고르기를 마친 사람 `choiceUids`를 더합니다. 무엇을
@@ -154,19 +165,20 @@ TEST와 운영의 위 두 함수만 선택 배포했습니다. 실기기에서 �
 - 운영 계정 생성·데이터 변경을 동반한 시험과 스토어 앱 실기기 조작은 미실행.
   기존 운영 페이지 작업은 보존했으며 커밋·푸시·브랜치 병합은 하지 않았습니다.
 
-## 현재 source 기준 — 2026-12-26
+## 현재 source 기준 — 2026-12-30
 
 정확한 export 목록의 source of truth는 `functions/src/index.ts`이고, 함수별 종류·경로·파일·
 하는 일은 [`cloud-functions.tsv`](cloud-functions.tsv)에 있다. 아래 과거 배포 기록의 함수 수는
 그때의 수치이므로 지금 수로 쓰지 않는다.
 
-지금 source는 **108개**다: callable 94, RTDB 트리거 10, 주기 작업 4. HTTP 함수는 없다.
-2026-12-26에 마피아 14개와 홀덤 8개를 지웠다.
+지금 source는 **127개**다: callable 113, RTDB 트리거 10, 주기 작업 4. HTTP 함수는 없다.
+2026-12-26에 옛 마피아 14개와 홀덤 8개를 지웠고, 2026-12-30에 생일 2개, 무거운 13 8개, 새 마피아 9개를 더했다.
+더한 19개는 TEST에만 배포했다.
 
 | 영역 | callable | 트리거 | 주기 | 합계 |
 | --- | ---: | ---: | ---: | ---: |
 | 방·세션 | 16 | 4 | 1 | 21 |
-| 인증 | 10 | 0 | 1 | 11 |
+| 인증 | 12 | 0 | 1 | 13 |
 | 플레이 기록·도전과제·판 수 | 1 | 2 | 0 | 3 |
 | 알림 | 3 | 2 | 0 | 5 |
 | 운영 화면 | 5 | 0 | 0 | 5 |
@@ -176,10 +188,12 @@ TEST와 운영의 위 두 함수만 선택 배포했습니다. 실기기에서 �
 | Yut 계열 | 10 | 0 | 0 | 10 |
 | Russian Roulette | 8 | 0 | 0 | 8 |
 | ELEVEN | 8 | 0 | 0 | 8 |
+| 무거운 13 | 8 | 0 | 0 | 8 |
+| 마피아 | 9 | 0 | 0 | 9 |
 
 | 환경 | 확인한 상태 |
 | --- | --- |
-| TEST `ban-pick-simulator` | 2026-12-26 마피아 14개·홀덤 8개를 지운 뒤 108개. 이름이 source와 같다 |
+| TEST `ban-pick-simulator` | 2026-12-30 배포 뒤 127개. 이름이 source와 같다 |
 | 운영 `project0000-ec01e` | 2026-12-26 마피아 13개·홀덤 7개를 지운 뒤 92개. 2026-12-22 배포본이며 새 함수 16개는 아직 없다 |
 
 2026-12-26에 사용자 승인으로 두 환경의 Firestore `games/mafia`·`games/holdem` 문서와 운영 Storage의
@@ -309,11 +323,15 @@ Firebase `emailVerified`가 true가 될 때까지 앱은 인증 대기 화면을
 | Yut 계열 (9) | start_game, begin_throw, roll, submit_choice, preview_move, move_piece, timeout_turn, end_game, leave_game |
 | Russian Roulette (7) | start_game, complete_intro, submit_action, timeout_turn, complete_phase, end_game, leave_game |
 | ELEVEN (7) | start_game, pick_draw_tile, submit_tile, timeout_turn, complete_phase, end_game, leave_game |
+| 무거운 13 (7) | start_game, submit_pick, place_stone, pass_turn, timeout_turn, end_game, leave_game |
+| 마피아 (8) | start_game, confirm_role, choose_target, request_vote, cast_vote, advance_phase, end_game, leave_game |
 
 각 이름 앞에 `game_liars_poker_`, `game_final_call_`,
-`game_yut_`, `game_russian_roulette_`, `game_eleven_`를 붙인다. `yut`, `strategy_yut`은
+`game_yut_`, `game_russian_roulette_`, `game_eleven_`, `game_heavy_thirteen_`, `game_mafia_`를 붙인다. `yut`, `strategy_yut`은
 같은 `game_yut` Functions를 사용한다.
-complete_*는 연출 완료, timeout_*는 서버 deadline 확인을 요청한다.
+무거운 13과 마피아는 `functions/src/common/room-game-callables.ts`의 `defineRoomGame`으로 만든다. 권한·중복 명령·종료·퇴장은
+공통이고 게임 폴더에는 규칙(`game.ts`)만 둔다. 두 게임은 연출 완료를 따로 알리지 않고, 마감 시각에 연출 시간을 더해 둔다.
+complete_*는 연출 완료, timeout_*·advance_phase는 서버 deadline 확인을 요청한다.
 모든 현재 명령은 공용 transaction/context/ledger 검증을 사용한다.
 네트워크 제외 투표는 없다. 자기 퇴장은 원래 membership만 제거한다.
 

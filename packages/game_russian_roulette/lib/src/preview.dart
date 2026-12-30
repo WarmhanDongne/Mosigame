@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_russian_roulette/src/stage.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';
@@ -403,7 +404,7 @@ class _Panel extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        MosiText(
           title,
           style: MosiFonts.sans(
             size: 13,
@@ -450,7 +451,7 @@ class _PartCell extends StatelessWidget {
       Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
+          MosiText(
             label,
             style: MosiFonts.sans(
               size: 15,
@@ -466,7 +467,7 @@ class _PartCell extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: const Color(0xFF111111), width: 2),
             ),
-            child: Text(
+            child: MosiText(
               count,
               style: MosiFonts.grotesk(size: 12, color: Colors.white),
             ),
@@ -558,7 +559,7 @@ class RouletteActionCard extends StatelessWidget {
             children: [
               Icon(rouletteActionIcon(action), color: fg, size: 34),
               const SizedBox(height: 8),
-              Text(
+              MosiText(
                 label,
                 textAlign: TextAlign.center,
                 style: RouletteType.display(
@@ -597,7 +598,7 @@ class _Step extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: const Color(0xFF111111), width: 2),
           ),
-          child: Text(
+          child: MosiText(
             '$number',
             style: MosiFonts.grotesk(size: 14, color: Colors.white),
           ),
@@ -607,7 +608,7 @@ class _Step extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              MosiText(
                 title,
                 style: MosiFonts.sans(
                   size: 17,
@@ -616,7 +617,7 @@ class _Step extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              Text(
+              MosiText(
                 body,
                 style: MosiFonts.sans(
                   size: 14,

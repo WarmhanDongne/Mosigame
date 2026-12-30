@@ -10,7 +10,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:game_kit/characters/character_mood.dart';
 import 'package:game_kit/characters/character_top_art.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/tablet/settled_picture.dart';
 import 'package:game_russian_roulette/src/action_art.dart';
 import 'package:game_russian_roulette/src/show_tokens.dart';
@@ -24,17 +26,30 @@ const _gunAsset =
 const _baseAsset =
     'packages/game_russian_roulette/assets/games/russian_roulette/images/gun_base.webp';
 
-/// 무대 좌표를 화면 비율에 맞춰 돌려줍니다. 높이는 항상 834로 봅니다.
+/// 무대 좌표를 화면 비율에 맞춰 돌려줍니다. 높이는 834로 보고, 폭이 모자라면 무대를
+/// 줄이는 대신 높이를 늘려 봅니다.
 class RouletteShowLayout {
   RouletteShowLayout(Size size)
-    : scale = size.height / RouletteShowSpec.height,
-      width = size.width / size.height * RouletteShowSpec.height;
+    : width = math.max(
+        size.width / size.height * RouletteShowSpec.height,
+        RouletteShowSpec.minWidth,
+      ),
+      height = math.max(
+        RouletteShowSpec.height,
+        RouletteShowSpec.minWidth * size.height / size.width,
+      ),
+      scale =
+          size.height /
+          math.max(
+            RouletteShowSpec.height,
+            RouletteShowSpec.minWidth * size.height / size.width,
+          );
 
   final double scale;
   final double width;
+  final double height;
 
   static const unit = RouletteShowSpec.unit;
-  double get height => RouletteShowSpec.height;
   Offset get center => Offset(width / 2, height / 2);
   double get _ringX =>
       RouletteShowSpec.ringX *
@@ -101,8 +116,6 @@ class RouletteShowStage extends StatefulWidget {
     super.key,
     required this.model,
     required this.names,
-    this.banner,
-    this.bannerTone = RouletteBannerTone.normal,
     this.introMs,
     this.introLightStart = 0,
     this.introLightStep = 0,
@@ -113,8 +126,6 @@ class RouletteShowStage extends StatefulWidget {
 
   final RouletteStageModel model;
   final Map<String, String> names;
-  final String? banner;
-  final RouletteBannerTone bannerTone;
 
   /// 시작 연출에서 지난 시간(ms)입니다. null이면 연출이 아닙니다.
   final int? introMs;
@@ -132,8 +143,6 @@ class RouletteShowStage extends StatefulWidget {
   State<RouletteShowStage> createState() => _RouletteShowStageState();
 }
 
-enum RouletteBannerTone { normal, alarm, saved, hurt }
-
 class _RouletteShowStageState extends State<RouletteShowStage>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker((elapsed) {
@@ -145,6 +154,8 @@ class _RouletteShowStageState extends State<RouletteShowStage>
 
   /// 자리마다 고르기를 마친 시각(초)입니다. 바닥이 그때부터 서서히 어두워집니다.
   final _chosenAt = <String, double>{};
+  final _moods = CharacterMoods();
+  String? _moodScene;
 
   /// 앱을 나갔다 오면 화면에 남겨 둔 그림이 사라질 수 있어 새로 만듭니다.
   late final AppLifecycleListener _lifecycle;
@@ -158,6 +169,7 @@ class _RouletteShowStageState extends State<RouletteShowStage>
       ..image(_baseAsset)
       ..preload([for (final s in widget.model.seats) s.characterId]);
     _ticker.start();
+    _feel();
   }
 
   @override
@@ -169,6 +181,60 @@ class _RouletteShowStageState extends State<RouletteShowStage>
       } else {
         _chosenAt.remove(s.key);
       }
+    }
+    _feel();
+  }
+
+  /// 장면이 바뀌는 순간 자리마다 표정을 정합니다.
+  ///
+  /// 겨눠진 사람은 겁먹고 나머지는 지켜보며, 방패로 막으면 웃고, 맞으면 어지러워합니다.
+  void _feel() {
+    final seats = widget.model.seats;
+    final keys = [for (final s in seats) s.key];
+    final now = _clock.value;
+    final winner = widget.winnerKey;
+    String? pick(RouletteSeatState state) {
+      for (final s in seats) {
+        if (s.state == state) return s.key;
+      }
+      return null;
+    }
+
+    final dead = pick(RouletteSeatState.dead);
+    final blocked = pick(RouletteSeatState.blocked);
+    final target = pick(RouletteSeatState.target);
+    final scene = winner != null
+        ? 'win:$winner'
+        : dead != null
+        ? 'dead:$dead'
+        : blocked != null
+        ? 'block:$blocked'
+        : 'aim:$target';
+    for (final s in seats) {
+      final down =
+          s.state == RouletteSeatState.dead || s.state == RouletteSeatState.out;
+      _moods.hold(
+        s.key,
+        winner == s.key
+            ? CharacterMood.laugh
+            : down
+            ? CharacterMood.dizzy
+            : null,
+      );
+    }
+    if (scene == _moodScene) return;
+    _moodScene = scene;
+    if (winner != null) return;
+    if (dead != null) {
+      _moods.reactAll(keys, CharacterMood.scared, now, except: dead);
+    } else if (blocked != null) {
+      _moods
+        ..reactAll(keys, CharacterMood.wow, now, except: blocked)
+        ..react(blocked, CharacterMood.laugh, now, seconds: 2.6);
+    } else if (target != null) {
+      _moods
+        ..reactAll(keys, CharacterMood.focus, now, seconds: 1.4, except: target)
+        ..react(target, CharacterMood.scared, now, seconds: 3.4);
     }
   }
 
@@ -209,6 +275,7 @@ class _RouletteShowStageState extends State<RouletteShowStage>
                           _backdrop,
                           layout.scale * density,
                           _chosenAt,
+                          _moods,
                         ),
                       ),
                     ),
@@ -222,13 +289,7 @@ class _RouletteShowStageState extends State<RouletteShowStage>
                         name: widget.names[seat.key] ?? '',
                         aimed: rouletteAimed(widget.model, layout, seat),
                       ),
-                    ..._hud(layout),
                   ],
-                  if (widget.introMs != null && widget.model.banner != null)
-                    _IntroTitle(
-                      text: widget.model.banner!,
-                      progress: widget.model.bannerProgress,
-                    ),
                   if (widget.winnerKey != null) ..._win(layout),
                 ],
               ),
@@ -237,61 +298,6 @@ class _RouletteShowStageState extends State<RouletteShowStage>
         );
       },
     );
-  }
-
-  /// 위아래에 앉은 사람이 없으면 가운데 위, 있으면 왼쪽 위·오른쪽 아래에 둡니다.
-  List<Widget> _hud(RouletteShowLayout layout) {
-    final free = widget.model.seats.every(
-      (s) => math.cos(s.theta).abs() > .3 || math.sin(s.theta) > 0,
-    );
-    final banner = widget.banner;
-    final (Color back, Color fore) = switch (widget.bannerTone) {
-      RouletteBannerTone.normal => (
-        RouletteShowColors.pill,
-        RouletteShowColors.cream,
-      ),
-      RouletteBannerTone.alarm => (
-        RouletteShowColors.cream,
-        RouletteShowColors.red,
-      ),
-      RouletteBannerTone.saved => (
-        RouletteShowColors.cream,
-        RouletteShowColors.ink,
-      ),
-      RouletteBannerTone.hurt => (
-        RouletteShowColors.ink,
-        RouletteShowColors.hurt,
-      ),
-    };
-    return [
-      if (banner != null && banner.isNotEmpty)
-        Positioned(
-          left: free ? 0 : null,
-          right: free ? 0 : 26,
-          top: 22,
-          child: Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              padding: const EdgeInsets.fromLTRB(26, 9, 26, 10),
-              decoration: BoxDecoration(
-                color: back,
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x4D000000),
-                    blurRadius: 26,
-                    offset: Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Text(
-                banner,
-                style: RouletteType.display(28, fore, height: 1.2),
-              ),
-            ),
-          ),
-        ),
-    ];
   }
 
   List<Widget> _win(RouletteShowLayout layout) {
@@ -331,7 +337,7 @@ class _RouletteShowStageState extends State<RouletteShowStage>
           opacity: math.min(1, title * 3),
           child: Transform.scale(
             scale: 1.6 - .6 * Curves.easeOutBack.transform(title),
-            child: Text(
+            child: MosiText(
               rouletteText('승리!', 'Winner!', '胜利！', '勝利！'),
               textAlign: TextAlign.center,
               style: RouletteType.display(
@@ -408,7 +414,7 @@ class _SeatTag extends StatelessWidget {
                 ),
                 child: Center(
                   widthFactor: 1,
-                  child: Text(
+                  child: MosiText(
                     name,
                     maxLines: 1,
                     style: RouletteType.body(
@@ -428,37 +434,6 @@ class _SeatTag extends StatelessWidget {
   }
 }
 
-class _IntroTitle extends StatelessWidget {
-  const _IntroTitle({required this.text, required this.progress});
-  final String text;
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) => Positioned.fill(
-    child: Center(
-      child: Opacity(
-        opacity: math.min(1, progress * 3),
-        child: Transform.scale(
-          scale: 1.5 - .5 * rouletteSlam(progress),
-          child: DecoratedBox(
-            decoration: const ShapeDecoration(
-              color: RouletteShowColors.pill,
-              shape: StadiumBorder(),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(44, 12, 44, 14),
-              child: Text(
-                text,
-                style: RouletteType.display(64, RouletteShowColors.cream),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 class _ShowPainter extends CustomPainter {
   _ShowPainter(
     this.w,
@@ -469,6 +444,7 @@ class _ShowPainter extends CustomPainter {
     this.backdrop,
     this.pixelRatio,
     this.chosenAt,
+    this.moods,
   ) : super(repaint: repaint);
 
   final RouletteShowStage w;
@@ -478,6 +454,7 @@ class _ShowPainter extends CustomPainter {
   final SettledPicture backdrop;
   final double pixelRatio;
   final Map<String, double> chosenAt;
+  final CharacterMoods moods;
 
   static const _u = RouletteShowSpec.unit;
   RouletteStageModel get m => w.model;
@@ -552,9 +529,12 @@ class _ShowPainter extends CustomPainter {
     for (final s in m.seats) {
       if (s.key != w.winnerKey) _character(canvas, s);
     }
-    _gun(canvas, 1 - zoom);
+    // 방패는 총구 앞을 막으므로 총보다 먼저 그립니다. 총알 자국은 총 위에 남깁니다.
     for (final s in m.seats) {
       if (s.shield > 0) _shield(canvas, s);
+    }
+    _gun(canvas, 1 - zoom);
+    for (final s in m.seats) {
       if (s.hitMs != null) _hit(canvas, s);
     }
     if (winner != null) _winner(canvas, winner, zoom);
@@ -923,7 +903,10 @@ class _ShowPainter extends CustomPainter {
     final fall = _fall(s);
     final foot = _foot(s);
     final swing = _phase(s.key);
-    final fear = aimed ? math.sin(t * 34) * .018 : 0.0;
+    final mood = still ? null : moods.moodOf(s.key, clock.value);
+    final fear = aimed
+        ? math.sin(t * 34) * .018
+        : math.sin(t * 46) * (mood?.shake ?? 0);
     final flinch = dead && knocked < 1
         ? math.sin(knocked * math.pi) * .16
         : 0.0;
@@ -944,8 +927,9 @@ class _ShowPainter extends CustomPainter {
           (aimed ? .05 : 0),
       tied: !dead && !gone,
       blink: dead || gone || _blink(s.key),
+      mood: dead || gone ? CharacterMood.dizzy : mood,
       gray: gone ? 1 : (dead ? knocked : 0),
-      scale: .96,
+      scale: RouletteShowSpec.characterScale,
     );
     if (dead || gone) {
       _stars(canvas, foot + Offset.fromDirection(dir, 2.1 * _u), swing);
@@ -987,10 +971,16 @@ class _ShowPainter extends CustomPainter {
     final dir = layout.direction(s.theta);
     final hit = s.shieldHit ? ((s.hitMs ?? 0) / 420).clamp(0.0, 1.0) : 1.0;
     final push = s.shieldHit ? math.sin(hit * math.pi) * .3 : 0.0;
+    final away = (layout.seat(s.theta) - layout.center).distance / _u;
     final at =
-        layout.seat(s.theta) -
+        layout.center +
         Offset.fromDirection(dir) *
-            ((RouletteShowSpec.shieldInset - push) * _u);
+            ((math.max(
+                      away - RouletteShowSpec.shieldInset,
+                      RouletteShowSpec.shieldNear,
+                    ) +
+                    push) *
+                _u);
     final k = Curves.easeOutBack.transform(s.shield.clamp(0.0, 1.0)) * .92 * _u;
     if (k <= 0) return;
     final turn = layout.shieldTurn(s.theta);
@@ -1034,7 +1024,9 @@ class _ShowPainter extends CustomPainter {
     final dir = layout.direction(s.theta);
     final out = Offset.fromDirection(dir);
     final blocked = s.shieldHit;
-    final at = layout.seat(s.theta) - out * ((blocked ? 1.6 : .6) * _u);
+    final at =
+        layout.seat(s.theta) -
+        out * ((blocked ? RouletteShowSpec.shieldInset : .6) * _u);
     final rnd = math.Random(s.key.hashCode);
     double r(double a, double b) => a + rnd.nextDouble() * (b - a);
     final sec = ms / 1000;
@@ -1151,7 +1143,7 @@ class _ShowPainter extends CustomPainter {
       up: up,
       lean: math.sin(t * 2.4) * .04,
       stretch: air * .05 - land * .1,
-      blink: _blink(s.key),
+      mood: CharacterMood.laugh,
     );
   }
 

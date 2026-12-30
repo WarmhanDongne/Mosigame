@@ -1,4 +1,8 @@
-import {FieldValue, getFirestore} from "firebase-admin/firestore";
+import {
+  DocumentData,
+  FieldValue,
+  getFirestore,
+} from "firebase-admin/firestore";
 import {HttpsError} from "firebase-functions/v2/https";
 
 import {
@@ -11,10 +15,13 @@ import {
  * ==========================[ onboarding check ]===========================
  * Prevents incomplete accounts from entering room and game services.
  * @param {string} uid Authenticated account UID.
- * @return {Promise<void>} Resolves when access is allowed.
+ * @return {Promise<DocumentData>} The stored user document, so callers need
+ * not read it again.
  * 현재 로그인한 사용자가 필수 회원 설정을 완료했는지 검사하는 함수.
  */
-export async function assertOnboardingComplete(uid: string): Promise<void> {
+export async function assertOnboardingComplete(
+  uid: string,
+): Promise<DocumentData> {
   const db = getFirestore();
   const onboardingRef = db.collection("userOnboarding").doc(uid);
   const userRef = db.collection("users").doc(uid);
@@ -30,7 +37,7 @@ export async function assertOnboardingComplete(uid: string): Promise<void> {
     hasValidLegacyNickname: typeof nickname === "string" &&
       nickname.trim().length > 0,
   });
-  if (decision === "allow") return;
+  if (decision === "allow") return user.data() ?? {};
   if (decision === "deny") {
     throw new HttpsError(
       "failed-precondition",
@@ -49,4 +56,5 @@ export async function assertOnboardingComplete(uid: string): Promise<void> {
     updatedAt: FieldValue.serverTimestamp(),
     completedAt: FieldValue.serverTimestamp(),
   });
+  return user.data() ?? {};
 }

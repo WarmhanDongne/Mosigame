@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/platform/home/collection/lobby_settlement.dart';
 import 'package:project00/platform/home/collection/play_settlement_watcher.dart';
+import 'package:project00/platform/home/newgui/phone/phone_settle_screen.dart';
 import 'package:project00/platform/home/tablet/tablet_seat_signals.dart';
 
 Map<String, dynamic> _user(String? game, int plays, int streak) => {
@@ -100,6 +101,51 @@ void main() {
       expect(finished, isTrue);
       expect(play, isNull);
       expect(changes.hasListener, isFalse);
+    }
+  });
+
+  test('승부 없이 나오면 지금까지의 기록만 보여 준다', () async {
+    final play = await PlaySettlementWatcher(
+      uid: 'me',
+      read: () async => _user('old', 4, 1),
+      watch: () => const Stream.empty(),
+    ).unchanged('윷놀이', LobbyGameOutcome.unranked);
+    expect(play!.settlement.outcome, LobbyGameOutcome.unranked);
+    expect(play.settlement.before.plays, 4);
+    expect(play.settlement.after.plays, 4);
+  });
+
+  testWidgets('기록을 기다리다가 도착하면 결과로 바뀌고, 안 오면 늦어진다고 알린다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final arrives in [true, false]) {
+      final (:watcher, :changes) = _waiting();
+      final before = await watcher.unchanged('윷놀이', LobbyGameOutcome.waiting);
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(arrives),
+          home: PhoneSettleScreen(
+            play: before!,
+            result: watcher.finish('윷놀이'),
+            characterId: 'cat',
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('기록을 정리하고 있어요'), findsOneWidget);
+      if (arrives) {
+        changes.add(_user('new', 5, 2));
+        await tester.pump();
+      } else {
+        await tester.pump(watcher.waitLimit);
+      }
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.text(arrives ? '이겼어요!' : '기록이 조금 늦어져요'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      watcher.cancel();
+      await tester.pump();
     }
   });
 

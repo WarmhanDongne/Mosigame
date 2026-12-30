@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
@@ -470,7 +471,7 @@ class _CameraFailure extends StatelessWidget {
                 color: LobbyProtoStyle.surface,
               ),
               SizedBox(height: m.px(LobbyScannerSpec.noticeGap)),
-              Text(
+              MosiText(
                 PhoneLobbyText.cameraOff,
                 textAlign: TextAlign.center,
                 style: LobbyProtoStyle.text(
@@ -481,7 +482,7 @@ class _CameraFailure extends StatelessWidget {
                 ),
               ),
               SizedBox(height: m.px(LobbyScannerSpec.noticeGap)),
-              Text(
+              MosiText(
                 PhoneLobbyText.cameraOffSub,
                 textAlign: TextAlign.center,
                 style: LobbyProtoStyle.text(
@@ -527,7 +528,7 @@ class _NoticeButton extends StatelessWidget {
         onPressed: onPressed,
         height: LobbyScannerSpec.noticeButtonHeight,
         background: LobbyProtoStyle.surface,
-        child: Text(
+        child: MosiText(
           label,
           style: LobbyProtoStyle.text(
             m.px(LobbyScannerSpec.noticeText),

@@ -22,6 +22,7 @@ export 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/core/constants/room_character_skin.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -993,7 +994,7 @@ class _MosiButtonState extends State<MosiButton> {
               MosiDrawnCheck(color: foreground, size: 24),
               if (widget.successLabel != null) ...[
                 const SizedBox(width: 6),
-                Text(
+                MosiText(
                   widget.successLabel!.localized,
                   maxLines: 1,
                   style: buttonTextStyle,
@@ -1004,7 +1005,7 @@ class _MosiButtonState extends State<MosiButton> {
         : _busy
         ? FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
+            child: MosiText(
               widget.busyLabel!.localized,
               maxLines: 1,
               style: buttonTextStyle,
@@ -1029,7 +1030,7 @@ class _MosiButtonState extends State<MosiButton> {
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
+                  child: MosiText(
                     widget.label.localized,
                     maxLines: 1,
                     style: buttonTextStyle,
@@ -1359,7 +1360,7 @@ class MosiPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 6)],
-          Text(
+          MosiText(
             label.localized,
             style: MosiFonts.sans(
               locale: Localizations.maybeLocaleOf(context),
@@ -1457,7 +1458,7 @@ class MosiLogo extends StatelessWidget {
           SizedBox(width: markSize * 0.24 - fontSize * _sideBearingEm),
           Transform.translate(
             offset: Offset(0, fontSize * _glyphCenterShiftEm),
-            child: Text(
+            child: MosiText(
               '모시겜',
               style: TextStyle(
                 fontFamily: 'packages/${MosiFonts.package}/${MosiFonts.logo}',
@@ -1591,7 +1592,7 @@ class MosiDialogHeader extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(
+          child: MosiText(
             title,
             style: typography.sectionTitle.copyWith(
               fontSize: titleSize,

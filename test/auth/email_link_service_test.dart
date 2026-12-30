@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/email_link_config.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
@@ -71,7 +72,7 @@ void main() {
     expect(settings.iOSBundleId, 'com.warmhandongne.msg');
     expect(
       settings.url,
-      'https://project0000-ec01e.firebaseapp.com/auth/email-link',
+      EmailLinkConfig.defaultContinueUrl(isTestBackend: FirebaseBackend.isTest),
     );
   });
 

@@ -45,7 +45,7 @@
 | UI | Preview | 명령 |
 | --- | --- | --- |
 | 공용 버튼·패널 | [platform_controls_theme_preview.dart](../../lib/preview/platform_controls_theme_preview.dart) | `flutter run -t lib/preview/platform_controls_theme_preview.dart` |
-| 로그인 공용 UI | [platform_auth_theme_preview.dart](../../lib/preview/platform_auth_theme_preview.dart) | `flutter run -t lib/preview/platform_auth_theme_preview.dart` |
+| 로그인·회원가입 | [login_preview.dart](../../lib/preview/login_preview.dart) | `flutter run -t lib/preview/login_preview.dart` |
 | 첫 실행 안내 | [platform_first_launch_theme_preview.dart](../../lib/preview/platform_first_launch_theme_preview.dart) | `flutter run -t lib/preview/platform_first_launch_theme_preview.dart` |
 | 공지·점검 | [platform_announcement_theme_preview.dart](../../lib/preview/platform_announcement_theme_preview.dart) | `flutter run -t lib/preview/platform_announcement_theme_preview.dart` |
 | 상점 | 새 로비 상점(구를 위로 굴려 들어감) · [new_gui_tablet_lobby_preview.dart](../../lib/preview/new_gui_tablet_lobby_preview.dart) | `flutter run -t lib/preview/new_gui_tablet_lobby_preview.dart` |

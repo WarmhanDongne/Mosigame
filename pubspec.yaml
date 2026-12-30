@@ -29,6 +29,8 @@ workspace:
   - packages/game_yut
   - packages/game_russian_roulette
   - packages/game_eleven
+  - packages/game_heavy_thirteen
+  - packages/game_mafia
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -47,6 +49,8 @@ dependencies:
   game_yut: any
   game_russian_roulette: any
   game_eleven: any
+  game_heavy_thirteen: any
+  game_mafia: any
 
   firebase_core: ^4.14.0
   firebase_database: ^12.5.0
@@ -102,6 +106,7 @@ dev_dependencies:
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
+  firebase_core_platform_interface: any
 flutter:
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
@@ -112,6 +117,7 @@ flutter:
   assets:
     - assets/images/seasonal/
     - assets/images/button/
+    - assets/images/guide/
     - assets/images/logo/
     - assets/l10n/
     - assets/sounds/

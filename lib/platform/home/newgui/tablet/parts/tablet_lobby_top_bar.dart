@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/sound/sound_effects.dart';
 import 'package:project00/platform/home/newgui/common/lobby_brand.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
@@ -8,7 +9,7 @@ import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-/// 로비 맨 위의 줄입니다. 로고 · 메뉴(상점·언어·이용 설명·개인정보) · 방 코드.
+/// 로비 맨 위의 줄입니다. 로고 · 메뉴(상점·언어·이용 설명·음악) · 방 코드.
 ///
 /// 들어온 사람은 떠다니는 캐릭터로 보이므로 여기에는 따로 그리지 않습니다.
 class TabletLobbyTopBar extends StatelessWidget {
@@ -19,7 +20,6 @@ class TabletLobbyTopBar extends StatelessWidget {
     required this.onLanguage,
     required this.onHowTo,
     required this.onRoom,
-    this.onPrivacy,
   });
 
   final String roomCode;
@@ -29,7 +29,6 @@ class TabletLobbyTopBar extends StatelessWidget {
   final VoidCallback onRoom;
 
   /// 없으면 개인정보 단추를 그리지 않습니다.
-  final VoidCallback? onPrivacy;
 
   @override
   Widget build(BuildContext context) {
@@ -40,12 +39,7 @@ class TabletLobbyTopBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
           LobbyBrandMark(height: 36, label: TabletLobbyText.logoAlt),
-          _Menu(
-            onStore: onStore,
-            onLanguage: onLanguage,
-            onHowTo: onHowTo,
-            onPrivacy: onPrivacy,
-          ),
+          _Menu(onStore: onStore, onLanguage: onLanguage, onHowTo: onHowTo),
           _RoomCodeButton(
             key: const ValueKey('lobby-room-code'),
             code: roomCode,
@@ -62,13 +56,11 @@ class _Menu extends StatelessWidget {
     required this.onStore,
     required this.onLanguage,
     required this.onHowTo,
-    required this.onPrivacy,
   });
 
   final VoidCallback? onStore;
   final VoidCallback onLanguage;
   final VoidCallback onHowTo;
-  final VoidCallback? onPrivacy;
 
   @override
   Widget build(BuildContext context) {
@@ -104,13 +96,6 @@ class _Menu extends StatelessWidget {
               label: TabletLobbyText.how,
               onPressed: onHowTo,
             ),
-            if (onPrivacy != null)
-              _MenuIcon(
-                key: const ValueKey('lobby-menu-privacy'),
-                icon: Icons.shield_outlined,
-                label: TabletLobbyText.privacyTitle,
-                onPressed: onPrivacy,
-              ),
             const _MusicToggle(),
           ],
         ),
@@ -220,7 +205,7 @@ class _MenuItem extends StatelessWidget {
             children: <Widget>[
               Icon(icon, size: m.px(22), color: LobbyProtoStyle.primary),
               SizedBox(width: m.px(8)),
-              Text(
+              MosiText(
                 label,
                 style: LobbyProtoStyle.text(
                   m.px(15),

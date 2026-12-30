@@ -151,7 +151,7 @@ Future<void> _shootAll(
               onSelect: (_) {},
               onSubmit: () {},
               onExit: () {},
-              onRules: () {},
+              rules: (_) => const SizedBox(),
               turnProgress: 1,
             ),
           ),

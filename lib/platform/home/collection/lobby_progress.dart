@@ -5,6 +5,7 @@
 // `functions/test/challenge-parity.test.mjs`가 이 파일을 읽어 비교합니다.
 import 'dart:math' as math;
 
+import 'package:project00/platform/home/collection/lobby_birthday.dart';
 import 'package:flutter/foundation.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 
@@ -100,9 +101,17 @@ class LobbyCollection {
     this.record = const LobbyPlayRecord(),
     this.unlocked = const <String>{},
     this.owned = const <String>{},
+    this.games = const <String>{},
+    this.giftedGames = const <String>{},
+    this.birthday,
   });
 
   final LobbyPlayRecord record;
+
+  /// 사거나 선물 받은 게임과, 그중 선물 받은 게임입니다.
+  final Set<String> games;
+  final Set<String> giftedGames;
+  final LobbyBirthday? birthday;
 
   /// 도전과제로 푼 캐릭터의 저장 ID입니다.
   final Set<String> unlocked;
@@ -114,10 +123,14 @@ class LobbyCollection {
     LobbyPlayRecord? record,
     Set<String>? unlocked,
     Set<String>? owned,
+    LobbyBirthday? Function()? birthday,
   }) => LobbyCollection(
     record: record ?? this.record,
     unlocked: unlocked ?? this.unlocked,
     owned: owned ?? this.owned,
+    games: games,
+    giftedGames: giftedGames,
+    birthday: birthday == null ? this.birthday : birthday(),
   );
 
   bool isUnlocked(LobbyChallenge challenge) =>

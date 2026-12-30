@@ -1,16 +1,15 @@
-import 'dart:async';
 import 'dart:io';
 
+import 'package:game_eleven/shared/widgets/rule_summary.dart';
+import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/sound/services/sound_service.dart';
-import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/tablet/src/draw_to_game_clock.dart';
-import 'package:game_eleven/tablet/tablet_board.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
 // game_kit 설정 창이 런타임에서 쓰는 provider를 검수 호스트에도 붙입니다.
@@ -166,8 +165,8 @@ Future<void> _capture(
             drawFirstScale: drawFirstScale,
             drawFirstOut: drawFirstOut,
             onPick: (_) {},
-            onRules: () {},
-            onSettings: () {},
+            rules: (_) => const SizedBox(),
+            settings: (_) => const SizedBox(),
             onRestart: () {},
             onHome: () {},
           ),
@@ -211,14 +210,11 @@ Future<void> _captureDialog(
                 screen: ElevenTabletScreen.t04FirstChoosing,
                 animate: false,
                 onPick: (_) {},
-                onRules: () => unawaited(showElevenTabletRules(context)),
-                onSettings: () => unawaited(
-                  showElevenTabletSettings(
-                    context,
-                    provider: room,
-                    onRestartGame: () {},
-                    onEndGame: () {},
-                  ),
+                rules: (_) => const ElevenTabletRuleSummary(),
+                settings: (_) => TabletGameSettingsDialog(
+                  provider: room,
+                  onRestartGame: () {},
+                  onEndGame: () {},
                 ),
                 onRestart: () {},
                 onHome: () {},
@@ -229,11 +225,13 @@ Future<void> _captureDialog(
       ),
     ),
   );
-  await tester.tap(
-    find.byTooltip(
-      rules ? ElevenScreenCopy.menuRules : ElevenScreenCopy.menuSettings,
-    ),
+  await tester.tap(find.text('메뉴'));
+  await tester.pumpAndSettle(
+    const Duration(milliseconds: 100),
+    EnginePhase.sendSemanticsUpdate,
+    const Duration(seconds: 2),
   );
+  await tester.tap(find.text(rules ? '규칙' : '설정'));
   await tester.pumpAndSettle();
   expect(tester.takeException(), isNull, reason: name);
   await captureElevenReview(

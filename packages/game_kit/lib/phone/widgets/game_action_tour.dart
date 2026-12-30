@@ -13,6 +13,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // ============================================================
@@ -261,7 +262,7 @@ class _GameActionTourState extends State<GameActionTour>
       top: top.clamp(8.0, size.height - 60),
       // Opacity 위젯은 화면 밖 버퍼(합성 레이어)를 만들어 iOS에서 첫 프레임에
       // 단색으로 번쩍일 수 있으므로, 글자색 투명도로 함께 나타나게 합니다.
-      child: Text(
+      child: MosiText(
         step.caption,
         textAlign: TextAlign.center,
         style: TextStyle(

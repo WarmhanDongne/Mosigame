@@ -85,13 +85,6 @@ abstract final class PlatformPaints {
     'cheomseongdae': Color(0xFFE4DEFF),
   };
 
-  /// 이용 설명 카드의 고정 일러스트 색입니다. 키 컬러로 바꾸지 않습니다.
-  static const lobbyGuideTable = Color(0xFFE8D7BC);
-  static const lobbyGuideScreen = Color(0xFFF4F6FF);
-  static const lobbyGuideBoard = Color(0xFF2F6FD0);
-  static const lobbyGuideCard = Color(0xFF2E8B57);
-  static const lobbyGuideCardEdge = Color(0xFFF2EADB);
-  static const lobbyGuideTurn = Color(0xFFE0243A);
   static const authDanger = Color(0xFFA82E40);
   static const authDangerSoft = Color(0xFFFDE7EA);
   static const authSuccess = Color(0xFF4C8A1E);

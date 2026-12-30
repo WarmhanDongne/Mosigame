@@ -3,6 +3,7 @@
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown_face.dart';
 
 // ============================================================
@@ -65,7 +66,7 @@ class PhoneTimer extends StatelessWidget {
             height: 1.1,
             letterSpacing: 2.0,
           ),
-          child: Text(
+          child: MosiText(
             '$formattedMinutes.$formattedSeconds',
             textAlign: TextAlign.center,
           ),

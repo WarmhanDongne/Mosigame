@@ -10,6 +10,7 @@ import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/core/constants/room_character_skin.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/theme/platform_paints.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
 
@@ -83,7 +84,7 @@ class _ProfileCharacterSheetState extends State<ProfileCharacterSheet> {
               ),
             ),
             const SizedBox(height: 14),
-            Text(
+            MosiText(
               GameLocale.select(
                 ko: '프로필 이미지',
                 en: 'Profile image',
@@ -97,7 +98,7 @@ class _ProfileCharacterSheetState extends State<ProfileCharacterSheet> {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
+            MosiText(
               GameLocale.select(
                 ko: '고른 이미지가 내 프로필과 게임 안에서 함께 보여요',
                 en: 'Your chosen image appears on your profile and in games',
@@ -193,7 +194,7 @@ class _PickedCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              MosiText(
                 GameLocale.select(
                   ko: '선택한 프로필 이미지',
                   en: 'Selected profile image',
@@ -207,7 +208,7 @@ class _PickedCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              Text(
+              MosiText(
                 label,
                 style: MosiFonts.sans(
                   size: 18,
@@ -278,7 +279,7 @@ class _CharacterCell extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 5),
-            Text(
+            MosiText(
               label,
               maxLines: 2,
               textAlign: TextAlign.center,
@@ -370,7 +371,7 @@ class _SheetButton extends StatelessWidget {
             ),
           ],
         ),
-        child: Text(
+        child: MosiText(
           label,
           style: MosiFonts.sans(
             size: 16,

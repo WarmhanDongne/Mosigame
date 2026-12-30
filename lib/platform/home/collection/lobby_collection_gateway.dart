@@ -1,3 +1,4 @@
+import 'package:project00/platform/home/collection/lobby_birthday.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 
 /// 캐릭터 해금·구매와 결제 요청을 화면에서 분리하는 경계입니다.
@@ -11,6 +12,12 @@ abstract interface class LobbyCollectionGateway {
   Future<LobbyCollectionResult> buyCharacter(String characterId);
 
   Future<LobbyCollectionResult> buyGame(String gameId);
+
+  /// 생일을 적거나 바꾸거나(null이면) 지웁니다.
+  Future<LobbyBirthdaySave> saveBirthday(LobbyBirthday? birthday);
+
+  /// 생일 선물을 받습니다. 생일이 아니거나 서버에 닿지 못하면 null입니다.
+  Future<LobbyBirthdayGift?> claimBirthdayGift();
 
   /// 방에 있는 한 사람의 휴대폰으로 게임 결제를 부탁합니다.
   /// 구독을 끊으면 요청을 거둡니다.
@@ -34,6 +41,13 @@ base class DisabledLobbyCollectionGateway implements LobbyCollectionGateway {
   @override
   Future<LobbyCollectionResult> buyCharacter(String characterId) async =>
       LobbyCollectionResult.unavailable;
+
+  @override
+  Future<LobbyBirthdaySave> saveBirthday(LobbyBirthday? birthday) async =>
+      LobbyBirthdaySave.failed;
+
+  @override
+  Future<LobbyBirthdayGift?> claimBirthdayGift() async => null;
 
   @override
   Future<LobbyCollectionResult> buyGame(String gameId) async =>

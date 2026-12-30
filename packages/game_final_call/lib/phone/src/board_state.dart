@@ -236,16 +236,8 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
               ?.characterId;
     final leave = await SharedPhoneExitModal.show(
       context,
-      doorImage: Assets.games.finalCall.images.modal.modalImageDoor.game.image(
-        fit: BoxFit.contain,
-      ),
-      surfaceColor: Colors.white,
-      titleColor: Colors.white,
-      descriptionColor: Colors.white,
-      primaryColor: const Color(0xFF171717),
       characterId: characterId,
-      showSurface: false,
-      showText: true,
+      roomCode: widget.roomCode,
     );
     _isExitModalOpen = false;
     if (leave != true || !mounted) return;
@@ -319,14 +311,11 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
         game.clearError();
         return;
       }
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(game.actionErrorMessage),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      MosiAlert.show(
+        context,
+        game.actionErrorMessage,
+        kind: MosiAlertKind.failed,
+      );
     }
   }
 
@@ -361,7 +350,7 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
     if (game == null) {
       return Scaffold(
         body: Center(
-          child: Text(
+          child: MosiText(
             (initializationError ?? GameFlowCopy.gameOpenFailed).localized,
           ),
         ),
@@ -457,7 +446,7 @@ class _FinalCallPhoneGameState extends ConsumerState<FinalCallPhoneGame> {
                           minimum: const EdgeInsets.fromLTRB(24, 20, 24, 0),
                           child: Align(
                             alignment: Alignment.topRight,
-                            child: Text(
+                            child: MosiText(
                               GameFlowCopy.resultButtonsOnTablet,
                               textAlign: TextAlign.right,
                               style: finalCallPopText(

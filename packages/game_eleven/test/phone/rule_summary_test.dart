@@ -1,12 +1,12 @@
 // ELEVEN 휴대폰 규칙 요약판(룰북 B안)이 휴대폰 크기·언어와 상관없이 같은 비율로
 // 한 판에 들어가고, 넘치거나 글자가 잘리지 않는지 확인한다.
 
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
 import 'package:game_eleven/shared/widgets/rule_summary.dart';
-import 'package:game_eleven/tablet/tablet_board.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
 
@@ -67,7 +67,10 @@ Future<void> _pumpTablet(WidgetTester tester, Size size) async {
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
-            onPressed: () => showElevenTabletRules(context),
+            onPressed: () => showMosiDialog<void>(
+              context: context,
+              builder: (_) => const ElevenTabletRuleSummary(),
+            ),
             child: const Text('open'),
           ),
         ),

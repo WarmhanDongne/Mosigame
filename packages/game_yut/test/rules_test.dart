@@ -13,9 +13,13 @@ void main() {
     expect(music.lengthInBytes, greaterThan(0));
   });
 
-  test('the tablet throw sound is bundled as a game asset', () async {
-    final sound = await rootBundle.load(YutSounds.throwSticks);
-    expect(sound.lengthInBytes, greaterThan(0));
+  test('나무 윷판과 연못의 효과음이 모두 앱에 들어 있다', () async {
+    for (final asset in {
+      ...YutSounds.preloadTargets(pond: false),
+      ...YutSounds.preloadTargets(pond: true),
+    }) {
+      expect((await rootBundle.load(asset)).lengthInBytes, greaterThan(0));
+    }
   });
 
   test(

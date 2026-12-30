@@ -7,15 +7,17 @@ import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
 import 'package:game_kit/shared/widgets/short_handed_notice.dart';
-import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/game_background_music.dart';
 import 'package:game_kit/sound/sound_effects.dart';
 import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
+import 'package:game_kit/tablet/widgets/game_menu.dart';
 import 'package:game_yut/game_sounds.dart';
+import 'package:game_yut/src/hanok/board_art.dart';
 import 'package:game_yut/src/hanok/copy.dart';
 import 'package:game_yut/src/hanok/motion.dart';
 import 'package:game_yut/src/hanok/parts.dart';
@@ -56,6 +58,7 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
   late final _stage = YardStage(
     onCue: _playCue,
     corners: widget.seatLayoutMode != SeatLayoutMode.sides,
+    look: _look,
   );
   late final _timeout = YutTurnTimeout(
     () => _execute(() => _service.command.timeout(widget.roomCode)),
@@ -66,6 +69,9 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
   Object? _overlayKey;
   bool _reportedReady = false;
   bool _soundPrepared = false;
+
+  late final _look = YutLook.of(widget.gameId);
+  bool get _pond => _look == YutLook.pond;
 
   YutSessionArgs get _args => YutSessionArgs(
     roomCode: widget.roomCode,
@@ -89,7 +95,7 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
     if (sound != null) {
       unawaited(
         sound.preloadEffects(
-          YutSounds.preloadTargets,
+          YutSounds.preloadTargets(pond: _pond),
           solo: true,
           scope: 'yut',
         ),
@@ -110,20 +116,26 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
 
   void _playCue(YardCue cue, {int index = 0, double force = 1}) {
     if (!mounted) return;
-    final asset = switch (cue) {
-      YardCue.whoosh => AppSounds.whoosh,
-      YardCue.stick => AppSounds.yut[index % AppSounds.yut.length],
-      YardCue.drum => AppSounds.drum,
-      YardCue.turn => AppSounds.turn,
-      YardCue.result || YardCue.again => AppSounds.gong,
-      YardCue.step => AppSounds.step,
-      YardCue.stack => AppSounds.stack,
-      YardCue.place => AppSounds.place,
-      YardCue.capture => AppSounds.catchPiece,
-      YardCue.goal => AppSounds.goal,
-      YardCue.win => AppSounds.win,
+    final names = switch (cue) {
+      YardCue.whoosh => const ['whoosh'],
+      YardCue.stick => ['yut${index % 4}'],
+      YardCue.drum => const ['drum'],
+      YardCue.start => const ['start'],
+      YardCue.turn => const ['turn'],
+      YardCue.result => const ['gong'],
+      YardCue.again => const ['gong', 'again'],
+      YardCue.back => const ['back'],
+      YardCue.step => const ['step'],
+      YardCue.stack => const ['stack'],
+      YardCue.place => const ['place'],
+      YardCue.capture => const ['caught'],
+      YardCue.fall => const ['fall'],
+      YardCue.goal => const ['goal'],
+      YardCue.win => const ['win'],
     };
-    SoundEffects.play(context, asset);
+    for (final name in names) {
+      SoundEffects.play(context, YutSounds.path(name, pond: _pond));
+    }
   }
 
   /// 판은 매 프레임 바뀌지만, 위에 얹은 글자는 장면이 바뀔 때만 다시 그립니다.
@@ -137,6 +149,7 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
       _stage.playing,
       _stage.motion == null,
       opening == null,
+      _stage.fate == null,
       opening?.versus,
       (opening?.time ?? 0) > YardOpening.versusOut,
     );
@@ -205,7 +218,7 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
     }
     final shown = _stage.shown;
     return Scaffold(
-      backgroundColor: HanokColors.sand,
+      backgroundColor: _look.back,
       body: LayoutBuilder(
         builder: (context, box) {
           final unit = math.min(box.maxHeight / 820, box.maxWidth / 1100);
@@ -228,7 +241,7 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     color: HanokColors.ink,
                     alignment: Alignment.center,
-                    child: Text(
+                    child: MosiText(
                       HanokCopy.paused,
                       style: HanokText.body(16, color: HanokColors.cream),
                     ),
@@ -280,8 +293,6 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
     final word = _stage.word;
     final banner = shown.player(_banner);
     final celebrating = _stage.celebrating;
-    // 규칙·설정 버튼은 위쪽에서 이름표가 없는 자리에 둡니다.
-    final corner = _stage.spots.contains(7);
     return [
       if (shown.finished && !_stage.playing)
         Positioned.fill(
@@ -296,8 +307,11 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
             ),
           ),
         ),
-      for (final player in shown.seated)
-        ..._seat(size, unit, player, shown, live),
+      // 팀전 결과는 이긴 두 사람이 가운데에 크게 나오므로 이름표를 두지 않습니다.
+      if (_stage.fate == null &&
+          !(shown.strategy && shown.finished && !_stage.playing))
+        for (final player in shown.seated)
+          ..._seat(size, unit, player, shown, live),
       Positioned.fill(child: YutYardPieces(stage: _stage)),
       if (banner != null && word == null && !shown.finished)
         Positioned.fill(
@@ -319,21 +333,13 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
           ),
         ),
       if (!shown.finished || _stage.playing)
-        Positioned(
-          top: 7 * unit,
-          left: corner ? 0 : null,
-          right: corner ? 0 : 12 * unit,
-          child: SafeArea(
-            child: Center(
-              child: _Menu(
-                unit: unit,
-                rules: (_) => HanokTabletRules(gameId: widget.gameId),
-                settings: (_) => TabletGameSettingsDialog(
-                  provider: widget.provider,
-                  onRestartGame: () => unawaited(_restart()),
-                  onEndGame: () => unawaited(_endAndExit(live)),
-                ),
-              ),
+        Positioned.fill(
+          child: TabletGameMenu(
+            rules: (_) => HanokTabletRules(gameId: widget.gameId),
+            settings: (_) => TabletGameSettingsDialog(
+              provider: widget.provider,
+              onRestartGame: () => unawaited(_restart()),
+              onEndGame: () => unawaited(_endAndExit(live)),
             ),
           ),
         ),
@@ -341,7 +347,7 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
   }
 
   /// 이름과 얼굴의 각도입니다. 맞은편에 앉은 사람들이 바로 읽도록 위쪽이 자리
-  /// 바깥을 향합니다. 말([YardStage.upOf])과 같은 방향입니다.
+  /// 바깥을 향합니다.
   static double _inward(int spot) => YardStage.upOf(spot) + math.pi / 2;
 
   /// 이름표의 가운데입니다. 띠의 한가운데이거나 모서리 안쪽입니다.
@@ -420,7 +426,7 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
   }
 }
 
-/// 한 사람의 이름표입니다. 차례면 금색으로 커지며 살짝 튑니다.
+/// 한 사람의 이름표입니다. 차례면 제 팀 색으로 채워지고 커지며 살짝 튑니다.
 class _SeatName extends StatefulWidget {
   const _SeatName({
     required this.player,
@@ -497,19 +503,23 @@ class _SeatNameState extends State<_SeatName>
               constraints: BoxConstraints(maxWidth: 150 * unit),
               padding: EdgeInsets.symmetric(horizontal: 14 * unit),
               decoration: BoxDecoration(
-                color: widget.turn ? HanokColors.turn : HanokColors.cream,
+                color: widget.turn
+                    ? HanokTeam.color(player.team)
+                    : HanokColors.cream,
                 borderRadius: HanokShape.pill,
               ),
               child: Center(
                 widthFactor: 1,
-                child: Text(
+                child: MosiText(
                   player.nickname,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: HanokText.body(
                     17 * unit,
                     height: 1,
-                    color: player.alive
+                    color: widget.turn
+                        ? HanokColors.cream
+                        : player.alive
                         ? HanokTeam.color(player.team)
                         : HanokColors.muted,
                   ),
@@ -863,7 +873,7 @@ class _Skip extends StatelessWidget {
           color: HanokColors.winFade.withValues(alpha: .62),
           borderRadius: HanokShape.pill,
         ),
-        child: Text(
+        child: MosiText(
           HanokCopy.skip,
           style: HanokText.body(16 * unit, color: HanokColors.cream, height: 1),
         ),
@@ -894,6 +904,37 @@ class _Appear extends StatelessWidget {
       ),
     ),
     child: child,
+  );
+}
+
+/// 큰 글자를 그림 한 장으로 바꿔 두고, 커지고 작아질 때는 그 그림만 움직입니다.
+///
+/// 그래픽 엔진(Impeller)은 글자를 크기마다 따로 저장합니다. 큰 글자의 크기를 매
+/// 프레임 바꾸면 저장 공간이 넘쳐, 같은 화면의 이름표와 아이콘까지 빈칸이 됩니다.
+class _WordPicture extends StatefulWidget {
+  const _WordPicture({required this.margin, required this.child});
+
+  /// 그림이 글자 칸에서 잘리지 않게 테두리와 그림자에 남기는 여백입니다.
+  final double margin;
+  final Widget child;
+
+  @override
+  State<_WordPicture> createState() => _WordPictureState();
+}
+
+class _WordPictureState extends State<_WordPicture> {
+  final _snapshot = SnapshotController(allowSnapshotting: true);
+
+  @override
+  void dispose() {
+    _snapshot.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SnapshotWidget(
+    controller: _snapshot,
+    child: Padding(padding: EdgeInsets.all(widget.margin), child: widget.child),
   );
 }
 
@@ -936,33 +977,36 @@ class _Word extends StatelessWidget {
           child: child,
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            text,
-            maxLines: 1,
-            softWrap: false,
-            style: HanokText.brush(
-              (big ? 118 : 84) * unit,
-              color: word.kind == YardWordKind.fall
-                  ? HanokColors.warning
-                  : HanokColors.ink,
-              shadows: HanokText.outline(5 * unit),
-            ),
-          ),
-          if (note != null)
-            Text(
-              note,
+      child: _WordPicture(
+        margin: 26 * unit,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MosiText(
+              text,
               maxLines: 1,
               softWrap: false,
               style: HanokText.brush(
-                40 * unit,
-                color: HanokColors.warning,
-                shadows: HanokText.outline(3.5 * unit),
+                (big ? 118 : 84) * unit,
+                color: word.kind == YardWordKind.fall
+                    ? HanokColors.warning
+                    : HanokColors.ink,
+                shadows: HanokText.outline(5 * unit),
               ),
             ),
-        ],
+            if (note != null)
+              MosiText(
+                note,
+                maxLines: 1,
+                softWrap: false,
+                style: HanokText.brush(
+                  40 * unit,
+                  color: HanokColors.warning,
+                  shadows: HanokText.outline(3.5 * unit),
+                ),
+              ),
+          ],
+        ),
       ),
     );
     return IgnorePointer(
@@ -996,60 +1040,6 @@ class _Word extends StatelessWidget {
 }
 
 /// 오른쪽 위 규칙·설정 버튼입니다.
-class _Menu extends StatelessWidget {
-  const _Menu({
-    required this.unit,
-    required this.rules,
-    required this.settings,
-  });
-  final double unit;
-  final WidgetBuilder rules;
-  final WidgetBuilder settings;
-
-  @override
-  Widget build(BuildContext context) {
-    final size = math.max(44.0, 48 * unit);
-    Widget button(IconData icon, String label, WidgetBuilder builder) =>
-        Builder(
-          builder: (context) => MosiPressable(
-            semanticLabel: label,
-            onPressed: () {
-              final box = context.findRenderObject() as RenderBox;
-              unawaited(
-                showMosiDialog<void>(
-                  context: context,
-                  origin: box.localToGlobal(Offset.zero) & box.size,
-                  builder: builder,
-                ),
-              );
-            },
-            builder: (context, pressed) => AnimatedScale(
-              scale: pressed ? .94 : 1,
-              duration: MosiMotion.press,
-              child: Container(
-                width: size,
-                height: size,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: HanokColors.cream,
-                  boxShadow: HanokShape.chipShadow,
-                ),
-                child: Icon(icon, color: HanokColors.ink, size: size * .54),
-              ),
-            ),
-          ),
-        );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        button(Icons.menu_book_rounded, YutCopy.rules, rules),
-        SizedBox(width: 10 * unit),
-        button(Icons.settings_rounded, YutCopy.settings, settings),
-      ],
-    );
-  }
-}
-
 /// 경기 결과입니다. 이긴 캐릭터는 판([YardStage.celebrating])이 그리고, 여기서는
 /// 글자와 두 버튼만 얹습니다. 일반판의 나머지 등수는 이름표 옆에 붙습니다.
 class _Result extends StatelessWidget {
@@ -1098,7 +1088,7 @@ class _Result extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Semantics(
               liveRegion: true,
-              child: Text(
+              child: MosiText(
                 title,
                 maxLines: 1,
                 style: HanokText.brush(140 * unit, color: HanokColors.cream),

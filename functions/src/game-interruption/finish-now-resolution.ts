@@ -11,6 +11,10 @@ import {completeGameInterruption, InterruptibleRoom} from "./state.js";
 import {InterruptibleGameState} from "./types.js";
 import {finishForInsufficientPlayers} from "../yut/game.js";
 import {YutGameState} from "../yut/types.js";
+import {finishHeavyThirteenForInsufficientPlayers} from "../heavy-thirteen/game.js";
+import {HeavyThirteenState} from "../heavy-thirteen/types.js";
+import {finishMafiaForInsufficientPlayers} from "../mafia/game.js";
+import {MafiaGameState} from "../mafia/types.js";
 import {finishRussianRouletteForInsufficientPlayers} from "../russian-roulette/game.js";
 import {RussianRouletteGameState} from "../russian-roulette/types.js";
 import {finishElevenForInsufficientPlayers} from "../eleven/game.js";
@@ -43,6 +47,9 @@ const FINISH_FOR_INSUFFICIENT_PLAYERS: Record<
   strategy_yut: (game, now) => finishForInsufficientPlayers(game as unknown as YutGameState, now),
   russian_roulette: (game, now) =>
     finishRussianRouletteForInsufficientPlayers(game as unknown as RussianRouletteGameState, now),
+  heavy_thirteen: (game, now) =>
+    finishHeavyThirteenForInsufficientPlayers(game as unknown as HeavyThirteenState, now),
+  mafia: (game, now) => finishMafiaForInsufficientPlayers(game as unknown as MafiaGameState, now),
   eleven: (game, now) => finishElevenForInsufficientPlayers(game as unknown as ElevenGameState, now),
 };
 

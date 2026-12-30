@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
+import 'package:project00/platform/home/newgui/common/lobby_party.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 
 /// 시안이 쓰는 보라색 큰 버튼입니다(시작·구매하기·다음·완료).
@@ -71,7 +73,7 @@ class LobbyPrimaryButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               if (icon != null) ...<Widget>[icon!, SizedBox(width: m.px(10))],
-              Text(
+              MosiText(
                 label,
                 style: LobbyProtoStyle.text(
                   m.px(fontSize),
@@ -149,7 +151,7 @@ class LobbyGhostButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               if (icon != null) ...<Widget>[icon!, SizedBox(width: m.px(6))],
-              Text(
+              MosiText(
                 label,
                 style: LobbyProtoStyle.text(
                   m.px(fontSize),
@@ -338,7 +340,7 @@ class LobbyRoomCodeBoxes extends StatelessWidget {
               color: LobbyProtoStyle.primaryA(.08),
               borderRadius: BorderRadius.circular(m.px(radius)),
             ),
-            child: Text(
+            child: MosiText(
               code[i],
               style: LobbyProtoStyle.text(
                 m.px(fontSize),
@@ -412,6 +414,11 @@ class LobbyAvatar extends StatelessWidget {
         ),
       );
     }
+    image = LobbyPartyHatOn(
+      show: player.birthday,
+      diameter: side,
+      child: image,
+    );
     if (!showAwayBadge || !player.offline) return image;
     return Stack(
       clipBehavior: Clip.none,
@@ -484,14 +491,14 @@ class LobbyLanguageTile extends StatelessWidget {
                 color: LobbyProtoStyle.inkA(.06),
                 shape: BoxShape.circle,
               ),
-              child: Text(
+              child: MosiText(
                 option.short,
                 style: LobbyProtoStyle.text(m.px(13), weight: FontWeight.w700),
               ),
             ),
             SizedBox(width: m.px(12)),
             Expanded(
-              child: Text(
+              child: MosiText(
                 option.label,
                 style: LobbyProtoStyle.text(
                   m.px(17),
@@ -510,4 +517,54 @@ class LobbyLanguageTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 게임의 인원과 시간을 아이콘과 함께 한 줄로 보여 줍니다.
+///
+/// 태블릿의 고른 게임 카드와 휴대폰 대기 화면이 같은 모양을 씁니다.
+class LobbyGameMeta extends StatelessWidget {
+  const LobbyGameMeta({
+    super.key,
+    required this.players,
+    required this.minutes,
+    this.size = 20,
+  });
+
+  final String players;
+  final String minutes;
+
+  /// 시안 기준 글자 크기입니다. 아이콘과 간격도 이 값을 따릅니다.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        ..._item(context, m, Icons.group_outlined, players),
+        SizedBox(width: m.px(size)),
+        ..._item(context, m, Icons.schedule, minutes),
+      ],
+    );
+  }
+
+  List<Widget> _item(
+    BuildContext context,
+    LobbyMetrics m,
+    IconData icon,
+    String label,
+  ) => <Widget>[
+    Icon(icon, size: m.px(size), color: LobbyProtoStyle.primary),
+    SizedBox(width: m.px(size * .3)),
+    MosiText(
+      label,
+      style: LobbyProtoStyle.text(
+        m.px(size),
+        weight: FontWeight.w700,
+        color: LobbyProtoStyle.metaText,
+        locale: Localizations.maybeLocaleOf(context),
+      ),
+    ),
+  ];
 }

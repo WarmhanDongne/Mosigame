@@ -13,6 +13,7 @@ import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -105,7 +106,7 @@ class FinalCallCardFace extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 16 * unit),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
+          child: MosiText(
             '${card.value}',
             style: finalCallPopText(
               (card.value >= 10 ? 54 : 76) * unit,

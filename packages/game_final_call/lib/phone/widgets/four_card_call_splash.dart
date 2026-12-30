@@ -17,6 +17,7 @@ import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/shared/widgets/card_view.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -101,7 +102,7 @@ class FinalCallFourCardCallSplash extends StatelessWidget {
                         // 1) FOUR CARD CALL! 글자가 튕기듯 커집니다.
                         Transform.scale(
                           scale: .4 + .6 * enter,
-                          child: Text(
+                          child: MosiText(
                             FinalCallCopy.fourCardCall,
                             style: finalCallPopText(
                               58,
@@ -119,7 +120,7 @@ class FinalCallFourCardCallSplash extends StatelessWidget {
                           const SizedBox(height: 6),
                           Opacity(
                             opacity: rest,
-                            child: Text(
+                            child: MosiText(
                               FinalCallCopy.fourCardBy(caller.nickname),
                               style: finalCallPopText(
                                 15,
@@ -167,7 +168,7 @@ class FinalCallFourCardCallSplash extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
+                                MosiText(
                                   message,
                                   style: finalCallPopText(
                                     18,
@@ -175,7 +176,7 @@ class FinalCallFourCardCallSplash extends StatelessWidget {
                                     mosiTheme: MosiColorTheme.of(context),
                                   ),
                                 ),
-                                Text(
+                                MosiText(
                                   '  ·  ${FinalCallCopy.lookAtTablet}',
                                   style: finalCallPopText(
                                     18,

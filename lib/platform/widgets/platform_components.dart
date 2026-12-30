@@ -3,7 +3,7 @@ import 'package:game_kit/mosi_ui/mosi_ui_style.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:project00/platform/auth/widgets/auth_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 
 //================================================================
@@ -212,52 +212,6 @@ class PlatformNotice extends StatelessWidget {
   }
 }
 
-//=======================공용 인증 화면 배경==============================
-/// 인증 흐름의 바탕입니다. 시안 배치는 [MosiAuthScaffold]가 그립니다.
-class PlatformAuthShell extends StatelessWidget {
-  const PlatformAuthShell({
-    super.key,
-    required this.child,
-    this.showBack = false,
-    this.onBackPressed,
-    this.maxWidth = 420,
-    this.showTagline = true,
-  });
-
-  final Widget child;
-  final bool showBack;
-  final VoidCallback? onBackPressed;
-
-  /// 예전 배치에서 쓰던 최대 폭입니다. 시안 카드는 폭이 고정이라 쓰지 않습니다.
-  final double maxWidth;
-  final bool showTagline;
-
-  @override
-  Widget build(BuildContext context) {
-    return MosiAuthScaffold(
-      showTagline: showTagline,
-      child: showBack
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: MosiIconButton(
-                    icon: Icons.chevron_left_rounded,
-                    tooltip: '뒤로'.localized,
-                    onPressed:
-                        onBackPressed ?? () => Navigator.of(context).maybePop(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                child,
-              ],
-            )
-          : child,
-    );
-  }
-}
-
 //=======================모바일 플랫폼 흐름 화면==============================
 class PlatformPhoneFlowScaffold extends StatelessWidget {
   const PlatformPhoneFlowScaffold({
@@ -296,7 +250,7 @@ class PlatformPhoneFlowScaffold extends StatelessWidget {
               )
             : null,
         titleSpacing: showBack ? 0 : 20,
-        title: Text(title),
+        title: MosiText(title),
         actions: actions,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(2),
@@ -348,7 +302,7 @@ class PlatformSectionTitle extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(
+          child: MosiText(
             title,
             style: MosiFonts.sans(
               size: PlatformUiDimensions.sectionTitleSize,

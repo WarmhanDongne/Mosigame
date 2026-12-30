@@ -16,4 +16,5 @@ dev_dependencies:
     sdk: flutter
 flutter:
   assets:
+    - assets/games/yut/images/
     - assets/games/yut/sounds/

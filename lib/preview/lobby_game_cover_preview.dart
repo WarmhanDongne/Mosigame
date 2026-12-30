@@ -43,6 +43,13 @@ class _LobbyGameCoverPreviewState extends State<LobbyGameCoverPreview> {
       playTime: 20,
     ),
     LobbyGameView(
+      id: 'heavy_thirteen',
+      name: '무거운 13',
+      players: '4–7',
+      playTime: 20,
+    ),
+    LobbyGameView(id: 'mafia', name: '마피아', players: '5–8', playTime: 20),
+    LobbyGameView(
       id: 'liars_poker',
       name: '라이어스',
       players: '2–6',

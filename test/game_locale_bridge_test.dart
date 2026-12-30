@@ -21,10 +21,7 @@ void main() {
     expect(FinalCallCopy.myTurn, 'Your turn!');
     expect(termsOfService.title, 'Mosigame Terms of Service');
     expect('게임 목록을 불러오지 못했습니다.'.localized, 'Could not load the game list.');
-    expect(
-      '기존 방을 종료하지 못했어요. 다시 시도해 주세요.'.localized,
-      'Could not close the previous room. Try again.',
-    );
+    expect('이전 게임을 확인하지 못했어요.'.localized, 'Could not check the previous game.');
 
     GameLocale.current = const Locale.fromSubtags(
       languageCode: 'zh',

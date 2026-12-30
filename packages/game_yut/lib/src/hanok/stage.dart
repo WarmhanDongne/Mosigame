@@ -2,6 +2,8 @@ import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:game_kit/characters/character_mood.dart';
+import 'package:game_yut/src/hanok/board_art.dart';
 import 'package:game_yut/src/hanok/motion.dart';
 import 'package:game_yut/src/rules.dart';
 import 'package:game_yut/src/view.dart';
@@ -36,13 +38,18 @@ class YardPiece {
     return 4 * f * (1 - f);
   }
 
+  String get key => '$owner:$id';
+
   bool get _settled =>
       (target - position).length < .004 && (targetSize - size).abs() < .004;
 }
 
 class _Flight {
-  _Flight(this.from, this.delay);
+  _Flight(this.from, this.delay, {this.arc = 3.4});
   final V3 from;
+
+  /// 날아가며 솟는 높이입니다. 0이면 위에서 그대로 내려앉습니다.
+  final double arc;
   double delay;
   double u = 0;
 }
@@ -54,10 +61,64 @@ class _Walk {
   double t = 0;
 }
 
+/// 천국·지옥 칸에 닿은 말의 장면입니다.
+///
+/// 천국은 빛이 내려와 말을 하늘로 데려가고, 지옥은 발판이 열려 불 속으로 떨어집니다.
+class YardFate {
+  YardFate(this.kind, this.pieces);
+  final YutFate kind;
+  final List<YardPiece> pieces;
+  double time = 0;
+
+  bool get heaven => kind == YutFate.heaven;
+  double get length => heaven ? 3.5 : 2.9;
+  (double, double) get at => YardMap.node(kind.node);
+
+  static double _span(double t, double a, double rise, double b, double fall) =>
+      smooth((t - a) / rise) * (1 - smooth((t - b) / fall));
+
+  /// 칸으로 다가간 정도(0~1)와 그때의 확대입니다.
+  double get focus => _span(time, 0, .55, length - .55, .55);
+  double get zoom => heaven ? 1.55 : 2;
+
+  /// 빛기둥의 세기, 또는 발판이 열린 정도입니다.
+  double get open =>
+      heaven ? _span(time, .2, .4, 2.85, .4) : _span(time, .68, .13, 2.2, .28);
+
+  /// 불길의 세기입니다.
+  double get fire => heaven ? 0 : _span(time, .7, .35, 1.9, .4);
+
+  /// 말 [index]의 자리·크기·기울기입니다. 크기가 0이면 보이지 않습니다.
+  ({V3 position, double scale, double tilt}) pose(int index) {
+    final (x, z) = at;
+    final (dx, dz) = YardPieceSpec.stackAt(index, pieces.length);
+    final size = YardPieceSpec.stacked(pieces.length);
+    if (heaven) {
+      final q = clamp01((time - .95) / 1.75);
+      final y = q > 0 ? .35 * smooth(q * 4) + 3.7 * math.pow(q, 2.3) : 0.0;
+      return (
+        position: V3(x + dx * (1 - q), y.toDouble(), z + dz * (1 - q)),
+        scale: size * (q > .8 ? math.max(0, 1 - (q - .8) * 5) : 1),
+        tilt: q > 0 ? math.sin(time * 5) * .12 * (1 - q) : 0,
+      );
+    }
+    final d = math.max(0.0, time - .98);
+    final y = -4.6 * d * d;
+    return (
+      position: V3(x + dx, y, z + dz),
+      scale: y < -1.75
+          ? 0
+          : size * (y < -.7 ? math.max(.05, 1 - (-.7 - y) * 1.1) : 1),
+      tilt: time > .68 && d == 0 ? math.sin(time * 62) * .1 : d * 2.4,
+    );
+  }
+}
+
 /// 시작 장면입니다.
 ///
-/// (팀전은 두 팀 소개) → 어두운 마당의 등불 → 윷이 떨어질 때마다 불빛이 번짐 →
-/// 자리마다 불이 켜지며 캐릭터가 뛰어듦 → 온 마당이 밝아짐
+/// 나무 윷판: 어두운 마당의 등불 → 윷이 떨어질 때마다 불빛이 번짐 → 자리마다 불이
+/// 켜지며 캐릭터가 뛰어듦 → 온 마당이 밝아짐. 연못: 두 팀 소개 → 물속에서 칸이 차례로
+/// 솟고 다리가 이어짐 → 말이 내려앉음
 class YardOpening {
   YardOpening({required this.teams, required this.seats});
   final bool teams;
@@ -70,6 +131,30 @@ class YardOpening {
   static const throwDelay = .8;
   static const seatGap = .36;
   static const widen = 6.0;
+
+  /// 연못에서 칸·자리·말이 나타나는 때입니다([rise] 기준).
+  static const _nodeOrder = {
+    20: .62,
+    21: .86,
+    22: 1.35,
+    23: 1.5,
+    24: 1.62,
+    25: .95,
+    26: 1.12,
+    27: 1.5,
+    28: 1.62,
+  };
+  static double nodeAt(int node) =>
+      .45 + (_nodeOrder[node] ?? node * .075) + (node == 13 ? .35 : 0);
+  static double homeAt(int seat) => 2.05 + seat * .1;
+
+  /// 다리와 정자가 물 위로 올라오는 때입니다.
+  static const bridgesAt = 1.0;
+  static double dropAt(int piece) => 3.35 + piece * .09;
+  static const riseEnd = 4.6;
+
+  /// 연못의 등장이 시작되고 흐른 시간입니다. 나무 윷판에서는 쓰지 않습니다.
+  double get rise => time - nightAt;
 
   double time = 0;
   double reach = 2.1;
@@ -102,13 +187,16 @@ enum YardCue {
   whoosh,
   stick,
   drum,
+  start,
   turn,
   result,
   again,
+  back,
   step,
   stack,
   place,
   capture,
+  fall,
   goal,
   win,
 }
@@ -130,7 +218,13 @@ class _Step {
 /// 서버는 던지기·이동 결과를 바로 알려 주지만, 화면은 윷이 멈추고 말이 다 걸은 뒤에
 /// 다음 상태로 넘어갑니다. [shown]이 지금 화면에 보여도 되는 상태입니다.
 class YardStage extends ChangeNotifier {
-  YardStage({this.onCue, this.reduceMotion = false, this.corners = false});
+  YardStage({
+    this.onCue,
+    this.reduceMotion = false,
+    this.corners = false,
+    this.look = YutLook.wood,
+  });
+  final YutLook look;
 
   /// 장면마다 알맞은 소리를 낼 때를 알립니다.
   final void Function(YardCue cue, {int index, double force})? onCue;
@@ -160,6 +254,15 @@ class YardStage extends ChangeNotifier {
   VoidCallback? _afterHold;
 
   final Map<String, YardPiece> pieces = {};
+
+  /// 말마다 짓는 표정입니다.
+  final _moods = CharacterMoods();
+  CharacterMood? moodOf(YardPiece piece) => reduceMotion
+      ? null
+      : _moods.moodOf(piece.key, clock, idle: !playing && opening == null);
+
+  /// 천국·지옥 장면입니다. 아니면 null입니다.
+  YardFate? fate;
   _Walk? _walk;
 
   /// 자리 번호마다 차례 표시가 켜진 정도(0~1)입니다.
@@ -175,14 +278,18 @@ class YardStage extends ChangeNotifier {
   /// 자리 번호마다 앉은 방향([YardMap.spotsFor])입니다.
   List<int> spots = const [];
 
-  /// 말의 머리가 향하는 화면 방향(라디안)입니다. 머리는 제 자리 바깥쪽, 발은
-  /// 가운데라서 맞은편에 앉은 사람들이 바로 봅니다.
+  /// 이름표의 위쪽이 향하는 화면 방향(라디안)입니다. 맞은편에 앉은 사람들이 바로
+  /// 읽습니다. 말은 어느 자리든 판을 보는 방향([YardCamera.upright])으로 섭니다.
   static double upOf(int spot) => spot * math.pi / 4;
 
   /// 말을 이름표보다 위에 그려도 되는지입니다. 윷이 떠 있거나 시작·결과 장면에서는
   /// 윷과 어둠이 말을 덮어야 해서 마당과 함께 그립니다.
   bool get piecesOnTop =>
-      shown != null && motion == null && opening == null && !celebrating;
+      shown != null &&
+      motion == null &&
+      opening == null &&
+      fate == null &&
+      !celebrating;
 
   List<int> get sides => [for (final spot in spots) YardMap.sideOfSpot(spot)];
 
@@ -212,6 +319,8 @@ class YardStage extends ChangeNotifier {
       clearing = 0;
       pieces.clear();
       opening = null;
+      fate = null;
+      _moods.clear();
       celebration = 0;
       _cheered = false;
       _show(next, jump: true);
@@ -270,6 +379,7 @@ class YardStage extends ChangeNotifier {
         .._flight = null
         ..position = piece.target;
     }
+    onCue?.call(YardCue.start);
     joyAll();
     notifyListeners();
   }
@@ -456,6 +566,7 @@ class YardStage extends ChangeNotifier {
   }
 
   void _startFall(YutGameView game) {
+    _feelOf(game.fallenUid, CharacterMood.dizzy, 3);
     motion = YutThrow(
       flats: const [true, false, true, false],
       from: List.filled(4, sideOf(game.fallenUid)),
@@ -503,6 +614,14 @@ class YardStage extends ChangeNotifier {
           : YardMap.node(node);
     }
 
+    final goal = move.path.lastOrNull == YutBoard.home;
+    for (final actor in actors) {
+      _feel(
+        actor,
+        goal ? CharacterMood.star : CharacterMood.happy,
+        1 + move.path.length * .3,
+      );
+    }
     final from = actors.first.position;
     _walk = _Walk(actors, [
       (from.x, from.z),
@@ -517,6 +636,9 @@ class YardStage extends ChangeNotifier {
       for (final entry in move.captured.entries)
         for (final id in entry.value) ?pieces['${entry.key}:$id'],
     ];
+    final movers = [
+      for (final id in move.pieceIds) ?pieces['${move.owner}:$id'],
+    ];
     // 새 자리를 먼저 정한 뒤 잡힌 말만 날려 보냅니다.
     final spots = {for (final actor in caught) actor: actor.position};
     _show(game);
@@ -524,11 +646,13 @@ class YardStage extends ChangeNotifier {
       spots.forEach((actor, position) {
         actor.position = position;
         actor._flight = _Flight(position, caught.indexOf(actor) * .05);
+        _feel(actor, CharacterMood.cry, 3.4);
       });
       jolt = 1;
-      for (final (j, id) in move.pieceIds.indexed) {
-        pieces['${move.owner}:$id']
-          ?..joyAt = clock + .1 + j * .1
+      for (final (j, piece) in movers.indexed) {
+        _feel(piece, CharacterMood.laugh, 2.6);
+        piece
+          ..joyAt = clock + .1 + j * .1
           ..joys = 2;
       }
     }
@@ -551,7 +675,12 @@ class YardStage extends ChangeNotifier {
         game.finishOrder.isNotEmpty &&
         !before.finishOrder.contains(move.owner) &&
         game.finishOrder.contains(move.owner);
-    if (ranked) {
+    final kind = move.fate;
+    if (kind != null && movers.isNotEmpty && !reduceMotion) {
+      _holdForFate(kind, movers);
+      if (caught.isNotEmpty) word = const YardWord(YardWordKind.capture);
+      _pause(caught.isEmpty ? .2 : 1.1, () => _startFate(kind, movers));
+    } else if (ranked) {
       word = YardWord(
         YardWordKind.rank,
         uid: move.owner,
@@ -565,6 +694,67 @@ class YardStage extends ChangeNotifier {
       _pause(.25, _finish);
     }
     notifyListeners();
+  }
+
+  void _feel(YardPiece piece, CharacterMood mood, double seconds) =>
+      _moods.react(piece.key, mood, clock, seconds: seconds);
+
+  /// [uid]가 맡은 말이 모두 같은 표정을 짓습니다.
+  void _feelOf(String? uid, CharacterMood mood, double seconds) {
+    final game = _latest ?? shown;
+    for (final piece in pieces.values) {
+      if (game?.pieceKeeper(piece.owner, piece.id)?.uid == uid) {
+        _feel(piece, mood, seconds);
+      }
+    }
+  }
+
+  /// 서버는 말을 이미 옮겼지만, 장면이 시작될 때까지 천국·지옥 칸에 세워 둡니다.
+  void _holdForFate(YutFate kind, List<YardPiece> movers) {
+    fate = YardFate(kind, movers);
+    for (final piece in movers) {
+      piece
+        ..leaveAt = -1
+        ..gone = false;
+    }
+  }
+
+  void _startFate(YutFate kind, List<YardPiece> movers) {
+    word = null;
+    for (final piece in movers) {
+      _feel(
+        piece,
+        kind == YutFate.heaven ? CharacterMood.star : CharacterMood.scared,
+        3.4,
+      );
+    }
+    if (kind == YutFate.heaven) onCue?.call(YardCue.goal);
+    fate?.time = .0001;
+    notifyListeners();
+  }
+
+  void _tickFate(YardFate scene, double dt) {
+    if (scene.time <= 0) return;
+    final from = scene.time;
+    scene.time += dt;
+    if (!scene.heaven && from <= .68 && scene.time > .68) {
+      onCue?.call(YardCue.drum);
+    }
+    if (scene.time < scene.length) return;
+    fate = null;
+    for (final (j, piece) in scene.pieces.indexed) {
+      if (scene.heaven) {
+        piece.gone = true;
+        continue;
+      }
+      // 지옥에서 떨어진 말은 제 자리 바깥에서 다시 뛰어 들어옵니다.
+      final from = V3(piece.target.x * 1.3, 0, piece.target.z * 1.3);
+      piece
+        ..position = from
+        ..size = piece.targetSize
+        .._flight = _Flight(from, j * .1);
+    }
+    _pause(scene.heaven ? .1 : .75, _finish);
   }
 
   /// 시간이 [dt]초 흘렀습니다. 더 그릴 것이 없으면 false를 돌려줍니다.
@@ -601,9 +791,25 @@ class YardStage extends ChangeNotifier {
                 YardWordKind.result,
                 result: _step?.after.lastRoll?.result,
               );
-        if (!thrown.fallen) {
+        if (thrown.fallen) {
+          onCue?.call(YardCue.fall);
+        } else {
+          final again = word?.result?.throwsAgain ?? false;
           onCue?.call(
-            word?.result?.throwsAgain ?? false ? YardCue.again : YardCue.result,
+            again
+                ? YardCue.again
+                : word?.result == YutResult.backDo
+                ? YardCue.back
+                : YardCue.result,
+          );
+          _feelOf(
+            _step?.after.lastRoll?.actorUid,
+            again
+                ? CharacterMood.laugh
+                : word?.result == YutResult.backDo
+                ? CharacterMood.sad
+                : CharacterMood.happy,
+            2,
           );
         }
       }
@@ -646,12 +852,17 @@ class YardStage extends ChangeNotifier {
       }
       moving = true;
     }
+    if (fate case final scene?) {
+      _tickFate(scene, dt);
+      moving = true;
+    }
     if (opening != null) {
       _tickOpening(dt);
       moving = true;
     }
     for (final piece in pieces.values) {
       if (walk?.pieces.contains(piece) ?? false) continue;
+      if (fate?.pieces.contains(piece) ?? false) continue;
       if (piece.leaveAt >= 0 && clock - piece.leaveAt > .45) {
         piece
           ..gone = true
@@ -665,10 +876,14 @@ class YardStage extends ChangeNotifier {
         final v = clamp01(flight.u), to = piece.target;
         piece.position = V3(
           mix(flight.from.x, to.x, v),
-          flight.from.y * (1 - v) + 4 * 3.4 * v * (1 - v),
+          flight.from.y * (1 - (flight.arc == 0 ? v * v : v)) +
+              4 * flight.arc * v * (1 - v),
           mix(flight.from.z, to.z, v),
         );
-        if (v >= 1) piece._flight = null;
+        if (v >= 1) {
+          if (flight.arc == 0) onCue?.call(YardCue.step);
+          piece._flight = null;
+        }
         moving = true;
       } else if (!piece._settled) {
         final k = 1 - math.exp(-dt * 16);
@@ -704,6 +919,14 @@ class YardStage extends ChangeNotifier {
       if (!_cheered) {
         _cheered = true;
         onCue?.call(YardCue.win);
+        final won = {for (final player in winners) player.uid};
+        for (final piece in pieces.values) {
+          final uid = shown?.pieceKeeper(piece.owner, piece.id)?.uid;
+          _moods.hold(
+            piece.key,
+            won.contains(uid) ? CharacterMood.happy : CharacterMood.sad,
+          );
+        }
       }
       celebration += dt;
       moving = !reduceMotion || celebration < 2;
@@ -756,8 +979,13 @@ class YardStage extends ChangeNotifier {
     open.time += dt;
     open.radius +=
         (open.reach - open.radius) * (1 - math.exp(-dt * YardOpening.widen));
-    bool at(double t) => from < t && open.time >= t;
+    // 0초에 시작하는 소리도 놓치지 않습니다.
+    bool at(double t) => open.time >= t && (from < t || from == 0 && t == 0);
     if (open.teams && at(YardOpening.clash)) onCue?.call(YardCue.drum);
+    if (look == YutLook.pond) {
+      _tickRise(open, at);
+      return;
+    }
     final night = open.nightAt;
     if (at(night) || at(night + YardOpening.secondDrum)) {
       onCue?.call(YardCue.drum);
@@ -801,6 +1029,26 @@ class YardStage extends ChangeNotifier {
     }
     if (open.time > dawn) open.night *= math.exp(-dt * 7);
     if (open.time > dawn + .7) opening = null;
+  }
+
+  /// 연못의 시작 장면입니다. 판은 그리는 쪽이 [YardOpening.rise]로 솟게 하고, 여기서는
+  /// 소리와 말을 맡습니다.
+  void _tickRise(YardOpening open, bool Function(double) at) {
+    if (at(open.nightAt)) onCue?.call(YardCue.start);
+    var i = 0;
+    for (final piece in pieces.values) {
+      if (at(open.nightAt + YardOpening.dropAt(i++))) {
+        final from = V3(piece.target.x, 5, piece.target.z);
+        piece
+          ..hidden = false
+          ..position = from
+          .._flight = _Flight(from, 0, arc: 0);
+      }
+    }
+    if (open.rise > YardOpening.riseEnd) {
+      opening = null;
+      joyAll();
+    }
   }
 
   /// 지금 고를 수 있는 이동입니다. 휴대폰의 번호와 같은 순서입니다.

@@ -513,7 +513,7 @@ class ElevenQuickTutorial extends GameTutorial {
   );
 
   @override
-  Widget buildAutoEndSlogan(BuildContext context) => Text(
+  Widget buildAutoEndSlogan(BuildContext context) => MosiText(
     _t('게임 설명 끝', 'Game guide complete', '游戏说明结束', '遊戲說明結束'),
     textAlign: TextAlign.center,
     style:
@@ -698,7 +698,7 @@ class _StepBadge extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       border: Border.all(color: _ink, width: 3),
     ),
-    child: Text(
+    child: MosiText(
       text,
       style: ElevenNoirText.body(
         20 / _preview,
@@ -752,7 +752,7 @@ class _SkipToggle extends StatelessWidget {
         ),
         boxShadow: const [BoxShadow(color: Colors.black, offset: Offset(0, 5))],
       ),
-      child: Text(
+      child: MosiText(
         on
             ? _t('건너뛰는 중', 'Skipping', '跳过中', '跳過中')
             : _t('건너뛰기', 'Skip', '跳过', '跳過'),

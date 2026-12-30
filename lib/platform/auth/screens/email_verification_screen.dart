@@ -1,15 +1,16 @@
-import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/legal/signup_terms.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
+import 'package:project00/platform/auth/widgets/auth_text.dart';
+import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
 
 /// 비밀번호 계정의 웹 이메일 인증을 기다립니다. 인증 링크 자체로 로그인하지
 /// 않으며, 앱 복귀/확인 버튼에서 Firebase의 최신 인증 여부를 다시 읽습니다.
@@ -31,7 +32,9 @@ class EmailVerificationScreen extends StatefulWidget {
 class _EmailVerificationScreenState extends State<EmailVerificationScreen>
     with WidgetsBindingObserver {
   bool _busy = true;
-  bool _sent = false;
+
+  /// 보내는 데 성공한 횟수입니다. 늘 때마다 다시 보내기까지 잠깐 기다립니다.
+  int _sentCount = 0;
   bool _prepared = false;
   String? _message;
   bool _error = false;
@@ -63,7 +66,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
       _prepared = true;
       if (await widget.service.refreshEmailVerification() || !mounted) return;
       await widget.service.sendPasswordVerification();
-      if (mounted) setState(() => _sent = true);
+      if (mounted) setState(() => _sentCount++);
     } on AuthServiceException catch (error) {
       if (mounted) {
         setState(() {
@@ -163,90 +166,70 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final violet = context.mosiColor(MosiColors.violet);
-    final navy = context.mosiColor(MosiColors.navy);
-    final white = context.mosiColor(MosiColors.white);
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) unawaited(_leave());
-      },
-      child: MosiAuthScaffold(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            MosiAuthHeader(
-              title: GameLocale.select(
-                ko: '이메일 인증',
-                en: 'Verify email',
-                zhHans: '验证邮箱',
-                zhHant: '驗證電子郵件',
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, result) {
+      if (!didPop) unawaited(_leave());
+    },
+    child: MosiAuthScaffold(
+      child: Builder(
+        builder: (context) {
+          final m = LobbyMetrics.of(context);
+          final message = _message;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              MosiAuthHeader(
+                title: AuthText.createTitle,
+                steps: passwordSignupSteps,
+                stepIndex: 2,
+                onBack: () => unawaited(_leave()),
               ),
-              steps: passwordSignupSteps,
-              stepIndex: 2,
-              onBack: _busy ? null : () => unawaited(_leave()),
-            ),
-            const SizedBox(height: 20),
-            Icon(Icons.mark_email_read_outlined, size: 52, color: violet),
-            const SizedBox(height: 16),
-            Text(
-              widget.email,
-              textAlign: TextAlign.center,
-              style: MosiFonts.sans(
-                size: PlatformUiDimensions.text17,
-                weight: FontWeight.w700,
-                color: navy,
+              AuthMailSent(
+                title: AuthText.verifyTitle,
+                body: AuthText.verifyBody,
+                email: widget.email,
               ),
-            ),
-            const SizedBox(height: 12),
-            MosiNotice(
-              message:
-                  _message ??
-                  (_sent
-                      ? GameLocale.select(
-                          ko: '인증 메일을 보냈어요. 메일의 링크를 눌러 인증한 뒤 앱으로 돌아와 주세요.',
-                          en: 'Verification email sent. Open its link, then return to the app.',
-                          zhHans: '验证邮件已发送，请打开链接验证后返回应用。',
-                          zhHant: '驗證郵件已傳送，請開啟連結驗證後返回 App。',
-                        )
-                      : GameLocale.select(
-                          ko: '인증 메일을 준비하고 있어요.',
-                          en: 'Preparing verification email.',
-                          zhHans: '正在准备验证邮件。',
-                          zhHant: '正在準備驗證郵件。',
-                        )),
-              tone: _error ? MosiNoticeTone.error : MosiNoticeTone.info,
-            ),
-            const SizedBox(height: 18),
-            MosiButton(
-              label: GameLocale.select(
-                ko: '인증했어요',
-                en: 'I verified',
-                zhHans: '已完成验证',
-                zhHant: '已完成驗證',
+              SizedBox(height: m.px(18)),
+              if (message == null)
+                AuthWaitingStrip(
+                  _sentCount > 0 ? AuthText.verifyWaiting : _preparing,
+                )
+              else
+                MosiNotice(
+                  message: message,
+                  tone: _error ? MosiNoticeTone.error : MosiNoticeTone.info,
+                ),
+              SizedBox(height: m.px(16)),
+              PhonePrimaryButton(
+                key: const Key('email-verified-button'),
+                label: GameLocale.select(
+                  ko: '인증했어요',
+                  en: 'I verified',
+                  zhHans: '已完成验证',
+                  zhHant: '已完成驗證',
+                ),
+                busy: _busy,
+                onPressed: _busy || !_prepared ? null : _check,
               ),
-              height: PlatformUiDimensions.buttonHeight54,
-              expand: true,
-              loading: _busy,
-              onPressed: _busy || !_prepared ? null : _check,
-            ),
-            const SizedBox(height: 12),
-            MosiButton(
-              label: GameLocale.select(
-                ko: '인증 메일 다시 보내기',
-                en: 'Resend verification email',
-                zhHans: '重新发送验证邮件',
-                zhHant: '重新傳送驗證郵件',
+              SizedBox(height: m.px(8)),
+              AuthResendButton(
+                key: const Key('resend-verification-button'),
+                sentCount: _sentCount,
+                onPressed: _busy ? null : _resend,
               ),
-              background: white,
-              height: PlatformUiDimensions.buttonHeight50,
-              expand: true,
-              onPressed: _busy ? null : _resend,
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
-    );
-  }
+    ),
+  );
+
+  static String get _preparing => GameLocale.select(
+    ko: '인증 메일을 보내는 중',
+    en: 'Sending verification email',
+    zhHans: '正在发送验证邮件',
+    zhHant: '正在傳送驗證郵件',
+  );
 }

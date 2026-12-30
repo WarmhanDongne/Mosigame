@@ -21,6 +21,10 @@ class $AssetsImagesGen {
   $AssetsImagesCharacterFloatGen get characterFloat =>
       const $AssetsImagesCharacterFloatGen();
 
+  /// Directory path: assets/images/character_mood
+  $AssetsImagesCharacterMoodGen get characterMood =>
+      const $AssetsImagesCharacterMoodGen();
+
   /// Directory path: assets/images/character_move
   $AssetsImagesCharacterMoveGen get characterMove =>
       const $AssetsImagesCharacterMoveGen();
@@ -43,9 +47,6 @@ class $AssetsImagesGen {
 class $AssetsSoundsGen {
   const $AssetsSoundsGen();
 
-  /// File path: assets/sounds/background.m4a
-  String get background => 'packages/game_kit/assets/sounds/background.m4a';
-
   /// File path: assets/sounds/dealing.mp3
   String get dealing => 'packages/game_kit/assets/sounds/dealing.mp3';
 
@@ -55,11 +56,20 @@ class $AssetsSoundsGen {
   /// File path: assets/sounds/roulette.mp3
   String get roulette => 'packages/game_kit/assets/sounds/roulette.mp3';
 
+  /// File path: assets/sounds/show_again.mp3
+  String get showAgain => 'packages/game_kit/assets/sounds/show_again.mp3';
+
   /// File path: assets/sounds/show_aim.mp3
   String get showAim => 'packages/game_kit/assets/sounds/show_aim.mp3';
 
+  /// File path: assets/sounds/show_back.mp3
+  String get showBack => 'packages/game_kit/assets/sounds/show_back.mp3';
+
   /// File path: assets/sounds/show_balloon.mp3
   String get showBalloon => 'packages/game_kit/assets/sounds/show_balloon.mp3';
+
+  /// File path: assets/sounds/show_buy.mp3
+  String get showBuy => 'packages/game_kit/assets/sounds/show_buy.mp3';
 
   /// File path: assets/sounds/show_call.mp3
   String get showCall => 'packages/game_kit/assets/sounds/show_call.mp3';
@@ -78,6 +88,10 @@ class $AssetsSoundsGen {
 
   /// File path: assets/sounds/show_count.mp3
   String get showCount => 'packages/game_kit/assets/sounds/show_count.mp3';
+
+  /// File path: assets/sounds/show_countdown.mp3
+  String get showCountdown =>
+      'packages/game_kit/assets/sounds/show_countdown.mp3';
 
   /// File path: assets/sounds/show_deny.mp3
   String get showDeny => 'packages/game_kit/assets/sounds/show_deny.mp3';
@@ -123,6 +137,9 @@ class $AssetsSoundsGen {
 
   /// File path: assets/sounds/show_none.mp3
   String get showNone => 'packages/game_kit/assets/sounds/show_none.mp3';
+
+  /// File path: assets/sounds/show_notify.mp3
+  String get showNotify => 'packages/game_kit/assets/sounds/show_notify.mp3';
 
   /// File path: assets/sounds/show_open.mp3
   String get showOpen => 'packages/game_kit/assets/sounds/show_open.mp3';
@@ -200,23 +217,23 @@ class $AssetsSoundsGen {
   /// File path: assets/sounds/stamp.mp3
   String get stamp => 'packages/game_kit/assets/sounds/stamp.mp3';
 
-  /// File path: assets/sounds/timer.mp3
-  String get timer => 'packages/game_kit/assets/sounds/timer.mp3';
-
   /// List of all assets
   List<String> get values => [
-    background,
     dealing,
     lever,
     roulette,
+    showAgain,
     showAim,
+    showBack,
     showBalloon,
+    showBuy,
     showCall,
     showCatch,
     showCharge,
     showClose,
     showCock,
     showCount,
+    showCountdown,
     showDeny,
     showDraw,
     showDrum,
@@ -232,6 +249,7 @@ class $AssetsSoundsGen {
     showLose,
     showLow,
     showNone,
+    showNotify,
     showOpen,
     showPage,
     showPick,
@@ -257,7 +275,6 @@ class $AssetsSoundsGen {
     showYut2,
     showYut3,
     stamp,
-    timer,
   ];
 }
 
@@ -621,6 +638,134 @@ class $AssetsImagesCharacterFloatGen {
   ];
 }
 
+class $AssetsImagesCharacterMoodGen {
+  const $AssetsImagesCharacterMoodGen();
+
+  /// File path: assets/images/character_mood/bell.webp
+  AssetGenImage get bell =>
+      const AssetGenImage('assets/images/character_mood/bell.webp');
+
+  /// File path: assets/images/character_mood/bigben.webp
+  AssetGenImage get bigben =>
+      const AssetGenImage('assets/images/character_mood/bigben.webp');
+
+  /// File path: assets/images/character_mood/bubbletea.webp
+  AssetGenImage get bubbletea =>
+      const AssetGenImage('assets/images/character_mood/bubbletea.webp');
+
+  /// File path: assets/images/character_mood/card.webp
+  AssetGenImage get card =>
+      const AssetGenImage('assets/images/character_mood/card.webp');
+
+  /// File path: assets/images/character_mood/cheomseongdae.webp
+  AssetGenImage get cheomseongdae =>
+      const AssetGenImage('assets/images/character_mood/cheomseongdae.webp');
+
+  /// File path: assets/images/character_mood/chip.webp
+  AssetGenImage get chip =>
+      const AssetGenImage('assets/images/character_mood/chip.webp');
+
+  /// File path: assets/images/character_mood/donut.webp
+  AssetGenImage get donut =>
+      const AssetGenImage('assets/images/character_mood/donut.webp');
+
+  /// File path: assets/images/character_mood/dubaicookie.webp
+  AssetGenImage get dubaicookie =>
+      const AssetGenImage('assets/images/character_mood/dubaicookie.webp');
+
+  /// File path: assets/images/character_mood/eiffel.webp
+  AssetGenImage get eiffel =>
+      const AssetGenImage('assets/images/character_mood/eiffel.webp');
+
+  /// File path: assets/images/character_mood/icepop.webp
+  AssetGenImage get icepop =>
+      const AssetGenImage('assets/images/character_mood/icepop.webp');
+
+  /// File path: assets/images/character_mood/liberty.webp
+  AssetGenImage get liberty =>
+      const AssetGenImage('assets/images/character_mood/liberty.webp');
+
+  /// File path: assets/images/character_mood/macaron.webp
+  AssetGenImage get macaron =>
+      const AssetGenImage('assets/images/character_mood/macaron.webp');
+
+  /// File path: assets/images/character_mood/moai.webp
+  AssetGenImage get moai =>
+      const AssetGenImage('assets/images/character_mood/moai.webp');
+
+  /// File path: assets/images/character_mood/onigiri.webp
+  AssetGenImage get onigiri =>
+      const AssetGenImage('assets/images/character_mood/onigiri.webp');
+
+  /// File path: assets/images/character_mood/pawn.webp
+  AssetGenImage get pawn =>
+      const AssetGenImage('assets/images/character_mood/pawn.webp');
+
+  /// File path: assets/images/character_mood/pisa.webp
+  AssetGenImage get pisa =>
+      const AssetGenImage('assets/images/character_mood/pisa.webp');
+
+  /// File path: assets/images/character_mood/pudding.webp
+  AssetGenImage get pudding =>
+      const AssetGenImage('assets/images/character_mood/pudding.webp');
+
+  /// File path: assets/images/character_mood/puzzle.webp
+  AssetGenImage get puzzle =>
+      const AssetGenImage('assets/images/character_mood/puzzle.webp');
+
+  /// File path: assets/images/character_mood/pyramid.webp
+  AssetGenImage get pyramid =>
+      const AssetGenImage('assets/images/character_mood/pyramid.webp');
+
+  /// File path: assets/images/character_mood/sandglass.webp
+  AssetGenImage get sandglass =>
+      const AssetGenImage('assets/images/character_mood/sandglass.webp');
+
+  /// File path: assets/images/character_mood/top.webp
+  AssetGenImage get top =>
+      const AssetGenImage('assets/images/character_mood/top.webp');
+
+  /// File path: assets/images/character_mood/tteokbokki.webp
+  AssetGenImage get tteokbokki =>
+      const AssetGenImage('assets/images/character_mood/tteokbokki.webp');
+
+  /// File path: assets/images/character_mood/windmill.webp
+  AssetGenImage get windmill =>
+      const AssetGenImage('assets/images/character_mood/windmill.webp');
+
+  /// File path: assets/images/character_mood/yut.webp
+  AssetGenImage get yut =>
+      const AssetGenImage('assets/images/character_mood/yut.webp');
+
+  /// List of all assets
+  List<AssetGenImage> get values => [
+    bell,
+    bigben,
+    bubbletea,
+    card,
+    cheomseongdae,
+    chip,
+    donut,
+    dubaicookie,
+    eiffel,
+    icepop,
+    liberty,
+    macaron,
+    moai,
+    onigiri,
+    pawn,
+    pisa,
+    pudding,
+    puzzle,
+    pyramid,
+    sandglass,
+    top,
+    tteokbokki,
+    windmill,
+    yut,
+  ];
+}
+
 class $AssetsImagesCharacterMoveGen {
   const $AssetsImagesCharacterMoveGen();
 
@@ -868,6 +1013,14 @@ class $AssetsImagesCoversGen {
   AssetGenImage get lobbyFinalCallWebp =>
       const AssetGenImage('assets/images/covers/lobby_final_call.webp');
 
+  /// File path: assets/images/covers/lobby_heavy_thirteen.webp
+  AssetGenImage get lobbyHeavyThirteen =>
+      const AssetGenImage('assets/images/covers/lobby_heavy_thirteen.webp');
+
+  /// File path: assets/images/covers/lobby_mafia.webp
+  AssetGenImage get lobbyMafia =>
+      const AssetGenImage('assets/images/covers/lobby_mafia.webp');
+
   /// File path: assets/images/covers/lobby_russian_roulette.mp4
   String get lobbyRussianRouletteMp4 =>
       'packages/game_kit/assets/images/covers/lobby_russian_roulette.mp4';
@@ -892,6 +1045,14 @@ class $AssetsImagesCoversGen {
   AssetGenImage get lobbyYutWebp =>
       const AssetGenImage('assets/images/covers/lobby_yut.webp');
 
+  /// File path: assets/images/covers/start_eleven.webp
+  AssetGenImage get startEleven =>
+      const AssetGenImage('assets/images/covers/start_eleven.webp');
+
+  /// File path: assets/images/covers/start_liars_poker.webp
+  AssetGenImage get startLiarsPoker =>
+      const AssetGenImage('assets/images/covers/start_liars_poker.webp');
+
   /// File path: assets/images/covers/strategy_yut_cover.png
   AssetGenImage get strategyYutCoverPng =>
       const AssetGenImage('assets/images/covers/strategy_yut_cover.png');
@@ -912,12 +1073,16 @@ class $AssetsImagesCoversGen {
   List<dynamic> get values => [
     lobbyFinalCallMp4,
     lobbyFinalCallWebp,
+    lobbyHeavyThirteen,
+    lobbyMafia,
     lobbyRussianRouletteMp4,
     lobbyRussianRouletteWebp,
     lobbyStrategyYutMp4,
     lobbyStrategyYutWebp,
     lobbyYutMp4,
     lobbyYutWebp,
+    startEleven,
+    startLiarsPoker,
     strategyYutCoverPng,
     strategyYutCoverSvg,
     yutCoverSvg,

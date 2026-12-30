@@ -11,6 +11,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -124,7 +125,7 @@ class _LiarsPokerTruthCountHintState extends State<LiarsPokerTruthCountHint>
                   ),
                 ),
                 const SizedBox(height: 26),
-                Text(
+                MosiText(
                   title,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -136,7 +137,7 @@ class _LiarsPokerTruthCountHintState extends State<LiarsPokerTruthCountHint>
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text.rich(
+                MosiText.rich(
                   TextSpan(
                     style: const TextStyle(
                       fontSize: 17,

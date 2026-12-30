@@ -307,6 +307,12 @@ class RoomService {
         .map((event) => event.snapshot.value?.toString());
   }
 
+  /// 끝난 게임이 왜 끝났는지입니다. 승부가 났으면 winner 또는 draw입니다.
+  Future<String?> readFinishReason(String roomCode) async =>
+      (await realtime.ref('rooms/$roomCode/game/public/finishReason').get())
+          .value
+          ?.toString();
+
   //=======================태블릿(진행 기기) 방 수명 주기==============================
   // 방 전체를 삭제하지 않고 presence만 false로 예약합니다. 실제 삭제는
   // controller lastSeen 유예시간을 확인하는 scheduled cleanup이 담당합니다.

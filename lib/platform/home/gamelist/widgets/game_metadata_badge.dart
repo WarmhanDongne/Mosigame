@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 
 enum GameMetadataBadgeType { playTime, players }
@@ -75,7 +76,7 @@ class GameMetadataBadge extends StatelessWidget {
                     color: resolvedColor,
                   ),
                   SizedBox(width: 5 * scale),
-                  Text(
+                  MosiText(
                     value,
                     maxLines: 1,
                     softWrap: false,

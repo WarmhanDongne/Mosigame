@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/mosi_ui/mosi_connection_band.dart';
+import 'package:game_kit/mosi_ui/mosi_connection_alert.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/widgets/room_recovery_retry_band.dart';
 
@@ -32,18 +32,13 @@ class LobbyReconnectGuard extends StatelessWidget {
           children: [
             child!,
             if (reconnecting)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: IgnorePointer(
-                  child: MosiConnectionBand(
-                    phase: MosiConnectionBandPhase.reconnecting,
-                    labels: MosiConnectionBandLabels(
-                      lost: '태블릿 연결을 확인하는 중'.localized,
-                      reconnecting: '태블릿 연결을 기다리는 중…'.localized,
-                      restored: '태블릿에 다시 연결됐어요'.localized,
-                    ),
+              Positioned.fill(
+                child: MosiConnectionAlert(
+                  phase: MosiConnectionPhase.reconnecting,
+                  labels: MosiConnectionLabels(
+                    lost: '태블릿 연결을 확인하는 중'.localized,
+                    reconnecting: '태블릿 연결을 기다리는 중…'.localized,
+                    restored: '태블릿에 다시 연결됐어요'.localized,
                   ),
                 ),
               ),

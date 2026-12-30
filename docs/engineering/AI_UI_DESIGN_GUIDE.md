@@ -191,7 +191,7 @@ button, label, caption, numeric
 고정 크기가 꼭 필요하면 해당 위젯의 의도적인 디자인 차이인지 확인하고, 반복될 값이면
 `MosiTypography` 또는 `PlatformUiDimensions`에 이름 있는 토큰을 추가한다.
 
-긴 문장은 단어 단위 줄바꿈, `maxLines`, `FittedBox`, `MosiBalancedText`를 함께 검토한다.
+글은 `Text` 대신 `MosiText`로 쓴다(단어 단위 줄바꿈). `maxLines`, `FittedBox`, `MosiBalancedText`를 함께 검토한다.
 한 글자만 다음 줄에 남는 방식으로 해결하지 않는다.
 
 ## 7. 모션·상태

@@ -93,3 +93,14 @@ test("같은 입장 요청을 되풀이해도 결과가 같다", async (t) => {
   assert.equal(again.connectionId, first.connectionId);
   assert.equal(shown(database), "cat");
 });
+
+test("방에는 생일 날짜 대신 오늘이 생일인지만 남긴다", async (t) => {
+  const today = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const birthday = {month: today.getUTCMonth() + 1, day: today.getUTCDate()};
+  const database = stub(t, {birthday});
+  await join(database, "cat");
+  assert.equal(database.value(path).birthday, true);
+  const other = stub(t, {birthday: {month: birthday.month % 12 + 1, day: 1}});
+  await join(other, "cat");
+  assert.equal("birthday" in other.value(path), false);
+});

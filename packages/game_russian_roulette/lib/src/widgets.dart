@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_russian_roulette/src/gun_art.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';
@@ -699,7 +700,7 @@ class RouletteActionChip extends StatelessWidget {
         children: [
           Icon(rouletteActionIcon(action), color: fg, size: size + 1),
           const SizedBox(width: 6),
-          Text(
+          MosiText(
             rouletteActionShort(action),
             style: RouletteType.display(size, fg),
           ),

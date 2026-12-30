@@ -488,15 +488,6 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
     }
   }
 
-  Future<void> _openSettings() async {
-    await showElevenTabletSettings(
-      context,
-      provider: widget.provider,
-      onRestartGame: () => unawaited(_controller.restartGame()),
-      onEndGame: () => unawaited(_endAndExit()),
-    );
-  }
-
   /// 결과 화면 HOME과 설정의 '게임 종료'가 함께 쓰는 종료 흐름입니다.
   ///
   /// 이미 끝난 결과 화면이어도 서버에 종료를 보냅니다. 서버가 종료 사유를
@@ -515,10 +506,6 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
     }
   }
 
-  void _openRules() {
-    unawaited(showElevenTabletRules(context, provider: widget.provider));
-  }
-
   @override
   Widget build(BuildContext context) {
     final error = _initializationError;
@@ -528,7 +515,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
           context,
         ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
         body: Center(
-          child: Text(
+          child: MosiText(
             error ?? GameFlowCopy.gameOpenFailed,
             style: ElevenNoirText.body(
               20,
@@ -601,8 +588,16 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
           boardOpen: _drawToGame.boardOpen,
           introFade: _drawToGame.introFade,
           onPick: (slot) => unawaited(controller.pickDrawTile(slot)),
-          onRules: _openRules,
-          onSettings: () => unawaited(_openSettings()),
+          rules: (_) => UsageTelemetryView.rulebook(
+            gameId: 'eleven',
+            device: 'tablet',
+            child: ElevenTabletRuleSummary(provider: widget.provider),
+          ),
+          settings: (_) => TabletGameSettingsDialog(
+            provider: widget.provider,
+            onRestartGame: () => unawaited(_controller.restartGame()),
+            onEndGame: () => unawaited(_endAndExit()),
+          ),
           onRestart: () => unawaited(
             UsageTelemetry.replay('eleven', controller.restartGame),
           ),

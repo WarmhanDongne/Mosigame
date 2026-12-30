@@ -6,7 +6,7 @@ import {requireOperationsAdmin} from "./announcements.js";
 const projects = ["ban-pick-simulator", "project0000-ec01e"];
 /** 앱 `UsageTelemetry.games`, 운영페이지 `gameNames`와 같은 목록입니다. */
 const games = ["final_call", "liars_poker", "russian_roulette", "eleven",
-  "yut", "strategy_yut"];
+  "yut", "strategy_yut", "heavy_thirteen", "mafia"];
 const dimensions = ["deviceCategory", "operatingSystem",
   "operatingSystemVersion", "appVersion", "mobileDeviceModel"];
 const timeZone = "Asia/Seoul";

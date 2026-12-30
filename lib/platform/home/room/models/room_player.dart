@@ -17,6 +17,7 @@ class RoomPlayer implements GameRoomPlayer {
     this.currentConnectionId,
     this.connectionSeq,
     required this.penaltyAttemptCount,
+    this.birthday = false,
   });
 
   factory RoomPlayer.fromJson(Map<String, dynamic> json, {String? key}) {
@@ -37,6 +38,7 @@ class RoomPlayer implements GameRoomPlayer {
       currentConnectionId: json['currentConnectionId'] as String?,
       connectionSeq: (json['connectionSeq'] as num?)?.toInt(),
       penaltyAttemptCount: json['penaltyAttemptCount'] as int? ?? 0,
+      birthday: json['birthday'] == true,
     );
   }
 
@@ -62,6 +64,9 @@ class RoomPlayer implements GameRoomPlayer {
   final int? connectionSeq;
   final int penaltyAttemptCount;
 
+  /// 오늘이 생일인지입니다. 날짜는 서버만 알고 방에는 이 값만 옵니다.
+  final bool birthday;
+
   Map<String, dynamic> toJson() => {
     'uid': uid,
     'nickname': nickname,
@@ -77,6 +82,7 @@ class RoomPlayer implements GameRoomPlayer {
     'currentConnectionId': ?currentConnectionId,
     'connectionSeq': ?connectionSeq,
     'penaltyAttemptCount': penaltyAttemptCount,
+    if (birthday) 'birthday': true,
   };
 
   @override

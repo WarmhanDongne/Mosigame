@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/tutorial.dart';
@@ -340,7 +341,7 @@ class _ChoiceTile extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
+              child: MosiText(
                 switch (kind) {
                   _Tile.spin => _t('돌리기', 'Spin', '转动', '轉動'),
                   _Tile.shield => _t('방패', 'Shield', '护盾', '護盾'),

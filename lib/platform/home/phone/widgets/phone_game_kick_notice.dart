@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 /// 게임 중 강퇴된 휴대폰을 덮고 로비 복귀를 안내하는 전용 화면입니다.
 class PhoneGameKickNotice extends StatefulWidget {
@@ -149,7 +150,7 @@ class _PhoneGameKickNoticeState extends State<PhoneGameKickNotice>
                                         ),
                                       ),
                                       const SizedBox(height: 8),
-                                      Text(
+                                      MosiText(
                                         GameLocale.select(
                                           ko: '방장이 이 게임에서 내보냈어요',
                                           en: 'The host removed you from this game',
@@ -261,7 +262,7 @@ class _KickLobbyButton extends StatelessWidget {
                       ),
                     ),
                     Center(
-                      child: Text(
+                      child: MosiText(
                         GameLocale.select(
                           ko: '로비로 가기',
                           en: 'Go to lobby',

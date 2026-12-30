@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_collection_parts.dart';
@@ -11,7 +13,6 @@ import 'package:project00/platform/home/newgui/common/lobby_collection_strings.d
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
 import 'package:project00/platform/theme/lobby_collection_tokens.dart';
-import 'package:project00/platform/theme/lobby_modal_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 
 /// 휴대폰 홈 아래의 도전과제 카드입니다. 다음에 풀릴 캐릭터를 보여 줍니다.
@@ -56,22 +57,7 @@ class PhoneChallengeCard extends StatelessWidget {
           ),
           child: Row(
             children: <Widget>[
-              Container(
-                width: m.px(LobbyCollectionSpec.cardFace),
-                height: m.px(LobbyCollectionSpec.cardFace),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: colored
-                      ? LobbyCollectionSpec.tint(next.characterId)
-                      : LobbyCollectionSpec.lockedTint,
-                ),
-                child: LobbyCharacterFace(
-                  character: next.character,
-                  diameter: LobbyCollectionSpec.cardFace,
-                  gray: !colored,
-                  opacity: colored ? 1 : LobbyCollectionSpec.lockedOpacity,
-                ),
-              ),
+              LobbyCardFace(character: next.character, colored: colored),
               SizedBox(width: m.px(12)),
               Expanded(
                 child: Column(
@@ -81,7 +67,7 @@ class PhoneChallengeCard extends StatelessWidget {
                     Row(
                       children: <Widget>[
                         Flexible(
-                          child: Text(
+                          child: MosiText(
                             LobbyChallengeText.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -106,7 +92,7 @@ class PhoneChallengeCard extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: m.px(3)),
-                    Text(
+                    MosiText(
                       teaser,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -130,7 +116,7 @@ class PhoneChallengeCard extends StatelessWidget {
                   color: LobbyProtoStyle.primarySoft,
                   borderRadius: BorderRadius.circular(m.px(999)),
                 ),
-                child: Text(
+                child: MosiText(
                   count,
                   style: LobbyProtoStyle.text(
                     m.px(14),
@@ -187,41 +173,35 @@ class PhoneChallengeSheet extends StatefulWidget {
 
 class _PhoneChallengeSheetState extends State<PhoneChallengeSheet> {
   late String _using = widget.characterId;
-  LobbyChallenge? _claiming;
+  final Set<LobbyChallenge> _claiming = <LobbyChallenge>{};
   LobbyChallenge? _fresh;
-  String _toast = '';
-  Timer? _toastTimer;
 
-  @override
-  void dispose() {
-    _toastTimer?.cancel();
-    super.dispose();
-  }
-
-  void _say(String message) {
-    _toastTimer?.cancel();
-    setState(() => _toast = message);
-    _toastTimer = Timer(LobbyCollectionSpec.toast, () {
-      if (mounted) setState(() => _toast = '');
-    });
-  }
+  void _say(String message, MosiAlertKind kind) =>
+      MosiAlert.show(context, message, kind: kind);
 
   Future<void> _claim(LobbyChallenge challenge) async {
-    if (_claiming != null) return;
-    setState(() => _claiming = challenge);
+    if (!_claiming.add(challenge)) return;
+    // 서버 답을 기다리지 않고 바로 축하합니다. 저장하지 못했을 때만 되돌립니다.
+    setState(() => _fresh = challenge);
+    _say(
+      LobbyChallengeText.opened(challenge.character.localizedLabel),
+      MosiAlertKind.done,
+    );
     final result = await widget.onClaim(challenge);
     if (!mounted) return;
     setState(() {
-      _claiming = null;
-      if (result == LobbyCollectionResult.done) _fresh = challenge;
+      _claiming.remove(challenge);
+      if (result == LobbyCollectionResult.done) return;
+      if (_fresh == challenge) _fresh = null;
+      if (_using == challenge.characterId) _using = widget.characterId;
     });
     switch (result) {
       case LobbyCollectionResult.done:
-        _say(LobbyChallengeText.opened(challenge.character.localizedLabel));
+        break;
       case LobbyCollectionResult.unavailable:
-        _say(LobbyChallengeText.claimLater);
+        _say(LobbyChallengeText.claimLater, MosiAlertKind.news);
       case LobbyCollectionResult.failed:
-        _say(LobbyChallengeText.claimFailed);
+        _say(LobbyChallengeText.claimFailed, MosiAlertKind.failed);
       case LobbyCollectionResult.canceled:
         break;
     }
@@ -230,104 +210,36 @@ class _PhoneChallengeSheetState extends State<PhoneChallengeSheet> {
   void _use(LobbyChallenge challenge) {
     widget.onUse(challenge.characterId);
     setState(() => _using = challenge.characterId);
-    _say(LobbyChallengeText.profileChanged);
+    _say(LobbyChallengeText.profileChanged, MosiAlertKind.done);
   }
 
   @override
   Widget build(BuildContext context) {
     return LobbyModalScope(
       builder: (context, m, _) {
-        final media = MediaQuery.of(context);
-        return Material(
-          type: MaterialType.transparency,
-          child: Container(
-            key: const ValueKey('phone-challenge-sheet'),
-            height:
-                media.size.height -
-                media.padding.top -
-                m.px(LobbySheetSpec.top),
-            decoration: BoxDecoration(
-              color: LobbyProtoStyle.canvasTint,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(m.px(LobbySheetSpec.radius)),
-              ),
-              boxShadow: LobbyProtoStyle.floatShadow(m.scale),
-            ),
-            child: ValueListenableBuilder<LobbyCollection>(
-              valueListenable: widget.collection,
-              builder: (context, collection, _) => Stack(
-                children: <Widget>[
-                  Column(
-                    children: <Widget>[
-                      _header(m),
-                      Expanded(child: _body(m, collection)),
-                    ],
-                  ),
-                  Positioned(
-                    left: m.px(20),
-                    right: m.px(20),
-                    bottom: m.px(30) + media.padding.bottom,
-                    child: Center(child: LobbyToast(message: _toast)),
-                  ),
-                ],
-              ),
+        return LobbyTallSheet(
+          key: const ValueKey('phone-challenge-sheet'),
+          child: ValueListenableBuilder<LobbyCollection>(
+            valueListenable: widget.collection,
+            builder: (context, collection, _) => Stack(
+              children: <Widget>[
+                Column(
+                  children: <Widget>[
+                    LobbySheetHeader(
+                      title: LobbyChallengeText.title,
+                      subtitle: LobbyChallengeText.subtitle,
+                      closeKey: const ValueKey('phone-challenge-close'),
+                      closeLabel: LobbyChallengeText.close,
+                      onClose: () => Navigator.of(context).maybePop(),
+                    ),
+                    Expanded(child: _body(m, collection)),
+                  ],
+                ),
+              ],
             ),
           ),
         );
       },
-    );
-  }
-
-  Widget _header(LobbyMetrics m) {
-    final locale = Localizations.maybeLocaleOf(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(m.px(20), m.px(12), m.px(20), m.px(12)),
-      child: Column(
-        children: <Widget>[
-          Container(
-            width: m.px(LobbySheetSpec.handleWidth),
-            height: m.px(LobbySheetSpec.handleHeight),
-            decoration: BoxDecoration(
-              color: LobbyProtoStyle.inkA(.18),
-              borderRadius: BorderRadius.circular(m.px(3)),
-            ),
-          ),
-          SizedBox(height: m.px(8)),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      LobbyChallengeText.title,
-                      style: LobbyProtoStyle.text(
-                        m.px(24),
-                        weight: FontWeight.w900,
-                        letterSpacing: m.px(-.5),
-                        locale: locale,
-                      ),
-                    ),
-                    Text(
-                      LobbyChallengeText.subtitle,
-                      style: LobbyProtoStyle.text(
-                        m.px(14),
-                        color: LobbyProtoStyle.textMuted,
-                        locale: locale,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              LobbySheetCloseButton(
-                key: const ValueKey('phone-challenge-close'),
-                label: LobbyChallengeText.close,
-                onPressed: () => Navigator.of(context).maybePop(),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
@@ -355,7 +267,7 @@ class _PhoneChallengeSheetState extends State<PhoneChallengeSheet> {
                 collection: collection,
                 using: challenge.characterId == _using,
                 fresh: challenge == _fresh,
-                busy: _claiming == challenge,
+                busy: _claiming.contains(challenge),
                 onClaim: () => unawaited(_claim(challenge)),
                 onUse: () => _use(challenge),
               );
@@ -415,7 +327,7 @@ class _Summary extends StatelessWidget {
                     children: <Widget>[
                       FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
+                        child: MosiText(
                           stats[i].$1,
                           style: LobbyProtoStyle.text(
                             m.px(24),
@@ -427,7 +339,7 @@ class _Summary extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: m.px(2)),
-                      Text(
+                      MosiText(
                         stats[i].$2,
                         style: LobbyProtoStyle.text(
                           m.px(13),
@@ -445,8 +357,8 @@ class _Summary extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Text(LobbyChallengeText.unlocked, style: strong),
-              Text(
+              MosiText(LobbyChallengeText.unlocked, style: strong),
+              MosiText(
                 '${collection.unlockedCount} / ${LobbyChallenge.values.length}',
                 style: strong,
               ),
@@ -567,7 +479,7 @@ class _ChallengeTile extends StatelessWidget {
                         color: LobbyProtoStyle.surfaceA(.92),
                         borderRadius: BorderRadius.circular(m.px(999)),
                       ),
-                      child: Text(
+                      child: MosiText(
                         character.localizedLabel,
                         style: LobbyProtoStyle.text(
                           m.px(13),
@@ -586,7 +498,7 @@ class _ChallengeTile extends StatelessWidget {
               ),
             ),
             SizedBox(height: m.px(10)),
-            Text(
+            MosiText(
               challenge.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -597,7 +509,7 @@ class _ChallengeTile extends StatelessWidget {
               ),
             ),
             SizedBox(height: m.px(2)),
-            Text(
+            MosiText(
               challenge.goalText,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -687,7 +599,7 @@ class _UsingLabel extends StatelessWidget {
           m.px(LobbyCollectionSpec.actionRadius),
         ),
       ),
-      child: Text(
+      child: MosiText(
         text,
         style: LobbyProtoStyle.text(
           m.px(15),
@@ -718,7 +630,7 @@ class _Progress extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
-          Text.rich(
+          MosiText.rich(
             TextSpan(
               children: <InlineSpan>[
                 TextSpan(

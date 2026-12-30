@@ -3,7 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_kit/mosi_ui/mosi_connection_band.dart';
+import 'package:game_kit/mosi_ui/mosi_connection_alert.dart';
 import 'package:game_kit/recovery/widgets/app_network_guard.dart';
 
 void main() {
@@ -42,7 +42,7 @@ void main() {
   );
 
   testWidgets(
-    'a locked lobby can still leave through the exit button in the band',
+    'a locked lobby can still leave through the exit button in the alert',
     (tester) async {
       final connection = StreamController<bool>.broadcast();
       addTearDown(connection.close);
@@ -52,7 +52,7 @@ void main() {
         tester,
         AppNetworkGuard(
           connectionChanges: connection.stream,
-          showExitInBand: true,
+          showExit: true,
           exitLabel: '나가기',
           onExit: () => exits++,
           onRetry: () async => retries++,
@@ -60,13 +60,13 @@ void main() {
           child: const Text('대기실'),
         ),
       );
-      final exit = find.byKey(const ValueKey('network-band-exit'));
+      final exit = find.byKey(const ValueKey('network-alert-exit'));
       expect(exit, findsNothing, reason: 'only while the connection is lost');
 
       connection.add(false);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 1));
-      expect(find.byType(MosiConnectionBand), findsOneWidget);
+      expect(find.byType(MosiConnectionAlert), findsOneWidget);
       expect(exit, findsOneWidget);
 
       await tester.tap(exit);
@@ -74,7 +74,7 @@ void main() {
       expect(exits, 1);
       expect(retries, 0, reason: 'the exit button is not a retry tap');
 
-      // 버튼 밖의 화면과 띠는 계속 재시도입니다.
+      // 버튼 밖의 화면은 계속 재시도입니다.
       await tester.tapAt(tester.getCenter(find.text('대기실')));
       await tester.pump();
       expect(retries, 1);
@@ -83,7 +83,7 @@ void main() {
     },
   );
 
-  testWidgets('the band has no exit button unless the screen asks for one', (
+  testWidgets('the alert has no exit button unless the screen asks for one', (
     tester,
   ) async {
     final connection = StreamController<bool>.broadcast();
@@ -100,8 +100,8 @@ void main() {
     connection.add(false);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1));
-    expect(find.byType(MosiConnectionBand), findsOneWidget);
-    expect(find.byKey(const ValueKey('network-band-exit')), findsNothing);
+    expect(find.byType(MosiConnectionAlert), findsOneWidget);
+    expect(find.byKey(const ValueKey('network-alert-exit')), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -129,10 +129,10 @@ void main() {
       connection.add(true);
       await tester.pump();
       await tester.pump();
-      expect(find.byType(MosiConnectionBand), findsOneWidget);
-      expect(find.textContaining('눌러서 다시 시도'), findsOneWidget);
+      expect(find.byType(MosiConnectionAlert), findsOneWidget);
+      expect(find.text('다시 시도'), findsOneWidget);
       expect(attempts, 1);
-      // 하단 띠가 아닌 잠긴 게임 화면 가운데를 눌러도 같은 복구를 시작합니다.
+      // 알림 버튼이 아닌 잠긴 게임 화면 가운데를 눌러도 같은 복구를 시작합니다.
       await tester.tapAt(tester.getCenter(find.text('게임 화면')));
       await tester.pump();
       expect(attempts, 2);
@@ -145,7 +145,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(_gameInputIsBlocked(tester), false);
-      expect(find.byType(MosiConnectionBand), findsNothing);
+      expect(find.byType(MosiConnectionAlert), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -190,7 +190,7 @@ void main() {
   );
 
   testWidgets(
-    'recovery band keeps route exit usable during an in-flight retry',
+    'recovery alert keeps route exit usable during an in-flight retry',
     (tester) async {
       final connection = StreamController<bool>.broadcast();
       addTearDown(connection.close);
@@ -211,9 +211,11 @@ void main() {
       connection.add(false);
       await tester.pump();
       await tester.pump(const Duration(seconds: 11));
+      // 입력을 막지 않는 화면에서는 잠시 뒤 그림만 남습니다.
+      await tester.pump(const Duration(seconds: 4));
       connection.add(true);
       await tester.pump();
-      expect(find.text('최신 상황을 불러오는 중…'), findsOneWidget);
+      expect(find.byKey(const ValueKey('mosi-alert-mini')), findsOneWidget);
       await tester.tap(find.text('게임 나가기'));
       expect(exits, 1);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -262,7 +264,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 11));
       expect(
-        find.byType(MosiConnectionBand, skipOffstage: false),
+        find.byType(MosiConnectionAlert, skipOffstage: false),
         findsOneWidget,
       );
       connection.add(true);
@@ -294,7 +296,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.tap(find.text('카드 제출'), warnIfMissed: false);
     expect(taps, 0);
-    expect(find.byType(MosiConnectionBand), findsNothing);
+    expect(find.byType(MosiConnectionAlert), findsNothing);
     expect(recoveries, 1, reason: '잠긴 화면의 터치는 수동 복구로만 전달한다');
     connection.add(true);
     await tester.pump();
@@ -321,16 +323,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('네트워크 연결을 확인하는 중…'), findsOneWidget);
-    expect(find.byType(MosiConnectionBand), findsOneWidget);
+    expect(find.byType(MosiConnectionAlert), findsOneWidget);
     connection.add(false);
     await tester.pump();
     await tester.pump(const Duration(seconds: 7));
-    expect(find.byType(MosiConnectionBand), findsOneWidget);
+    expect(find.byType(MosiConnectionAlert), findsOneWidget);
     expect(find.text('네트워크 연결을 기다리는 중…'), findsOneWidget);
     expect(find.text('게임 화면'), findsOneWidget);
     connection.add(true);
     await tester.pump();
-    expect(find.byType(MosiConnectionBand), findsNothing);
+    expect(find.byType(MosiConnectionAlert), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -361,7 +363,7 @@ void main() {
     expect(_gameInputIsBlocked(tester), isFalse);
     await tester.tap(find.text('CALL'));
     expect(taps, 1);
-    expect(find.byType(MosiConnectionBand), findsNothing);
+    expect(find.byType(MosiConnectionAlert), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

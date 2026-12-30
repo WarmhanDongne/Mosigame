@@ -6,7 +6,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/legal/signup_terms.dart';
 import 'package:project00/platform/auth/models/onboarding_state.dart';
 import 'package:project00/platform/auth/screens/login_screen.dart';
@@ -14,7 +13,10 @@ import 'package:project00/platform/auth/screens/register_screen.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
+import 'package:project00/platform/auth/widgets/auth_text.dart';
+import 'package:project00/platform/auth/widgets/signup_terms_view.dart';
 import 'package:project00/platform/home/home.dart';
+import 'package:project00/platform/home/newgui/common/lobby_brand.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/firebase_test_bootstrap.dart';
@@ -97,34 +99,35 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(navigatorObservers: [observer], home: const LoginScreen()),
       );
+      await tester.tap(find.byKey(const Key('login-email-button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
       await tester.enterText(find.byType(TextField).first, 'sample');
       await tester.enterText(find.byType(TextField).last, 'sample-password');
-      final logo = tester.element(find.byType(MosiLogo).first);
+      final logo = tester.element(find.byType(LobbyBrandMark).first);
       final scaffold = tester.element(find.byType(Scaffold));
-      final bounds = tester.getRect(find.byType(MosiLogo).first);
-      await tester.tap(find.widgetWithText(MosiButton, '회원가입'));
+      final bounds = tester.getRect(find.byType(LobbyBrandMark).first);
+      await tester.tap(find.byKey(const Key('login-sign-up-button')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(RegisterScreen), findsOneWidget);
       expect(observer.pushes, 1);
       expect(tester.element(find.byType(Scaffold)), same(scaffold));
-      expect(tester.element(find.byType(MosiLogo).first), same(logo));
-      expect(tester.getRect(find.byType(MosiLogo).first), bounds);
+      expect(tester.element(find.byType(LobbyBrandMark).first), same(logo));
+      expect(tester.getRect(find.byType(LobbyBrandMark).first), bounds);
       // 새 가입은 약관 동의부터 받고, 동의하면 같은 화면에서 이메일 단계로 넘어갑니다.
-      expect(find.text('모시겜을 시작하기 전에\n약관을 확인해 주세요'), findsOneWidget);
-      expect(find.text('인증 메일 보내기'), findsNothing);
+      expect(find.byType(SignupTermsView), findsOneWidget);
       // 화면 전환이 끝나야 약관 행을 누를 수 있습니다.
       await tester.pump(const Duration(milliseconds: 600));
-      await tester.tap(find.byKey(const ValueKey('terms-all')));
-      await tester.pump();
-      await tester.ensureVisible(find.byKey(const ValueKey('terms-continue')));
-      await tester.tap(find.byKey(const ValueKey('terms-continue')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const ValueKey('phone-consent-all')));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(observer.pushes, 1);
-      expect(tester.element(find.byType(MosiLogo).first), same(logo));
-      expect(find.text('계정 만들고 인증하기'), findsOneWidget);
-      expect(find.text('비밀번호 재입력'), findsNWidgets(2));
+      expect(tester.element(find.byType(LobbyBrandMark).first), same(logo));
+      expect(find.text(AuthText.createSend), findsOneWidget);
+      expect(find.text(AuthText.passwordAgain), findsNWidgets(2));
+      await tester.enterText(find.byType(TextField).first, 'new');
       await tester.binding.handlePopRoute();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -181,8 +184,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     final scaffold = tester.element(find.byType(Scaffold));
-    final logo = tester.element(find.byType(MosiLogo));
-    expect(find.text('비밀번호 재입력'), findsNWidgets(2)); // 라벨과 입력 힌트.
+    final logo = tester.element(find.byType(LobbyBrandMark));
+    expect(find.text(AuthText.passwordAgain), findsNWidgets(2)); // 라벨과 입력 힌트.
     onboarding.states.add(
       const UserOnboarding(
         uid: 'test',
@@ -198,7 +201,7 @@ void main() {
     expect(find.text('가입 완료'), findsOneWidget);
     expect(observer.pushes, 1);
     expect(tester.element(find.byType(Scaffold)), same(scaffold));
-    expect(tester.element(find.byType(MosiLogo)), same(logo));
+    expect(tester.element(find.byType(LobbyBrandMark)), same(logo));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     addTearDown(users.close);

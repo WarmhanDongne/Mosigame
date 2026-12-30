@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/mosi_ui/mosi_connection_band.dart';
+import 'package:game_kit/mosi_ui/mosi_connection_alert.dart';
 import 'package:game_kit/widgets/game_route_exit.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 
-/// 태블릿 진행 기기가 잠시 사라졌을 때 현재 게임 화면을 보존하고 공통 상태 띠를
+/// 태블릿 진행 기기가 잠시 사라졌을 때 현재 게임 화면을 보존하고 공통 알림을
 /// 표시합니다. 게임 명령의 허용 여부는 서버 상태와 각 게임의 명령 가드가 결정합니다.
 class ControllerReconnectGuard extends StatefulWidget {
   const ControllerReconnectGuard({
@@ -66,18 +66,13 @@ class _ControllerReconnectGuardState extends State<ControllerReconnectGuard> {
           children: [
             ?child,
             if (reconnecting)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: IgnorePointer(
-                  child: MosiConnectionBand(
-                    phase: MosiConnectionBandPhase.reconnecting,
-                    labels: MosiConnectionBandLabels(
-                      lost: '태블릿 연결을 확인하는 중'.localized,
-                      reconnecting: '태블릿 연결을 기다리는 중…'.localized,
-                      restored: '태블릿에 다시 연결됐어요'.localized,
-                    ),
+              Positioned.fill(
+                child: MosiConnectionAlert(
+                  phase: MosiConnectionPhase.reconnecting,
+                  labels: MosiConnectionLabels(
+                    lost: '태블릿 연결을 확인하는 중'.localized,
+                    reconnecting: '태블릿 연결을 기다리는 중…'.localized,
+                    restored: '태블릿에 다시 연결됐어요'.localized,
                   ),
                 ),
               ),

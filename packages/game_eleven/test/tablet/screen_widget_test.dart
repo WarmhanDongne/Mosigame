@@ -25,8 +25,8 @@ Widget _host(
       game: game ?? tabletFixture(screen),
       screen: screen,
       onPick: onPick ?? (_) {},
-      onRules: () {},
-      onSettings: () {},
+      rules: (_) => const SizedBox(),
+      settings: (_) => const SizedBox(),
       onRestart: onRestart ?? () {},
       onHome: onHome ?? () {},
       animate: false,
@@ -305,7 +305,7 @@ void main() {
           .widgetList<Text>(
             find.descendant(
               of: find.byKey(const ValueKey('eleven-result-banner-0')),
-              matching: find.byType(Text),
+              matching: find.bySubtype<Text>(),
             ),
           )
           .first;
@@ -439,8 +439,8 @@ void main() {
               screen: ElevenTabletScreen.t04FirstChoosing,
               animate: true,
               onPick: (_) {},
-              onRules: () {},
-              onSettings: () {},
+              rules: (_) => const SizedBox(),
+              settings: (_) => const SizedBox(),
               onRestart: () {},
               onHome: () {},
             ),

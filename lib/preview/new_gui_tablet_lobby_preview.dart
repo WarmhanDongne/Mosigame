@@ -4,11 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/generated/l10n/app_localizations.dart';
-import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
-import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_privacy_dialog.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_prototype.dart';
 import 'package:project00/platform/localization/locale_settings.dart';
 import 'package:project00/platform/theme/lobby_season.dart';
@@ -20,15 +18,6 @@ import 'package:project00/platform/theme/platform_theme.dart';
 /// flutter run -t lib/preview/new_gui_tablet_lobby_preview.dart
 /// ```
 void main() => runApp(const NewGuiTabletLobbyPreview());
-
-/// 실제 계정과 섞이지 않는 미리보기 전용 동의 기록입니다.
-final _privacyStore = AnalyticsConsentStore(
-  accountScope: () => 'tablet-lobby-preview',
-);
-final _privacyTracker = MosigameAnalytics(
-  store: _privacyStore,
-  useFirebase: false,
-);
 
 class NewGuiTabletLobbyPreview extends StatefulWidget {
   const NewGuiTabletLobbyPreview({super.key});
@@ -58,6 +47,54 @@ class _NewGuiTabletLobbyPreviewState extends State<NewGuiTabletLobbyPreview> {
       supportedLocales: AppLocalizations.supportedLocales,
       theme: PlatformTheme.light(),
       home: Scaffold(
+        // 생일인 사람이 들어오면 색종이와 노래가 나옵니다. 다시 누르면 나갑니다.
+        floatingActionButton: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            FloatingActionButton.small(
+              heroTag: 'people',
+              tooltip: '한 사람 입장·퇴장',
+              onPressed: () => setState(() {
+                if (_players.any((player) => player.id == 'guest')) {
+                  _players.removeWhere((player) => player.id == 'guest');
+                  return;
+                }
+                _players.add(
+                  LobbyPlayerView(
+                    id: 'guest',
+                    name: '하린',
+                    characterAsset: roomCharacters[3].assetPath,
+                    floatAsset: roomCharacters[3].floatAssetPath,
+                    moodAsset: roomCharacters[3].moodAssetPath,
+                  ),
+                );
+              }),
+              child: const Icon(Icons.person_add_rounded),
+            ),
+            const SizedBox(width: 8),
+            FloatingActionButton.small(
+              heroTag: 'birthday',
+              tooltip: '생일인 사람 입장',
+              onPressed: () => setState(() {
+                if (_players.any((player) => player.birthday)) {
+                  _players.removeWhere((player) => player.birthday);
+                  return;
+                }
+                _players.add(
+                  LobbyPlayerView(
+                    id: 'birthday',
+                    name: '하준',
+                    characterAsset: roomCharacters[4].assetPath,
+                    floatAsset: roomCharacters[4].floatAssetPath,
+                    moodAsset: roomCharacters[4].moodAssetPath,
+                    birthday: true,
+                  ),
+                );
+              }),
+              child: const Icon(Icons.cake_rounded),
+            ),
+          ],
+        ),
         body: Builder(
           builder: (context) => TabletLobbyPrototype(
             games: previewLobbyGames,
@@ -84,13 +121,6 @@ class _NewGuiTabletLobbyPreviewState extends State<NewGuiTabletLobbyPreview> {
                 setState(() => _players.removeWhere((p) => p.id == target.id)),
             onLanguage: (option) => setState(() => _language = option.language),
             onRequestPayment: (_, _) => _previewPayment(),
-            onPrivacy: () => unawaited(
-              showTabletLobbyPrivacy(
-                context,
-                store: _privacyStore,
-                tracker: _privacyTracker,
-              ),
-            ),
           ),
         ),
       ),
@@ -169,12 +199,14 @@ final List<LobbyPlayerView> previewLobbyPlayers = <LobbyPlayerView>[
     name: '민준',
     characterAsset: roomCharacters[5].assetPath,
     floatAsset: roomCharacters[5].floatAssetPath,
+    moodAsset: roomCharacters[5].moodAssetPath,
   ),
   LobbyPlayerView(
     id: 'jw',
     name: '지우',
     characterAsset: roomCharacters[1].assetPath,
     floatAsset: roomCharacters[1].floatAssetPath,
+    moodAsset: roomCharacters[1].moodAssetPath,
     offline: true,
   ),
   LobbyPlayerView(
@@ -182,6 +214,7 @@ final List<LobbyPlayerView> previewLobbyPlayers = <LobbyPlayerView>[
     name: '현서',
     characterAsset: roomCharacters[0].assetPath,
     floatAsset: roomCharacters[0].floatAssetPath,
+    moodAsset: roomCharacters[0].moodAssetPath,
     isMe: true,
     canRemove: false,
   ),

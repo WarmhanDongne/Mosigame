@@ -33,6 +33,8 @@ import {game_liars_poker_start_game} from "./liars-poker/start-game.js";
 import {game_liars_poker_submit_cards} from "./liars-poker/submit-card.js";
 import {game_common_operation_status} from "./room/session-functions.js";
 import * as roulette from "./russian-roulette/callables.js";
+import * as heavyThirteen from "./heavy-thirteen/callables.js";
+import * as mafia from "./mafia/callables.js";
 import * as yut from "./yut/callables.js";
 
 // =========================================================================
@@ -71,6 +73,8 @@ export const GAME_COMMANDS = {
     game_liars_poker_start_game, game_liars_poker_submit_cards,
   },
   game_russian_roulette_command: {...roulette},
+  game_heavy_thirteen_command: {...heavyThirteen},
+  game_mafia_command: {...mafia},
   game_yut_command: {...yut},
 } satisfies Record<string, Commands>;
 
@@ -91,4 +95,6 @@ export const game_eleven_command = grouped(GAME_COMMANDS.game_eleven_command);
 export const game_final_call_command = grouped(GAME_COMMANDS.game_final_call_command);
 export const game_liars_poker_command = grouped(GAME_COMMANDS.game_liars_poker_command);
 export const game_russian_roulette_command = grouped(GAME_COMMANDS.game_russian_roulette_command);
+export const game_heavy_thirteen_command = grouped(GAME_COMMANDS.game_heavy_thirteen_command);
+export const game_mafia_command = grouped(GAME_COMMANDS.game_mafia_command);
 export const game_yut_command = grouped(GAME_COMMANDS.game_yut_command);

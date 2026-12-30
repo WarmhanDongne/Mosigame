@@ -13,9 +13,9 @@ void main() {
 
     expect(audio.lengthInBytes, greaterThan(250 * 1024));
     expect(audio.lengthInBytes, lessThan(400 * 1024));
-    final fourCard = await rootBundle.load(FinalCallSounds.fourCard);
-    expect(fourCard.lengthInBytes, greaterThan(50 * 1024));
-    expect(fourCard.lengthInBytes, lessThan(100 * 1024));
+    for (final asset in FinalCallSounds.preloadTargets) {
+      expect((await rootBundle.load(asset)).lengthInBytes, greaterThan(0));
+    }
   });
 
   test('세 번째 팀과 승리 팀을 서버 값 그대로 읽는다', () {
@@ -26,31 +26,6 @@ void main() {
     expect(players['u3']?.team, FinalCallTeam.green);
     expect(players['u6']?.team, FinalCallTeam.green);
     expect(parseFinalCallWinningTeam('green'), FinalCallTeam.green);
-    expect(
-      FinalCallSounds.resultVoiceFor(
-        isDraw: false,
-        winningTeam: FinalCallTeam.green,
-      ),
-      isNull,
-    );
-    expect(
-      FinalCallSounds.resultVoiceFor(
-        isDraw: false,
-        winningTeam: FinalCallTeam.red,
-      ),
-      FinalCallSounds.voiceWinRed,
-    );
-    expect(
-      FinalCallSounds.resultVoiceFor(
-        isDraw: false,
-        winningTeam: FinalCallTeam.blue,
-      ),
-      FinalCallSounds.voiceWinBlue,
-    );
-    expect(
-      FinalCallSounds.resultVoiceFor(isDraw: true, winningTeam: null),
-      FinalCallSounds.voiceDraw,
-    );
   });
 
   test('공개 플레이어와 문자열 목록을 서버 값에서 변환한다', () {

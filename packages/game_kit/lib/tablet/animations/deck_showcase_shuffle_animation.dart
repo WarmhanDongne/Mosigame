@@ -16,6 +16,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/shared/animations/curve_intervals.dart';
 import 'package:game_kit/tablet/animations/card_deal_animation.dart';
 
@@ -460,7 +461,7 @@ class _DeckShowcaseShuffleAnimationState
             right: 0,
             child: Opacity(
               opacity: labelOpacity,
-              child: Text(
+              child: MosiText(
                 title,
                 textAlign: TextAlign.center,
                 style:

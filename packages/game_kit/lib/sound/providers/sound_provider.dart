@@ -73,7 +73,17 @@ class SoundProvider extends ChangeNotifier {
       (_masterVolume / 100) * (_effectVolume / 100);
 
   /// 마스터 볼륨이 적용된 최종 BGM 볼륨입니다.
-  double get effectiveBgmVolume => (_masterVolume / 100) * (_bgmVolume / 100);
+  double get effectiveBgmVolume =>
+      (_masterVolume / 100) * (_bgmVolume / 100) * (_bgmDucked ? .1 : 1);
+
+  bool _bgmDucked = false;
+
+  /// 다른 음악이 잠깐 앞에 나올 때 배경음악을 작게 깝니다. 저장된 설정은 그대로입니다.
+  void duckBgm(bool ducked) {
+    if (_bgmDucked == ducked) return;
+    _bgmDucked = ducked;
+    _runSafely(_applyVolumes());
+  }
 
   // ============================================================
   // Initialization
@@ -186,12 +196,15 @@ class SoundProvider extends ChangeNotifier {
     return _service.stopBgm();
   }
 
+  /// 마지막으로 요청한 BGM이 [assetPath]인지입니다.
+  bool isCurrentBgm(String assetPath) => _requestedBgmAsset == assetPath;
+
   /// 현재 BGM이 [assetPath]일 때만 정지합니다.
   ///
   /// 로비가 가려진 뒤 늦게 정리될 때 이미 게임이나 튜토리얼 곡으로 바뀌었다면
   /// 새 곡을 끊지 않습니다. 곡을 시작한 화면이 자기 곡만 정리할 때 사용합니다.
   Future<void> stopBgmIfCurrent(String assetPath) {
-    if (_requestedBgmAsset != assetPath) return Future<void>.value();
+    if (!isCurrentBgm(assetPath)) return Future<void>.value();
     return stopBgm();
   }
 

@@ -12,7 +12,7 @@ class YutCommandService extends GameCommandService {
     if (restart) 'restart': true,
   });
 
-  /// [heldMs]는 휴대폰을 흔들거나 누른 시간입니다. 6초를 넘으면 서버가 낙으로 처리합니다.
+  /// [heldMs]는 휴대폰을 흔들거나 누른 시간입니다. 3초를 넘으면 서버가 낙으로 처리합니다.
   Future<Map<String, dynamic>> roll(String roomCode, {int? heldMs}) => invoke(
     'game_yut_roll',
     {'roomCode': roomCode, 'heldMs': ?heldMs, 'commandId': commandId('roll')},

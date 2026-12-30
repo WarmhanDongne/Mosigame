@@ -10,7 +10,8 @@ import 'package:project00/platform/home/collection/lobby_settlement.dart';
 /// 게임을 여는 순간의 기록과 나온 뒤의 기록을 비교해 정산할 내용을 만듭니다.
 ///
 /// 기록은 서버(`recordGameResult`)만 씁니다. 여러 판을 이어서 했으면 처음과
-/// 마지막을 비교하고, 승부가 나지 않은 채 나왔으면 정산이 없습니다.
+/// 마지막을 비교하고, 승부가 나지 않은 채 나왔으면 [unchanged]로 지금 기록만
+/// 보여 줍니다.
 ///
 /// 서버 기록은 게임이 끝난 뒤에 따로 도착하므로, 나온 뒤에는 문서가 바뀌기를
 /// [waitLimit]까지 기다립니다. 더 기다릴 필요가 없으면 [cancel]을 부릅니다.
@@ -53,6 +54,28 @@ class PlaySettlementWatcher {
     } on Object {
       return null;
     }
+  }
+
+  /// 이번 판이 반영되기 전의 기록입니다. 읽지 못했으면 null입니다.
+  Future<PlaySettlement?> unchanged(
+    String gameName,
+    LobbyGameOutcome outcome,
+  ) async {
+    final before = await _before;
+    if (before == null) return null;
+    final collection = LobbyCollectionController.parse(before);
+    final record = collection.record;
+    return PlaySettlement(
+      settlement: LobbySettlement(
+        gameName: gameName,
+        outcome: outcome,
+        before: record,
+        after: record,
+        streakBefore: record.streak,
+        streakAfter: record.streak,
+      ),
+      collection: collection,
+    );
   }
 
   /// 게임에서 나온 뒤 한 번 부릅니다. 보여 줄 정산이 없으면 null입니다.

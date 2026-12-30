@@ -1,3 +1,4 @@
+import 'package:game_liars_poker/shared/widgets/rule_summary.dart';
 import 'package:flutter/material.dart';
 import 'package:game_liars_poker/phone/widgets/top_bar.dart';
 
@@ -50,10 +51,8 @@ class _LiarsPhoneTopBarPreviewState extends State<_LiarsPhoneTopBarPreview> {
                   _spectator ? '관전자' : '플레이어',
                   style: const TextStyle(color: Colors.white),
                 ),
-                onTipPressed: () => _showAction('규칙'),
-                onOutPressed: () => _showAction('나가기'),
-                onTipPressedAt: (_) => _showAction('규칙'),
-                onOutPressedAt: (_) => _showAction('나가기'),
+                rules: (_) => const LiarsPokerPhoneRuleSummary(),
+                onExit: () => _showAction('나가기'),
               ),
             ),
             const Spacer(),

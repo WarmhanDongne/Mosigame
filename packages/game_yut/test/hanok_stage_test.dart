@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_yut/src/hanok/board_art.dart';
 import 'package:game_yut/src/hanok/motion.dart';
 import 'package:game_yut/src/hanok/stage.dart';
 import 'package:game_yut/src/rules.dart';
@@ -83,18 +84,6 @@ void main() {
     expect(YardMap.spotsFor(4, corners: true), [5, 7, 1, 3]);
   });
 
-  test('띠의 절반은 가장 가까운 사람 자리다', () {
-    final corners = YardMap.spotsFor(4, corners: true);
-    // 아래 변의 왼쪽 절반은 왼쪽 아래 사람, 오른쪽 절반은 오른쪽 아래 사람입니다.
-    expect(YardMap.seatOfHalf(corners, 1, 0), 3);
-    expect(YardMap.seatOfHalf(corners, 1, 1), 2);
-    final sides = YardMap.spotsFor(4, corners: false);
-    for (var side = 0; side < 4; side++) {
-      expect(sides[YardMap.seatOfHalf(sides, side, 0)], side * 2);
-      expect(sides[YardMap.seatOfHalf(sides, side, 1)], side * 2);
-    }
-  });
-
   test('첫 판은 시작 장면을 보여 주고, 던지면 바로 넘어간다', () {
     final stage = YardStage()..receive(_view(_state(more: const {'round': 1})));
     expect(stage.opening, isNotNull);
@@ -104,6 +93,65 @@ void main() {
     expect(stage.pieces.values.any((piece) => piece.hidden), isFalse);
     expect(stage.playing, isTrue);
   });
+
+  test('연못은 판이 솟은 뒤 말이 내려앉고 스스로 끝난다', () {
+    final cues = <YardCue>[];
+    final stage = YardStage(
+      look: YutLook.pond,
+      onCue: (cue, {index = 0, force = 1}) => cues.add(cue),
+    )..receive(_view(_state(more: const {'round': 1})));
+    expect(stage.pieces.values.every((piece) => piece.hidden), isTrue);
+    for (var i = 0; i < 60 * 9 && stage.opening != null; i++) {
+      stage.tick(1 / 60);
+    }
+    expect(stage.opening, isNull);
+    expect(stage.motion, isNull);
+    expect(cues, contains(YardCue.start));
+    for (final piece in stage.pieces.values) {
+      expect(piece.hidden, isFalse);
+      expect((piece.position - piece.target).length, lessThan(.05));
+    }
+  });
+
+  for (final fate in YutFate.values) {
+    test('${fate.name} 칸에 닿으면 장면을 보여 준 뒤 다음 상태로 넘어간다', () {
+      final from = fate.node - 1;
+      final stage = YardStage(look: YutLook.pond)
+        ..receive(_view(_state(a: [from, -1])));
+      stage.receive(
+        _view(
+          _state(
+            a: [if (fate == YutFate.heaven) 29 else -1, -1],
+            more: {
+              'lastMove': {
+                'owner': 'a',
+                'pieceIds': const [0],
+                'path': [from, fate.node],
+                'result': 'do',
+                'captured': const <Object>[],
+                'extraThrow': false,
+                'fate': fate.name,
+                'createdAt': 200,
+              },
+            },
+          ),
+        ),
+      );
+      var seen = false;
+      for (var i = 0; i < 60 * 12 && stage.playing; i++) {
+        stage.tick(1 / 60);
+        seen |= stage.fate != null;
+      }
+      expect(seen, isTrue);
+      expect(stage.fate, isNull);
+      expect(stage.playing, isFalse);
+      final piece = stage.pieces['a:0']!;
+      expect(piece.gone, fate == YutFate.heaven);
+      if (fate == YutFate.hell) {
+        expect((piece.position - piece.target).length, lessThan(.05));
+      }
+    });
+  }
 
   test('같은 씨앗의 던지기는 언제나 같고, 결과 면이 위를 본다', () {
     const flats = [true, false, true, false];

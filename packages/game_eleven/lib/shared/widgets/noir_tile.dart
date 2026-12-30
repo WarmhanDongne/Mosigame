@@ -16,6 +16,7 @@ import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_eleven/shared/models/tiles.dart';
 import 'package:game_eleven/shared/widgets/noir_dashed_box.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -468,7 +469,7 @@ class ElevenNoirTile extends StatelessWidget {
             Center(
               child: RotatedBox(
                 quarterTurns: numberQuarterTurns,
-                child: Text(
+                child: MosiText(
                   '$value',
                   style: ElevenNoirText.number(
                     spec.numberSize,
@@ -479,7 +480,7 @@ class ElevenNoirTile extends StatelessWidget {
             ),
           if (face == ElevenTileFace.empty)
             Center(
-              child: Text(
+              child: MosiText(
                 '?',
                 style: ElevenNoirText.number(
                   spec.numberSize,
@@ -609,7 +610,7 @@ class ElevenNoirBadge extends StatelessWidget {
         width: ElevenNoirBorder.thin,
       ),
     ),
-    child: Text(
+    child: MosiText(
       label,
       maxLines: 1,
       softWrap: false,

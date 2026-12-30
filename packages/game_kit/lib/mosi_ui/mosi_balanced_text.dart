@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 /// 화면 폭이 부족할 때 공백 단위로 문장을 균형 있게 나눕니다.
 ///
@@ -55,21 +56,31 @@ class MosiBalancedText extends StatelessWidget {
             textScaler: MediaQuery.textScalerOf(context),
             locale: Localizations.maybeLocaleOf(context),
           )
-        : _BalancedFit(data, 1);
+        : _BalancedFit(data, 1, wrap: true);
     final effectiveFontSize = effectiveStyle.fontSize;
     final fittedStyle = fitted.scale < 1 && effectiveFontSize != null
         ? (style ?? const TextStyle()).copyWith(
             fontSize: effectiveFontSize * fitted.scale,
           )
         : style;
-    return Text(
-      fitted.text,
-      style: fittedStyle,
-      textAlign: textAlign,
-      maxLines: maxLines,
-      overflow: overflow,
-      semanticsLabel: semanticsLabel ?? data,
-    );
+    // 줄을 이미 나눈 글은 그대로 그리고, 나누지 못한 글만 단어 단위로 나눕니다.
+    return fitted.wrap
+        ? MosiText(
+            fitted.text,
+            style: fittedStyle,
+            textAlign: textAlign,
+            maxLines: maxLines,
+            overflow: overflow,
+            semanticsLabel: semanticsLabel ?? data,
+          )
+        : Text(
+            fitted.text,
+            style: fittedStyle,
+            textAlign: textAlign,
+            maxLines: maxLines,
+            overflow: overflow,
+            semanticsLabel: semanticsLabel ?? data,
+          );
   }
 }
 
@@ -125,7 +136,7 @@ _BalancedFit _fitForWidth(
     if (balanced != null) return _BalancedFit(balanced, scale);
   }
 
-  return _BalancedFit(text, _minimumFontScalePercent / 100);
+  return _BalancedFit(text, _minimumFontScalePercent / 100, wrap: true);
 }
 
 String? _balanceForWidth(
@@ -270,19 +281,11 @@ class _BalanceUnits {
 }
 
 class _BalancedFit {
-  const _BalancedFit(this.text, this.scale);
+  const _BalancedFit(this.text, this.scale, {this.wrap = false});
 
   final String text;
   final double scale;
-}
 
-/// 여러 줄 본문에서 한글 단어가 중간에 끊기지 않게, 단어 안 글자 사이에
-/// WORD JOINER(U+2060)를 넣습니다. 공백·줄바꿈 위치에서만 줄이 나뉩니다.
-///
-/// 1~2줄 짧은 문구는 [MosiBalancedText]를 쓰고, 설명·약관처럼 긴 본문에
-/// 씁니다(docs/design/KOREAN_LINE_BREAK.md).
-String mosiKeepWords(String value) => value.splitMapJoin(
-  RegExp(r'\S+'),
-  onMatch: (match) =>
-      match.group(0)!.runes.map(String.fromCharCode).join('\u2060'),
-);
+  /// 줄을 정하지 못해 그리면서 나눠야 하는 글인지입니다.
+  final bool wrap;
+}

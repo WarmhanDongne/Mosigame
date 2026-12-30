@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/recovery/services/controller_room_session_store.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:project00/firebase_bootstrap.dart';
@@ -18,6 +19,7 @@ import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
+import 'package:project00/platform/home/phone/widgets/session_return_prompt.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/controller_presence.dart';
@@ -31,10 +33,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 태블릿 로비 위쪽에 보이는 방 코드입니다. 글자마다 칸이 나뉘어 있어 이어서 읽습니다.
 String _shownRoomCode(WidgetTester tester) => tester
-    .widgetList<Text>(
+    .widgetList<MosiText>(
       find.descendant(
         of: find.byKey(const ValueKey('lobby-room-code')),
-        matching: find.byType(Text),
+        matching: find.byType(MosiText),
       ),
     )
     .map((letter) => letter.data)
@@ -71,10 +73,10 @@ void main() {
     await ControllerRoomSessionStore.instance.clear();
   });
 
-  Future<void> pumpWaitingRoomReturnPrompt(WidgetTester tester) async {
-    service
-      ..failRestore = false
-      ..waitingRoom = true;
+  Future<void> pumpTabletHome(
+    WidgetTester tester, {
+    VoidCallback? onInitialViewReady,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: TabletHome(
@@ -82,23 +84,24 @@ void main() {
           roomProvider: provider,
           gameProvider: _GameProvider(),
           storeProvider: _GameProvider(scope: GameListScope.store),
+          onInitialViewReady: onInitialViewReady,
         ),
       ),
     );
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     });
-    for (
-      var attempt = 0;
-      attempt < 20 &&
-          find
-              .byKey(const ValueKey('session-return-decline'))
-              .evaluate()
-              .isEmpty;
-      attempt++
-    ) {
-      await tester.pump(const Duration(milliseconds: 10));
-    }
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+
+  void expectOwnRoomLobby(WidgetTester tester) {
+    expect(find.byType(SessionReturnPrompt), findsNothing);
+    expect(find.byType(AppStartupSurface), findsNothing);
+    expect(find.byType(NewGuiTabletLobby), findsOneWidget);
+    expect(_shownRoomCode(tester), 'ABCDE');
+    expect(service.restores, 1);
+    expect(service.creates, 0);
+    expect(service.closedCodes, isEmpty);
   }
 
   test('saved controller room is restored before a new allocation', () async {
@@ -288,55 +291,28 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('기존 방 종료는 새 방을 만든 뒤 새 초대 코드를 바로 보여 준다', (tester) async {
-    provider.dispose();
-    final replacementProvider = _ReplacementRoomProvider(service: service)
-      ..createGate = Completer<void>();
-    provider = replacementProvider;
-    await pumpWaitingRoomReturnPrompt(tester);
+  testWidgets('태블릿은 대기 중인 자기 방으로 묻지 않고 바로 돌아간다', (tester) async {
+    service
+      ..failRestore = false
+      ..waitingRoom = true;
+    var readyCalls = 0;
+    await pumpTabletHome(tester, onInitialViewReady: () => readyCalls++);
 
-    expect(find.text('기존 방 종료'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('session-return-decline')));
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    });
-    await tester.pump();
-
-    expect(service.closedCodes, ['ABCDE']);
-    expect(replacementProvider.createCalls, 1);
-    expect(find.text('기존 방 종료'), findsOneWidget);
-
-    replacementProvider.createGate!.complete();
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    });
-    await tester.pump(const Duration(milliseconds: 20));
-
-    expect(provider.roomCode, 'NEW12');
-    expect(_shownRoomCode(tester), 'NEW12');
-    expect(find.text('기존 방 종료'), findsNothing);
-    // 새 방 화면이 소유한 heartbeat·상태 구독을 실제 화면 이탈처럼 정리합니다.
+    expectOwnRoomLobby(tester);
+    expect(readyCalls, 1);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
 
-  testWidgets('기존 방 종료 실패 시 새 방을 만들지 않고 선택 화면을 유지한다', (tester) async {
-    provider.dispose();
-    final replacementProvider = _ReplacementRoomProvider(service: service);
-    provider = replacementProvider;
-    service.failClose = true;
-    await pumpWaitingRoomReturnPrompt(tester);
+  testWidgets('게임 상태를 읽지 못해도 묻지 않고 자기 방 로비를 연다', (tester) async {
+    service.failRestore = false;
+    await pumpTabletHome(tester);
+    expect(find.byType(AppStartupSurface), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('session-return-decline')));
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    });
+    // 상태 응답이 없으면 3초 뒤 확인을 끝냅니다.
+    await tester.pump(const Duration(seconds: 3));
     await tester.pump();
-
-    expect(service.closedCodes, ['ABCDE']);
-    expect(replacementProvider.createCalls, 0);
-    expect(provider.roomCode, 'ABCDE');
-    expect(find.text('기존 방 종료'), findsOneWidget);
+    expectOwnRoomLobby(tester);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
@@ -643,48 +619,6 @@ class _Service implements RoomService {
   Stream<bool> watchRoomExists(String code) => const Stream.empty();
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _ReplacementRoomProvider extends RoomProvider {
-  _ReplacementRoomProvider({required _Service service})
-    : _replacementService = service,
-      super(
-        service: service,
-        gameService: _Games(),
-        currentUidReader: () => 'tablet',
-      );
-
-  final _Service _replacementService;
-  int createCalls = 0;
-  Completer<void>? createGate;
-
-  @override
-  Future<void> restoreControllerRoom() async {
-    roomCode = 'ABCDE';
-    errorMessage = null;
-    notifyListeners();
-  }
-
-  @override
-  Future<void> closeControllerRoom() async {
-    final code = roomCode;
-    if (code == null) return;
-    _replacementService.closedCodes.add(code);
-    if (_replacementService.failClose) return;
-    roomCode = null;
-    players = [];
-    errorMessage = null;
-    notifyListeners();
-  }
-
-  @override
-  Future<void> createRoom() async {
-    createCalls++;
-    if (createGate != null) await createGate!.future;
-    roomCode = 'NEW12';
-    errorMessage = null;
-    notifyListeners();
-  }
 }
 
 class _Games implements GameService {

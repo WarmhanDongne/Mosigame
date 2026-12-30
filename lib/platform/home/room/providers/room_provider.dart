@@ -475,6 +475,9 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
   Stream<String?> watchGameStatus(String code) =>
       _service.watchGameStatus(code.trim().toUpperCase());
 
+  Future<String?> readFinishReason(String code) =>
+      _service.readFinishReason(code.trim().toUpperCase());
+
   Stream<Map<String, int>> watchSeatSignals(String code) =>
       _service.watchSeatSignals(code.trim().toUpperCase());
 
@@ -1414,11 +1417,13 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
 
     try {
       final identity = await _service.roomIdentity(expectedRoomCode);
-      final games = await _gameService.fetchGroupGames(
-        activeUids,
-        roomCode: expectedRoomCode,
-        roomInstanceId: identity.roomInstanceId,
-      );
+      final games = await _gameService
+          .fetchGroupGames(
+            activeUids,
+            roomCode: expectedRoomCode,
+            roomInstanceId: identity.roomInstanceId,
+          )
+          .timeout(const Duration(seconds: 12));
       if (_isDisposed ||
           _currentUid() != uid ||
           roomCode != expectedRoomCode ||
@@ -1436,8 +1441,9 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
           requestId != _groupGamesRequestId) {
         return;
       }
-      // A bounded failure waits for explicit retry or a changed membership.
-      groupGames = [];
+      // 이미 보이던 목록은 지우지 않습니다. 서버가 한 번 답하지 않았다고 로비가
+      // 비지 않게 하고, 시작할 수 있는지는 서버가 다시 확인합니다.
+      if (roomCode != _groupGamesRoomCode) groupGames = [];
       groupGamesLoadStatus = RoomDataLoadStatus.failure;
       groupGamesError = '게임 목록을 불러오지 못했습니다.';
       notifyListeners();

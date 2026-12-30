@@ -136,7 +136,7 @@
 | `packages/game_kit/lib/core/theme/game_shadow_colors.dart` | 5 |
 | `packages/game_kit/lib/core/update/cracked_logo.dart` | 1 |
 | `packages/game_kit/lib/mosi_ui/mosi_connection.dart` | 7 |
-| `packages/game_kit/lib/mosi_ui/mosi_connection_band.dart` | 2 |
+| `packages/game_kit/lib/mosi_ui/mosi_alert_style.dart` | 2 |
 | `packages/game_kit/lib/mosi_ui/mosi_design.dart` | 119 |
 | `packages/game_kit/lib/mosi_ui/mosi_game_art.dart` | 259 |
 | `packages/game_kit/lib/mosi_ui/mosi_game_art_yut_covers.dart` | 772 |

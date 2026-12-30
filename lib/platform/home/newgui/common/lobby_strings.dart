@@ -4,6 +4,19 @@ import 'package:game_kit/localization/game_locale.dart';
 
 /// 태블릿 시안의 문구입니다.
 abstract final class TabletLobbyText {
+  static String joined(String name) => GameLocale.select(
+    ko: '$name 님이 들어왔어요',
+    en: '$name joined',
+    zhHans: '$name 加入了',
+    zhHant: '$name 加入了',
+  );
+  static String left(String name) => GameLocale.select(
+    ko: '$name 님이 나갔어요',
+    en: '$name left',
+    zhHans: '$name 离开了',
+    zhHant: '$name 離開了',
+  );
+
   static String get store =>
       GameLocale.select(ko: "상점", en: "Store", zhHans: "商店", zhHant: "商店");
 
@@ -15,69 +28,6 @@ abstract final class TabletLobbyText {
     en: "How to play",
     zhHans: "使用说明",
     zhHant: "使用說明",
-  );
-
-  static String get h1t => GameLocale.select(
-    ko: "태블릿을 테이블 가운데에",
-    en: "Put the tablet in the middle of the table",
-    zhHans: "把平板放在桌子中间",
-    zhHant: "把平板放在桌子中間",
-  );
-
-  static String get h1d => GameLocale.select(
-    ko: "태블릿 한 대가 모두의 게임판이 됩니다. 둘러앉은 사람 모두가 화면을 볼 수 있도록 테이블 가운데에 눕혀 놓으세요.",
-    en: "One tablet becomes everyone's game board. Lay it flat in the middle so everyone around the table can see it.",
-    zhHans: "一台平板就是大家共用的游戏盘。请把它平放在桌子中间，让围坐的每个人都能看到屏幕。",
-    zhHant: "一台平板就是大家共用的遊戲盤。請把它平放在桌子中間，讓圍坐的每個人都能看到螢幕。",
-  );
-
-  static String get h2t => GameLocale.select(
-    ko: "휴대폰으로 참여 코드 입력",
-    en: "Enter the join code on your phone",
-    zhHans: "用手机输入加入码",
-    zhHant: "用手機輸入加入碼",
-  );
-
-  static String get h2d => GameLocale.select(
-    ko: "태블릿 화면에 뜬 참여 코드나 QR을 각자 휴대폰 앱에서 입력하면 바로 같은 방에 들어옵니다.",
-    en: "Enter the code or scan the QR shown on the tablet in the app on your phone, and you're in the same room.",
-    zhHans: "在各自手机的应用中输入平板上显示的加入码或扫描二维码，就能进入同一个房间。",
-    zhHant: "在各自手機的應用程式中輸入平板上顯示的加入碼或掃描 QR 碼，就能進入同一個房間。",
-  );
-
-  static String get h3t => GameLocale.select(
-    ko: "태블릿을 둘러싸고 앉기",
-    en: "Sit around the tablet",
-    zhHans: "围着平板坐下",
-    zhHant: "圍著平板坐下",
-  );
-
-  static String get h3d => GameLocale.select(
-    ko: "참여한 사람은 태블릿을 중심으로 둥글게 앉습니다. 앉은 순서 그대로 자리 배치 화면에서 자리를 맞춰 주세요.",
-    en: "Everyone sits in a circle around the tablet. Then match the seats on the seating screen to the order you're sitting in.",
-    zhHans: "参与者围着平板坐成一圈，然后在座位安排画面中按实际顺序调整座位。",
-    zhHant: "參與者圍著平板坐成一圈，然後在座位安排畫面中依實際順序調整座位。",
-  );
-
-  static String get myTurn => GameLocale.select(
-    ko: "내 차례",
-    en: "My turn",
-    zhHans: "轮到我",
-    zhHant: "輪到我",
-  );
-
-  static String get h4t => GameLocale.select(
-    ko: "함께 보는 화면 + 나만 보는 화면",
-    en: "A shared screen + your own screen",
-    zhHans: "共享屏幕 + 自己的屏幕",
-    zhHant: "共享螢幕 + 自己的螢幕",
-  );
-
-  static String get h4d => GameLocale.select(
-    ko: "태블릿은 모두가 함께 보는 게임판, 휴대폰은 나만 보는 카드와 선택지입니다. 내 차례가 오면 휴대폰이 알려 줍니다.",
-    en: "The tablet is the board everyone shares; your phone holds the cards and choices only you can see. Your phone tells you when it's your turn.",
-    zhHans: "平板是大家一起看的游戏盘，手机是只有自己能看的手牌和选项。轮到你时，手机会提醒你。",
-    zhHant: "平板是大家一起看的遊戲盤，手機是只有自己能看的手牌和選項。輪到你時，手機會提醒你。",
   );
 
   static String get langSub => GameLocale.select(
@@ -170,25 +120,12 @@ abstract final class TabletLobbyText {
     zhHant: "查看說明",
   );
 
-  static String get howTitle => GameLocale.select(
-    ko: "모시겜은 이렇게 해요",
-    en: "How Mosigame works",
-    zhHans: "Mosigame 这样玩",
-    zhHant: "Mosigame 這樣玩",
-  );
-
   static String get howSub => GameLocale.select(
     ko: "태블릿 한 대와 각자의 휴대폰이면 준비 끝",
     en: "One tablet plus everyone's phone is all you need",
     zhHans: "一台平板加上每人一部手机，就准备好了",
     zhHant: "一台平板加上每人一支手機，就準備好了",
   );
-
-  static String get next =>
-      GameLocale.select(ko: "다음", en: "Next", zhHans: "下一步", zhHant: "下一步");
-
-  static String get gotIt =>
-      GameLocale.select(ko: "알겠어요", en: "Got it", zhHans: "知道了", zhHant: "知道了");
 
   static String get storeTitle => GameLocale.select(
     ko: "게임 스토어",
@@ -241,18 +178,6 @@ abstract final class TabletLobbyText {
     zhHant: "等候室",
   );
 
-  static String get privacyTitle => GameLocale.select(
-    ko: '개인정보 설정',
-    en: 'Privacy settings',
-    zhHans: '隐私设置',
-    zhHant: '隱私權設定',
-  );
-  static String get privacyNote => GameLocale.select(
-    ko: '이 태블릿에서 보내는 통계를 언제든지 바꿀 수 있어요',
-    en: 'You can change what this tablet sends at any time',
-    zhHans: '可随时更改此平板发送的统计',
-    zhHant: '可隨時變更此平板傳送的統計',
-  );
   static String get musicOn => GameLocale.select(
     ko: '배경음악 켜기',
     en: 'Turn music on',
@@ -375,20 +300,6 @@ abstract final class TabletLobbyText {
     zhHant: "遊戲球形畫廊，拖曳旋轉",
   );
 
-  static String get aPrevH => GameLocale.select(
-    ko: "이전 설명",
-    en: "Previous step",
-    zhHans: "上一步",
-    zhHant: "上一步",
-  );
-
-  static String get aNextH => GameLocale.select(
-    ko: "다음 설명",
-    en: "Next step",
-    zhHans: "下一步",
-    zhHant: "下一步",
-  );
-
   static String get aMusic => GameLocale.select(
     ko: "배경 음악 멈추기",
     en: "Pause background music",
@@ -491,13 +402,6 @@ abstract final class TabletLobbyText {
   );
 
   /// 설명 화면의 몇 번째 쪽인지입니다.
-  static String stepLabel(int step) => GameLocale.select(
-    ko: '$step번 설명',
-    en: 'Step $step',
-    zhHans: '第$step步',
-    zhHant: '第$step步',
-  );
-
   /// 설명 보기 버튼의 읽어 주는 이름입니다.
   static String infoLabel(String name) => GameLocale.select(
     ko: '$name 설명 보기',
@@ -877,7 +781,7 @@ abstract final class PhoneLobbyText {
   );
 
   static String get seatTip => GameLocale.select(
-    ko: "내 이름 카드가 내가 앉은 쪽에 오면 돼요",
+    ko: "내 캐릭터가 내가 앉은 쪽에 오면 돼요",
     en: "Your name card should end up on your side",
     zhHans: "让你的名牌出现在你坐的那一侧",
     zhHant: "讓你的名牌出現在你坐的那一側",
@@ -1123,13 +1027,6 @@ abstract final class PhoneLobbyText {
     zhHant: "平板正在瀏覽的遊戲",
   );
 
-  static String get waitMeta => GameLocale.select(
-    ko: "고르면 바로 규칙이 떠요",
-    en: "Rules appear once picked",
-    zhHans: "选好后马上显示规则",
-    zhHant: "選好後馬上顯示規則",
-  );
-
   /// 랜덤 닉네임 후보입니다.
   static List<String> get randomNames => <String>[
     GameLocale.select(ko: "반짝이", en: "Sparkle", zhHans: "闪闪", zhHant: "閃閃"),
@@ -1162,6 +1059,37 @@ abstract final class PhoneLobbyText {
   );
 
   /// 남은 필수 동의 항목 안내입니다.
+  static String get goBack =>
+      GameLocale.select(ko: '뒤로', en: 'Back', zhHans: '返回', zhHant: '返回');
+
+  static String viewTerms(String title) => GameLocale.select(
+    ko: '$title 전문 보기',
+    en: 'View full $title',
+    zhHans: '查看$title全文',
+    zhHant: '查看$title全文',
+  );
+
+  static String effectiveFrom(String date) => GameLocale.select(
+    ko: '시행일 $date',
+    en: 'Effective $date',
+    zhHans: '生效日期 $date',
+    zhHant: '生效日期 $date',
+  );
+
+  static String get legalDraft => GameLocale.select(
+    ko: '검토 전 초안',
+    en: 'Draft pending review',
+    zhHans: '待审核草案',
+    zhHant: '待審核草案',
+  );
+
+  static String get legalAgree => GameLocale.select(
+    ko: '확인하고 동의하기',
+    en: 'Review and agree',
+    zhHans: '确认并同意',
+    zhHant: '確認並同意',
+  );
+
   static String termsLeft(int count) => GameLocale.select(
     ko: '필수 항목 $count개에 동의해 주세요',
     en: 'Agree to $count more required item${count > 1 ? 's' : ''}',
@@ -1266,6 +1194,18 @@ abstract final class PhoneAccountText {
     zhHans: '无法保存个人资料',
     zhHant: '無法儲存個人資料',
   );
+  static String get saveLater => GameLocale.select(
+    ko: '연결되면 저장할게요',
+    en: 'Will save once connected',
+    zhHans: '连接后会自动保存',
+    zhHant: '連線後會自動儲存',
+  );
+  static String get linkFailed => GameLocale.select(
+    ko: '계정을 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요',
+    en: 'Could not link the account. Try again shortly',
+    zhHans: '无法关联账号，请稍后重试',
+    zhHant: '無法連結帳號，請稍後重試',
+  );
 
   static String get guest =>
       GameLocale.select(ko: '게스트', en: 'Guest', zhHans: '游客', zhHant: '訪客');
@@ -1360,5 +1300,127 @@ abstract final class PhoneAccountText {
     en: 'Log in again later to pick up where you left off.',
     zhHans: '下次重新登录即可继续。',
     zhHant: '下次重新登入即可繼續。',
+  );
+}
+
+/// 앱을 다시 켰을 때 있던 그룹으로 돌아갈지 묻는 화면의 문구입니다.
+abstract final class RoomReturnText {
+  static String get mySeat => GameLocale.select(
+    ko: '내 자리',
+    en: 'My seat',
+    zhHans: '我的座位',
+    zhHant: '我的座位',
+  );
+  static String get title => GameLocale.select(
+    ko: '내 자리가\n비어 있어요',
+    en: 'Your seat\nis still open',
+    zhHans: '你的座位\n还空着',
+    zhHant: '你的座位\n還空著',
+  );
+  static String get body => GameLocale.select(
+    ko: '참여 중인 그룹으로 바로 돌아갈 수 있어요',
+    en: 'You can go right back to your group',
+    zhHans: '可以马上回到参加中的群组',
+    zhHant: '可以馬上回到參加中的群組',
+  );
+  static String get back => GameLocale.select(
+    ko: '그룹으로 돌아가기',
+    en: 'Return to group',
+    zhHans: '返回群组',
+    zhHant: '返回群組',
+  );
+  static String get returning => GameLocale.select(
+    ko: '돌아가는 중',
+    en: 'Returning',
+    zhHans: '正在返回',
+    zhHant: '正在返回',
+  );
+  static String get leave => GameLocale.select(
+    ko: '그룹에서 나가기',
+    en: 'Leave group',
+    zhHans: '离开群组',
+    zhHant: '離開群組',
+  );
+  static String get leaving => GameLocale.select(
+    ko: '나가는 중',
+    en: 'Leaving',
+    zhHans: '正在离开',
+    zhHant: '正在離開',
+  );
+  static String get failed => GameLocale.select(
+    ko: '돌아가지 못했어요. 잠시 뒤 다시 눌러 주세요',
+    en: 'Could not return. Try again in a moment',
+    zhHans: '无法返回，请稍后再试',
+    zhHant: '無法返回，請稍後再試',
+  );
+}
+
+/// 설정 완료 뒤 게임이 열릴 때까지의 화면 문구입니다.
+abstract final class GameStartText {
+  static String get preparing => GameLocale.select(
+    ko: '게임판을 펴고 있어요',
+    en: 'Setting up the board',
+    zhHans: '正在铺开游戏桌',
+    zhHant: '正在鋪開遊戲桌',
+  );
+  static String waitingFor(String name) => GameLocale.select(
+    ko: '$name님 휴대폰을 기다리고 있어요',
+    en: "Waiting for $name's phone",
+    zhHans: '正在等待 $name 的手机',
+    zhHant: '正在等待 $name 的手機',
+  );
+  static String get go => GameLocale.select(
+    ko: '시작할게요!',
+    en: "Let's go!",
+    zhHans: '开始啦！',
+    zhHant: '開始囉！',
+  );
+  static String get failedTitle => GameLocale.select(
+    ko: '게임을 불러오지 못했어요',
+    en: "Couldn't load the game",
+    zhHans: '未能加载游戏',
+    zhHant: '未能載入遊戲',
+  );
+  static String get failedBody => GameLocale.select(
+    ko: '인터넷 연결을 확인해 주세요.\n연결되면 바로 시작해요.',
+    en: 'Check your internet connection.\nThe game starts once connected.',
+    zhHans: '请检查网络连接。\n连接后会马上开始。',
+    zhHant: '請檢查網路連線。\n連線後會馬上開始。',
+  );
+  static String get lobby => GameLocale.select(
+    ko: '로비로',
+    en: 'To lobby',
+    zhHans: '返回大厅',
+    zhHant: '返回大廳',
+  );
+  static String get retry => GameLocale.select(
+    ko: '다시 불러오기',
+    en: 'Try again',
+    zhHans: '重新加载',
+    zhHant: '重新載入',
+  );
+  static String get phonePreparing => GameLocale.select(
+    ko: '게임을 준비하고 있어요',
+    en: 'Getting ready',
+    zhHans: '正在准备游戏',
+    zhHant: '正在準備遊戲',
+  );
+  static String get phoneReady => GameLocale.select(
+    ko: '태블릿을 봐 주세요!',
+    en: 'Look at the tablet!',
+    zhHans: '请看平板！',
+    zhHant: '請看平板！',
+  );
+  static String get soon => GameLocale.select(
+    ko: '곧 시작해요',
+    en: 'Starting soon',
+    zhHans: '马上开始',
+    zhHant: '馬上開始',
+  );
+  static String count(int ready, int all) => GameLocale.select(
+    ko: '$ready명 연결됐어요 · 모두 $all명',
+    en: '$ready of $all connected',
+    zhHans: '已连接 $ready 人 · 共 $all 人',
+    zhHant: '已連線 $ready 人 · 共 $all 人',
   );
 }
