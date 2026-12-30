@@ -44,7 +44,7 @@ Flutter587개·session/auth 5단계 PASS, FULL·실기기·배포는 대기다.
 | [YUT-GAMEPLAY-01](tasks/YUT-GAMEPLAY-01.md#yut-gameplay-01) | 윷놀이 3종 서버 게임·휴대폰/태블릿 플레이 화면 | 기획서·한옥 화면 반영, 서버 테스트 PASS/FULL·실기기 확인 대기 | 테스트 프로젝트에 Functions 배포 후 여러 기기로 실제 플레이. 카탈로그 공개·운영 배포는 별도 출시 승인 |
 
 | [RUSSIAN-ROULETTE-01](tasks/RUSSIAN-ROULETTE-01.md#russian-roulette-01) | 러시안 룰렛 서버 규칙·휴대폰/태블릿·로비 아트 | 1차 구현 완료, targeted PASS/FULL 대기 | 사용자 승인 후 FULL, 3~8인 실기기 플레이, 음원 수령 후 연결. 카탈로그 공개·Functions 배포는 별도 승인 |
-| [ELEVEN-01](tasks/ELEVEN-01.md#eleven-01) | 2인 숫자 추리 게임 ELEVEN(구 흑과 백 리버스) | 새 UI(v2)·룰 변경 S0 완료, 레인 A·B·C 대기(#248, 2026-11-29) | [레인 Codex 진행](tasks/ELEVEN-01.md#v2-s0-20261129) → 검수·병합 → FULL·TEST 배포(승인) → 실기기. 운영 배포·카탈로그는 별도 승인 |
+| [ELEVEN-01](tasks/ELEVEN-01.md#eleven-01) | 2인 숫자 추리 게임 ELEVEN(구 흑과 백 리버스) | 새 UI(v3 원목 책상·수사 보드)·캐릭터·손패 정렬 구현, 로컬 3기기 플레이 확인(#392, 2026-12-31) | [v3 화면 교체](tasks/ELEVEN-01.md#v3-ui-20261231) → 사용자 검수 → TEST 실기기. 운영 배포·카탈로그는 별도 승인 |
 
 ## 출시 전 필수
 

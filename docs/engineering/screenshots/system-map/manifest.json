@@ -1,83 +1,83 @@
 {
   "eleven_phone_draw.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_phone_draw_reveal.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_phone_early_end.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_phone_final.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-19",
-    "baseCommit": "7b7c362c"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_phone_first.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_phone_game_draw.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-19",
-    "baseCommit": "7b7c362c"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_phone_result.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_phone_second.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_tablet_draw.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_tablet_draw_reveal.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_tablet_early_end.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_tablet_final.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_tablet_first.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_tablet_game_draw.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_tablet_result.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "eleven_tablet_second.webp": {
     "source": "packages/game_eleven/test/system_map/eleven_shots_test.dart",
-    "capturedAt": "2026-12-10",
-    "baseCommit": "c764e074"
+    "capturedAt": "2026-12-31",
+    "baseCommit": "efeb9a9f"
   },
   "final_phone_call.webp": {
     "source": "./test/system_map/final_call_shots_test.dart",
