@@ -519,7 +519,9 @@ class ElevenRoomVerdictPainter extends CustomPainter {
         canvas,
         text: stamp,
         center: ElevenRoomLayout.verdictStamp,
-        size: ElevenRoomLayout.verdictStampSize,
+        size: outcome == ElevenRoomOutcome.draw
+            ? ElevenRoomLayout.verdictDrawStampSize
+            : ElevenRoomLayout.verdictStampSize,
         color: color,
         rotation: -.14,
         press: ElevenEase.outCubic(ElevenEase.seg(since, 0, .18)),

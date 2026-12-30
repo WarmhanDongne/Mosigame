@@ -565,6 +565,7 @@ abstract final class ElevenRoomLayout {
   ];
   static const verdictStamp = Offset(422, 130);
   static const verdictStampSize = Size(126, 78);
+  static const verdictDrawStampSize = Size(168, 72);
   static const verdictWord = Offset(422, 191);
   static const threadPins = [Offset(216, 43), Offset(422, 78), Offset(628, 43)];
   static const photoNumber = Offset(221, 114);
