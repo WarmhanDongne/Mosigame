@@ -1,4 +1,4 @@
-const freeIds = new Set(['liars_poker', 'final_call', 'holdem']);
+const freeIds = new Set(['liars_poker', 'final_call']);
 export const flags = game => ({enabled: game.enabled ?? true, storeVisible: game.storeVisible === true});
 const same = (a, b) => a.enabled === b.enabled && a.storeVisible === b.storeVisible;
 

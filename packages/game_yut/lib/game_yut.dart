@@ -6,8 +6,8 @@ import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/recovery/widgets/critical_network_guard.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
 import 'package:game_kit/template_game.dart';
-import 'package:game_yut/src/phone.dart';
-import 'package:game_yut/src/tablet.dart';
+import 'package:game_yut/src/hanok/phone.dart';
+import 'package:game_yut/src/hanok/tablet.dart';
 import 'package:game_yut/src/service.dart';
 
 class YutGame extends TemplateGame {
@@ -30,14 +30,6 @@ class YutGame extends TemplateGame {
   PhoneGameOrientation get phoneOrientation =>
       PhoneGameOrientation.portraitOnly;
   @override
-  Color get tableColor => const Color(0xFFC98A4B);
-  @override
-  ImageProvider? get tableBackgroundImage => null;
-
-  /// 자리 배치 뒤 한지 창호문이 닫혔다 열리며 판을 공개합니다(디자인 입장 연출).
-  @override
-  bool get usesDoorEntrance => true;
-  @override
   Future<void> startGame(
     String roomCode, {
     Map<String, Object?>? options,
@@ -58,7 +50,7 @@ class YutGame extends TemplateGame {
     builder: (context) => CriticalNetworkGuard(
       provider: provider,
       onExit: () => exitGameRoute(context),
-      child: YutPhoneScreen(
+      child: HanokPhoneScreen(
         roomCode: roomCode,
         provider: provider,
         gameId: id,
@@ -81,10 +73,11 @@ class YutGame extends TemplateGame {
         zhHant: '返回大廳',
       ),
       onExit: () => exitGameRoute(context),
-      child: YutTabletScreen(
+      child: HanokTabletScreen(
         roomCode: roomCode,
         provider: provider,
         gameId: id,
+        seatLayoutMode: playerLayout.seatLayoutMode,
       ),
     ),
   );
@@ -102,18 +95,5 @@ class StrategyYutGame extends YutGame {
     en: 'Strategy Yut',
     zhHans: '策略掷柶',
     zhHant: '策略擲柶',
-  );
-}
-
-class StrategyYutEditionGame extends StrategyYutGame {
-  const StrategyYutEditionGame();
-  @override
-  String get id => 'strategy_yut_edition';
-  @override
-  String get title => GameLocale.select(
-    ko: '전략 윷놀이 에디션',
-    en: 'Strategy Yut Edition',
-    zhHans: '策略掷柶·典藏版',
-    zhHant: '策略擲柶·典藏版',
   );
 }

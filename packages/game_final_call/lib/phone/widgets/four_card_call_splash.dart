@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [four_card_call_splash.dart] 는 포카드 CALL 정산 동안 휴대폰에 띄우는 연출이다.
 //
 // - [Package] : 파이널콜
@@ -52,7 +53,9 @@ class FinalCallFourCardCallSplash extends StatelessWidget {
         ? FinalCallCopy.fourCardLost
         : FinalCallCopy.fourCardTeamSafe;
     final messageColor = isCaller
-        ? FinalCallColors.ink
+        ? MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.text, FinalCallColors.ink)
         : myLoss > 0
         ? FinalCallColors.red
         : FinalCallColors.green;
@@ -68,9 +71,9 @@ class FinalCallFourCardCallSplash extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             ColoredBox(
-              color: FinalCallColors.ink.withValues(
-                alpha: .62 * (t * 3).clamp(0.0, 1.0),
-              ),
+              color: MosiColorTheme.of(context)
+                  .pick(MosiColorRole.text, FinalCallColors.ink)
+                  .withValues(alpha: .62 * (t * 3).clamp(0.0, 1.0)),
             ),
             LayoutBuilder(
               builder: (context, constraints) {
@@ -104,7 +107,11 @@ class FinalCallFourCardCallSplash extends StatelessWidget {
                               58,
                               color: FinalCallColors.yellow,
                               height: 1,
-                              shadows: finalCallPopRing(3),
+                              shadows: finalCallPopRing(
+                                3,
+                                MosiColorTheme.of(context),
+                              ),
+                              mosiTheme: MosiColorTheme.of(context),
                             ),
                           ),
                         ),
@@ -117,7 +124,11 @@ class FinalCallFourCardCallSplash extends StatelessWidget {
                               style: finalCallPopText(
                                 15,
                                 color: Colors.white,
-                                shadows: finalCallPopOutline(),
+                                shadows: finalCallPopOutline(
+                                  2,
+                                  MosiColorTheme.of(context),
+                                ),
+                                mosiTheme: MosiColorTheme.of(context),
                               ),
                             ),
                           ),
@@ -161,11 +172,15 @@ class FinalCallFourCardCallSplash extends StatelessWidget {
                                   style: finalCallPopText(
                                     18,
                                     color: messageColor,
+                                    mosiTheme: MosiColorTheme.of(context),
                                   ),
                                 ),
                                 Text(
                                   '  ·  ${FinalCallCopy.lookAtTablet}',
-                                  style: finalCallPopText(18),
+                                  style: finalCallPopText(
+                                    18,
+                                    mosiTheme: MosiColorTheme.of(context),
+                                  ),
                                 ),
                               ],
                             ),

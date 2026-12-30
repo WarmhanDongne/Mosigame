@@ -12,10 +12,10 @@ const _identity = RoomSessionIdentity(
   connectionSeq: 1,
   controllerSessionId: 'controller-session',
 );
-const _function = 'game_mafia_start_game';
+const _function = 'game_final_call_start_game';
 const _input = {
   'roomCode': 'ABCDE',
-  'composition': {'citizen': 4, 'mafia': 2},
+  'composition': {'red': 4, 'blue': 2},
 };
 Map<String, dynamic> _payload(String id) => {
   ..._identity.envelope,
@@ -44,7 +44,7 @@ void main() {
       await restarted.load();
       expect(
         await restarted.retainGameStart(_identity, _function, {
-          'composition': {'mafia': 2, 'citizen': 4},
+          'composition': {'blue': 2, 'red': 4},
           'roomCode': 'ABCDE',
         }, _payload('fresh-id')),
         _payload('start-one'),
@@ -187,14 +187,14 @@ void main() {
     await expectLater(
       store.retainGameStart(_identity, _function, {
         'roomCode': 'ABCDE',
-        'composition': {'citizen': 5, 'mafia': 1},
+        'composition': {'red': 5, 'blue': 1},
       }, _payload('new-options')),
       throwsStateError,
     );
     await expectLater(
       store.retainGameStart(
         _identity,
-        'game_holdem_start_game',
+        'game_eleven_start_game',
         _input,
         _payload('other-game'),
       ),

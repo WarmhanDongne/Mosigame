@@ -11,15 +11,13 @@ void main() {
       'game_kit',
       'game_liars_poker',
       'game_final_call',
-      'game_mafia',
-      'game_holdem',
       'game_yut',
       'game_russian_roulette',
       'game_eleven',
     ]);
     expect(
       packageTestTargets.map((target) => target.stepId).toSet(),
-      hasLength(8),
+      hasLength(6),
     );
     final workspace = File('pubspec.yaml').readAsStringSync();
     final workspacePackages =

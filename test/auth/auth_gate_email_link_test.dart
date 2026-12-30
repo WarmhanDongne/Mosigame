@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/screens/register_screen.dart';
 import 'package:project00/platform/auth/models/onboarding_state.dart';
 import 'package:project00/platform/auth/services/pending_email_store.dart';
@@ -10,11 +11,14 @@ import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/phone_view.dart';
+
 void main() {
   for (final coldStart in [true, false]) {
     testWidgets('이메일 링크 coldStart=$coldStart: 인증 중 로그인 이벤트가 와도 비밀번호로 진행한다', (
       tester,
     ) async {
+      usePhoneView(tester);
       SharedPreferences.setMockInitialValues({
         'auth.firstLaunchGuideSeen': true,
         'auth.pendingEmail': 'tester@example.com',
@@ -24,7 +28,7 @@ void main() {
       final users = StreamController<User?>.broadcast(sync: true);
       final service = _PendingEmailLinkService();
       final link = Uri.parse(
-        'https://ban-pick-simulator.firebaseapp.com/__/auth/links?mode=signIn&oobCode=test',
+        'https://project0000-ec01e.firebaseapp.com/__/auth/links?mode=signIn&oobCode=test',
       );
       await tester.pumpWidget(
         MaterialApp(
@@ -53,7 +57,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('비밀번호 재입력'), findsNWidgets(2));
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(MosiLoadingDots), findsNothing);
       expect(service.calls, 1);
       expect(await PendingEmailStore().read(), isNull);
       expect(tester.takeException(), isNull);
@@ -64,6 +68,7 @@ void main() {
   }
 
   testWidgets('실행 중 이메일 링크는 push된 화면을 닫고 인증 로딩을 보여준다', (tester) async {
+    usePhoneView(tester);
     SharedPreferences.setMockInitialValues({
       'auth.firstLaunchGuideSeen': true,
       'auth.pendingEmail': 'tester@example.com',
@@ -97,7 +102,7 @@ void main() {
 
     emailLinks.add(
       Uri.parse(
-        'https://ban-pick-simulator.firebaseapp.com/__/auth/links'
+        'https://project0000-ec01e.firebaseapp.com/__/auth/links'
         '?mode=signIn&oobCode=test-code',
       ),
     );
@@ -110,7 +115,7 @@ void main() {
 
     expect(find.text('cover'), findsNothing);
     expect(find.byType(RegisterScreen), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(MosiLoadingDots), findsOneWidget);
   });
 }
 

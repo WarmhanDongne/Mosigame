@@ -23,18 +23,6 @@ export const localizedGameNames = Object.freeze({
     "zh-Hans": "最后通牒",
     "zh-Hant": "最後通牒",
   }),
-  mafia: Object.freeze({
-    ko: "마피아",
-    en: "MAFIA",
-    "zh-Hans": "黑手党",
-    "zh-Hant": "黑手黨",
-  }),
-  holdem: Object.freeze({
-    ko: "홀덤",
-    en: "TEXAS HOLD'EM",
-    "zh-Hans": "德州扑克",
-    "zh-Hant": "德州撲克",
-  }),
 });
 
 /** Add locale-specific catalog text while retaining Korean legacy fields. */

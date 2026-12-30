@@ -179,6 +179,8 @@ class _Firestore implements FirebaseFirestore {
 
 class _User implements User {
   @override
+  String get uid => 'terms-test-user';
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

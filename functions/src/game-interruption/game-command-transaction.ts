@@ -2,7 +2,7 @@
 import {randomUUID} from "node:crypto";
 import {Reference} from "firebase-admin/database";
 import {CallableRequest, HttpsError} from "firebase-functions/v2/https";
-import {assertRoomTarget, parseSessionId, recordRoomOperation, roomOperationResult, SessionRoom} from "../room/session-contract.js";
+import {assertRoomTarget, parseSessionId, pruneFinishedGameOperations, recordRoomOperation, roomOperationResult, SessionRoom} from "../room/session-contract.js";
 import {runPrimedTransaction} from "../room/room-transaction.js";
 import {assertControllerSession} from "../room/controller-session.js";
 import {transactionRandomSeed, withTransactionRandom} from "../common/transaction-random.js";
@@ -10,14 +10,6 @@ import {assertRecoveryConnection, RecoveryRoom} from "./recovery-state.js";
 import {finalizeGameMutation} from "./game-mutation.js";
 
 const TRANSPORT_FIELDS = new Set(["controllerSessionId", "connectionId", "connectionSeq", "presenceProtocol"]);
-
-export async function replayGameCommand(ref: Reference, request: CallableRequest<unknown>, kind: string): Promise<Record<string, unknown> | null> {
-  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  const data = request.data as Record<string, unknown>;
-  parseSessionId(data.commandId ?? data.operationId, "명령 ID");
-  const room = (await ref.get()).val() as SessionRoom | null;
-  return replayGameCommandFromRoom(room, request, kind);
-}
 
 /** Reuses a room snapshot already needed for start-game validation. */
 export function replayGameCommandFromRoom(room: SessionRoom | null, request: CallableRequest<unknown>, kind: string): Record<string, unknown> | null {
@@ -81,9 +73,12 @@ export async function runGameCommandTransaction(
     if (!next) return next;
     finalizeGameMutation(next, isStart ? undefined : before, now, newGameId);
     operationResult = response();
+    if (isStart) pruneFinishedGameOperations(next, next.game?.public.gameInstanceId, now);
     if (operationResult && operationResult.success !== false) {
+      // 나가기·끝내기는 판이 없어도 받아들이므로 판 번호로 막을 수 없습니다.
       recordRoomOperation(next, uid, commandId, kind, payload,
-        {status: "applied", response: operationResult}, now);
+        {status: "applied", response: operationResult}, now,
+        mayPause ? undefined : before?.public.gameInstanceId);
     }
     return next;
   });

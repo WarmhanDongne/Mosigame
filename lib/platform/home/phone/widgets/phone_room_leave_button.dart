@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/widgets/platform_components.dart';
 
@@ -19,7 +20,9 @@ class PhoneRoomLeaveButton extends StatelessWidget {
   });
 
   final RoomProvider provider;
-  final VoidCallback onPressed;
+
+  /// 누른 버튼의 화면 영역을 넘깁니다. 확인 팝업이 그 자리에서 퍼집니다.
+  final ValueChanged<Rect?> onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +38,7 @@ class PhoneRoomLeaveButton extends StatelessWidget {
           // 응답 유실 뒤에는 leave intent를 유지하지만 요청 자체는 끝났습니다.
           // 그 상태까지 계속 spinner로 보이면 사용자가 재시도할 수 없습니다.
           loading: provider.isLeaving && provider.isLoading,
-          onPressed: onPressed,
+          onPressed: () => onPressed(mosiOriginOf(context)),
         );
       },
     );

@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [noir_tokens.dart] 는 ELEVEN 시안 A(느와르 카드룸)의 색·간격·반경·테두리·그림자·글꼴 토큰 파일이다.
 //
 // - [Package] : ELEVEN
@@ -75,23 +76,6 @@ abstract final class ElevenNoirColors {
 
   /// 흑 타일 안쪽 1px 선 `color-mix(in srgb,#f7f0e4 45%,transparent)`.
   static const innerLineOnDark = Color(0x73F7F0E4);
-}
-
-/// 자리 배치 화면 펠트 테이블 색(보드 `SeatTableC1-tae6` 테이블 C1 펠트 각인).
-abstract final class ElevenFeltColors {
-  /// 금색 각인 선·리벳 `#c9a24a`.
-  static const gold = Color(0xFFC9A24A);
-
-  /// 펠트 가운데 밝은 쪽 `#3a3632` → `#2a2724` → 가장자리 `#1c1a18`.
-  static const feltLight = Color(0xFF3A3632);
-  static const feltMid = Color(0xFF2A2724);
-  static const feltDark = Color(0xFF1C1A18);
-
-  /// 각인 숫자 `#1f1d1b`.
-  static const engrave = Color(0xFF1F1D1B);
-
-  /// 테이블 아래 그림자 `#0b0b0b`.
-  static const tableShadow = Color(0xFF0B0B0B);
 }
 
 /// 새 UI(v2, #248) 색. docs/design/eleven/v2/README.md 2·3절.
@@ -217,9 +201,12 @@ abstract final class ElevenNoirShadow {
   ];
 
   /// 전적칸: 플레이어 쪽으로만 `-3px 0 0`(A) / `3px 0 0`(B).
-  static List<BoxShadow> historyCell({required bool towardLeft}) => [
+  static List<BoxShadow> historyCell({
+    required bool towardLeft,
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => [
     BoxShadow(
-      color: ElevenNoirColors.ink,
+      color: mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink),
       offset: Offset(towardLeft ? -3 : 3, 0),
     ),
   ];

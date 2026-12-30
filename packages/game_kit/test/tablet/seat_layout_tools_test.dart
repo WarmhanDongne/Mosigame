@@ -68,7 +68,6 @@ void main() {
           initialLayout: layout,
           previousLayout: previousLayout,
           slotPositionsBuilder: slotPositionsBuilder,
-          tableColor: Colors.green,
           showSeatLayoutTools: showSeatLayoutTools,
           edgeMargin: edgeMargin,
           onPrepare: (_) async => false,
@@ -81,9 +80,8 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
-  testWidgets('기본값이면 섞기·모서리 자리 버튼과 기존 여백이 그대로다', (tester) async {
+  testWidgets('기본값이면 모서리 자리 버튼과 기존 여백이 그대로다', (tester) async {
     await pumpEditor(tester);
-    expect(find.text('섞기'), findsOneWidget);
     expect(find.byKey(const Key('seat-layout-mode-toggle')), findsOneWidget);
     final back = tester.getRect(find.byKey(const Key('seat-layout-back')));
     final done = tester.getRect(find.byKey(const Key('seat-layout-done')));
@@ -92,9 +90,8 @@ void main() {
     expect(834 - done.bottom, 28);
   });
 
-  testWidgets('버튼을 숨기면 섞기·모서리 자리 버튼이 없다', (tester) async {
+  testWidgets('버튼을 숨기면 모서리 자리 버튼이 없다', (tester) async {
     await pumpEditor(tester, showSeatLayoutTools: false);
-    expect(find.text('섞기'), findsNothing);
     expect(find.byKey(const Key('seat-layout-mode-toggle')), findsNothing);
     expect(find.byKey(const Key('seat-layout-back')), findsOneWidget);
     expect(find.byKey(const Key('seat-layout-done')), findsOneWidget);

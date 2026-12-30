@@ -396,15 +396,17 @@ class _AppNetworkGuardState extends State<AppNetworkGuard>
               bottom: 0,
               child: Material(
                 type: MaterialType.transparency,
-                child: InkWell(
-                  onTap: canTapToRetry ? _retryFromUserTap : null,
-                  child: MosiConnectionBand(
-                    phase: bandPhase,
-                    trailingReserve: showExit ? _BandExitButton.reserve : 0,
-                    labels: MosiConnectionBandLabels(
-                      lost: bandLabel,
-                      reconnecting: bandLabel,
-                      restored: bandLabel,
+                child: MosiPressSink(
+                  child: InkWell(
+                    onTap: canTapToRetry ? _retryFromUserTap : null,
+                    child: MosiConnectionBand(
+                      phase: bandPhase,
+                      trailingReserve: showExit ? _BandExitButton.reserve : 0,
+                      labels: MosiConnectionBandLabels(
+                        lost: bandLabel,
+                        reconnecting: bandLabel,
+                        restored: bandLabel,
+                      ),
                     ),
                   ),
                 ),

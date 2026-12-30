@@ -15,6 +15,7 @@ import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../support/firebase_test_bootstrap.dart';
+import '../support/phone_view.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -131,6 +132,7 @@ void main() {
   });
 
   testWidgets('앱 재시작의 미인증 계정은 인증 대기로 복원되고 인증 후 프로필로 간다', (tester) async {
+    usePhoneView(tester);
     final users = StreamController<User?>();
     addTearDown(users.close);
     final service = _Service();

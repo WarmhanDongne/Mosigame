@@ -9,6 +9,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -52,12 +53,26 @@ class ElevenNoirIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
-    child: CustomPaint(painter: _IconPainter(kind, strokeWidth, color)),
+    child: CustomPaint(
+      painter: _IconPainter(
+        kind,
+        strokeWidth,
+        color,
+        mosiTheme: MosiColorTheme.of(context),
+      ),
+    ),
   );
 }
 
 class _IconPainter extends CustomPainter {
-  const _IconPainter(this.kind, this.strokeWidth, this.color);
+  final MosiColorTheme mosiTheme;
+
+  const _IconPainter(
+    this.kind,
+    this.strokeWidth,
+    this.color, {
+    this.mosiTheme = MosiColorTheme.base,
+  });
 
   final ElevenNoirIconKind kind;
   final double strokeWidth;
@@ -69,7 +84,7 @@ class _IconPainter extends CustomPainter {
     final scale = size.width / 24;
     canvas.scale(scale);
     final paint = Paint()
-      ..color = color
+      ..color = mosiTheme.resolve(color)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth / scale
       ..strokeCap = StrokeCap.round
@@ -158,7 +173,8 @@ class _IconPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_IconPainter oldDelegate) =>
-      kind != oldDelegate.kind ||
-      strokeWidth != oldDelegate.strokeWidth ||
-      color != oldDelegate.color;
+      oldDelegate.mosiTheme != mosiTheme ||
+      (kind != oldDelegate.kind ||
+          strokeWidth != oldDelegate.strokeWidth ||
+          color != oldDelegate.color);
 }

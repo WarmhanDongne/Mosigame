@@ -48,10 +48,6 @@ class $AssetsGamesFinalCallAnimationsGen {
 class $AssetsGamesFinalCallImagesGen {
   const $AssetsGamesFinalCallImagesGen();
 
-  /// Directory path: assets/games/final_call/images/layout
-  $AssetsGamesFinalCallImagesLayoutGen get layout =>
-      const $AssetsGamesFinalCallImagesLayoutGen();
-
   /// Directory path: assets/games/final_call/images/modal
   $AssetsGamesFinalCallImagesModalGen get modal =>
       const $AssetsGamesFinalCallImagesModalGen();
@@ -67,6 +63,10 @@ class $AssetsGamesFinalCallSoundsGen {
   /// File path: assets/games/final_call/sounds/background.m4a
   String get background =>
       'packages/game_final_call/assets/games/final_call/sounds/background.m4a';
+
+  /// File path: assets/games/final_call/sounds/four_card.mp3
+  String get fourCard =>
+      'packages/game_final_call/assets/games/final_call/sounds/four_card.mp3';
 
   /// File path: assets/games/final_call/sounds/heartbreak.mp3
   String get heartbreak =>
@@ -96,6 +96,7 @@ class $AssetsGamesFinalCallSoundsGen {
   List<String> get values => [
     aGitkeep,
     background,
+    fourCard,
     heartbreak,
     voiceCall,
     voiceDraw,
@@ -103,21 +104,6 @@ class $AssetsGamesFinalCallSoundsGen {
     voiceWinRed,
     win,
   ];
-}
-
-class $AssetsGamesFinalCallImagesLayoutGen {
-  const $AssetsGamesFinalCallImagesLayoutGen();
-
-  /// File path: assets/games/final_call/images/layout/chair.png
-  AssetGenImage get chair =>
-      const AssetGenImage('assets/games/final_call/images/layout/chair.png');
-
-  /// File path: assets/games/final_call/images/layout/table.png
-  AssetGenImage get table =>
-      const AssetGenImage('assets/games/final_call/images/layout/table.png');
-
-  /// List of all assets
-  List<AssetGenImage> get values => [chair, table];
 }
 
 class $AssetsGamesFinalCallImagesModalGen {

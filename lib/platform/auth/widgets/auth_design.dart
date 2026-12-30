@@ -1,9 +1,14 @@
+import 'package:project00/platform/theme/platform_input_style.dart';
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:project00/platform/theme/special_day_theme_widgets.dart';
 
 //=======================로그인·회원가입 시안 부품==============================
 // 시안(로그인 · 회원가입): 태블릿은 왼쪽 보라 그림 + 오른쪽 흰 카드, 휴대폰은
@@ -41,8 +46,9 @@ class MosiAuthScaffold extends StatelessWidget {
     if (context.dependOnInheritedWidgetOfExactType<_AuthShellScope>() != null) {
       return child;
     }
+    final textColor = MosiColors.resolve(context, MosiColors.navy);
     final card = DefaultTextStyle(
-      style: MosiFonts.sans(color: MosiColors.navy),
+      style: MosiFonts.sans(color: textColor),
       child: _AuthShellScope(child: child),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -53,157 +59,174 @@ class MosiAuthScaffold extends StatelessWidget {
   }
 
   Widget _buildBody(BuildContext context, Widget card) {
+    final brand = MosiColors.resolve(context, MosiColors.violet);
+    final seasonal = SpecialDayThemeScope.of(context).enabled;
+    final surface = MosiColors.resolve(context, MosiColors.white);
+    final border = MosiColors.resolve(context, MosiColors.ink);
+    final onBrand = MosiColors.resolve(context, MosiColors.white);
     if (isTabletLayout(context)) {
       final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
       final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
       return Scaffold(
-        backgroundColor: MosiColors.violet,
+        backgroundColor: seasonal ? Colors.transparent : brand,
         // Keep the hero and card anchored when iPad's input accessory appears.
         // Only the form's scroll viewport yields to an overlapping keyboard.
         resizeToAvoidBottomInset: false,
-        body: SafeArea(
-          maintainBottomViewPadding: true,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final showHero = constraints.maxWidth >= 900;
-              return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 64,
-                  vertical: 32,
-                ),
-                child: Row(
-                  children: [
-                    if (showHero) ...[
-                      Expanded(
+        body: SeasonalScene(
+          scene: 'auth',
+          child: SafeArea(
+            maintainBottomViewPadding: true,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final showHero = constraints.maxWidth >= 900;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 64,
+                    vertical: 32,
+                  ),
+                  child: Row(
+                    children: [
+                      if (showHero) ...[
+                        Expanded(
+                          child: _AuthEntrancePiece(
+                            enabled: entrance,
+                            start: 0,
+                            end: 0.7,
+                            offset: const Offset(-28, 0),
+                            scaleFrom: 0.96,
+                            child: const _TabletHero(),
+                          ),
+                        ),
+                        const SizedBox(width: 56),
+                      ] else
+                        const Spacer(),
+                      SizedBox(
+                        width: 440,
                         child: _AuthEntrancePiece(
                           enabled: entrance,
-                          start: 0,
-                          end: 0.7,
-                          offset: const Offset(-28, 0),
-                          scaleFrom: 0.96,
-                          child: const _TabletHero(),
-                        ),
-                      ),
-                      const SizedBox(width: 56),
-                    ] else
-                      const Spacer(),
-                    SizedBox(
-                      width: 440,
-                      child: _AuthEntrancePiece(
-                        enabled: entrance,
-                        start: 0.15,
-                        end: 0.75,
-                        offset: const Offset(70, 0),
-                        child: LayoutBuilder(
-                          builder: (context, formConstraints) {
-                            final overlap = (keyboardInset - safeBottom - 32)
-                                .clamp(0.0, formConstraints.maxHeight);
-                            return Padding(
-                              padding: EdgeInsets.only(bottom: overlap),
-                              child: SingleChildScrollView(
-                                padding: const EdgeInsets.only(
-                                  right: 12,
-                                  bottom: 12,
-                                ),
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    minHeight: math.max(
-                                      0,
-                                      formConstraints.maxHeight - 12,
-                                    ),
+                          start: 0.15,
+                          end: 0.75,
+                          offset: const Offset(70, 0),
+                          child: LayoutBuilder(
+                            builder: (context, formConstraints) {
+                              final overlap = (keyboardInset - safeBottom - 32)
+                                  .clamp(0.0, formConstraints.maxHeight);
+                              return Padding(
+                                padding: EdgeInsets.only(bottom: overlap),
+                                child: SingleChildScrollView(
+                                  padding: const EdgeInsets.only(
+                                    right: 12,
+                                    bottom: 12,
                                   ),
-                                  child: Center(
-                                    child: MosiBox(
-                                      padding: const EdgeInsets.all(32),
-                                      radius: 12,
-                                      shadowOffset: 12,
-                                      child: card,
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      minHeight: math.max(
+                                        0,
+                                        formConstraints.maxHeight - 12,
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: MosiBox(
+                                        padding: const EdgeInsets.all(32),
+                                        radius: 12,
+                                        shadowOffset: 12,
+                                        child: card,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                    if (!showHero) const Spacer(),
-                  ],
-                ),
-              );
-            },
+                      if (!showHero) const Spacer(),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       );
     }
     return Scaffold(
-      backgroundColor: MosiColors.violet,
-      body: Column(
-        children: [
-          _AuthEntrancePiece(
-            enabled: entrance,
-            start: 0,
-            end: 0.45,
-            offset: const Offset(0, -16),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(24, showTagline ? 30 : 20, 24, 24),
-                child: Column(
-                  children: [
-                    const MosiLogo(markSize: 40),
-                    if (showTagline) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        GameLocale.select(
-                          ko: '모이면 시작하는 게임',
-                          en: 'Games begin when everyone gathers',
-                          zhHans: '人齐即开玩的游戏',
-                          zhHant: '人齊即開玩的遊戲',
+      backgroundColor: seasonal ? Colors.transparent : brand,
+      body: SeasonalScene(
+        scene: 'auth',
+        phone: true,
+        child: Column(
+          children: [
+            _AuthEntrancePiece(
+              enabled: entrance,
+              start: 0,
+              end: 0.45,
+              offset: const Offset(0, -16),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    showTagline ? 30 : 20,
+                    24,
+                    24,
+                  ),
+                  child: Column(
+                    children: [
+                      const MosiLogo(markSize: 40),
+                      if (showTagline) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          GameLocale.select(
+                            ko: '모이면 시작하는 게임',
+                            en: 'Games begin when everyone gathers',
+                            zhHans: '人齐即开玩的游戏',
+                            zhHant: '人齊即開玩的遊戲',
+                          ),
+                          style: MosiFonts.sans(
+                            size: PlatformUiDimensions.text14,
+                            weight: FontWeight.w600,
+                            color: onBrand,
+                          ),
                         ),
-                        style: MosiFonts.sans(
-                          size: 14,
-                          weight: FontWeight.w600,
-                          color: MosiColors.white,
-                        ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Expanded(
-            child: _AuthEntrancePiece(
-              enabled: entrance,
-              start: 0.1,
-              end: 0.7,
-              offset: const Offset(0, 40),
-              child: Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: MosiColors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-                  border: Border(
-                    top: BorderSide(color: MosiColors.ink, width: 3),
+            Expanded(
+              child: _AuthEntrancePiece(
+                enabled: entrance,
+                start: 0.1,
+                end: 0.7,
+                offset: const Offset(0, 40),
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(26),
+                    ),
+                    border: Border(top: BorderSide(color: border, width: 3)),
                   ),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(22, 34, 22, 28),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: card,
+                  child: SafeArea(
+                    top: false,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(22, 34, 22, 28),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: card,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -275,7 +298,7 @@ class MosiAuthTransition extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
-    const duration = Duration(milliseconds: 240);
+    const duration = MosiMotion.fade;
     return AnimatedSize(
       duration: duration,
       alignment: Alignment.topCenter,
@@ -356,9 +379,12 @@ class _TabletHeroState extends State<_TabletHero>
             zhHant: '人齊即開玩的遊戲',
           ),
           style: MosiFonts.sans(
-            size: 20,
+            size: PlatformUiDimensions.text20,
             weight: FontWeight.w600,
-            color: MosiColors.white,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.white,
+            ),
           ),
         ),
         const SizedBox(height: 18),
@@ -385,12 +411,18 @@ class _TabletHeroState extends State<_TabletHero>
                       Positioned(
                         left: 0,
                         top: 160 + bob(0),
-                        child: const _HeroPhone(
+                        child: _HeroPhone(
                           rotate: -12,
-                          color: MosiColors.lime,
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.lime,
+                          ),
                           child: _HeroCard(
                             label: 'A',
-                            color: MosiColors.red,
+                            color: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.red,
+                            ),
                             rotate: -6,
                           ),
                         ),
@@ -400,27 +432,47 @@ class _TabletHeroState extends State<_TabletHero>
                         top: 6 + bob(0.25),
                         child: _HeroPhone(
                           rotate: 6,
-                          color: MosiColors.sky,
-                          child: _heroChip('CALL', MosiColors.sun, 6),
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.sky,
+                          ),
+                          child: _heroChip(
+                            'CALL',
+                            PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.sun,
+                            ),
+                            6,
+                            mosiTheme: MosiColorTheme.of(context),
+                          ),
                         ),
                       ),
                       Positioned(
                         left: 492,
                         top: 176 + bob(0.5),
-                        child: const _HeroPhone(
+                        child: _HeroPhone(
                           rotate: 10,
-                          color: MosiColors.sun,
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.sun,
+                          ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               _HeroCard(
                                 label: 'Q',
-                                color: MosiColors.ink,
+                                color: PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  MosiColors.ink,
+                                ),
                                 rotate: -10,
                               ),
                               _HeroCard(
                                 label: 'K',
-                                color: MosiColors.red,
+                                color: PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  MosiColors.red,
+                                ),
                                 rotate: 8,
                               ),
                             ],
@@ -432,8 +484,19 @@ class _TabletHeroState extends State<_TabletHero>
                         top: 356 + bob(0.75),
                         child: _HeroPhone(
                           rotate: -5,
-                          color: MosiColors.coral,
-                          child: _heroChip('LIAR!', MosiColors.white, 999),
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.coral,
+                          ),
+                          child: _heroChip(
+                            'LIAR!',
+                            PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.white,
+                            ),
+                            999,
+                            mosiTheme: MosiColorTheme.of(context),
+                          ),
                         ),
                       ),
                       Positioned(
@@ -456,14 +519,28 @@ class _TabletHeroState extends State<_TabletHero>
   }
 }
 
-Widget _heroChip(String label, Color color, double radius) => Container(
+Widget _heroChip(
+  String label,
+  Color color,
+  double radius, {
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
   decoration: BoxDecoration(
     color: color,
     borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: MosiColors.ink, width: 2),
+    border: Border.all(
+      color: PlatformPaints.resolve(mosiTheme, MosiColors.ink),
+      width: 2,
+    ),
   ),
-  child: Text(label, style: MosiFonts.grotesk(size: 12, color: MosiColors.ink)),
+  child: Text(
+    label,
+    style: MosiFonts.grotesk(
+      size: PlatformUiDimensions.text12,
+      color: PlatformPaints.resolve(mosiTheme, MosiColors.ink),
+    ),
+  ),
 );
 
 class _HeroTablet extends StatelessWidget {
@@ -476,21 +553,36 @@ class _HeroTablet extends StatelessWidget {
       height: 270,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: MosiColors.ink,
+        color: PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          MosiColors.ink,
+        ),
         borderRadius: BorderRadius.circular(22),
-        boxShadow: const [
-          BoxShadow(color: MosiColors.navy, offset: Offset(10, 10)),
+        boxShadow: [
+          BoxShadow(
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.navy,
+            ),
+            offset: PlatformUiEffects.shadow10x10,
+          ),
         ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: ColoredBox(
-          color: MosiColors.green,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.green,
+          ),
           child: Stack(
             children: [
               Center(
                 child: MosiDashedBorder(
-                  color: const Color(0x59FFFFFF),
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.whiteAlpha59,
+                  ),
                   radius: 70,
                   strokeWidth: 3,
                   child: const SizedBox(width: 240, height: 140),
@@ -506,13 +598,28 @@ class _HeroTablet extends StatelessWidget {
                     height: 74,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: MosiColors.white,
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.white,
+                      ),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: MosiColors.ink, width: 3),
+                      border: Border.all(
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.ink,
+                        ),
+                        width: 3,
+                      ),
                     ),
                     child: Text(
                       '7',
-                      style: MosiFonts.grotesk(size: 24, color: MosiColors.red),
+                      style: MosiFonts.grotesk(
+                        size: PlatformUiDimensions.text24,
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.red,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -527,11 +634,25 @@ class _HeroTablet extends StatelessWidget {
                     height: 74,
                     padding: const EdgeInsets.all(5),
                     decoration: BoxDecoration(
-                      color: MosiColors.white,
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.white,
+                      ),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: MosiColors.ink, width: 3),
+                      border: Border.all(
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.ink,
+                        ),
+                        width: 3,
+                      ),
                     ),
-                    child: Container(color: MosiColors.sky),
+                    child: Container(
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.sky,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -544,11 +665,26 @@ class _HeroTablet extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: MosiColors.sun,
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.sun,
+                      ),
                       borderRadius: BorderRadius.circular(7),
-                      border: Border.all(color: MosiColors.ink, width: 2.5),
+                      border: Border.all(
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.ink,
+                        ),
+                        width: 2.5,
+                      ),
                     ),
-                    child: const _Pips(color: MosiColors.ink, diagonal: true),
+                    child: _Pips(
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.ink,
+                      ),
+                      diagonal: true,
+                    ),
                   ),
                 ),
               ),
@@ -580,10 +716,19 @@ class _HeroPhone extends StatelessWidget {
         height: 136,
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
         decoration: BoxDecoration(
-          color: MosiColors.ink,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.ink,
+          ),
           borderRadius: BorderRadius.circular(14),
-          boxShadow: const [
-            BoxShadow(color: MosiColors.navy, offset: Offset(5, 5)),
+          boxShadow: [
+            BoxShadow(
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.navy,
+              ),
+              offset: PlatformUiEffects.shadow5x5,
+            ),
           ],
         ),
         child: Container(
@@ -619,11 +764,26 @@ class _HeroCard extends StatelessWidget {
         height: 36,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: MosiColors.white,
+          color: PlatformPaints.resolve(
+            MosiColorTheme.of(context),
+            MosiColors.white,
+          ),
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: MosiColors.ink, width: 2),
+          border: Border.all(
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.ink,
+            ),
+            width: 2,
+          ),
         ),
-        child: Text(label, style: MosiFonts.grotesk(size: 15, color: color)),
+        child: Text(
+          label,
+          style: MosiFonts.grotesk(
+            size: PlatformUiDimensions.text15,
+            color: color,
+          ),
+        ),
       ),
     );
   }
@@ -646,7 +806,10 @@ class _HeroDie extends StatelessWidget {
               width: 37,
               height: 37,
               decoration: BoxDecoration(
-                color: MosiColors.navy,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.navy,
+                ),
                 borderRadius: BorderRadius.circular(7),
               ),
             ),
@@ -658,11 +821,26 @@ class _HeroDie extends StatelessWidget {
               width: 37,
               height: 37,
               decoration: BoxDecoration(
-                color: MosiColors.white,
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.white,
+                ),
                 borderRadius: BorderRadius.circular(7),
-                border: Border.all(color: MosiColors.ink, width: 2),
+                border: Border.all(
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.ink,
+                  ),
+                  width: 2,
+                ),
               ),
-              child: const _Pips(color: MosiColors.red, diagonal: false),
+              child: _Pips(
+                color: PlatformPaints.resolve(
+                  MosiColorTheme.of(context),
+                  MosiColors.red,
+                ),
+                diagonal: false,
+              ),
             ),
           ),
         ],
@@ -750,13 +928,25 @@ class MosiAuthHeader extends StatelessWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: MosiColors.white,
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.white,
+                        ),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: MosiColors.navy, width: 2),
+                        border: Border.all(
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.navy,
+                          ),
+                          width: 2,
+                        ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.chevron_left_rounded,
-                        color: MosiColors.navy,
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.navy,
+                        ),
                         size: 26,
                       ),
                     ),
@@ -772,7 +962,10 @@ class MosiAuthHeader extends StatelessWidget {
                 style: MosiFonts.sans(
                   size: titleSize,
                   weight: FontWeight.w700,
-                  color: MosiColors.navy,
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.navy,
+                  ),
                   letterSpacing: -1,
                 ),
               ),
@@ -790,29 +983,50 @@ class MosiAuthHeader extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
+                        duration: MosiMotion.state,
                         height: 8,
                         decoration: BoxDecoration(
                           color: i < stepIndex!
-                              ? MosiColors.navy
+                              ? PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  MosiColors.navy,
+                                )
                               : i == stepIndex
-                              ? MosiColors.lime
-                              : MosiColors.white,
+                              ? PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  MosiColors.lime,
+                                )
+                              : PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  MosiColors.white,
+                                ),
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: MosiColors.navy, width: 2),
+                          border: Border.all(
+                            color: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              MosiColors.navy,
+                            ),
+                            width: 2,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         label.localized,
                         style: MosiFonts.sans(
-                          size: 12,
+                          size: PlatformUiDimensions.text12,
                           weight: i == stepIndex
                               ? FontWeight.w700
                               : FontWeight.w400,
                           color: i <= stepIndex!
-                              ? MosiColors.navy
-                              : const Color(0xFF8C8AA8),
+                              ? PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  MosiColors.navy,
+                                )
+                              : PlatformPaints.resolve(
+                                  MosiColorTheme.of(context),
+                                  PlatformPaints.muted,
+                                ),
                         ),
                       ),
                     ],
@@ -853,17 +1067,23 @@ class MosiLabeledField extends StatelessWidget {
               if (hint != null)
                 TextSpan(
                   text: ' · $hint',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w400,
-                    color: Color(0xFF8C8AA8),
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      PlatformPaints.muted,
+                    ),
                   ),
                 ),
             ],
           ),
           style: MosiFonts.sans(
-            size: 13,
+            size: PlatformUiDimensions.text13,
             weight: FontWeight.w700,
-            color: MosiColors.navy,
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              MosiColors.navy,
+            ),
           ),
         ),
         const SizedBox(height: 6),
@@ -873,8 +1093,12 @@ class MosiLabeledField extends StatelessWidget {
   }
 }
 
-TextStyle mosiFieldTextStyle() =>
-    MosiFonts.sans(size: 16, color: MosiColors.navy);
+TextStyle mosiFieldTextStyle({
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) => MosiFonts.sans(
+  size: PlatformUiDimensions.text16,
+  color: PlatformPaints.resolve(mosiTheme, MosiColors.navy),
+);
 
 /// 이메일 아이디 + '@도메인' 단추. 단추를 누르면 도메인을 고르거나 직접 입력합니다.
 class MosiEmailField extends StatelessWidget {
@@ -925,8 +1149,13 @@ class MosiEmailField extends StatelessWidget {
                   keyboardType: TextInputType.emailAddress,
                   autocorrect: false,
                   textAlignVertical: TextAlignVertical.center,
-                  style: mosiFieldTextStyle(),
-                  decoration: mosiInputDecoration(hintText: '이메일'.localized),
+                  style: mosiFieldTextStyle(
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
+                  decoration: platformInputDecoration(
+                    context,
+                    hintText: '이메일'.localized,
+                  ),
                 ),
               ),
               if (hasDomain) ...[
@@ -942,10 +1171,19 @@ class MosiEmailField extends StatelessWidget {
                     offset: const Offset(0, 6),
                     constraints: BoxConstraints.tightFor(width: domainWidth),
                     onSelected: onDomainChanged,
-                    color: MosiColors.cream,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.cream,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
-                      side: const BorderSide(color: MosiColors.navy, width: 2),
+                      side: BorderSide(
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.navy,
+                        ),
+                        width: 2,
+                      ),
                     ),
                     itemBuilder: (context) => [
                       for (final domain in [..._domains, 'custom'])
@@ -954,14 +1192,17 @@ class MosiEmailField extends StatelessWidget {
                           child: Text(
                             domain == 'custom' ? '직접 입력'.localized : '@$domain',
                             style: MosiFonts.sans(
-                              size: 14,
+                              size: PlatformUiDimensions.text14,
                               weight:
                                   (isCustomDomain
                                       ? domain == 'custom'
                                       : domain == emailDomain)
                                   ? FontWeight.w700
                                   : FontWeight.w400,
-                              color: MosiColors.navy,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                MosiColors.navy,
+                              ),
                             ),
                           ),
                         ),
@@ -976,22 +1217,27 @@ class MosiEmailField extends StatelessWidget {
                               keyboardType: TextInputType.emailAddress,
                               autocorrect: false,
                               textAlignVertical: TextAlignVertical.center,
-                              style: mosiFieldTextStyle(),
+                              style: mosiFieldTextStyle(
+                                mosiTheme: MosiColorTheme.of(context),
+                              ),
                               decoration:
-                                  mosiInputDecoration(
+                                  platformInputDecoration(
+                                    context,
                                     hintText: '직접 입력'.localized,
-                                    suffix: IconButton(
-                                      tooltip: '도메인 목록'.localized,
-                                      onPressed: enabled
-                                          ? () => buttonContext
-                                                .findAncestorStateOfType<
-                                                  PopupMenuButtonState<String>
-                                                >()!
-                                                .showButtonMenu()
-                                          : null,
-                                      icon: const Icon(
-                                        Icons.expand_more_rounded,
-                                        size: 20,
+                                    suffix: MosiPressSink(
+                                      child: IconButton(
+                                        tooltip: '도메인 목록'.localized,
+                                        onPressed: enabled
+                                            ? () => buttonContext
+                                                  .findAncestorStateOfType<
+                                                    PopupMenuButtonState<String>
+                                                  >()!
+                                                  .showButtonMenu()
+                                            : null,
+                                        icon: const Icon(
+                                          Icons.expand_more_rounded,
+                                          size: 20,
+                                        ),
                                       ),
                                     ),
                                   ).copyWith(
@@ -1007,12 +1253,21 @@ class MosiEmailField extends StatelessWidget {
                             alignment: Alignment.center,
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
-                              color: MosiColors.cream,
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                MosiColors.cream,
+                              ),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: enabled
-                                    ? MosiColors.navy
-                                    : MosiColors.navyFaint,
+                                    ? PlatformPaints.resolve(
+                                        MosiColorTheme.of(context),
+                                        MosiColors.navy,
+                                      )
+                                    : PlatformPaints.resolve(
+                                        MosiColorTheme.of(context),
+                                        MosiColors.navyFaint,
+                                      ),
                                 width: 2,
                               ),
                             ),
@@ -1024,19 +1279,28 @@ class MosiEmailField extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: MosiFonts.sans(
-                                      size: 14,
+                                      size: PlatformUiDimensions.text14,
                                       weight: FontWeight.w700,
                                       color: enabled
-                                          ? MosiColors.navy
-                                          : MosiColors.navyDim,
+                                          ? PlatformPaints.resolve(
+                                              MosiColorTheme.of(context),
+                                              MosiColors.navy,
+                                            )
+                                          : PlatformPaints.resolve(
+                                              MosiColorTheme.of(context),
+                                              MosiColors.navyDim,
+                                            ),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                const Icon(
+                                Icon(
                                   Icons.expand_more_rounded,
                                   size: 16,
-                                  color: MosiColors.navy,
+                                  color: PlatformPaints.resolve(
+                                    MosiColorTheme.of(context),
+                                    MosiColors.navy,
+                                  ),
                                 ),
                               ],
                             ),
@@ -1075,21 +1339,36 @@ class MosiNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, border, fg, icon) = switch (tone) {
       MosiNoticeTone.error => (
-        const Color(0xFFFDE7EA),
-        MosiColors.red,
-        const Color(0xFFA82E40),
+        PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          PlatformPaints.authDangerSoft,
+        ),
+        PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.red),
+        PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          PlatformPaints.authDanger,
+        ),
         Icons.error_outline_rounded,
       ),
       MosiNoticeTone.success => (
-        const Color(0xFFEAF6DA),
-        const Color(0xFF4C8A1E),
-        const Color(0xFF2F5E10),
+        PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          PlatformPaints.authSuccessSoft,
+        ),
+        PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          PlatformPaints.authSuccess,
+        ),
+        PlatformPaints.resolve(
+          MosiColorTheme.of(context),
+          PlatformPaints.authSuccessText,
+        ),
         Icons.check_rounded,
       ),
       MosiNoticeTone.info => (
-        MosiColors.cream,
-        MosiColors.navy,
-        MosiColors.navy,
+        PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.cream),
+        PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.navy),
+        PlatformPaints.resolve(MosiColorTheme.of(context), MosiColors.navy),
         Icons.info_outline_rounded,
       ),
     };
@@ -1112,7 +1391,7 @@ class MosiNotice extends StatelessWidget {
                 message,
                 maxLines: 5,
                 style: MosiFonts.sans(
-                  size: 13,
+                  size: PlatformUiDimensions.text13,
                   weight: FontWeight.w600,
                   color: fg,
                 ),
@@ -1133,15 +1412,37 @@ class MosiOrDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Expanded(child: Divider(color: Color(0xFFE4E1EE), thickness: 2)),
+        Expanded(
+          child: Divider(
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              PlatformPaints.divider,
+            ),
+            thickness: 2,
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             '또는'.localized,
-            style: MosiFonts.sans(size: 13, color: const Color(0xFF8C8AA8)),
+            style: MosiFonts.sans(
+              size: PlatformUiDimensions.text13,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                PlatformPaints.muted,
+              ),
+            ),
           ),
         ),
-        const Expanded(child: Divider(color: Color(0xFFE4E1EE), thickness: 2)),
+        Expanded(
+          child: Divider(
+            color: PlatformPaints.resolve(
+              MosiColorTheme.of(context),
+              PlatformPaints.divider,
+            ),
+            thickness: 2,
+          ),
+        ),
       ],
     );
   }
@@ -1169,9 +1470,12 @@ Future<bool?> showMosiLeaveDialog(
             title,
             maxLines: 2,
             style: MosiFonts.sans(
-              size: 18,
+              size: PlatformUiDimensions.text18,
               weight: FontWeight.w700,
-              color: MosiColors.navy,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.navy,
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -1179,8 +1483,11 @@ Future<bool?> showMosiLeaveDialog(
             message,
             maxLines: 5,
             style: MosiFonts.sans(
-              size: 13,
-              color: MosiColors.muted,
+              size: PlatformUiDimensions.text13,
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                MosiColors.muted,
+              ),
               height: 1.5,
             ),
           ),
@@ -1190,9 +1497,9 @@ Future<bool?> showMosiLeaveDialog(
               Expanded(
                 child: MosiButton(
                   label: '계속하기'.localized,
-                  height: 46,
-                  fontSize: 14,
-                  borderWidth: 2,
+                  height: PlatformUiDimensions.buttonHeight46,
+                  fontSize: PlatformUiDimensions.buttonFontSize14,
+                  borderWidth: PlatformUiDimensions.buttonBorderWidth2,
                   expand: true,
                   onPressed: () => Navigator.of(dialogContext).pop(false),
                 ),
@@ -1201,11 +1508,17 @@ Future<bool?> showMosiLeaveDialog(
               Expanded(
                 child: MosiButton(
                   label: '중단하기'.localized,
-                  background: MosiColors.white,
-                  foreground: const Color(0xFFA82E40),
-                  height: 46,
-                  fontSize: 14,
-                  borderWidth: 2,
+                  background: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    MosiColors.white,
+                  ),
+                  foreground: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.authDanger,
+                  ),
+                  height: PlatformUiDimensions.buttonHeight46,
+                  fontSize: PlatformUiDimensions.buttonFontSize14,
+                  borderWidth: PlatformUiDimensions.buttonBorderWidth2,
                   expand: true,
                   onPressed: () => Navigator.of(dialogContext).pop(true),
                 ),

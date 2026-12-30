@@ -14,7 +14,7 @@ enum GameAccessType {
 }
 
 /// 앱에 포함되어 누구나 플레이할 수 있는 게임입니다.
-const bundledFreeGameIds = {'liars_poker', 'final_call', 'holdem'};
+const bundledFreeGameIds = {'liars_poker', 'final_call'};
 
 class GameInfo implements GameRoomMetadata {
   const GameInfo({
@@ -93,6 +93,7 @@ class GameInfo implements GameRoomMetadata {
     );
   }
 
+  @override
   final String id;
   @override
   final String name;

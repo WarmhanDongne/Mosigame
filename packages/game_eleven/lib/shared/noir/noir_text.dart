@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [noir_text.dart] 는 ELEVEN 시안 A의 글자 스타일을 모아 두는 파일이다.
 //
 // - [Package] : ELEVEN
@@ -63,8 +64,13 @@ abstract final class ElevenNoirText {
       body(22, weight: FontWeight.w700, color: color);
 
   /// 최종 헤더 숫자 fhNum 84/700 자간 2.
-  static TextStyle finalNumber() =>
-      number(84, color: ElevenNoirColors.cream, letterSpacing: 2);
+  static TextStyle finalNumber({
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => number(
+    84,
+    color: mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
+    letterSpacing: 2,
+  );
 
   /// 상태 pill 26/900 (T09 30, T10 28, T13 계열 26).
   static TextStyle pill({
@@ -73,17 +79,25 @@ abstract final class ElevenNoirText {
   }) => body(size, weight: FontWeight.w900, color: color);
 
   /// 태블릿 버튼 22/900.
-  static TextStyle tabletButton() =>
-      body(22, weight: FontWeight.w900, color: ElevenNoirColors.cream);
+  static TextStyle tabletButton({
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => body(
+    22,
+    weight: FontWeight.w900,
+    color: mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
+  );
 
   /// `+1` 배지 20/900.
   static TextStyle plusBadge() => body(20, weight: FontWeight.w900);
 
   /// 선 배지 15/900 (전적행 12).
-  static TextStyle firstBadge({bool inHistoryRow = false}) => body(
+  static TextStyle firstBadge({
+    bool inHistoryRow = false,
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => body(
     inHistoryRow ? 12 : 15,
     weight: FontWeight.w900,
-    color: ElevenNoirColors.cream,
+    color: mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
   );
 
   // ---------------------------------------------------------------------------
@@ -101,19 +115,35 @@ abstract final class ElevenNoirText {
   static TextStyle avatar() => body(16, weight: FontWeight.w900);
 
   /// 태그 13/700 (크림 글자, 잉크 바탕은 위젯이 그린다).
-  static TextStyle tag() =>
-      body(13, weight: FontWeight.w700, color: ElevenNoirColors.cream);
+  static TextStyle tag({MosiColorTheme mosiTheme = MosiColorTheme.base}) =>
+      body(
+        13,
+        weight: FontWeight.w700,
+        color: mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
+      );
 
   /// 안내 카드 제목 34/900, line-height 1.2.
   static TextStyle guideTitle() =>
       body(34, weight: FontWeight.w900, height: 1.2);
 
   /// 안내 카드 본문 19, line-height 1.35.
-  static TextStyle guideBody() =>
-      body(19, color: ElevenNoirColors.mutedText, height: 1.35);
+  static TextStyle guideBody({
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => body(
+    19,
+    color: mosiTheme.pick(MosiColorRole.textMuted, ElevenNoirColors.mutedText),
+    height: 1.35,
+  );
 
   /// 안내 카드 보조 16.
-  static TextStyle guideSub() => body(16, color: ElevenNoirColors.mutedText);
+  static TextStyle guideSub({MosiColorTheme mosiTheme = MosiColorTheme.base}) =>
+      body(
+        16,
+        color: mosiTheme.pick(
+          MosiColorRole.textMuted,
+          ElevenNoirColors.mutedText,
+        ),
+      );
 
   /// 패널 라벨 13/700.
   static TextStyle panelLabel({Color color = ElevenNoirColors.mutedText}) =>
@@ -123,30 +153,62 @@ abstract final class ElevenNoirText {
   static TextStyle panelValue() => body(22, weight: FontWeight.w900);
 
   /// 작은 안내 12.
-  static TextStyle small() => body(12, color: ElevenNoirColors.mutedText);
+  static TextStyle small({MosiColorTheme mosiTheme = MosiColorTheme.base}) =>
+      body(
+        12,
+        color: mosiTheme.pick(
+          MosiColorRole.textMuted,
+          ElevenNoirColors.mutedText,
+        ),
+      );
 
   /// 제출 버튼 18/900 (잠김 15/900 보조 글자색).
-  static TextStyle submitButton({bool locked = false}) => body(
+  static TextStyle submitButton({
+    bool locked = false,
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => body(
     locked ? 15 : 18,
     weight: FontWeight.w900,
-    color: locked ? ElevenNoirColors.mutedText : ElevenNoirColors.cream,
+    color: locked
+        ? mosiTheme.pick(MosiColorRole.textMuted, ElevenNoirColors.mutedText)
+        : mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
   );
 
   /// 대시 상자 15/700.
-  static TextStyle dashedBox() =>
-      body(15, weight: FontWeight.w700, color: ElevenNoirColors.mutedText);
+  static TextStyle dashedBox({
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => body(
+    15,
+    weight: FontWeight.w700,
+    color: mosiTheme.pick(MosiColorRole.textMuted, ElevenNoirColors.mutedText),
+  );
 
   /// 배지(선택·자동 제출·제출 완료) 12/900.
-  static TextStyle badge() =>
-      body(12, weight: FontWeight.w900, color: ElevenNoirColors.cream);
+  static TextStyle badge({MosiColorTheme mosiTheme = MosiColorTheme.base}) =>
+      body(
+        12,
+        weight: FontWeight.w900,
+        color: mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
+      );
 
   /// vs 20/900 (G6 22).
-  static TextStyle versus({double size = 20}) =>
-      body(size, weight: FontWeight.w900, color: ElevenNoirColors.mutedText);
+  static TextStyle versus({
+    double size = 20,
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => body(
+    size,
+    weight: FontWeight.w900,
+    color: mosiTheme.pick(MosiColorRole.textMuted, ElevenNoirColors.mutedText),
+  );
 
   /// 승자 이름 26/900.
-  static TextStyle winnerName() =>
-      body(26, weight: FontWeight.w900, color: ElevenNoirColors.cream);
+  static TextStyle winnerName({
+    MosiColorTheme mosiTheme = MosiColorTheme.base,
+  }) => body(
+    26,
+    weight: FontWeight.w900,
+    color: mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
+  );
 
   /// WINNER 15/900 자간 3.
   static TextStyle winnerLabel() => body(

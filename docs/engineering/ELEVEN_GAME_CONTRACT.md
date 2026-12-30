@@ -120,7 +120,8 @@ roundResult(Rn) ─complete_phase─▶
 | `interruption` | 공통 복구 |
 
 명령 멱등 기록은 `game/server`가 아닌 기존 공통 방 경로 `sessionOperations`에
-`commandId`별 결과로 저장한다. 이 경로도 클라이언트 읽기가 금지된다.
+`commandId`별 결과로 저장한다. 이 경로도 클라이언트 읽기가 금지된다. 끝난 판의 기록은 새 판을
+시작할 때 10분이 지난 것만 지운다.
 
 **누출 금지 값:** 본 게임 실제 숫자, 두 숫자의 합, 판정 유형(`sum20`·`under10`·`atLeast10`),
 공개 전 공용 뽑기 배치. 이 값은 `server` 또는 본인 `private`에만 있고 응답·로그에도 쓰지

@@ -18,10 +18,14 @@ import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_final_call/phone/widgets/game_actions.dart';
 import 'package:game_final_call/phone/widgets/hand_card_stack.dart';
+import 'package:game_final_call/phone/widgets/me_column.dart';
+import 'package:game_final_call/phone/widgets/screen_fit.dart';
+import 'package:game_final_call/phone/widgets/score_bar.dart';
 import 'package:game_final_call/phone/widgets/four_card_call_splash.dart';
 import 'package:game_final_call/phone/widgets/timeout_alarm.dart';
 import 'package:game_kit/phone/animations/control_entry_animation.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -269,38 +273,40 @@ class _FinalCallPhoneGameScreenState extends State<FinalCallPhoneGameScreen>
     if (controller.phase == 'dealing') _resetEntryForNewRound();
     _watchServerTimeout();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final waitingForReveal = !handRevealed;
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            const FinalCallPopBackground(),
-            SafeArea(
-              child: waitingForReveal && regions.showHand
-                  ? FinalCallPhoneHandCardStack(
-                      cards: controller.hand,
-                      isLandscape: true,
-                      isRevealed: false,
-                      selectedCardId: null,
-                      selectedCardIds: const {},
-                      onRevealStarted: onRevealStarted,
-                      onRevealCompleted: _handleRevealCompleted,
-                      onCardSelected: (_) {},
-                      onCardsReordered: controller.reorderHand,
-                      // 태블릿의 자동 분배 후 휴대폰 손패도 바로 펼칩니다.
-                      autoReveal: true,
-                    )
-                  : regions.showHand
-                  ? _buildBoard(context)
-                  : const SizedBox.shrink(),
-            ),
-            // 포카드 CALL이면 최종 조합 제출 없이 바로 정산되므로, 결과가
-            // 태블릿에 펼쳐지는 동안 이 알림으로 무슨 일이 일어났는지 알려 줍니다.
-            FinalCallFourCardCallSplash(controller: controller),
-          ],
-        );
-      },
+    return FinalCallPhoneScaled(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final waitingForReveal = !handRevealed;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              const FinalCallPopBackground(),
+              SafeArea(
+                child: waitingForReveal && regions.showHand
+                    ? FinalCallPhoneHandCardStack(
+                        cards: controller.hand,
+                        isLandscape: true,
+                        isRevealed: false,
+                        selectedCardId: null,
+                        selectedCardIds: const {},
+                        onRevealStarted: onRevealStarted,
+                        onRevealCompleted: _handleRevealCompleted,
+                        onCardSelected: (_) {},
+                        onCardsReordered: controller.reorderHand,
+                        // 태블릿의 자동 분배 후 휴대폰 손패도 바로 펼칩니다.
+                        autoReveal: true,
+                      )
+                    : regions.showHand
+                    ? _buildBoard(context)
+                    : const SizedBox.shrink(),
+              ),
+              // 포카드 CALL이면 최종 조합 제출 없이 바로 정산되므로, 결과가
+              // 태블릿에 펼쳐지는 동안 이 알림으로 무슨 일이 일어났는지 알려 줍니다.
+              FinalCallFourCardCallSplash(controller: controller),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -309,61 +315,89 @@ class _FinalCallPhoneGameScreenState extends State<FinalCallPhoneGameScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth = FinalCallPhoneLayout.cardWidth(constraints.biggest);
-        return Padding(
-          // 상단바 자체는 공용 셸(PhoneGameShell)이 이 자리 위에 겹쳐
-          // 그립니다. 카드 위치가 달라지지 않도록 같은 높이만 비워 둡니다.
-          padding: const EdgeInsets.fromLTRB(
-            FinalCallPhoneLayout.edge,
-            FinalCallPhoneLayout.topBarHeight,
-            FinalCallPhoneLayout.edge,
-            FinalCallPhoneLayout.edge,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _buildLandscapeHand(cardWidth)),
-              const SizedBox(width: FinalCallPhoneLayout.gap),
-              SizedBox(
-                width: FinalCallPhoneLayout.panelWidth,
-                // 상단바보다 살짝 늦게, 큰 버튼답게 떨어지는 heavyDrop
-                // 연출로 조작 패널을 등장시킵니다.
-                child: regions.showActions
-                    ? ControlEntryAnimation(
-                        animation: _controlsEntryController,
-                        style: ControlEntryStyle.heavyDrop,
-                        begin: 0.12,
-                        end: 1,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            FinalCallPhonePanel(child: _buildControl(context)),
-                            // 패널 테두리(4px) 안쪽을 노란 안내로 덮습니다.
-                            Positioned.fill(
-                              child: Padding(
-                                padding: const EdgeInsets.all(4),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(20),
-                                  child: _buildTimeoutAlarm(),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    // 라운드가 바로 끝나 조작 패널이 사라져도 안내는
-                    // 같은 자리에 노란 상자로 남깁니다(덱이 다 떨어진 경우).
-                    : _timeoutAlarm == null
-                    ? const SizedBox.shrink()
-                    : FinalCallPopBox(
-                        color: FinalCallColors.yellow,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(20),
-                          child: _buildTimeoutAlarm(),
-                        ),
-                      ),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              left: FinalCallPhoneLayout.edge,
+              top: FinalCallPhoneLayout.edge,
+              bottom: FinalCallPhoneLayout.edge,
+              width: FinalCallPhoneLayout.meWidth,
+              child: FinalCallMeColumn(controller: controller),
+            ),
+            Padding(
+              // 상단바 자체는 공용 셸(PhoneGameShell)이 이 자리 위에 겹쳐
+              // 그립니다. 카드 위치가 달라지지 않도록 같은 높이만 비워 둡니다.
+              padding: const EdgeInsets.fromLTRB(
+                FinalCallPhoneLayout.edge +
+                    FinalCallPhoneLayout.meWidth +
+                    FinalCallPhoneLayout.gap,
+                FinalCallPhoneLayout.topBarHeight,
+                FinalCallPhoneLayout.edge,
+                FinalCallPhoneLayout.edge,
               ),
-            ],
-          ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Expanded(child: _buildLandscapeHand(cardWidth)),
+                        const SizedBox(height: FinalCallPhoneLayout.scoreGap),
+                        SizedBox(
+                          height: FinalCallPhoneLayout.scoreHeight,
+                          child: FinalCallScoreBar(
+                            controller: controller,
+                            selectedCardId: selectedCardId,
+                            selectedFinalCardIds: selectedFinalCardIds,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: FinalCallPhoneLayout.gap),
+                  SizedBox(
+                    width: FinalCallPhoneLayout.panelWidth,
+                    // 상단바보다 살짝 늦게, 큰 버튼답게 떨어지는 heavyDrop
+                    // 연출로 조작 패널을 등장시킵니다.
+                    child: regions.showActions || _timeoutAlarm == null
+                        ? ControlEntryAnimation(
+                            animation: _controlsEntryController,
+                            style: ControlEntryStyle.heavyDrop,
+                            begin: 0.12,
+                            end: 1,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                FinalCallPhonePanel(
+                                  child: _buildControl(context),
+                                ),
+                                // 패널 테두리(4px) 안쪽을 노란 안내로 덮습니다.
+                                Positioned.fill(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: _buildTimeoutAlarm(),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        // 라운드가 바로 끝나 조작 패널이 사라져도 안내는 같은 자리에 남깁니다.
+                        : FinalCallPopBox(
+                            color: FinalCallColors.yellow,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: _buildTimeoutAlarm(),
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         );
       },
     );
@@ -422,9 +456,6 @@ class _FinalCallPhoneGameScreenState extends State<FinalCallPhoneGameScreen>
           ? FinalCallHandSelectionMode.submit
           : FinalCallHandSelectionMode.replace,
       combinationCardIds: combination?.cardIds ?? const {},
-      combinationLabel: combination == null
-          ? null
-          : FinalCallCopy.combinationEquation(combination),
       // 최고 조합을 먼저 골라 주되, 최종 제출 단계에서는 한 장까지 자유롭게
       // 해제·변경할 수 있습니다.
       selectionEnabled: submitMode
@@ -519,7 +550,11 @@ class _FinalCallActionSeal extends StatelessWidget {
       ),
       excludeSemantics: true,
       child: FinalCallPopBox(
-        color: FinalCallColors.violet,
+        color: context.mosiColor(
+          MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.primary, FinalCallColors.violet),
+        ),
         radius: 20,
         width: 150,
         height: 86,
@@ -528,8 +563,9 @@ class _FinalCallActionSeal extends StatelessWidget {
             label,
             style: finalCallPopText(
               24,
-              color: Colors.white,
-              shadows: finalCallPopOutline(),
+              color: context.mosiColor(MosiColors.white),
+              shadows: finalCallPopOutline(2, MosiColorTheme.of(context)),
+              mosiTheme: MosiColorTheme.of(context),
             ),
           ),
         ),
@@ -585,6 +621,23 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
 
   @override
   Widget build(BuildContext context) {
+    final muted = context.mosiColor(
+      MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
+    );
+    final violet = context.mosiColor(
+      MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.primary, FinalCallColors.violet),
+    );
+    final lilac = context.mosiColor(
+      MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.surface, FinalCallColors.lilac),
+    );
+    final green = context.mosiColor(FinalCallColors.green);
+    final white = context.mosiColor(MosiColors.white);
     final controller = widget.controller;
     final selectedCards = controller.hand
         .where((card) => widget.selectedCardIds.contains(card.id))
@@ -611,7 +664,11 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
       children: [
         Text(
           FinalCallCopy.myScore,
-          style: finalCallPopText(16, color: FinalCallColors.muted),
+          style: finalCallPopText(
+            16,
+            color: muted,
+            mosiTheme: MosiColorTheme.of(context),
+          ),
         ),
         // 선택한 최종 조합의 현재 점수를 즉시 다시 계산해 표시합니다.
         AnimatedSwitcher(
@@ -626,9 +683,10 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
             key: ValueKey(score),
             style: finalCallPopText(
               72,
-              color: FinalCallColors.violet,
+              color: violet,
               height: 1,
-              shadows: finalCallPopOutline(3),
+              shadows: finalCallPopOutline(3, MosiColorTheme.of(context)),
+              mosiTheme: MosiColorTheme.of(context),
             ),
           ),
         ),
@@ -643,19 +701,23 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: finalCallPopText(16),
+          style: finalCallPopText(16, mosiTheme: MosiColorTheme.of(context)),
         ),
         if (isPreset && !submitted) ...[
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: FinalCallColors.lilac,
+              color: lilac,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               FinalCallCopy.presetBest,
-              style: finalCallPopText(12, color: FinalCallColors.muted),
+              style: finalCallPopText(
+                12,
+                color: muted,
+                mosiTheme: MosiColorTheme.of(context),
+              ),
             ),
           ),
         ],
@@ -670,7 +732,7 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
                 )
               : label,
           onPressed: canSubmit ? () => unawaited(_submit()) : null,
-          color: FinalCallColors.green,
+          color: green,
           height: 52,
           borderWidth: 4,
           shadowDepth: 5,
@@ -678,8 +740,9 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
             label,
             style: finalCallPopText(
               22,
-              color: Colors.white,
-              shadows: finalCallPopOutline(),
+              color: white,
+              shadows: finalCallPopOutline(2, MosiColorTheme.of(context)),
+              mosiTheme: MosiColorTheme.of(context),
             ),
           ),
         ),

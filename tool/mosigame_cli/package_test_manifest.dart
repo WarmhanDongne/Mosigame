@@ -4,8 +4,6 @@ const packageTestTargets = <PackageTestTarget>[
   PackageTestTarget('game_kit'),
   PackageTestTarget('game_liars_poker'),
   PackageTestTarget('game_final_call'),
-  PackageTestTarget('game_mafia'),
-  PackageTestTarget('game_holdem'),
   PackageTestTarget('game_yut'),
   PackageTestTarget('game_russian_roulette'),
   PackageTestTarget('game_eleven'),

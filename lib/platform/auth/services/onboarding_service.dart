@@ -1,3 +1,4 @@
+import 'authenticated_callable.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -213,14 +214,19 @@ class OnboardingService {
   Future<void> completeProfile({
     required String nickname,
     String? profileImageUrl,
+    String? profileCharacterId,
     SignupConsents? consents,
   }) async {
     try {
-      await _callAuthenticated('completeOnboardingProfile', {
+      final data = <String, dynamic>{
         'nickname': nickname,
         'profileImageUrl': profileImageUrl,
-        if (consents != null) 'consents': consents.toJson(),
-      });
+      };
+      if (profileCharacterId != null) {
+        data['profileCharacterId'] = profileCharacterId;
+      }
+      if (consents != null) data['consents'] = consents.toJson();
+      await _callAuthenticated('completeOnboardingProfile', data);
     } on FirebaseFunctionsException catch (error) {
       throw AuthServiceException(
         error.code,
@@ -232,19 +238,8 @@ class OnboardingService {
   Future<HttpsCallableResult<T>> _callAuthenticated<T>(
     String name, [
     Map<String, dynamic>? data,
-  ]) async {
-    final user = _auth.currentUser;
-    if (user == null) {
-      throw const AuthServiceException('unauthenticated', '로그인이 필요합니다.');
-    }
-
-    for (var attempt = 0; ; attempt++) {
-      try {
-        if (attempt > 0) await user.getIdToken(true);
-        return await _functions.httpsCallable(name).call<T>(data);
-      } on FirebaseFunctionsException catch (error) {
-        if (error.code != 'unauthenticated' || attempt > 0) rethrow;
-      }
-    }
-  }
+  ]) => AuthenticatedCallable(
+    auth: _auth,
+    functions: _functions,
+  ).call<T>(name, data);
 }

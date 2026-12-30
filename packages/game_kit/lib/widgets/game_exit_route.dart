@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_transitions.dart';
 
-/// The game route remains visible while a patterned diagonal wipe covers it.
-/// The destination appears under the same wipe as it clears in that direction.
-const gameExitTransitionDuration = Duration(milliseconds: 620);
+/// 게임에서 나갈 때도 앱의 기본 화면 이동(대각 와이프)을 씁니다.
+const gameExitTransitionDuration = MosiTransitions.exit;
 
-class GameExitMaterialPageRoute<T> extends MaterialPageRoute<T> {
+/// 게임 화면 route입니다. 들어오고 나갈 때 기본 화면 이동을 씁니다.
+class GameExitMaterialPageRoute<T> extends MosiPageRoute<T> {
   GameExitMaterialPageRoute({required super.builder, super.settings});
 
   /// 게임은 서버 퇴장 처리를 거치는 명시적 종료 동작으로만 닫습니다.
@@ -20,40 +21,24 @@ class GameExitMaterialPageRoute<T> extends MaterialPageRoute<T> {
   /// `Navigator.pop`은 [popDisposition]과 무관하게 그대로 동작합니다.
   @override
   RoutePopDisposition get popDisposition => RoutePopDisposition.doNotPop;
-
-  @override
-  Duration get reverseTransitionDuration => gameExitTransitionDuration;
-
-  @override
-  Widget buildTransitions(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) => _GameExitTransition(
-    animation: animation,
-    regularTransition: super.buildTransitions(
-      context,
-      animation,
-      secondaryAnimation,
-      child,
-    ),
-    child: child,
-  );
 }
 
-/// Keeps the existing instant handoff from seating to the tablet game.
-class GameExitInstantPageRoute<T> extends PageRouteBuilder<T> {
-  GameExitInstantPageRoute({required super.pageBuilder})
-    : super(
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: gameExitTransitionDuration,
-        transitionsBuilder: (_, animation, _, child) => _GameExitTransition(
-          animation: animation,
-          regularTransition: child,
-          child: child,
-        ),
-      );
+/// 자리 배치에서 화면을 다 덮은 게임 표지를 이어받아, 표지가 걷히며 게임이
+/// 드러납니다. 나갈 때는 기본 화면 이동을 씁니다.
+class GameCoverEntryPageRoute<T> extends PageRouteBuilder<T> {
+  /// [cover]는 자리 배치 연출의 마지막 모습과 같은 전체 화면 그림입니다.
+  GameCoverEntryPageRoute({
+    required super.pageBuilder,
+    required WidgetBuilder cover,
+  }) : super(
+         transitionDuration: MosiTransitions.coverLift,
+         reverseTransitionDuration: gameExitTransitionDuration,
+         transitionsBuilder: (context, animation, _, child) => MosiDiagonalWipe(
+           animation: animation,
+           reverseOnly: true,
+           child: _CoverLift(animation: animation, cover: cover, child: child),
+         ),
+       );
 
   @override
   bool get popGestureEnabled => false;
@@ -62,170 +47,38 @@ class GameExitInstantPageRoute<T> extends PageRouteBuilder<T> {
   RoutePopDisposition get popDisposition => RoutePopDisposition.doNotPop;
 }
 
-/// 자리 배치 뒤 한지 창호문이 양옆에서 닫혔다가 열리며 게임을 공개합니다.
-///
-/// 윷놀이 디자인 `입장 연출 4 · 창호문`을 옮겼습니다. 문이 닫히는 동안에는
-/// 자리 배치 화면이 비치고, 닫힌 사이에 게임 화면으로 바뀝니다. 나갈 때는
-/// 다른 게임과 같은 무늬 덮개를 씁니다.
-class GameDoorEntryPageRoute<T> extends PageRouteBuilder<T> {
-  GameDoorEntryPageRoute({required super.pageBuilder})
-    : super(
-        transitionDuration: gameDoorEntryDuration,
-        reverseTransitionDuration: gameExitTransitionDuration,
-        transitionsBuilder: (_, animation, _, child) => _GameExitTransition(
-          animation: animation,
-          regularTransition: _DoorEntry(animation: animation, child: child),
-          child: child,
-        ),
-      );
-
-  @override
-  bool get popGestureEnabled => false;
-
-  @override
-  RoutePopDisposition get popDisposition => RoutePopDisposition.doNotPop;
-}
-
-/// 닫힘 0.84초 + 닫힌 채 1.08초 + 열림 1.08초입니다.
-const gameDoorEntryDuration = Duration(milliseconds: 3000);
-
-class _DoorEntry extends StatelessWidget {
-  const _DoorEntry({required this.animation, required this.child});
+class _CoverLift extends StatelessWidget {
+  const _CoverLift({
+    required this.animation,
+    required this.cover,
+    required this.child,
+  });
 
   final Animation<double> animation;
+  final WidgetBuilder cover;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: animation,
-    builder: (context, _) {
-      if (animation.status == AnimationStatus.completed) return child;
-      final ms = animation.value * gameDoorEntryDuration.inMilliseconds;
-      const curve = Cubic(.6, 0, .3, 1);
-      // 0 = 열림(화면 밖), 1 = 닫힘
-      final closed = ms < 840
-          ? curve.transform(ms / 840)
-          : ms < 1920
-          ? 1.0
-          : 1 - curve.transform(((ms - 1920) / 1080).clamp(0.0, 1.0));
-      // 닫힌 사이(시안 41~45%)에 게임 화면으로 바꿉니다.
-      final showGame = ms >= 1100;
-      return LayoutBuilder(
-        builder: (context, box) {
-          final half = box.maxWidth / 2;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              Opacity(opacity: showGame ? 1 : 0, child: child),
-              Positioned(
-                left: -half * (1 - closed),
-                top: 0,
-                bottom: 0,
-                width: half + 2,
-                child: const IgnorePointer(child: _HanjiDoor(left: true)),
-              ),
-              Positioned(
-                left: half + half * (1 - closed),
-                top: 0,
-                bottom: 0,
-                width: half,
-                child: const IgnorePointer(child: _HanjiDoor(left: false)),
-              ),
-            ],
-          );
-        },
-      );
-    },
+    child: child,
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [
+        // 표지가 사라져도 게임은 같은 자리에 있어 다시 만들어지지 않습니다.
+        child!,
+        if (animation.status == AnimationStatus.forward)
+          // 다 걷히기 전에는 게임을 누를 수 없습니다.
+          AbsorbPointer(
+            child: Opacity(
+              opacity:
+                  1 - MosiTransitions.enterCurve.transform(animation.value),
+              child: cover(context),
+            ),
+          ),
+      ],
+    ),
   );
-}
-
-/// 한지 창호문 한 짝: 크림 한지, 92px 격자 문살, 진갈색 테두리, 금색 고리.
-class _HanjiDoor extends StatelessWidget {
-  const _HanjiDoor({required this.left});
-
-  final bool left;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final unit = box.maxHeight / 1024;
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: const Color(0xFFF4EEDF),
-          border: Border.all(color: const Color(0xFF6B3A12), width: 18 * unit),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CustomPaint(
-              painter: _LatticePainter(unit: unit, left: left),
-            ),
-            // 한지 안쪽 그늘
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  radius: 1.1,
-                  colors: [Color(0x00785028), Color(0x59785028)],
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment(left ? 1 : -1, 0),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8 * unit),
-                child: Container(
-                  width: 30 * unit,
-                  height: 80 * unit,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(15 * unit),
-                    border: Border.all(
-                      color: const Color(0xFFC9A04A),
-                      width: 6 * unit,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    },
-  );
-}
-
-class _LatticePainter extends CustomPainter {
-  const _LatticePainter({required this.unit, required this.left});
-
-  final double unit;
-  final bool left;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bar = Paint()..color = const Color(0xFF8C5A2E);
-    final cell = 100 * unit;
-    final thick = 8 * unit;
-    for (var x = cell - thick; x < size.width; x += cell) {
-      canvas.drawRect(Rect.fromLTWH(x, 0, thick, size.height), bar);
-    }
-    for (var y = cell - thick; y < size.height; y += cell) {
-      canvas.drawRect(Rect.fromLTWH(0, y, size.width, thick), bar);
-    }
-    final band = Paint()..color = const Color(0xFF7A4A22);
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, 18 * unit), band);
-    canvas.drawRect(
-      Rect.fromLTWH(
-        left ? size.width - 18 * unit : 0,
-        0,
-        18 * unit,
-        size.height,
-      ),
-      band,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_LatticePainter old) =>
-      old.unit != unit || old.left != left;
 }
 
 /// 게임 퇴장 때 쓰는 마름모 무늬 대각선 덮개를 [coverage](0~1)만큼 그립니다.
@@ -275,55 +128,6 @@ const Color _gameExitDiamondColor = Color(0x66F7F4EC);
 const Color _gameExitDotColor = Color(0x888A78F8);
 const double _gameExitSpacing = 42;
 const double _gameExitDiamondRadius = 6;
-
-class _GameExitTransition extends StatelessWidget {
-  const _GameExitTransition({
-    required this.animation,
-    required this.regularTransition,
-    required this.child,
-  });
-
-  final Animation<double> animation;
-  final Widget regularTransition;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: animation,
-    builder: (context, _) {
-      if (animation.status != AnimationStatus.reverse) {
-        return regularTransition;
-      }
-
-      final progress = 1 - animation.value;
-      final covering = progress < 0.5;
-      final phaseProgress = covering ? progress * 2 : (progress - 0.5) * 2;
-      final eased = Curves.easeInOutCubic.transform(
-        phaseProgress.clamp(0.0, 1.0),
-      );
-      final coverage = covering ? eased : 1 - eased;
-
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          // The destination route is behind this one. Swap at full coverage so
-          // neither screen changes while the patterned layer is transparent.
-          Opacity(
-            key: const Key('game-exit-old-screen'),
-            opacity: covering ? 1 : 0,
-            child: child,
-          ),
-          IgnorePointer(
-            child: CustomPaint(
-              key: const Key('game-exit-pattern'),
-              painter: _GameExitPatternPainter(coverage),
-            ),
-          ),
-        ],
-      );
-    },
-  );
-}
 
 class _GameExitPatternPainter extends CustomPainter {
   const _GameExitPatternPainter(

@@ -42,7 +42,6 @@ void main() {
             _Player('a', 0),
             _Player('b', 1),
           ]),
-          tableColor: Colors.green,
           tabletMarkerQuarterTurns: quarterTurns,
           onPrepare: (_) async => false,
           onComplete: (_) {},

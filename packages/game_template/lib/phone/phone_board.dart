@@ -26,7 +26,7 @@ abstract final class TemplatePhoneAnnouncements {
 }
 
 /// 연결 → 시작 안내 → 라운드 안내 → 플레이 → 결과/종료.
-/// 마피아는 시작/라운드 안내를 건너뛰며 역할·밤·낮 안내는 진행 화면이 담당합니다.
+/// 시작/라운드 안내가 필요 없는 게임은 건너뛰고 진행 화면이 안내를 담당합니다.
 /// showScreen은 같은 화면 인스턴스를 유지하면서 표시만 제어합니다.
 /// 문구를 끄더라도 셸의 완료 콜백으로 다음 로컬 단계가 열립니다.
 GameFlowConfig<TemplatePhoneStage> buildTemplatePhoneFlowConfig({

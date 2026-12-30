@@ -24,19 +24,27 @@ const _gunArtPivot = 85.0;
 ///
 /// 원점이 총의 회전축이고, 총구는 +x 방향을 봅니다. 실린더 원판(r152) 안에서는
 /// [scale] 0.64입니다.
-void paintRouletteGun(Canvas canvas, {double scale = 0.64, bool shot = false}) {
+void paintRouletteGun(
+  Canvas canvas, {
+  double scale = 0.64,
+  bool shot = false,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) {
   canvas.save();
   canvas.scale(scale * _gunArtScale);
   canvas.translate(-_gunArtPivot, 0);
   paintRouletteGunTopArt(canvas);
-  if (shot) _paintShotLines(canvas);
+  if (shot) _paintShotLines(canvas, mosiTheme: mosiTheme);
   canvas.restore();
 }
 
 /// 총구 앞에 튀는 붉은 선 세 줄입니다(총 그림 좌표).
-void _paintShotLines(Canvas canvas) {
+void _paintShotLines(
+  Canvas canvas, {
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) {
   final flash = Paint()
-    ..color = RouletteColors.red
+    ..color = mosiTheme.pick(MosiColorRole.primary, RouletteColors.red)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 5
     ..strokeCap = StrokeCap.round;
@@ -90,6 +98,7 @@ void paintRouletteGunOnDisc(
   required double aim,
   RouletteGunPose pose = RouletteGunPose.standing,
   bool shot = false,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
 }) {
   final roll = pose.roll * math.pi / 180;
   final side = math.sin(roll);
@@ -170,19 +179,27 @@ void paintRouletteGunOnDisc(
   place(canvas);
   body(canvas, shade: true);
   final dust = pose.dust;
-  if (dust != null && dust >= 0 && dust < 1) _paintDust(canvas, dust);
-  if (shot) _paintShotLines(canvas);
+  if (dust != null && dust >= 0 && dust < 1) {
+    _paintDust(canvas, dust, mosiTheme: mosiTheme);
+  }
+  if (shot) _paintShotLines(canvas, mosiTheme: mosiTheme);
   canvas.restore();
 }
 
 /// 내려앉는 순간 총 양옆으로 짧게 퍼지는 먼지 자국입니다(총 그림 좌표).
-void _paintDust(Canvas canvas, double t) {
+void _paintDust(
+  Canvas canvas,
+  double t, {
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) {
   final opacity = t < .25
       ? .75 * Curves.easeOut.transform(t / .25)
       : .75 * (1 - Curves.easeOut.transform((t - .25) / .75));
   final spread = .85 + .85 * Curves.easeOut.transform(t);
   final paint = Paint()
-    ..color = RouletteColors.ink.withValues(alpha: .4 * opacity)
+    ..color = mosiTheme
+        .pick(MosiColorRole.text, RouletteColors.ink)
+        .withValues(alpha: .4 * opacity)
     ..strokeWidth = 2.2
     ..strokeCap = StrokeCap.round;
   const marks = <(double, double, double)>[
@@ -221,12 +238,22 @@ class RouletteRevolver extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(size),
-    painter: _RevolverPainter(angle: angle, disc: disc),
+    painter: _RevolverPainter(
+      angle: angle,
+      disc: disc,
+      mosiTheme: MosiColorTheme.of(context),
+    ),
   );
 }
 
 class _RevolverPainter extends CustomPainter {
-  const _RevolverPainter({required this.angle, required this.disc});
+  final MosiColorTheme mosiTheme;
+
+  const _RevolverPainter({
+    required this.angle,
+    required this.disc,
+    this.mosiTheme = MosiColorTheme.base,
+  });
   final double angle;
   final bool disc;
 
@@ -235,20 +262,33 @@ class _RevolverPainter extends CustomPainter {
     final r = size.shortestSide / 2;
     canvas.translate(size.width / 2, size.height / 2);
     if (disc) {
-      canvas.drawCircle(Offset.zero, r, Paint()..color = RouletteColors.track);
+      canvas.drawCircle(
+        Offset.zero,
+        r,
+        Paint()
+          ..color = mosiTheme.pick(
+            MosiColorRole.darkSurface,
+            RouletteColors.track,
+          ),
+      );
       canvas.drawCircle(
         Offset.zero,
         r * 152 / 166,
-        Paint()..color = RouletteColors.cream,
+        Paint()
+          ..color = mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
       );
     }
     canvas.rotate(angle);
-    paintRouletteGun(canvas, scale: (disc ? r * 152 / 166 : r) / 152 * .64);
+    paintRouletteGun(
+      canvas,
+      scale: (disc ? r * 152 / 166 : r) / 152 * .64,
+      mosiTheme: mosiTheme,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _RevolverPainter old) =>
-      old.angle != angle || old.disc != disc;
+      old.mosiTheme != mosiTheme || (old.angle != angle || old.disc != disc);
 }
 
 //=======================방패==============================
@@ -265,6 +305,7 @@ void paintRouletteShieldTop(
   Canvas canvas, {
   bool hit = false,
   double shadowOpacity = .55,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
 }) {
   final shape = rouletteShieldTopPath();
   canvas.save();
@@ -272,44 +313,54 @@ void paintRouletteShieldTop(
   canvas.scale(1.04, 1);
   canvas.drawPath(
     shape,
-    Paint()..color = Colors.black.withValues(alpha: shadowOpacity),
+    Paint()
+      ..color = mosiTheme.resolve(
+        Colors.black.withValues(alpha: shadowOpacity),
+      ),
   );
   canvas.restore();
   final base = RRect.fromRectAndRadius(
     const Rect.fromLTWH(-13, 20, 26, 7),
     const Radius.circular(3),
   );
-  canvas.drawRRect(base, Paint()..color = RouletteColors.ink);
+  canvas.drawRRect(
+    base,
+    Paint()..color = mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+  );
   canvas.drawRRect(
     base,
     Paint()
-      ..color = RouletteColors.cream
+      ..color = mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5,
-  );
-  canvas.drawPath(shape, Paint()..color = RouletteColors.cream);
-  canvas.drawRect(
-    const Rect.fromLTWH(-9, -6, 18, 11),
-    Paint()..color = RouletteColors.red,
   );
   canvas.drawPath(
     shape,
     Paint()
-      ..color = RouletteColors.ink
+      ..color = mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+  );
+  canvas.drawRect(
+    const Rect.fromLTWH(-9, -6, 18, 11),
+    Paint()..color = mosiTheme.pick(MosiColorRole.primary, RouletteColors.red),
+  );
+  canvas.drawPath(
+    shape,
+    Paint()
+      ..color = mosiTheme.pick(MosiColorRole.text, RouletteColors.ink)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeJoin = StrokeJoin.round,
   );
   if (hit) {
     final mark = Paint()
-      ..color = RouletteColors.ink
+      ..color = mosiTheme.pick(MosiColorRole.text, RouletteColors.ink)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
     canvas.drawCircle(
       const Offset(24, -2),
       4.5,
-      Paint()..color = RouletteColors.ink,
+      Paint()..color = mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
     );
     canvas.drawLine(const Offset(24, -2), const Offset(16, -9), mark);
     canvas.drawLine(const Offset(24, -2), const Offset(33, -8), mark);
@@ -332,12 +383,22 @@ class RouletteShieldTop extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size(width, width * .4),
-    painter: _ShieldTopPainter(hit: hit, shadowOpacity: shadowOpacity),
+    painter: _ShieldTopPainter(
+      hit: hit,
+      shadowOpacity: shadowOpacity,
+      mosiTheme: MosiColorTheme.of(context),
+    ),
   );
 }
 
 class _ShieldTopPainter extends CustomPainter {
-  const _ShieldTopPainter({required this.hit, required this.shadowOpacity});
+  final MosiColorTheme mosiTheme;
+
+  const _ShieldTopPainter({
+    required this.hit,
+    required this.shadowOpacity,
+    this.mosiTheme = MosiColorTheme.base,
+  });
   final bool hit;
   final double shadowOpacity;
 
@@ -345,12 +406,18 @@ class _ShieldTopPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(size.width / 160);
-    paintRouletteShieldTop(canvas, hit: hit, shadowOpacity: shadowOpacity);
+    paintRouletteShieldTop(
+      canvas,
+      hit: hit,
+      shadowOpacity: shadowOpacity,
+      mosiTheme: mosiTheme,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _ShieldTopPainter old) =>
-      old.hit != hit || old.shadowOpacity != shadowOpacity;
+      old.mosiTheme != mosiTheme ||
+      (old.hit != hit || old.shadowOpacity != shadowOpacity);
 }
 
 /// 정면에서 본 방패입니다(크림 바탕, 가운데 붉은 띠). [locked]면 흐리게 그립니다.
@@ -364,13 +431,15 @@ class RouletteShield extends StatelessWidget {
     opacity: locked ? .35 : 1,
     child: CustomPaint(
       size: Size(size * 80 / 94, size),
-      painter: const _ShieldFrontPainter(),
+      painter: _ShieldFrontPainter(mosiTheme: MosiColorTheme.of(context)),
     ),
   );
 }
 
 class _ShieldFrontPainter extends CustomPainter {
-  const _ShieldFrontPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _ShieldFrontPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -383,18 +452,23 @@ class _ShieldFrontPainter extends CustomPainter {
       ..cubicTo(22, 84, 6, 68, 6, 46)
       ..lineTo(6, 14)
       ..close();
-    canvas.drawPath(shape, Paint()..color = RouletteColors.cream);
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..color = mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
+    );
     canvas.save();
     canvas.clipPath(shape);
     canvas.drawRect(
       const Rect.fromLTWH(33, 0, 14, 94),
-      Paint()..color = RouletteColors.red,
+      Paint()
+        ..color = mosiTheme.pick(MosiColorRole.primary, RouletteColors.red),
     );
     canvas.restore();
     canvas.drawPath(
       shape,
       Paint()
-        ..color = RouletteColors.ink
+        ..color = mosiTheme.pick(MosiColorRole.text, RouletteColors.ink)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4
         ..strokeJoin = StrokeJoin.round,
@@ -402,7 +476,8 @@ class _ShieldFrontPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _ShieldFrontPainter).mosiTheme != mosiTheme || (false);
 }
 
 /// 피격 시 한 번 재생되는 방패 충돌 위젯입니다.
@@ -452,7 +527,7 @@ class RouletteProfile extends StatelessWidget {
     this.gray = false,
     this.crossed = false,
     this.crossProgress = 1,
-    this.background = RouletteColors.cream,
+    this.background,
   });
 
   final String? characterId;
@@ -462,14 +537,18 @@ class RouletteProfile extends StatelessWidget {
 
   /// X를 긋는 진행(0 → 1). 앞 절반에 첫 줄, 뒤 절반에 둘째 줄을 긋습니다.
   final double crossProgress;
-  final Color background;
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
     Widget face = Container(
       width: size,
       height: size,
-      color: background,
+      color:
+          background ??
+          MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.surface, RouletteColors.cream),
       alignment: Alignment.center,
       child: MosiFace(characterId: characterId, size: size * .92),
     );
@@ -486,7 +565,12 @@ class RouletteProfile extends StatelessWidget {
         children: [
           face,
           Positioned.fill(
-            child: CustomPaint(painter: _CrossPainter(crossProgress)),
+            child: CustomPaint(
+              painter: _CrossPainter(
+                crossProgress,
+                mosiTheme: MosiColorTheme.of(context),
+              ),
+            ),
           ),
         ],
       ),
@@ -495,13 +579,15 @@ class RouletteProfile extends StatelessWidget {
 }
 
 class _CrossPainter extends CustomPainter {
-  const _CrossPainter(this.progress);
+  final MosiColorTheme mosiTheme;
+
+  const _CrossPainter(this.progress, {this.mosiTheme = MosiColorTheme.base});
   final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = RouletteColors.red
+      ..color = mosiTheme.pick(MosiColorRole.primary, RouletteColors.red)
       ..strokeWidth = size.width * .085
       ..strokeCap = StrokeCap.square;
     final m = size.width * .08;
@@ -516,7 +602,8 @@ class _CrossPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CrossPainter old) => old.progress != progress;
+  bool shouldRepaint(covariant _CrossPainter old) =>
+      old.mosiTheme != mosiTheme || (old.progress != progress);
 }
 
 /// 예전 둥근 아바타입니다. 다른 화면 호환용으로 남겨 둡니다.
@@ -536,7 +623,13 @@ class RouletteAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(3),
-    color: target ? RouletteColors.red : RouletteColors.cream,
+    color: target
+        ? MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.primary, RouletteColors.red)
+        : MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.surface, RouletteColors.cream),
     child: RouletteProfile(
       characterId: player.characterId,
       size: size,
@@ -567,16 +660,38 @@ class RouletteActionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (action) {
-      RouletteAction.spin => (RouletteColors.red, RouletteColors.cream),
-      RouletteAction.shield => (RouletteColors.cream, RouletteColors.ink),
-      RouletteAction.none => (RouletteColors.ink, RouletteColors.cream),
+      RouletteAction.spin => (
+        MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.primary, RouletteColors.red),
+        MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
+      ),
+      RouletteAction.shield => (
+        MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
+        MosiColorTheme.of(context).pick(MosiColorRole.text, RouletteColors.ink),
+      ),
+      RouletteAction.none => (
+        MosiColorTheme.of(context).pick(MosiColorRole.text, RouletteColors.ink),
+        MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: bg,
         border: action == RouletteAction.none
-            ? Border.all(color: RouletteColors.cream, width: 1.5)
+            ? Border.all(
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
+                width: 1.5,
+              )
             : null,
       ),
       child: Row(

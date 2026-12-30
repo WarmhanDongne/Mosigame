@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/models/onboarding_state.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
@@ -10,6 +11,8 @@ import 'package:project00/platform/auth/screens/login_screen.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/phone_view.dart';
 
 //=======================끝나지 않는 로딩 막기==============================
 // 2026-08-22 실기기에서 앱이 스피너에서 멈춰 아무것도 못 하는 일이 있었습니다.
@@ -27,6 +30,7 @@ void main() {
   );
 
   testWidgets('저장된 로그인 확인 중에는 로그인 화면을 먼저 그리지 않는다', (tester) async {
+    usePhoneView(tester);
     final stalled = StreamController<User?>();
     addTearDown(stalled.close);
     await tester.pumpWidget(
@@ -44,6 +48,7 @@ void main() {
   });
 
   testWidgets('회원가입 상태가 오지 않으면 다시 시도 화면으로 넘어간다', (tester) async {
+    usePhoneView(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: AuthGate(
@@ -58,7 +63,7 @@ void main() {
     // 로그인 복원과 UID별 온보딩 화면의 전환을 마친 뒤 한 대기 화면만 남습니다.
     await tester.pump(const Duration(milliseconds: 300));
     // 처음에는 스피너입니다.
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(MosiLoadingDots), findsOneWidget);
 
     // 3초가 지나면 무엇을 기다리는지 알려 줍니다.
     await tester.pump(const Duration(seconds: 3));
@@ -67,12 +72,13 @@ void main() {
     // 8초가 지나면 다시 시도할 수 있는 화면으로 바뀝니다.
     await tester.pump(const Duration(seconds: 6));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(MosiLoadingDots), findsNothing);
     expect(find.text('다시 시도'), findsOneWidget);
     expect(find.textContaining('회원가입 상태를 불러오지 못했습니다'), findsOneWidget);
   });
 
   testWidgets('회원가입 상태가 제때 오면 스피너가 지나간다', (tester) async {
+    usePhoneView(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: AuthGate(
@@ -95,7 +101,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(MosiLoadingDots), findsNothing);
 
     // 시간이 더 흘러도 다시 시도 화면으로 떨어지지 않습니다.
     await tester.pump(const Duration(seconds: 10));
@@ -103,6 +109,7 @@ void main() {
   });
 
   testWidgets('로그인 복원이 멈추면 저장된 세션을 비운다', (tester) async {
+    usePhoneView(tester);
     // 앱 번들 id·서명 팀이 바뀐 뒤 키체인 세션을 못 읽으면 스트림이 아무 값도
     // 주지 않습니다. 그때는 세션을 비워 로그인 화면으로 되돌립니다.
     var clearedSession = 0;

@@ -6,7 +6,7 @@ import {HttpsError} from "firebase-functions/v2/https";
 type RoomAction =
   "createRealtimeRoom" | "closeRoom" | "game_common_operation_status";
 type Stage =
-  "onboarding" | "previous_mapping" | "previous_room" | "creation_slot" |
+  "previous_mapping" | "previous_room" | "creation_slot" |
   "candidate_room" | "reservation" | "allocation" | "reservation_commit" |
   "live_room" | "mapping_read" | "mapping_room" | "mapping_commit" |
   "final_room" | "slot_commit" | "compensation" |

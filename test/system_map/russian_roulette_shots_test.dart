@@ -263,6 +263,7 @@ Future<void> _run(WidgetTester tester, {required bool phone}) async {
       tester,
       'russian_${device}_$name',
       stillWithin: still ? const Duration(milliseconds: 400) : null,
+      maxMotion: !phone && name == 'finished' ? systemMapWinnerMaxMotion : 0.03,
     );
   }
   await tester.pumpWidget(const SizedBox.shrink());

@@ -1,5 +1,7 @@
+import 'package:game_kit/mosi_ui/mosi_ui_style.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:project00/platform/theme/special_day_theme.dart';
 
 //=======================플랫폼 색상 토큰==============================
 @immutable
@@ -35,6 +37,22 @@ class PlatformColors extends ThemeExtension<PlatformColors> {
   final Color warningSoft;
   final Color danger;
   final Color dangerSoft;
+
+  /// 역할별 전경색은 배경의 명도에서 계산해, 버튼·상태 UI가 같은 대비 규칙을
+  /// 공유하도록 합니다. Firestore 팔레트가 바뀌어도 화면 코드가 추측하지 않습니다.
+  Color get onPrimary => _readableOn(primary);
+  Color get onSurface => _readableOn(surface);
+  Color get onDanger => _readableOn(danger);
+  Color get disabledText => textMuted.withValues(alpha: .7);
+  Color get focus => primary;
+
+  /// 로비의 고정 내비게이션 판입니다. 배경과 같은 계열을 유지하면서
+  /// 본문 위에서 한 단계 더 짙게 보이도록 검정 방향으로만 살짝 깊게 합니다.
+  Color get navigationSurface => Color.lerp(canvas, Colors.black, .16)!;
+  Color get onNavigationSurface => _readableOn(navigationSurface);
+
+  static Color _readableOn(Color background) =>
+      background.computeLuminance() > .45 ? Colors.black : Colors.white;
 
   // 시안(모시겜 선반) 색입니다. 흰 면 + 남색 글자 + 바이올렛 강조.
   static const light = PlatformColors(
@@ -135,15 +153,131 @@ extension PlatformThemeContext on BuildContext {
 class PlatformTheme {
   const PlatformTheme._();
 
-  static ThemeData light({Locale? locale}) =>
-      _build(Brightness.light, PlatformColors.light, locale);
-  static ThemeData dark({Locale? locale}) =>
-      _build(Brightness.dark, PlatformColors.dark, locale);
+  static ThemeData light({
+    Locale? locale,
+    SpecialDayThemeData specialDayTheme = SpecialDayThemeData.none,
+    MosiUiStyle? uiStyle = MosiUiStyle.standard,
+  }) {
+    final colors = _applySpecialDayTheme(PlatformColors.light, specialDayTheme);
+    return _build(
+      Brightness.light,
+      colors,
+      locale,
+      _mosiColorTheme(specialDayTheme, colors),
+      uiStyle,
+    );
+  }
+
+  static ThemeData dark({
+    Locale? locale,
+    SpecialDayThemeData specialDayTheme = SpecialDayThemeData.none,
+    MosiUiStyle? uiStyle = MosiUiStyle.standard,
+  }) {
+    final colors = _applySpecialDayTheme(PlatformColors.dark, specialDayTheme);
+    return _build(
+      Brightness.dark,
+      colors,
+      locale,
+      _mosiColorTheme(specialDayTheme, colors),
+      uiStyle,
+    );
+  }
+
+  static PlatformColors _applySpecialDayTheme(
+    PlatformColors base,
+    SpecialDayThemeData specialDayTheme,
+  ) {
+    if (!specialDayTheme.enabled) return base;
+    if (specialDayTheme.primary != null) {
+      final seed = Color(specialDayTheme.primary!);
+      final scheme = ColorScheme.fromSeed(
+        seedColor: seed,
+        brightness: base.canvas.computeLuminance() < .5
+            ? Brightness.dark
+            : Brightness.light,
+      );
+      base = base.copyWith(
+        primary: seed,
+        primarySoft: scheme.primaryContainer,
+        canvas: scheme.surface,
+        surface: scheme.surfaceContainerLowest,
+        surfaceMuted: scheme.surfaceContainerHigh,
+        border: scheme.outline,
+        text: scheme.onSurface,
+        textMuted: scheme.onSurfaceVariant,
+      );
+    }
+    Color? color(int? value) => value == null ? null : Color(value);
+    return base.copyWith(
+      canvas: color(specialDayTheme.canvas),
+      surface: color(specialDayTheme.surface),
+      surfaceMuted: color(specialDayTheme.surfaceMuted),
+      border: color(specialDayTheme.border),
+      primary: color(specialDayTheme.primary),
+      primarySoft: color(specialDayTheme.primarySoft),
+      text: color(specialDayTheme.text),
+      textMuted: color(specialDayTheme.textMuted),
+      success: color(specialDayTheme.success),
+      successSoft: color(specialDayTheme.successSoft),
+      warning: color(specialDayTheme.warning),
+      warningSoft: color(specialDayTheme.warningSoft),
+      danger: color(specialDayTheme.danger),
+      dangerSoft: color(specialDayTheme.dangerSoft),
+    );
+  }
+
+  static MosiColorTheme _mosiColorTheme(
+    SpecialDayThemeData config,
+    PlatformColors colors,
+  ) {
+    if (!config.enabled) return MosiColorTheme.base;
+    Color selected(int? override, Color generated, Color original) =>
+        override != null
+        ? Color(override)
+        : config.primary != null
+        ? generated
+        : original;
+    return MosiColorTheme.base.copyWith(
+      enabled: true,
+      primary: selected(config.primary, colors.primary, MosiColors.violet),
+      primarySoft: selected(
+        config.primarySoft,
+        colors.primarySoft,
+        MosiColors.lilac,
+      ),
+      text: selected(config.text, colors.text, MosiColors.navy),
+      textMuted: selected(config.textMuted, colors.textMuted, MosiColors.muted),
+      surface: selected(config.surface, colors.surface, MosiColors.white),
+      surfaceMuted: selected(
+        config.surfaceMuted,
+        colors.surfaceMuted,
+        MosiColors.cream,
+      ),
+      surfaceAlt: selected(
+        config.surfaceMuted,
+        colors.surfaceMuted,
+        MosiColors.paper,
+      ),
+      border: selected(config.border, colors.border, MosiColors.ink),
+      success: config.success == null ? null : Color(config.success!),
+      warning: config.warning == null ? null : Color(config.warning!),
+      danger: config.danger == null ? null : Color(config.danger!),
+      scrim: colors.text.withValues(alpha: .62),
+      onPrimary: colors.onPrimary,
+      onSurface: colors.onSurface,
+      onDanger: colors.onDanger,
+      disabledSurface: colors.surfaceMuted,
+      disabledText: colors.disabledText,
+      focus: colors.focus,
+    );
+  }
 
   static ThemeData _build(
     Brightness brightness,
     PlatformColors colors,
     Locale? locale,
+    MosiColorTheme mosiColorTheme,
+    MosiUiStyle? uiStyle,
   ) {
     final scheme = ColorScheme.fromSeed(
       seedColor: colors.primary,
@@ -155,12 +289,20 @@ class PlatformTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      // 통일안 누름 규칙: 머티리얼 물결 대신 MosiPressSink로 가라앉습니다.
+      splashFactory: NoSplash.splashFactory,
       // 시안 본문 글꼴입니다. game_kit에 번들되어 package 경로로 지정합니다.
       fontFamily: MosiFonts.bodyFamily(locale),
       fontFamilyFallback: MosiFonts.fallbacks(locale),
       colorScheme: scheme,
       scaffoldBackgroundColor: colors.canvas,
-      extensions: <ThemeExtension<dynamic>>[colors],
+      extensions: <ThemeExtension<dynamic>>[
+        colors,
+        mosiColorTheme,
+        MosiTypography.fromLocale(locale),
+        MosiModalStyle(scrim: colors.text.withValues(alpha: .62)),
+        ?uiStyle,
+      ],
       textTheme: _scaledTextTheme(brightness, colors, locale),
       dividerColor: colors.border,
       inputDecorationTheme: InputDecorationTheme(
@@ -193,15 +335,15 @@ class PlatformTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: MosiColors.navy,
+        backgroundColor: colors.text,
         contentTextStyle: MosiFonts.sans(
           size: 14,
           weight: FontWeight.w600,
-          color: MosiColors.white,
+          color: colors.surface,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: MosiColors.ink, width: 2),
+          side: BorderSide(color: colors.border, width: 2),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: colors.primary),
@@ -209,7 +351,7 @@ class PlatformTheme {
         backgroundColor: colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: MosiColors.ink, width: 3),
+          side: BorderSide(color: colors.border, width: 3),
         ),
       ),
       appBarTheme: AppBarTheme(

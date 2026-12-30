@@ -5,6 +5,8 @@
 //
 // 즉, 각 게임이 같은 화면 전환 규칙과 예외 처리를 공유하기 위해 필요한 파일이다.
 
+import 'package:game_kit/localization/game_locale.dart';
+
 /// 여러 게임에서 같은 의미로 사용하는 기본 화면 문구입니다.
 abstract final class GameFlowCopy {
   static const gameStart = 'GAME START';
@@ -36,6 +38,14 @@ abstract final class GameFlowCopy {
   /// 낡은 배치를 유지하면 서버가 좌석 저장을 거부하므로(UID 집합 일치 검사)
   /// 진행자에게는 원인을 알 수 없는 실패로 보입니다.
   static const seatingRosterChanged = '참가자가 변경되어 자리 배치를 다시 진행해주세요.';
+
+  /// 휴대폰 결과 화면에서 다음 버튼이 태블릿에 있음을 알립니다.
+  static String get resultButtonsOnTablet => GameLocale.select(
+    ko: '다시 하기와 로비로 나가기는\n태블릿에서 눌러 주세요',
+    en: 'Use the tablet to play again\nor go back to the lobby',
+    zhHans: '请在平板上选择\n再来一局或返回大厅',
+    zhHant: '請在平板上選擇\n再來一局或返回大廳',
+  );
 
   static String round(int value) => 'ROUND $value';
 

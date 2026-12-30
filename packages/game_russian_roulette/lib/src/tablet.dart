@@ -1,3 +1,4 @@
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -9,7 +10,10 @@ import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/recovery/widgets/game_recovery_layer.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown_face.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/game_background_music.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/sound/sound_effects.dart';
@@ -18,6 +22,8 @@ import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
 import 'package:game_russian_roulette/game_sounds.dart';
 import 'package:game_russian_roulette/src/service.dart';
 import 'package:game_russian_roulette/src/session.dart';
+import 'package:game_russian_roulette/src/show_stage.dart';
+import 'package:game_russian_roulette/src/show_tokens.dart';
 import 'package:game_russian_roulette/src/stage.dart';
 import 'package:game_russian_roulette/src/rule_summary.dart';
 import 'package:game_russian_roulette/src/theme.dart';
@@ -115,17 +121,17 @@ class _RussianRouletteTabletScreenState
     super.dispose();
   }
 
-  /// 창호문이 완전히 열린 뒤부터 러시안 룰렛 자체 시작 연출 시간을 셉니다.
+  /// 표지가 다 걷힌 뒤부터 러시안 룰렛 자체 시작 연출 시간을 셉니다.
   ///
-  /// 라우트 아래의 게임 화면은 문이 닫힌 동안에도 먼저 만들어집니다. 이 시점을
-  /// 그대로 세면 총이 눕고 일어서는 앞부분이 문 뒤에서 소비되므로, 진입 전환이
+  /// 라우트 아래의 게임 화면은 표지에 덮인 동안에도 먼저 만들어집니다. 이 시점을
+  /// 그대로 세면 총이 눕고 일어서는 앞부분이 표지 뒤에서 소비되므로, 진입 전환이
   /// 끝나는 순간 연출 시계를 새 프레임에 다시 붙입니다. 전환이 없는 일반 라우트는
   /// 처음부터 [AnimationStatus.completed]라 기존 동작을 유지합니다.
   void _onRouteAnimationStatus(AnimationStatus status) {
     final completed = status == AnimationStatus.completed;
     if (_routeEntranceCompleted == completed) return;
     _routeEntranceCompleted = completed;
-    // 문이 닫히기 시작할 때만 기준 시각을 버립니다. 문이 완전히 열린
+    // 표지가 걷히기 시작할 때만 기준 시각을 버립니다. 다 걷힌
     // 순간에도 detach하면 다음 ticker 프레임은 기준 설정에만 쓰여 총 등장
     // 연출이 한 프레임 늦게 시작합니다. 전환 중에도 clock은 마지막 ticker
     // 시각을 기억하므로 완료 뒤 첫 프레임부터 안전하게 이어갈 수 있습니다.
@@ -197,6 +203,15 @@ class _RussianRouletteTabletScreenState
         break;
       default:
         _resetRotationSound();
+        switch (game.phase) {
+          case 'selecting':
+            _playEffect(AppSounds.turn);
+          case 'revealing':
+            _playEffect(AppSounds.flip);
+          case 'firing':
+            _playEffect(AppSounds.cock);
+            _playEffect(AppSounds.heart);
+        }
         break;
     }
   }
@@ -321,8 +336,8 @@ class _RussianRouletteTabletScreenState
     }
   }
 
-  Future<void> _restart() async {
-    await _run(
+  Future<bool> _restart() async {
+    return _run(
       () => _service.command.startGame(widget.roomCode, restart: true),
     );
   }
@@ -533,7 +548,9 @@ class _RussianRouletteTabletScreenState
     _schedule(game, elapsed);
     if (game.loaded && !game.finished) _sawPlaying = true;
     return Scaffold(
-      backgroundColor: RouletteColors.ink,
+      backgroundColor: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.text, RouletteColors.ink),
       body: GameRecoveryLayer(
         session: controller.recoverySession,
         request: GameRequestRecovery(
@@ -556,13 +573,17 @@ class _RussianRouletteTabletScreenState
             Positioned.fill(child: _table(game, elapsed)),
             TabletGameMenuOverlay(
               visible: game.loaded && !game.finished,
-              roleIcon: const Icon(
+              roleIcon: Icon(
                 Icons.menu_book,
-                color: RouletteColors.cream,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
               ),
-              settingIcon: const Icon(
+              settingIcon: Icon(
                 Icons.settings,
-                color: RouletteColors.cream,
+                color: MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
               ),
               roleDialogBuilder: (_) =>
                   RussianRouletteTabletRuleSummary(provider: widget.provider),
@@ -609,38 +630,16 @@ class _RussianRouletteTabletScreenState
       _animating = false;
       return (
         'loading',
-        const Center(
-          child: CircularProgressIndicator(color: RouletteColors.red),
-        ),
-      );
-    }
-    if (game.finished) {
-      final showWinner =
-          _sawPlaying &&
-          game.winnerUid != null &&
-          elapsed < const Duration(milliseconds: 3800);
-      _animating = showWinner;
-      if (showWinner) {
-        return (
-          'win',
-          RouletteStage(
-            model: rouletteWinnerModel(
-              game,
-              elapsed,
-              seatLayoutMode: widget.playerLayout.seatLayoutMode,
-            ),
+        Center(
+          child: CircularProgressIndicator(
+            color: MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.primary, RouletteColors.red),
           ),
-        );
-      }
-      return (
-        'end',
-        RouletteEndBoard(
-          game: game,
-          onRestart: () => unawaited(_restart()),
-          onHome: () => unawaited(_endAndExit(game)),
         ),
       );
     }
+    if (game.finished) return _finishedContent(game, elapsed);
     final holdIntro = rouletteShouldHoldIntroFrame(
       game,
       presentedStartedAt: _introGame,
@@ -657,7 +656,11 @@ class _RussianRouletteTabletScreenState
       _wedgeAt = _animationNowMs;
       return (
         'play',
-        RouletteStage(model: frame.build(_gunAim(frame.desiredAim))),
+        _show(
+          game,
+          frame.build(_gunAim(frame.desiredAim)),
+          introMs: intro ?? 0,
+        ),
       );
     }
     _animating = game.phase != 'selecting' && !game.paused;
@@ -677,8 +680,9 @@ class _RussianRouletteTabletScreenState
         GameTurnCountdownFace(
           expiresAt: game.deadlineAt == 0 ? null : game.deadlineAt,
           onTimeout: () => unawaited(_timeout(game.deadlineAt)),
-          builder: (_, remaining) => RouletteStage(
-            model: frame.build(
+          builder: (_, remaining) => _show(
+            game,
+            frame.build(
               aim,
               wedge: wedge,
               // 첫 턴은 시작 연출 동안 마감이 30초보다 멀어 꽉 찬 채로 기다립니다.
@@ -692,8 +696,246 @@ class _RussianRouletteTabletScreenState
         ),
       );
     }
-    return ('play', RouletteStage(model: frame.build(aim, wedge: wedge)));
+    return ('play', _show(game, frame.build(aim, wedge: wedge)));
   }
+
+  /// 마지막 발포를 보여 준 뒤 승리 장면으로 넘어가는 시각(ms)입니다.
+  static const _lastShotMs = 1100;
+
+  /// 끝난 게임입니다. 마지막 한 발 → 승리 장면(다시 하기·로비로 나가기) 순서입니다.
+  (String, Widget) _finishedContent(
+    RussianRouletteView game,
+    Duration elapsed,
+  ) {
+    final winner = game.winnerUid;
+    if (winner == null || game.players[winner] == null) {
+      _animating = false;
+      return ('end', _resultTelemetry(game, _endBoard(game)));
+    }
+    _animating = true;
+    final lastShot =
+        _sawPlaying &&
+        game.eliminatedUid != null &&
+        elapsed.inMilliseconds < _lastShotMs;
+    if (lastShot) {
+      final frame = rouletteTabletFrame(
+        game.asLastShot(),
+        elapsed,
+        seatLayoutMode: widget.playerLayout.seatLayoutMode,
+      );
+      return ('play', _show(game, frame.build(_gunAim(frame.desiredAim))));
+    }
+    final winMs = _sawPlaying && game.eliminatedUid != null
+        ? elapsed.inMilliseconds - _lastShotMs
+        : elapsed.inMilliseconds;
+    return (
+      'play',
+      _resultTelemetry(
+        game,
+        _show(
+          game,
+          rouletteShowWinnerModel(
+            game,
+            _gunValue(),
+            seatLayoutMode: widget.playerLayout.seatLayoutMode,
+          ),
+          winnerKey: winner,
+          winMs: winMs,
+          actions: RouletteWinActions(
+            onHome: () => unawaited(_endAndExit(game)),
+            onRestart: () =>
+                unawaited(UsageTelemetry.replay('russian_roulette', _restart)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _endBoard(RussianRouletteView game) => RouletteEndBoard(
+    game: game,
+    onRestart: () =>
+        unawaited(UsageTelemetry.replay('russian_roulette', _restart)),
+    onHome: () => unawaited(_endAndExit(game)),
+  );
+
+  Widget _resultTelemetry(RussianRouletteView game, Widget child) =>
+      UsageTelemetryView(
+        key: ValueKey('result-${game.startedAt}'),
+        event: MosigameAnalyticsEvent.gameResult,
+        gameId: 'russian_roulette',
+        device: 'tablet',
+        onceKey: 'russian_roulette/${game.startedAt}/result',
+        child: child,
+      );
+
+  Widget _show(
+    RussianRouletteView game,
+    RouletteStageModel model, {
+    int? introMs,
+    String? winnerKey,
+    int winMs = 0,
+    Widget? actions,
+  }) {
+    final (banner, tone) = rouletteBanner(game);
+    return RouletteShowStage(
+      model: model,
+      names: {for (final p in game.players.values) p.uid: p.nickname},
+      banner: banner,
+      bannerTone: tone,
+      introMs: introMs,
+      introLightStart: rouletteIntroLightStart,
+      introLightStep: rouletteIntroLightStep(game.aliveCount),
+      winnerKey: winnerKey,
+      winMs: winMs,
+      actions: actions,
+    );
+  }
+}
+
+//=======================새 무대 문구·승리==============================
+/// 지금 단계를 알리는 큰 문구와 색입니다.
+(String, RouletteBannerTone) rouletteBanner(RussianRouletteView game) {
+  String name(String? uid) => game.players[uid]?.nickname ?? '';
+  switch (game.phase) {
+    case 'selecting':
+      // 고르는 중인지는 자리 바닥이 어두워지는 것으로 보여 줍니다.
+      return ('', RouletteBannerTone.normal);
+    case 'revealing':
+      return (
+        rouletteText('선택 공개', 'Reveal', '公开选择', '公開選擇'),
+        RouletteBannerTone.normal,
+      );
+    case 'rotating':
+      final n = game.spinCount;
+      return (
+        n == 0
+            ? rouletteText('아무도 안 돌렸어요', 'Nobody spun', '没有人转动', '沒有人轉動')
+            : rouletteText('돌리기 $n명', '$n spun', '$n人转动', '$n人轉動'),
+        RouletteBannerTone.normal,
+      );
+    case 'firing':
+      return (
+        rouletteText('총구가 멈췄어요', 'The gun stopped', '枪口停下了', '槍口停下了'),
+        RouletteBannerTone.alarm,
+      );
+    case 'outcome':
+    case 'finished':
+      final blocked = game.shotBlocked == true;
+      final who = name(
+        blocked ? game.targetUid : game.eliminatedUid ?? game.targetUid,
+      );
+      return blocked
+          ? (
+              rouletteText(
+                '$who, 막았어요!',
+                '$who blocked it!',
+                '$who 挡住了！',
+                '$who 擋住了！',
+              ),
+              RouletteBannerTone.saved,
+            )
+          : (
+              rouletteText('$who, 탈락', '$who is out', '$who 淘汰', '$who 淘汰'),
+              RouletteBannerTone.hurt,
+            );
+  }
+  return ('', RouletteBannerTone.normal);
+}
+
+/// 승리 장면의 자리입니다. 우승자만 서 있고 나머지는 탈락한 모습입니다.
+RouletteStageModel rouletteShowWinnerModel(
+  RussianRouletteView game,
+  double aim, {
+  SeatLayoutMode? seatLayoutMode,
+}) {
+  final players = game.orderedPlayers;
+  return RouletteStageModel(
+    gunAim: aim,
+    wedgeOpacity: 0,
+    seats: [
+      for (var i = 0; i < players.length; i++)
+        RouletteSeatModel(
+          key: players[i].uid,
+          characterId: players[i].characterId,
+          theta: RouletteStageGeometry.seatAngle(
+            i,
+            players.length,
+            mode: seatLayoutMode,
+          ),
+          state: players[i].uid == game.winnerUid
+              ? RouletteSeatState.waiting
+              : RouletteSeatState.out,
+        ),
+    ],
+  );
+}
+
+/// 승리 장면 아래의 두 버튼입니다.
+class RouletteWinActions extends StatelessWidget {
+  const RouletteWinActions({
+    super.key,
+    required this.onHome,
+    required this.onRestart,
+  });
+
+  final VoidCallback onHome;
+  final VoidCallback onRestart;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      _button(
+        rouletteText('로비로 나가기', 'Back to lobby', '返回大厅', '返回大廳'),
+        240,
+        RouletteShowColors.hud,
+        RouletteShowColors.cream,
+        onHome,
+        border: RouletteShowColors.hudEdge,
+      ),
+      const SizedBox(width: 14),
+      _button(
+        rouletteText('다시 하기', 'Play again', '再来一局', '再來一局'),
+        280,
+        RouletteShowColors.red,
+        Colors.white,
+        onRestart,
+      ),
+    ],
+  );
+
+  Widget _button(
+    String text,
+    double width,
+    Color back,
+    Color fore,
+    VoidCallback onTap, {
+    Color? border,
+  }) => MosiPressable(
+    onPressed: onTap,
+    semanticLabel: text,
+    builder: (_, pressed) => AnimatedContainer(
+      duration: MosiPressable.pressDuration,
+      transform: Matrix4.translationValues(0, pressed ? 2 : 0, 0),
+      width: width,
+      height: 68,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: back,
+        borderRadius: BorderRadius.circular(20),
+        border: border == null ? null : Border.all(color: border, width: 2),
+      ),
+      child: Text(
+        text,
+        style: RouletteType.body(
+          20,
+          fore,
+          weight: FontWeight.w700,
+          height: 1.2,
+        ),
+      ),
+    ),
+  );
 }
 
 //=======================단계별 판 구성==============================
@@ -783,6 +1025,10 @@ const _introTail = 2700;
 
 int _introStep(int alive) =>
     alive <= 1 ? 480 : math.min(480, 2900 ~/ (alive - 1));
+
+/// 시작 연출에서 첫 자리에 불이 켜지는 시각과 다음 자리까지의 간격(ms)입니다.
+const rouletteIntroLightStart = _introLightAt;
+int rouletteIntroLightStep(int alive) => _introStep(alive);
 
 int rouletteIntroLength(int alive) =>
     _introLightAt +
@@ -1046,6 +1292,8 @@ RouletteTabletFrame rouletteTabletFrame(
     bool badgeOn = false,
     double flip = 1,
     int? hitMs,
+    bool chosen = false,
+    double pickOn = 0,
   }) => RouletteSeatModel(
     key: p.uid,
     characterId: p.characterId,
@@ -1058,6 +1306,9 @@ RouletteTabletFrame rouletteTabletFrame(
     badgeOn: badgeOn,
     flip: flip,
     hitMs: hitMs,
+    chosen: chosen,
+    pick: game.actions[p.uid],
+    pickOn: pickOn,
   );
 
   switch (game.phase) {
@@ -1070,6 +1321,13 @@ RouletteTabletFrame rouletteTabletFrame(
         order.length,
       );
       final index = {for (var i = 0; i < order.length; i++) order[i].uid: i};
+      double open(RoulettePlayerView p) => Curves.easeOut.transform(
+        ((ms -
+                    RussianRouletteTiming.revealLead.inMilliseconds -
+                    index[p.uid]! * step) /
+                RussianRouletteTiming.pickFade.inMilliseconds)
+            .clamp(0.0, 1.0),
+      );
       return RouletteTabletFrame(
         desiredAim: aimOf(targetUid),
         wedgeOpacity: .35,
@@ -1088,6 +1346,7 @@ RouletteTabletFrame rouletteTabletFrame(
               seat(
                 p,
                 _actionState(game.actions[p.uid]),
+                pickOn: open(p),
                 flip:
                     ((ms -
                                 RussianRouletteTiming
@@ -1108,7 +1367,7 @@ RouletteTabletFrame rouletteTabletFrame(
                     : 0,
               )
             else
-              seat(p, RouletteSeatState.hidden),
+              seat(p, RouletteSeatState.hidden, chosen: true),
         ],
       );
     case 'rotating':
@@ -1125,6 +1384,12 @@ RouletteTabletFrame rouletteTabletFrame(
       final badges = {
         for (var i = 0; i < spinners.length; i++) spinners[i].uid: i + 1,
       };
+      // 공개한 색은 총이 돌기 시작한 뒤 잠깐 머물다 걷힙니다.
+      final left =
+          1 -
+          ((ms - RussianRouletteTiming.pickHold.inMilliseconds) /
+                  RussianRouletteTiming.pickFade.inMilliseconds)
+              .clamp(0.0, 1.0);
       return RouletteTabletFrame(
         desiredAim: aimOf(current),
         label: rouletteText('회전', 'Spin', '转动', '轉動'),
@@ -1140,6 +1405,7 @@ RouletteTabletFrame rouletteTabletFrame(
                 shield: game.actions[p.uid] == RouletteAction.shield
                     ? 1.0
                     : 0.0,
+                pickOn: left,
                 badge: badges[p.uid]?.toString(),
                 badgeOn: (badges[p.uid] ?? 99) <= done,
               ),
@@ -1196,6 +1462,7 @@ RouletteTabletFrame rouletteTabletFrame(
         ],
       );
     default:
+      bool chose(RoulettePlayerView p) => game.choiceUids.contains(p.uid);
       return RouletteTabletFrame(
         desiredAim: aimOf(targetUid),
         seats: [
@@ -1203,11 +1470,11 @@ RouletteTabletFrame rouletteTabletFrame(
             if (!p.alive)
               seat(p, RouletteSeatState.out)
             else if (p.uid == targetUid)
-              seat(p, RouletteSeatState.target)
+              seat(p, RouletteSeatState.target, chosen: chose(p))
             else if (p.shieldLocked)
-              seat(p, RouletteSeatState.locked)
+              seat(p, RouletteSeatState.locked, chosen: chose(p))
             else
-              seat(p, RouletteSeatState.waiting),
+              seat(p, RouletteSeatState.waiting, chosen: chose(p)),
         ],
       );
   }
@@ -1225,6 +1492,7 @@ RouletteStageModel rouletteWinnerModel(
   RussianRouletteView game,
   Duration elapsed, {
   SeatLayoutMode? seatLayoutMode,
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
 }) {
   final players = game.orderedPlayers;
   final count = players.length;
@@ -1262,8 +1530,11 @@ RouletteStageModel rouletteWinnerModel(
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: RouletteColors.cream,
+            decoration: BoxDecoration(
+              color: mosiTheme.pick(
+                MosiColorRole.surface,
+                RouletteColors.cream,
+              ),
               boxShadow: [
                 BoxShadow(color: Color(0xB3000000), offset: Offset(12, 12)),
               ],
@@ -1281,11 +1552,18 @@ RouletteStageModel rouletteWinnerModel(
 class _WinnerTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
-    color: RouletteColors.ink,
+    color: MosiColorTheme.of(
+      context,
+    ).pick(MosiColorRole.text, RouletteColors.ink),
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
     child: Text(
       rouletteText('최후의 1인', 'LAST ONE STANDING', '最后一人', '最後一人'),
-      style: RouletteType.display(34, RouletteColors.cream),
+      style: RouletteType.display(
+        34,
+        MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.surface, RouletteColors.cream),
+      ),
     ),
   );
 }
@@ -1308,7 +1586,9 @@ class RouletteEndBoard extends StatelessWidget {
     final winner = game.players[game.winnerUid];
     final ranking = rouletteRanking(game);
     return ColoredBox(
-      color: RouletteColors.ink,
+      color: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.text, RouletteColors.ink),
       child: Center(
         child: FittedBox(
           child: SizedBox(
@@ -1316,8 +1596,10 @@ class RouletteEndBoard extends StatelessWidget {
             height: RouletteStageGeometry.height,
             child: Stack(
               children: [
-                const Positioned.fill(
-                  child: CustomPaint(painter: _FaintRays()),
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _FaintRays(mosiTheme: MosiColorTheme.of(context)),
+                  ),
                 ),
                 Center(
                   child: Column(
@@ -1328,8 +1610,11 @@ class RouletteEndBoard extends StatelessWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.all(6),
-                            decoration: const BoxDecoration(
-                              color: RouletteColors.cream,
+                            decoration: BoxDecoration(
+                              color: MosiColorTheme.of(context).pick(
+                                MosiColorRole.surface,
+                                RouletteColors.cream,
+                              ),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black,
@@ -1338,12 +1623,15 @@ class RouletteEndBoard extends StatelessWidget {
                               ],
                             ),
                             child: winner == null
-                                ? const SizedBox.square(
+                                ? SizedBox.square(
                                     dimension: 120,
                                     child: Icon(
                                       Icons.sports_score,
                                       size: 72,
-                                      color: RouletteColors.ink,
+                                      color: MosiColorTheme.of(context).pick(
+                                        MosiColorRole.text,
+                                        RouletteColors.ink,
+                                      ),
                                     ),
                                   )
                                 : RouletteProfile(
@@ -1357,7 +1645,10 @@ class RouletteEndBoard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
-                                color: RouletteColors.cream,
+                                color: MosiColorTheme.of(context).pick(
+                                  MosiColorRole.surface,
+                                  RouletteColors.cream,
+                                ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                   vertical: 2,
@@ -1378,7 +1669,10 @@ class RouletteEndBoard extends StatelessWidget {
                                         ),
                                   style: RouletteType.display(
                                     22,
-                                    RouletteColors.red,
+                                    MosiColorTheme.of(context).pick(
+                                      MosiColorRole.primary,
+                                      RouletteColors.red,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1387,7 +1681,10 @@ class RouletteEndBoard extends StatelessWidget {
                                 winner?.nickname ?? RouletteCopy.title,
                                 style: RouletteType.display(
                                   48,
-                                  RouletteColors.cream,
+                                  MosiColorTheme.of(context).pick(
+                                    MosiColorRole.surface,
+                                    RouletteColors.cream,
+                                  ),
                                   height: 1,
                                 ),
                               ),
@@ -1401,7 +1698,10 @@ class RouletteEndBoard extends StatelessWidget {
                                 ),
                                 style: RouletteType.body(
                                   15,
-                                  RouletteColors.sub,
+                                  MosiColorTheme.of(context).pick(
+                                    MosiColorRole.textMuted,
+                                    RouletteColors.sub,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1434,16 +1734,24 @@ class RouletteEndBoard extends StatelessWidget {
                               '再玩一次',
                             ),
                             icon: Icons.rotate_right,
-                            background: RouletteColors.red,
-                            foreground: RouletteColors.cream,
+                            background: MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.primary, RouletteColors.red),
+                            foreground: MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.surface, RouletteColors.cream),
                             onTap: onRestart,
                           ),
                           const SizedBox(width: 24),
                           _BigButton(
                             label: rouletteText('홈으로', 'Home', '返回首页', '返回首頁'),
                             icon: Icons.home_outlined,
-                            background: RouletteColors.cream,
-                            foreground: RouletteColors.ink,
+                            background: MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.surface, RouletteColors.cream),
+                            foreground: MosiColorTheme.of(
+                              context,
+                            ).pick(MosiColorRole.text, RouletteColors.ink),
                             onTap: onHome,
                           ),
                         ],
@@ -1456,7 +1764,12 @@ class RouletteEndBoard extends StatelessWidget {
                           '点击再玩一次，将以相同座位立即开始新一局',
                           '點擊再玩一次，將以相同座位立即開始新一局',
                         ),
-                        style: RouletteType.body(13, RouletteColors.sub),
+                        style: RouletteType.body(
+                          13,
+                          MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.textMuted, RouletteColors.sub),
+                        ),
                       ),
                     ],
                   ),
@@ -1486,12 +1799,24 @@ class _RankChip extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(3),
-              color: win ? RouletteColors.red : RouletteColors.line,
+              color: win
+                  ? MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.primary, RouletteColors.red)
+                  : MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.border, RouletteColors.line),
               child: RouletteProfile(
                 characterId: player.characterId,
                 size: 54,
                 gray: !win,
-                background: win ? RouletteColors.cream : RouletteColors.ink,
+                background: win
+                    ? MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, RouletteColors.cream)
+                    : MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.text, RouletteColors.ink),
               ),
             ),
             Positioned(
@@ -1503,15 +1828,32 @@ class _RankChip extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: win ? RouletteColors.red : RouletteColors.ink,
+                  color: win
+                      ? MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.primary, RouletteColors.red)
+                      : MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.text, RouletteColors.ink),
                   border: Border.all(
-                    color: win ? RouletteColors.cream : RouletteColors.grey,
+                    color: win
+                        ? MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.surface, RouletteColors.cream)
+                        : MosiColorTheme.of(
+                            context,
+                          ).pick(MosiColorRole.textMuted, RouletteColors.grey),
                     width: 2,
                   ),
                 ),
                 child: Text(
                   rank?.toString() ?? '–',
-                  style: RouletteType.number(13, RouletteColors.cream),
+                  style: RouletteType.number(
+                    13,
+                    MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.surface, RouletteColors.cream),
+                  ),
                 ),
               ),
             ),
@@ -1527,7 +1869,13 @@ class _RankChip extends StatelessWidget {
             textAlign: TextAlign.center,
             style: RouletteType.body(
               12,
-              win ? RouletteColors.cream : RouletteColors.sub,
+              win
+                  ? MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.surface, RouletteColors.cream)
+                  : MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.textMuted, RouletteColors.sub),
               weight: FontWeight.w700,
             ),
           ),
@@ -1564,7 +1912,12 @@ class _BigButton extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: 260, minHeight: 84),
           padding: const EdgeInsets.symmetric(horizontal: 32),
           decoration: BoxDecoration(
-            border: Border.all(color: RouletteColors.ink, width: 3),
+            border: Border.all(
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.text, RouletteColors.ink),
+              width: 3,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1582,12 +1935,17 @@ class _BigButton extends StatelessWidget {
 }
 
 class _FaintRays extends CustomPainter {
-  const _FaintRays();
+  final MosiColorTheme mosiTheme;
+
+  const _FaintRays({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
     const c = RouletteStageGeometry.center;
-    final paint = Paint()..color = RouletteColors.red.withValues(alpha: .12);
+    final paint = Paint()
+      ..color = mosiTheme
+          .pick(MosiColorRole.primary, RouletteColors.red)
+          .withValues(alpha: .12);
     for (var i = 0; i < 12; i++) {
       final a = -math.pi / 2 + i * math.pi / 6;
       const half = 5 * math.pi / 180;
@@ -1609,5 +1967,6 @@ class _FaintRays extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
+      (oldDelegate as _FaintRays).mosiTheme != mosiTheme || (false);
 }

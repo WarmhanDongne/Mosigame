@@ -3,7 +3,7 @@ import test from 'node:test';
 import {runGameCommandTransaction} from '../lib/game-interruption/game-command-transaction.js';
 import {gameRandomInt,gameRandomUUID} from '../lib/common/transaction-random.js';
 const session='11111111-1111-4111-8111-111111111111';
-function fixture(type='holdem'){
+function fixture(type='eleven'){
  return {roomInstanceId:'room-current',controllerUid:'tablet',controllerSessionId:session,status:'playing',
   controllerCurrentConnectionId:'connection-current',controllerConnectionSeq:1,
   connections:{tablet:{'connection-current':{roomInstanceId:'room-current',connectionSeq:1,connected:true,lastSeen:1}}},players:{},
@@ -23,7 +23,7 @@ class Ref{
   this.value=next;return {committed:true,snapshot:{val:()=>this.value}};
  }
 }
-for(const type of ['liars_poker','final_call','mafia','holdem','eleven'])test(`${type} rejects old game/phase/turn and paused progress before mutation`,async()=>{
+for(const type of ['liars_poker','final_call','yut','russian_roulette','eleven'])test(`${type} rejects old game/phase/turn and paused progress before mutation`,async()=>{
  const ref=new Ref(fixture(type));let mutations=0;
  const update=raw=>{mutations++;return raw;};
  for(const extra of [{gameInstanceId:'game-old'},{phaseSeq:0},{turnSeq:0},{connectionId:'connection-old'}]){
@@ -41,18 +41,18 @@ for(const type of ['liars_poker','final_call','mafia','holdem','eleven'])test(`$
 test('same operation replay returns original response before stale game checks and rejects changed domain/UID',async()=>{
  const ref=new Ref(fixture());let mutations=0;
  const response={success:true,result:'original'};
- await runGameCommandTransaction(ref,request(),'game_holdem_act',raw=>{
+ await runGameCommandTransaction(ref,request(),'game_eleven_submit_tile',raw=>{
   mutations++;raw.game.public.phase='handResult';return raw;
  },()=>response);
- const replay=await runGameCommandTransaction(ref,request({connectionId:'connection-expired'}),'game_holdem_act',()=>{throw Error('must not execute');});
+ const replay=await runGameCommandTransaction(ref,request({connectionId:'connection-expired'}),'game_eleven_submit_tile',()=>{throw Error('must not execute');});
  assert.deepEqual(replay.operationResult,response);assert.equal(mutations,1);
- await assert.rejects(()=>runGameCommandTransaction(ref,request({amount:999}),'game_holdem_act',raw=>raw));
+ await assert.rejects(()=>runGameCommandTransaction(ref,request({amount:999}),'game_eleven_submit_tile',raw=>raw));
  const other=request();other.auth.uid='another';
- await assert.rejects(()=>runGameCommandTransaction(ref,other,'game_holdem_act',raw=>raw));
+ await assert.rejects(()=>runGameCommandTransaction(ref,other,'game_eleven_submit_tile',raw=>raw));
 });
 test('transaction callback retries use the same clock and rewind entropy, committing one response',async()=>{
  const ref=new Ref(fixture(),3),attempts=[];
- const result=await runGameCommandTransaction(ref,request(),'game_holdem_act',(raw,now)=>{
+ const result=await runGameCommandTransaction(ref,request(),'game_eleven_submit_tile',(raw,now)=>{
   const value={now,card:gameRandomInt(52),id:gameRandomUUID()};attempts.push(value);raw.game.public.result=value;return raw;
  },()=>({success:true}));
  assert.equal(result.committed,true);assert.equal(attempts.length,3);

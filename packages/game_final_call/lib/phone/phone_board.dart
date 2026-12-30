@@ -17,6 +17,7 @@ import 'package:game_final_call/gen/assets.gen.dart';
 import 'package:game_final_call/phone/providers/final_selection.dart';
 import 'package:game_final_call/phone/providers/game_stage.dart';
 import 'package:game_final_call/phone/screens/game_screen.dart';
+import 'package:game_final_call/phone/widgets/me_column.dart';
 import 'package:game_final_call/phone/widgets/top_bar.dart';
 import 'package:game_final_call/phone/widgets/spectator_view.dart';
 import 'package:game_final_call/shared/models/game_state.dart';
@@ -39,6 +40,7 @@ import 'package:game_kit/game_flow/phone_game_shell.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/recovery/widgets/game_recovery_layer.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
+import 'package:game_kit/shared/widgets/short_handed_notice.dart';
 import 'package:game_kit/phone/widgets/exit_modal.dart';
 import 'package:game_kit/phone/widgets/result_dialog.dart';
 

@@ -3,10 +3,17 @@ import 'package:game_kit/localization/game_locale.dart';
 enum RoomJoinFeedbackTone { warning, danger }
 
 class RoomJoinFeedback {
-  const RoomJoinFeedback({required this.message, required this.tone});
+  const RoomJoinFeedback({
+    required this.message,
+    required this.tone,
+    this.checkCode = false,
+  });
 
   final String message;
   final RoomJoinFeedbackTone tone;
+
+  /// 코드를 다시 확인하면 풀리는 실패(없는 방)인지입니다.
+  final bool checkCode;
 }
 
 RoomJoinFeedback roomJoinFeedbackFor(String? rawMessage) {
@@ -59,6 +66,7 @@ RoomJoinFeedback roomJoinFeedbackFor(String? rawMessage) {
         zhHant: '該加入碼不存在。',
       ),
       tone: RoomJoinFeedbackTone.danger,
+      checkCode: true,
     );
   }
   if (message.contains('종료된 방') || message.contains('이미 종료')) {

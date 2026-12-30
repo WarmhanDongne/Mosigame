@@ -15,7 +15,7 @@ void main() {
         'test/controller_room_lifecycle_test.dart',
         'test/controller_room_recovery_test.dart',
         'test/controller_room_lobby_recovery_test.dart',
-        'test/table_background_transition_test.dart',
+        'test/seat_start_cover_test.dart',
         'test/room_recovery_heartbeat_test.dart',
         'test/b1_presence_observation_test.dart',
         'test/room_join_recovery_test.dart',
@@ -89,7 +89,7 @@ void main() {
       expect(testSuiteByName('session'), same(sessionTestSuite));
       expect(testSuiteByName('auth'), same(authTestSuite));
       expect(testSuiteByName('Session'), isNull);
-      expect(testSuiteByName('mafia'), isNull);
+      expect(testSuiteByName('eleven'), isNull);
     });
   });
 

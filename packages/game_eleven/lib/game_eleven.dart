@@ -17,9 +17,7 @@ import 'package:game_kit/template_game.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/phone/phone_board.dart';
-import 'package:game_eleven/preview/seat_layout.dart';
 import 'package:game_eleven/preview/seat_positions.dart';
-import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/services/command_service.dart';
 import 'package:game_eleven/shared/services/game_service.dart';
 import 'package:game_eleven/tablet/tablet_board.dart';
@@ -58,20 +56,13 @@ class ElevenGame extends TemplateGame {
   PhoneGameOrientation get phoneOrientation =>
       PhoneGameOrientation.landscapeOnly;
 
-  /// 자리 배치 뒤 테이블이 화면을 덮는 색입니다. 게임 테이블(`.stage`)과 같은 먹색입니다.
-  @override
-  Color get tableColor => ElevenNoirColors.table;
-
-  @override
-  ImageProvider? get tableBackgroundImage => null;
-
   /// 자리 배치 화면 가운데 태블릿 표시를 기본 가로 모양(회전 없음)으로 둡니다.
   /// 시안 SeatEleven: 두 사람이 태블릿의 긴 변을 사이에 두고 위·아래로 앉습니다.
   /// 회전하지 않으므로 '태블릿'·'테이블 중앙' 글자도 똑바로 읽힙니다.
   @override
   int get layoutTabletMarkerQuarterTurns => 0;
 
-  /// 2인 고정 게임이라 섞기·모서리 자리 전환이 필요 없습니다(시안 SeatEleven).
+  /// 2인 고정 게임이라 모서리 자리 전환이 필요 없습니다(시안 SeatEleven).
   @override
   bool get layoutShowsSeatTools => false;
 
@@ -83,15 +74,6 @@ class ElevenGame extends TemplateGame {
   @override
   SeatingCardPositionsBuilder? get layoutSeatPositionsBuilder =>
       elevenSeatingCardTopLeftPositions;
-
-  /// 자리 배치 완료 연출: 흑·백 사선 원탁과 가운데 물음표 카드.
-  @override
-  Widget? buildLayoutTable(BuildContext context) => const ElevenLayoutTable();
-
-  /// 자리 배치 완료 연출: 첫 자리는 흑 카드, 둘째 자리는 백 카드.
-  @override
-  Widget? buildLayoutChair(BuildContext context, int seatIndex) =>
-      ElevenLayoutSeat(seatIndex: seatIndex);
 
   @override
   Future<void> startGame(String roomCode, {Map<String, Object?>? options}) =>

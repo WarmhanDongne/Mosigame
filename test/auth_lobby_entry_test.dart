@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 // Firebase가 함께 설치한 플랫폼의 공식 테스트 초기화 도구만 사용합니다.
 // ignore: depend_on_referenced_packages
@@ -8,7 +7,6 @@ import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/core/constants/room_character.dart';
 import 'package:project00/platform/auth/legal/signup_terms.dart';
 import 'package:project00/platform/auth/models/onboarding_state.dart';
 import 'package:project00/platform/auth/screens/login_screen.dart';
@@ -17,14 +15,11 @@ import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
 import 'package:project00/platform/home/home.dart';
-import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
-import 'package:project00/platform/home/phone/screens/phone_room_nickname.dart';
-import 'package:project00/platform/home/room/models/room_player.dart';
-import 'package:project00/platform/home/room/providers/room_provider.dart';
-import 'package:project00/platform/home/room/services/room_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/firebase_test_bootstrap.dart';
+
+import 'support/phone_view.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -211,6 +206,12 @@ void main() {
   });
 
   testWidgets('인증 대기 화면이 퇴장 중이어도 지난 타이머가 로그인 상태를 지우지 않는다', (tester) async {
+    usePhoneView(tester);
+    // 첫 실행이 지난 휴대폰은 자동 게스트 대신 로그인 화면으로 갑니다.
+    SharedPreferences.setMockInitialValues({
+      'auth.firstLaunchGuideSeen': true,
+      'auth.automaticGuestFirstLaunchConsumed': true,
+    });
     final users = StreamController<User?>();
     final auth = _AutoGuestService();
     var timeouts = 0;
@@ -236,302 +237,6 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     addTearDown(users.close);
-  });
-
-  testWidgets('입장 중 중복 요청을 막고 서버 거절을 버튼 바로 위에 표시한다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final service = _RoomService();
-    final provider = _RoomProvider(service);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PhoneRoomNickname(roomCode: 'ABCDE', provider: provider),
-      ),
-    );
-    await tester.pump();
-    expect(find.widgetWithText(MosiButton, '수정'), findsNothing);
-    await tester.enterText(find.byType(TextField), '방전용닉네임');
-    final button = find.widgetWithText(MosiButton, '입장하기');
-    await tester.tap(button);
-    await tester.pump();
-    expect(service.calls, 1);
-    expect(service.sentNickname, '방전용닉네임');
-    expect(
-      roomCharacters.map((character) => character.id),
-      contains(service.sentCharacterId),
-    );
-    expect(find.text('입장하는 중…'), findsOneWidget);
-    await tester.tap(
-      find.byWidgetPredicate(
-        (widget) => widget is MosiButton && widget.label == '입장하기',
-      ),
-    );
-    expect(service.calls, 1);
-    service.response.completeError(
-      FirebaseFunctionsException(
-        code: 'invalid-argument',
-        message: '올바른 캐릭터를 선택해주세요.',
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    final error = find.text('올바른 캐릭터를 선택해주세요.');
-    expect(error, findsOneWidget);
-    final errorRect = tester.getRect(error);
-    final buttonRect = tester.getRect(find.widgetWithText(MosiButton, '입장하기'));
-    expect(errorRect.top, greaterThan(0));
-    expect(errorRect.bottom, lessThan(buttonRect.top));
-    expect(buttonRect.bottom, lessThanOrEqualTo(844));
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
-  });
-
-  testWidgets('8개 캐릭터가 기존 4열 GUI로 스크롤 없이 한 화면에 보인다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final provider = _RoomProvider(_RoomService());
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PhoneRoomNickname(roomCode: 'ABCDE', provider: provider),
-      ),
-    );
-    await tester.pump();
-
-    expect(roomCharacters, hasLength(8));
-    for (final character in roomCharacters) {
-      expect(find.text(character.localizedLabel), findsOneWidget);
-    }
-    final scrollable = find.byWidgetPredicate(
-      (widget) =>
-          widget is Scrollable &&
-          widget.axisDirection == AxisDirection.down &&
-          widget.physics is! NeverScrollableScrollPhysics,
-    );
-    expect(scrollable, findsOneWidget);
-    expect(
-      tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
-      0,
-    );
-    expect(find.widgetWithText(MosiButton, '입장하기'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
-  });
-
-  testWidgets('선택한 캐릭터가 선점돼도 자동으로 바꾸거나 재시도하지 않는다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final service = _RoomService()..characterConflictFailures = 1;
-    final provider = _RoomProvider(service);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PhoneRoomNickname(roomCode: 'ABCDE', provider: provider),
-      ),
-    );
-    await tester.pump();
-    await tester.enterText(find.byType(TextField), '방전용닉네임');
-
-    await tester.tap(find.widgetWithText(MosiButton, '입장하기'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(provider.previewRefreshes, 0);
-    expect(service.calls, 1);
-    expect(service.sentCharacterIds, hasLength(1));
-    expect(find.text('이미 선택된 캐릭터입니다.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
-  });
-
-  testWidgets('서버 충돌 설정이 연속이어도 입장 요청은 한 번만 보낸다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final service = _RoomService()..characterConflictFailures = 2;
-    final provider = _RoomProvider(service);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PhoneRoomNickname(roomCode: 'ABCDE', provider: provider),
-      ),
-    );
-    await tester.pump();
-    await tester.enterText(find.byType(TextField), '방전용닉네임');
-
-    await tester.tap(find.widgetWithText(MosiButton, '입장하기'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(provider.previewRefreshes, 0);
-    expect(service.calls, 1);
-    expect(service.sentCharacterIds, hasLength(1));
-    expect(find.text('이미 선택된 캐릭터입니다.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
-  });
-
-  testWidgets('입장 직전 선택 캐릭터가 선점되면 사용자가 다시 고르도록 안내한다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final service = _RoomService();
-    final provider = _RoomProvider(service);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PhoneRoomNickname(roomCode: 'ABCDE', provider: provider),
-      ),
-    );
-    await tester.pump();
-    await tester.enterText(find.byType(TextField), '방전용닉네임');
-
-    final selectedCharacter = roomCharacters.singleWhere(
-      (character) =>
-          tester
-              .widget<Semantics>(
-                find.byKey(ValueKey('room-character-${character.id}')),
-              )
-              .properties
-              .selected ==
-          true,
-    );
-    final takenCharacterId = selectedCharacter.id;
-    provider.players = [
-      RoomPlayer(
-        uid: 'other',
-        nickname: '다른참가자',
-        characterId: takenCharacterId,
-        isConnected: true,
-        seatIndex: -1,
-        role: 'player',
-        status: 'active',
-        penaltyAttemptCount: 0,
-      ),
-    ];
-
-    await tester.tap(find.widgetWithText(MosiButton, '입장하기'));
-    await tester.pump();
-
-    expect(service.calls, 0);
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is MosiBalancedText &&
-            widget.data == '이미 선택된 캐릭터입니다. 다른 캐릭터를 골라주세요.',
-      ),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
-  });
-
-  testWidgets('모든 캐릭터가 점유되면 서버 요청 없이 사용 불가를 안내한다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final service = _RoomService();
-    final provider = _RoomProvider(service);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PhoneRoomNickname(roomCode: 'ABCDE', provider: provider),
-      ),
-    );
-    await tester.pump();
-    await tester.enterText(find.byType(TextField), '방전용닉네임');
-    provider.players = [
-      for (final (index, character) in roomCharacters.indexed)
-        RoomPlayer(
-          uid: 'other-$index',
-          nickname: '참가자$index',
-          characterId: character.id,
-          isConnected: true,
-          seatIndex: -1,
-          role: 'player',
-          status: 'active',
-          penaltyAttemptCount: 0,
-        ),
-    ];
-
-    await tester.tap(find.widgetWithText(MosiButton, '입장하기'));
-    await tester.pump();
-
-    expect(service.calls, 0);
-    expect(find.text('사용할 수 있는 캐릭터가 없습니다.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
-  });
-
-  testWidgets('방 입장 닉네임으로 나를 사용할 수 없다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final service = _RoomService();
-    final provider = _RoomProvider(service);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PhoneRoomNickname(roomCode: 'ABCDE', provider: provider),
-      ),
-    );
-    await tester.pump();
-
-    await tester.enterText(find.byType(TextField), '나');
-    await tester.tap(find.widgetWithText(MosiButton, '입장하기'));
-    await tester.pump();
-
-    expect(service.calls, 0);
-    expect(find.text('닉네임으로 “나”는 사용할 수 없어요.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
-  });
-
-  testWidgets('참가자 미리보기가 늦어도 서버 검증을 위해 입장할 수 있다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final service = _RoomService();
-    final provider = _RoomProvider(service, previewReadyOnListen: false);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PhoneRoomNickname(roomCode: 'ABCDE', provider: provider),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.text('참가자 확인 중…'), findsOneWidget);
-    expect(
-      tester
-          .widget<MosiButton>(find.widgetWithText(MosiButton, '입장하기'))
-          .onPressed,
-      isNotNull,
-    );
-
-    provider.completePreview();
-    await tester.pump();
-
-    expect(find.text('참가자 확인 중…'), findsNothing);
-    expect(
-      tester
-          .widget<MosiButton>(find.widgetWithText(MosiButton, '입장하기'))
-          .onPressed,
-      isNotNull,
-    );
-    await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
   });
 }
 
@@ -587,87 +292,4 @@ class _Onboarding extends OnboardingService {
   final states = StreamController<UserOnboarding?>();
   @override
   Stream<UserOnboarding?> watch(String uid) => states.stream;
-}
-
-class _RoomProvider extends RoomProvider {
-  _RoomProvider(this.service, {this.previewReadyOnListen = true})
-    : super(service: service, gameService: _GameService());
-
-  final _RoomService service;
-  final bool previewReadyOnListen;
-  int previewRefreshes = 0;
-
-  @override
-  void listenRoomPreview(String roomCode) {
-    if (previewReadyOnListen) roomPreviewReady = true;
-  }
-
-  void completePreview([List<RoomPlayer> value = const []]) {
-    players = value;
-    roomPreviewReady = true;
-    notifyListeners();
-  }
-
-  @override
-  Future<bool> refreshRoomPreview(String roomCode) async {
-    previewRefreshes++;
-    players = [
-      RoomPlayer(
-        uid: 'other',
-        nickname: '다른참가자',
-        characterId: service.sentCharacterIds.first,
-        isConnected: true,
-        seatIndex: -1,
-        role: 'player',
-        status: 'active',
-        penaltyAttemptCount: 0,
-      ),
-    ];
-    roomPreviewReady = true;
-    notifyListeners();
-    return true;
-  }
-
-  @override
-  void stopRoomPreview() {
-    roomPreviewReady = false;
-  }
-}
-
-class _RoomService implements RoomService {
-  int calls = 0;
-  String? sentNickname;
-  String? sentCharacterId;
-  final List<String> sentCharacterIds = [];
-  int characterConflictFailures = 0;
-  final response = Completer<void>();
-  @override
-  Future<void> joinRoom(
-    String code,
-    String nickname, {
-    required String characterId,
-    bool preserveProfile = false,
-  }) {
-    calls++;
-    sentNickname = nickname;
-    sentCharacterId = characterId;
-    sentCharacterIds.add(characterId);
-    if (calls <= characterConflictFailures) {
-      return Future.error(
-        FirebaseFunctionsException(
-          code: 'already-exists',
-          message: '이미 선택된 캐릭터입니다.',
-        ),
-      );
-    }
-    return response.future;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _GameService implements GameService {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -199,46 +199,10 @@ LinearGradient _phoneDirectionalGradient({
   );
 }
 
-/// 휴대폰 로비 흐름에서 화면 전체를 좌우로 밀지 않고 내용을 교체합니다.
-///
-/// 새 화면은 기존 화면 위를 오른쪽 위부터 부드럽게 덮습니다. 이전 route는 제자리에
-/// 남으므로 홈, 코드 입력, 프로필 선택 사이에서 배경이 옆으로 끌리거나 빈 canvas가
-/// 한 프레임 드러나지 않습니다.
-class PhoneFlowRoute<T> extends PageRouteBuilder<T> {
-  PhoneFlowRoute({required WidgetBuilder builder})
-    : super(
-        transitionDuration: MosiMotion.enter,
-        reverseTransitionDuration: MosiMotion.exit,
-        pageBuilder: (context, _, _) => builder(context),
-        transitionsBuilder: (context, animation, _, child) {
-          if (MediaQuery.maybeDisableAnimationsOf(context) == true) {
-            return child;
-          }
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
-          );
-          return AnimatedBuilder(
-            animation: curved,
-            child: child,
-            builder: (context, child) {
-              final progress = curved.value;
-              if (progress >= 1) return child!;
-              return ShaderMask(
-                key: const Key('phone-flow-background-reveal'),
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (bounds) => _phoneDirectionalGradient(
-                  solid: Colors.white,
-                  progress: progress,
-                  direction: PhoneBackgroundWipeDirection.topRightToBottomLeft,
-                ).createShader(bounds),
-                child: child,
-              );
-            },
-          );
-        },
-      );
+/// 휴대폰 로비 흐름의 화면 이동입니다. 앱 기본 화면 이동(대각 와이프)과
+/// 같습니다. 이전 route는 제자리에 남아 배경이 옆으로 끌리지 않습니다.
+class PhoneFlowRoute<T> extends MosiPageRoute<T> {
+  PhoneFlowRoute({required super.builder});
 }
 
 /// 한 화면 안에서 공통 요소를 둔 채 달라지는 내용만 부드럽게 교체합니다.
@@ -256,14 +220,13 @@ class PhoneFlowContentSwap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final duration = MosiMotion.of(context, const Duration(milliseconds: 280));
+    final duration = MosiMotion.of(context, MosiTransitions.swap);
     return AnimatedSize(
       duration: duration,
       curve: Curves.easeOutCubic,
       alignment: alignment,
       child: AnimatedSwitcher(
         duration: duration,
-        reverseDuration: MosiMotion.of(context, MosiMotion.exit),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         layoutBuilder: (current, previous) => Stack(
@@ -276,13 +239,11 @@ class PhoneFlowContentSwap extends StatelessWidget {
             ?current,
           ],
         ),
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.985, end: 1).animate(animation),
-            alignment: alignment,
-            child: child,
-          ),
+        // 통일안 화면 안 전환: 새 내용은 오른쪽에서, 이전 내용은 왼쪽으로.
+        transitionBuilder: (item, animation) => mosiSwapTransition(
+          animation,
+          item,
+          shift: item.key == ValueKey<Object>(stateKey) ? 1 : -1,
         ),
         child: KeyedSubtree(key: ValueKey<Object>(stateKey), child: child),
       ),

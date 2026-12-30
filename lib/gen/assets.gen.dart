@@ -17,21 +17,14 @@ import 'package:vector_graphics/vector_graphics.dart' as _vg;
 class $AssetsImagesGen {
   const $AssetsImagesGen();
 
-  /// Directory path: assets/images/backgrounds
-  $AssetsImagesBackgroundsGen get backgrounds =>
-      const $AssetsImagesBackgroundsGen();
-
   /// Directory path: assets/images/button
   $AssetsImagesButtonGen get button => const $AssetsImagesButtonGen();
 
   /// Directory path: assets/images/logo
   $AssetsImagesLogoGen get logo => const $AssetsImagesLogoGen();
 
-  /// Directory path: assets/images/others
-  $AssetsImagesOthersGen get others => const $AssetsImagesOthersGen();
-
-  /// Directory path: assets/images/widgets
-  $AssetsImagesWidgetsGen get widgets => const $AssetsImagesWidgetsGen();
+  /// Directory path: assets/images/seasonal
+  $AssetsImagesSeasonalGen get seasonal => const $AssetsImagesSeasonalGen();
 }
 
 class $AssetsL10nGen {
@@ -59,43 +52,44 @@ class $AssetsL10nGen {
 class $AssetsSoundsGen {
   const $AssetsSoundsGen();
 
-  /// File path: assets/sounds/lobby.m4a
-  String get lobby => 'assets/sounds/lobby.m4a';
+  /// File path: assets/sounds/fireworks_new_year.mp3
+  String get fireworksNewYear => 'assets/sounds/fireworks_new_year.mp3';
+
+  /// File path: assets/sounds/lobby_christmas.m4a
+  String get lobbyChristmas => 'assets/sounds/lobby_christmas.m4a';
+
+  /// File path: assets/sounds/lobby_mosigame.m4a
+  String get lobbyMosigame => 'assets/sounds/lobby_mosigame.m4a';
+
+  /// File path: assets/sounds/lobby_new_year.m4a
+  String get lobbyNewYear => 'assets/sounds/lobby_new_year.m4a';
 
   /// File path: assets/sounds/store.m4a
   String get store => 'assets/sounds/store.m4a';
 
-  /// List of all assets
-  List<String> get values => [lobby, store];
-}
-
-class $AssetsImagesBackgroundsGen {
-  const $AssetsImagesBackgroundsGen();
-
-  /// File path: assets/images/backgrounds/.gitkeep
-  String get aGitkeep => 'assets/images/backgrounds/.gitkeep';
-
-  /// File path: assets/images/backgrounds/store_mafia_trailer.webp
-  AssetGenImage get storeMafiaTrailer =>
-      const AssetGenImage('assets/images/backgrounds/store_mafia_trailer.webp');
+  /// File path: assets/sounds/store_christmas.mp3
+  String get storeChristmas => 'assets/sounds/store_christmas.mp3';
 
   /// List of all assets
-  List<dynamic> get values => [aGitkeep, storeMafiaTrailer];
+  List<String> get values => [
+    fireworksNewYear,
+    lobbyChristmas,
+    lobbyMosigame,
+    lobbyNewYear,
+    store,
+    storeChristmas,
+  ];
 }
 
 class $AssetsImagesButtonGen {
   const $AssetsImagesButtonGen();
-
-  /// File path: assets/images/button/googleLoginButton.png
-  AssetGenImage get googleLoginButton =>
-      const AssetGenImage('assets/images/button/googleLoginButton.png');
 
   /// File path: assets/images/button/google_g_logo.svg
   SvgGenImage get googleGLogo =>
       const SvgGenImage('assets/images/button/google_g_logo.svg');
 
   /// List of all assets
-  List<dynamic> get values => [googleLoginButton, googleGLogo];
+  List<SvgGenImage> get values => [googleGLogo];
 }
 
 class $AssetsImagesLogoGen {
@@ -200,34 +194,80 @@ class $AssetsImagesLogoGen {
   ];
 }
 
-class $AssetsImagesOthersGen {
-  const $AssetsImagesOthersGen();
+class $AssetsImagesSeasonalGen {
+  const $AssetsImagesSeasonalGen();
 
-  /// File path: assets/images/others/codeExample.png
-  AssetGenImage get codeExample =>
-      const AssetGenImage('assets/images/others/codeExample.png');
+  /// File path: assets/images/seasonal/christmas_notice_icon.svg
+  SvgGenImage get christmasNoticeIcon =>
+      const SvgGenImage('assets/images/seasonal/christmas_notice_icon.svg');
+
+  /// File path: assets/images/seasonal/halloween_forest_scene.jpg
+  AssetGenImage get halloweenForestScene =>
+      const AssetGenImage('assets/images/seasonal/halloween_forest_scene.jpg');
+
+  /// File path: assets/images/seasonal/halloween_lobby_bg_90db0594.jpg
+  AssetGenImage get halloweenLobbyBg90db0594 => const AssetGenImage(
+    'assets/images/seasonal/halloween_lobby_bg_90db0594.jpg',
+  );
+
+  /// File path: assets/images/seasonal/halloween_notice_icon.svg
+  SvgGenImage get halloweenNoticeIcon =>
+      const SvgGenImage('assets/images/seasonal/halloween_notice_icon.svg');
+
+  /// File path: assets/images/seasonal/halloween_store_on.jpg
+  AssetGenImage get halloweenStoreOn =>
+      const AssetGenImage('assets/images/seasonal/halloween_store_on.jpg');
+
+  /// File path: assets/images/seasonal/newyear_city_fireworks.jpg
+  AssetGenImage get newyearCityFireworks =>
+      const AssetGenImage('assets/images/seasonal/newyear_city_fireworks.jpg');
+
+  /// File path: assets/images/seasonal/newyear_lobby_bg_75f66003.jpg
+  AssetGenImage get newyearLobbyBg75f66003 => const AssetGenImage(
+    'assets/images/seasonal/newyear_lobby_bg_75f66003.jpg',
+  );
+
+  /// File path: assets/images/seasonal/newyear_notice_icon.svg
+  SvgGenImage get newyearNoticeIcon =>
+      const SvgGenImage('assets/images/seasonal/newyear_notice_icon.svg');
+
+  /// File path: assets/images/seasonal/newyear_store_on.jpg
+  AssetGenImage get newyearStoreOn =>
+      const AssetGenImage('assets/images/seasonal/newyear_store_on.jpg');
+
+  /// File path: assets/images/seasonal/santa_hat.svg
+  SvgGenImage get santaHat =>
+      const SvgGenImage('assets/images/seasonal/santa_hat.svg');
+
+  /// File path: assets/images/seasonal/winter_forest_snow.jpg
+  AssetGenImage get winterForestSnow =>
+      const AssetGenImage('assets/images/seasonal/winter_forest_snow.jpg');
+
+  /// File path: assets/images/seasonal/winter_lobby_bg_b54233cc.jpg
+  AssetGenImage get winterLobbyBgB54233cc => const AssetGenImage(
+    'assets/images/seasonal/winter_lobby_bg_b54233cc.jpg',
+  );
+
+  /// File path: assets/images/seasonal/winter_sleigh_store.jpg
+  AssetGenImage get winterSleighStore =>
+      const AssetGenImage('assets/images/seasonal/winter_sleigh_store.jpg');
 
   /// List of all assets
-  List<AssetGenImage> get values => [codeExample];
-}
-
-class $AssetsImagesWidgetsGen {
-  const $AssetsImagesWidgetsGen();
-
-  /// Directory path: assets/images/widgets/layout
-  $AssetsImagesWidgetsLayoutGen get layout =>
-      const $AssetsImagesWidgetsLayoutGen();
-}
-
-class $AssetsImagesWidgetsLayoutGen {
-  const $AssetsImagesWidgetsLayoutGen();
-
-  /// File path: assets/images/widgets/layout/ipad.webp
-  AssetGenImage get ipad =>
-      const AssetGenImage('assets/images/widgets/layout/ipad.webp');
-
-  /// List of all assets
-  List<AssetGenImage> get values => [ipad];
+  List<dynamic> get values => [
+    christmasNoticeIcon,
+    halloweenForestScene,
+    halloweenLobbyBg90db0594,
+    halloweenNoticeIcon,
+    halloweenStoreOn,
+    newyearCityFireworks,
+    newyearLobbyBg75f66003,
+    newyearNoticeIcon,
+    newyearStoreOn,
+    santaHat,
+    winterForestSnow,
+    winterLobbyBgB54233cc,
+    winterSleighStore,
+  ];
 }
 
 abstract final class Assets {

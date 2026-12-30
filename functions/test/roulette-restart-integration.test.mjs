@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const require = createRequire(import.meta.url);
 const database = require('firebase-admin/database');
-const games = ['liars_poker', 'final_call', 'mafia', 'holdem'].map(id => {
+const games = ['liars_poker', 'final_call'].map(id => {
   const directory = id.replaceAll('_', '-');
   return {id, start: require(`../lib/${directory}/start-game.js`)[`game_${id}_start_game`],
     end: require(`../lib/${directory}/end-game.js`)[`game_${id}_end_game`]};

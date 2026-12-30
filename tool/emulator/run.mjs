@@ -9,6 +9,8 @@ import {resolve} from 'node:path';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 process.chdir(root);
 const project = 'demo-mosigame-e13';
+const suite = process.argv[2] ?? 'backend.test.mjs';
+assert.match(suite, /^[a-z-]+\.test\.mjs$/, 'Usage: node tool/emulator/run.mjs [<name>.test.mjs]');
 const ports = [4400, 4500, 5001, 8080, 9000, 9099, 9150];
 const env = {...process.env, GCLOUD_PROJECT: project, GOOGLE_CLOUD_PROJECT: project,
   JAVA_TOOL_OPTIONS: '-Xms64m -Xmx512m', CI: 'true', FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true'};
@@ -96,7 +98,7 @@ try {
   await execute(process.execPath, [resolve(root, 'functions/node_modules/firebase-tools/lib/bin/firebase.js'),
     'emulators:exec', '--project', project, '--config', resolve(root, 'firebase.e13.json'),
     '--only', 'auth,database,firestore,functions',
-    'node --test --test-concurrency=1 ../../tool/emulator/backend.test.mjs'], 600000, resolve(root, 'build/e13'));
+    `node --test --test-concurrency=1 ../../tool/emulator/${suite}`], 600000, resolve(root, 'build/e13'));
 } finally {
   await checkPorts();
   const after = await snapshot();

@@ -44,8 +44,6 @@ NON_GAME_IMPLEMENTATION_PACKAGES = (
 BUNDLED_GAME_PACKAGES = {
     "game_liars_poker",
     "game_final_call",
-    "game_holdem",
-    "game_mafia",
     "game_yut",
     "game_russian_roulette",
     "game_eleven",
@@ -62,7 +60,6 @@ ALLOWED = {
     # 게임 package 는 game_kit 만 봅니다. 서로를 보지 않고 앱도 보지 않습니다.
     "game_liars_poker": {"game_kit", "game_liars_poker"},
     "game_final_call": {"game_kit", "game_final_call"},
-    "game_mafia": {"game_kit", "game_mafia"},
     "game_template": {"game_kit", "game_template"},
 }
 

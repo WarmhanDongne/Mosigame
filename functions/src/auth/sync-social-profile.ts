@@ -1,9 +1,11 @@
+import {getAuth} from "firebase-admin/auth";
 import {
   FieldValue,
   Timestamp,
   getFirestore,
 } from "firebase-admin/firestore";
 
+import {claimNickname, nicknameKey} from "./nickname-index.js";
 import {
   INCOMPLETE_ACCOUNT_TTL_MS,
   ONBOARDING_SCHEMA_VERSION,
@@ -70,6 +72,12 @@ function optionalProfileUrl(value: unknown): string | undefined {
  * 값이 비어 있으면 필드를 건드리지 않습니다. Apple은 이름을 최초 승인 때만
  * 주기 때문에, 두 번째 로그인부터 넘어오는 빈 이름이 저장된 닉네임을 지우면
  * 안 됩니다.
+ *
+ * 닉네임은 프로필 저장과 같은 규칙(길이·중복·예약)을 지킬 때만 바꿉니다.
+ * 2026-12-21 이전 앱은 닉네임을 이 함수로 바꾸므로 변경 자체는 계속 받습니다.
+ * 로그인할 때도 부르는 함수라, 쓸 수 없는 닉네임이면 거절하지 않고 저장된
+ * 닉네임을 유지합니다. 가입을 마치지 않은 계정의 소셜 이름은 아직 고른 닉네임이
+ * 아니므로 저장하지 않습니다. 프로필 단계는 Auth 표시 이름을 초깃값으로 씁니다.
  * @param {{uid: string, provider: OnboardingProvider,
  * token: SocialProfileToken, data: (SocialProfileData|undefined)}} input
  * 호출자 정보와 클라이언트가 보낸 프로필 값
@@ -83,7 +91,7 @@ export async function syncSocialProfile(input: {
 }): Promise<SocialProfileResult> {
   const {uid, provider, token, data} = input;
   // 프로필 수정 화면의 새 값을 토큰의 이전 값보다 우선합니다.
-  const nickname = optionalText(data?.nickname) ?? optionalText(token.name);
+  const requested = optionalText(data?.nickname) ?? optionalText(token.name);
   const profileImageUrl = optionalProfileUrl(data?.profileImageUrl) ??
     optionalProfileUrl(token.picture);
   const email = optionalText(token.email);
@@ -91,9 +99,8 @@ export async function syncSocialProfile(input: {
   const db = getFirestore();
   const userRef = db.collection("users").doc(uid);
   const onboardingRef = db.collection("userOnboarding").doc(uid);
-  let status: OnboardingStatus = "settingProfile";
 
-  await db.runTransaction(async (transaction) => {
+  const {status, nickname} = await db.runTransaction(async (transaction) => {
     const [userSnapshot, onboardingSnapshot] = await Promise.all([
       transaction.get(userRef),
       transaction.get(onboardingRef),
@@ -101,7 +108,7 @@ export async function syncSocialProfile(input: {
     const existingStatus = parseOnboardingStatus(
       onboardingSnapshot.data()?.status,
     );
-    status = resolveSocialSyncStatus({
+    const status = resolveSocialSyncStatus({
       existingStatus,
       hasExistingUser: userSnapshot.exists,
       hasValidExistingNickname: isValidNickname(
@@ -109,12 +116,23 @@ export async function syncSocialProfile(input: {
       ),
     });
 
+    const stored = optionalText(userSnapshot.data()?.nickname);
+    const reserve = status === "complete" && requested !== stored &&
+      isValidNickname(requested) ?
+      await claimNickname(transaction, {
+        uid, nickname: requested, currentNickname: stored,
+      }) : null;
+
     const userData: Record<string, unknown> = {
       uid,
       updatedAt: FieldValue.serverTimestamp(),
     };
     if (email) userData.email = email;
-    if (nickname) userData.nickname = nickname;
+    if (reserve && requested) {
+      reserve();
+      userData.nickname = requested;
+      userData.nicknameKey = nicknameKey(requested);
+    }
     if (profileImageUrl) userData.profileImageUrl = profileImageUrl;
     if (!userSnapshot.exists) {
       userData.createdAt = FieldValue.serverTimestamp();
@@ -143,7 +161,17 @@ export async function syncSocialProfile(input: {
 
     transaction.set(userRef, userData, {merge: true});
     transaction.set(onboardingRef, onboardingData, {merge: true});
+    return {
+      status,
+      nickname: status === "complete" && !reserve ? stored : requested,
+    };
   });
+
+  // 화면은 Auth 표시 이름을 보여 주므로, 받아들이지 않은 이름이 남지 않게 합니다.
+  if (status === "complete" && nickname && requested &&
+      nickname !== requested) {
+    await getAuth().updateUser(uid, {displayName: nickname});
+  }
 
   return {
     status,

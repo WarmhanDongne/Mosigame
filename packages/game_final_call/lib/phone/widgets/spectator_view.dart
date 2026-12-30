@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:flutter/material.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
@@ -25,10 +26,12 @@ class FinalCallSpectatorView extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.visibility_outlined,
                   size: 40,
-                  color: FinalCallColors.violet,
+                  color: MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.primary, FinalCallColors.violet),
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -38,7 +41,10 @@ class FinalCallSpectatorView extends StatelessWidget {
                     zhHans: '我方队伍已淘汰 · 观战中',
                     zhHant: '我方隊伍已淘汰 · 觀戰中',
                   ),
-                  style: finalCallPopText(24),
+                  style: finalCallPopText(
+                    24,
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -56,7 +62,13 @@ class FinalCallSpectatorView extends StatelessWidget {
                           zhHant: '還有 $remainingTeamCount 支隊伍在比賽。\n請在平板上觀看。',
                         ),
                   textAlign: TextAlign.center,
-                  style: finalCallPopText(16, color: FinalCallColors.muted),
+                  style: finalCallPopText(
+                    16,
+                    color: MosiColorTheme.of(
+                      context,
+                    ).pick(MosiColorRole.textMuted, FinalCallColors.muted),
+                    mosiTheme: MosiColorTheme.of(context),
+                  ),
                 ),
               ],
             ),

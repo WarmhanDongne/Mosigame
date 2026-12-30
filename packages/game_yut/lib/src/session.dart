@@ -81,6 +81,9 @@ final yutUidProvider = Provider<String>(
   (ref) => FirebaseBackend.auth.currentUser?.uid ?? '',
 );
 
+/// 윷놀이 서버 명령입니다. 미리보기와 테스트는 가짜 서버로 바꿔 씁니다.
+final yutServiceProvider = Provider<YutService>((ref) => YutService());
+
 final yutSessionProvider = NotifierProvider.autoDispose
     .family<YutSessionController, YutSessionState, YutSessionArgs>(
       (args) => YutSessionController(args),

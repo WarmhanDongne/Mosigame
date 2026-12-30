@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 /// 카드 한 장의 종류입니다. [back]은 공개되지 않은 카드입니다.
 enum LiarsCardFace {
@@ -91,7 +92,11 @@ class LiarsPokerCardView extends StatelessWidget {
           child: SizedBox.fromSize(
             size: liarsCardDesignSize,
             child: CustomPaint(
-              painter: _TarotCardPainter(face: face, rounded: rounded),
+              painter: _TarotCardPainter(
+                face: face,
+                rounded: rounded,
+                mosiTheme: MosiColorTheme.of(context),
+              ),
             ),
           ),
         ),
@@ -138,7 +143,13 @@ class LiarsPokerClaimBadge extends StatelessWidget {
 }
 
 class _TarotCardPainter extends CustomPainter {
-  const _TarotCardPainter({required this.face, required this.rounded});
+  final MosiColorTheme mosiTheme;
+
+  const _TarotCardPainter({
+    required this.face,
+    required this.rounded,
+    this.mosiTheme = MosiColorTheme.base,
+  });
 
   final LiarsCardFace face;
   final bool rounded;
@@ -155,14 +166,14 @@ class _TarotCardPainter extends CustomPainter {
       const Rect.fromLTWH(1, 1, 198, 318),
       Radius.circular(rounded ? 14 : 7),
     );
-    canvas.drawRRect(outer, _fill(_paper));
-    canvas.drawRRect(outer, _stroke(_gold, 2));
+    canvas.drawRRect(outer, _fill(_paper, mosiTheme: mosiTheme));
+    canvas.drawRRect(outer, _stroke(_gold, 2, mosiTheme: mosiTheme));
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         const Rect.fromLTWH(7, 7, 186, 306),
         Radius.circular(rounded ? 10 : 4),
       ),
-      _stroke(_ink.withValues(alpha: .55), 1.2),
+      _stroke(_ink.withValues(alpha: .55), 1.2, mosiTheme: mosiTheme),
     );
 
     final arch = _archPath();
@@ -174,7 +185,7 @@ class _TarotCardPainter extends CustomPainter {
       _paintFront(canvas, face == LiarsCardFace.truth);
     }
     canvas.restore();
-    canvas.drawPath(arch, _stroke(_ink, 2.4));
+    canvas.drawPath(arch, _stroke(_ink, 2.4, mosiTheme: mosiTheme));
     _paintCornerMarks(canvas);
     _paintPaperGrain(canvas);
     canvas.restore();
@@ -192,21 +203,29 @@ class _TarotCardPainter extends CustomPainter {
 
   void _paintFront(Canvas canvas, bool truth) {
     final color = truth ? _truth : _lie;
-    canvas.drawRect(const Rect.fromLTWH(0, 0, 200, 320), _fill(color));
+    canvas.drawRect(
+      const Rect.fromLTWH(0, 0, 200, 320),
+      _fill(color, mosiTheme: mosiTheme),
+    );
     canvas.drawCircle(
       const Offset(100, 160),
       120,
-      _fill(_ink.withValues(alpha: .12)),
+      _fill(_ink.withValues(alpha: .12), mosiTheme: mosiTheme),
     );
     if (truth) {
-      canvas.drawCircle(const Offset(100, 160), 49, _stroke(_bone, 20));
+      canvas.drawCircle(
+        const Offset(100, 160),
+        49,
+        _stroke(_bone, 20, mosiTheme: mosiTheme),
+      );
       canvas.drawCircle(
         const Offset(100, 160),
         30,
-        _stroke(_ink.withValues(alpha: .18), 2),
+        _stroke(_ink.withValues(alpha: .18), 2, mosiTheme: mosiTheme),
       );
     } else {
-      final cross = _stroke(_bone, 20)..strokeCap = StrokeCap.square;
+      final cross = _stroke(_bone, 20, mosiTheme: mosiTheme)
+        ..strokeCap = StrokeCap.square;
       canvas.drawLine(const Offset(62, 122), const Offset(138, 198), cross);
       canvas.drawLine(const Offset(138, 122), const Offset(62, 198), cross);
     }
@@ -214,7 +233,10 @@ class _TarotCardPainter extends CustomPainter {
   }
 
   void _paintBack(Canvas canvas) {
-    canvas.drawRect(const Rect.fromLTWH(0, 0, 200, 320), _fill(_ink));
+    canvas.drawRect(
+      const Rect.fromLTWH(0, 0, 200, 320),
+      _fill(_ink, mosiTheme: mosiTheme),
+    );
     final top = Path()
       ..moveTo(20, 24)
       ..lineTo(96, 24)
@@ -225,8 +247,11 @@ class _TarotCardPainter extends CustomPainter {
       ..lineTo(180, 300)
       ..lineTo(90, 300)
       ..close();
-    canvas.drawPath(top, _fill(const Color(0xFF2E2926)));
-    canvas.drawPath(bottom, _fill(const Color(0xFF221C19)));
+    canvas.drawPath(top, _fill(const Color(0xFF2E2926), mosiTheme: mosiTheme));
+    canvas.drawPath(
+      bottom,
+      _fill(const Color(0xFF221C19), mosiTheme: mosiTheme),
+    );
 
     // 시안의 얼굴 좌표는 카드 중심(100, 160)이 원점입니다.
     canvas.save();
@@ -250,7 +275,7 @@ class _TarotCardPainter extends CustomPainter {
       ..lineTo(80, 140)
       ..lineTo(-80, 140)
       ..close();
-    canvas.drawPath(collar, _fill(collarColor));
+    canvas.drawPath(collar, _fill(collarColor, mosiTheme: mosiTheme));
     final folds = Path()
       ..moveTo(-46, 64)
       ..lineTo(-24, 52)
@@ -262,7 +287,10 @@ class _TarotCardPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       folds,
-      _fill(const Color(0xFF5A524C).withValues(alpha: .8)),
+      _fill(
+        const Color(0xFF5A524C).withValues(alpha: .8),
+        mosiTheme: mosiTheme,
+      ),
     );
   }
 
@@ -274,7 +302,7 @@ class _TarotCardPainter extends CustomPainter {
       ..cubicTo(54, -10, 40, 40, 0, 58)
       ..cubicTo(-40, 40, -54, -10, -46, -56)
       ..close();
-    canvas.drawPath(head, _fill(_bone));
+    canvas.drawPath(head, _fill(_bone, mosiTheme: mosiTheme));
     final shadowHalf = Path()
       ..moveTo(0, -84)
       ..cubicTo(34, -84, 44, -70, 46, -56)
@@ -282,10 +310,15 @@ class _TarotCardPainter extends CustomPainter {
       ..cubicTo(10, 30, -10, -20, 6, -50)
       ..cubicTo(12, -62, 4, -76, 0, -84)
       ..close();
-    canvas.drawPath(shadowHalf, _fill(_ink));
+    canvas.drawPath(shadowHalf, _fill(_ink, mosiTheme: mosiTheme));
 
-    canvas.drawCircle(const Offset(-20, -22), 10, _stroke(_ink, 5));
-    final cross = _stroke(_bone, 5)..strokeCap = StrokeCap.square;
+    canvas.drawCircle(
+      const Offset(-20, -22),
+      10,
+      _stroke(_ink, 5, mosiTheme: mosiTheme),
+    );
+    final cross = _stroke(_bone, 5, mosiTheme: mosiTheme)
+      ..strokeCap = StrokeCap.square;
     canvas.drawLine(const Offset(12, -32), const Offset(32, -12), cross);
     canvas.drawLine(const Offset(32, -32), const Offset(12, -12), cross);
 
@@ -295,8 +328,8 @@ class _TarotCardPainter extends CustomPainter {
       ..quadraticBezierTo(30, 30, 0, 34)
       ..quadraticBezierTo(-22, 30, -30, 8)
       ..close();
-    canvas.drawPath(mouth, _fill(mouthColor));
-    final teeth = _stroke(_ink, 1.6);
+    canvas.drawPath(mouth, _fill(mouthColor, mosiTheme: mosiTheme));
+    final teeth = _stroke(_ink, 1.6, mosiTheme: mosiTheme);
     for (final (from, to) in const [
       (Offset(-24, 12), Offset(-20, 22)),
       (Offset(-14, 16), Offset(-12, 27)),
@@ -311,18 +344,22 @@ class _TarotCardPainter extends CustomPainter {
       Path()
         ..moveTo(-30, 8)
         ..quadraticBezierTo(0, 40, 36, 4),
-      _stroke(_ink, 2.6),
+      _stroke(_ink, 2.6, mosiTheme: mosiTheme),
     );
     canvas.drawPath(
       Path()
         ..moveTo(36, 4)
         ..quadraticBezierTo(42, -2, 46, -10),
-      _stroke(_bone, 2),
+      _stroke(_bone, 2, mosiTheme: mosiTheme),
     );
   }
 
   void _paintCornerMarks(Canvas canvas) {
-    final paint = _stroke(_ink.withValues(alpha: .58), 1.4);
+    final paint = _stroke(
+      _ink.withValues(alpha: .58),
+      1.4,
+      mosiTheme: mosiTheme,
+    );
     for (final offset in const [
       Offset(14, 24),
       Offset(186, 24),
@@ -337,17 +374,25 @@ class _TarotCardPainter extends CustomPainter {
   }
 
   void _paintEngraving(Canvas canvas) {
-    final paint = _stroke(_bone.withValues(alpha: .16), 1);
+    final paint = _stroke(
+      _bone.withValues(alpha: .16),
+      1,
+      mosiTheme: mosiTheme,
+    );
     for (var y = 36.0; y < 290; y += 11) {
       canvas.drawLine(Offset(27, y), Offset(173, y - 4), paint);
     }
-    final shade = _fill(_ink.withValues(alpha: .16));
+    final shade = _fill(_ink.withValues(alpha: .16), mosiTheme: mosiTheme);
     canvas.drawRect(const Rect.fromLTWH(0, 0, 200, 18), shade);
     canvas.drawRect(const Rect.fromLTWH(0, 302, 200, 18), shade);
   }
 
   void _paintPaperGrain(Canvas canvas) {
-    final paint = _stroke(_gold.withValues(alpha: .28), .55);
+    final paint = _stroke(
+      _gold.withValues(alpha: .28),
+      .55,
+      mosiTheme: mosiTheme,
+    );
     for (var y = 12.0; y < 308; y += 13) {
       canvas.drawLine(Offset(9, y), Offset(15, y + 1), paint);
       canvas.drawLine(Offset(185, y + 1), Offset(191, y), paint);
@@ -356,13 +401,19 @@ class _TarotCardPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TarotCardPainter oldDelegate) =>
-      oldDelegate.face != face || oldDelegate.rounded != rounded;
+      oldDelegate.mosiTheme != mosiTheme ||
+      (oldDelegate.face != face || oldDelegate.rounded != rounded);
 }
 
-Paint _fill(Color color) => Paint()..color = color;
+Paint _fill(Color color, {MosiColorTheme mosiTheme = MosiColorTheme.base}) =>
+    Paint()..color = mosiTheme.resolve(color);
 
-Paint _stroke(Color color, double width) => Paint()
-  ..color = color
+Paint _stroke(
+  Color color,
+  double width, {
+  MosiColorTheme mosiTheme = MosiColorTheme.base,
+}) => Paint()
+  ..color = mosiTheme.resolve(color)
   ..style = PaintingStyle.stroke
   ..strokeWidth = width
   ..strokeJoin = StrokeJoin.round;

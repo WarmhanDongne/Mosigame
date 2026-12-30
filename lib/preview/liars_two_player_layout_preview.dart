@@ -3,8 +3,6 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/player_layouts/widgets/player_layout_editor.dart';
-import 'package:game_liars_poker/game_assets.dart';
-import 'package:game_liars_poker/gen/assets.gen.dart';
 
 void main() => runApp(const _LiarsTwoPlayerPreviewApp());
 
@@ -47,13 +45,7 @@ class _LiarsTwoPlayerLayoutPreview extends StatelessWidget {
     backgroundColor: MosiSeatTheme.liarsPoker.ground,
     body: PlayerLayoutEditor(
       initialLayout: _layout,
-      tableColor: MosiSeatTheme.liarsPoker.table,
-      tableImage: Assets.games.liarsPoker.images.layout.layoutTable.game
-          .provider(),
-      chairImage: Assets.games.liarsPoker.images.layout.layoutChair.game
-          .provider(),
       seatTheme: MosiSeatTheme.liarsPoker,
-      zoomHandoff: false,
       onPrepare: (_) async => true,
       onComplete: (_) {},
       onCancel: () async => false,

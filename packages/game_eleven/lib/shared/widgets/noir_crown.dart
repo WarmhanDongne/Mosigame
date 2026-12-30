@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -33,12 +34,16 @@ class ElevenNoirCrown extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.fromSize(
     size: size,
-    child: const CustomPaint(painter: _CrownPainter()),
+    child: CustomPaint(
+      painter: _CrownPainter(mosiTheme: MosiColorTheme.of(context)),
+    ),
   );
 }
 
 class _CrownPainter extends CustomPainter {
-  const _CrownPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _CrownPainter({this.mosiTheme = MosiColorTheme.base});
 
   static const _viewBox = Size(54, 34);
   static const _stroke = 3.0;
@@ -66,11 +71,14 @@ class _CrownPainter extends CustomPainter {
       ..lineTo(50, 30)
       ..close();
     canvas
-      ..drawPath(path, Paint()..color = ElevenNoirColors.accentRed)
+      ..drawPath(
+        path,
+        Paint()..color = mosiTheme.resolve(ElevenNoirColors.accentRed),
+      )
       ..drawPath(
         path,
         Paint()
-          ..color = ElevenNoirColors.ink
+          ..color = mosiTheme.pick(MosiColorRole.text, ElevenNoirColors.ink)
           ..style = PaintingStyle.stroke
           ..strokeWidth = _stroke
           ..strokeJoin = StrokeJoin.round
@@ -79,7 +87,8 @@ class _CrownPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CrownPainter oldDelegate) => false;
+  bool shouldRepaint(_CrownPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 /// 승리 조각 하나입니다. [index] 0–5 순서로 크림·빨강을 번갈아 쓴다.
@@ -97,9 +106,18 @@ class ElevenNoirSpark extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: index.isEven ? ElevenNoirColors.cream : ElevenNoirColors.warnRed,
+      color: index.isEven
+          ? MosiColorTheme.of(
+              context,
+            ).pick(MosiColorRole.surface, ElevenNoirColors.cream)
+          : ElevenNoirColors.warnRed,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: ElevenNoirColors.ink, width: border),
+      border: Border.all(
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.text, ElevenNoirColors.ink),
+        width: border,
+      ),
     ),
   );
 }

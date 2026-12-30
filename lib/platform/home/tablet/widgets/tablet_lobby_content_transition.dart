@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 /// 머리줄·방 패널을 움직이지 않고 왼쪽 로비 요소만 화면 바깥으로 퇴장시킵니다.
 class TabletLobbyContentTransition extends StatelessWidget {
@@ -9,19 +10,14 @@ class TabletLobbyContentTransition extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRect(
     child: AnimatedSwitcher(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 280),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) => SlideTransition(
-        position: Tween<Offset>(
-          begin: child.key == const ValueKey('lobby-shelf')
-              ? const Offset(-0.18, 0)
-              : const Offset(0.14, 0),
-          end: Offset.zero,
-        ).animate(animation),
-        child: FadeTransition(opacity: animation, child: child),
+      duration: MosiMotion.of(context, MosiTransitions.swap),
+      switchInCurve: MosiTransitions.enterCurve,
+      switchOutCurve: MosiTransitions.exitCurve,
+      // 통일안 화면 안 전환: 선반은 왼쪽, 상세는 오른쪽에서 14% 밀려 옵니다.
+      transitionBuilder: (child, animation) => mosiSwapTransition(
+        animation,
+        child,
+        shift: child.key == const ValueKey('lobby-shelf') ? -1 : 1,
       ),
       layoutBuilder: (current, previous) => Stack(
         fit: StackFit.expand,

@@ -1,3 +1,5 @@
+import 'package:project00/platform/theme/platform_input_style.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:project00/platform/localization/platform_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
@@ -54,6 +56,8 @@ class RegisterStepOne extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isBusy = action != null;
+    final lime = context.mosiColor(MosiColors.lime);
+    final white = context.mosiColor(MosiColors.white);
     final email = emailController.text.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -160,10 +164,8 @@ class RegisterStepOne extends StatelessWidget {
                       zhHans: '重新发送验证邮件',
                       zhHant: '重新傳送驗證郵件',
                     ),
-              background: _emailEditable && !_isFailed
-                  ? MosiColors.lime
-                  : MosiColors.white,
-              height: 54,
+              background: _emailEditable && !_isFailed ? lime : white,
+              height: PlatformUiDimensions.buttonHeight54,
               expand: true,
               loading: action == RegisterAction.sendEmail,
               onPressed: isBusy
@@ -211,6 +213,9 @@ class _PasswordFieldsState extends State<_PasswordFields> {
         widget.controller,
       ]),
       builder: (context, child) {
+        final navy = context.mosiColor(MosiColors.navy);
+        final success = context.mosiColor(MosiColors.green);
+        final danger = context.mosiColor(MosiColors.red);
         final password = widget.passwordController.text;
         final confirmation = widget.controller.text;
         final passwordStarted = password.isNotEmpty;
@@ -224,13 +229,17 @@ class _PasswordFieldsState extends State<_PasswordFields> {
           String show,
           String hide,
           VoidCallback toggle,
-        ) => IconButton(
-          tooltip: obscure ? show : hide,
-          onPressed: widget.isBusy ? null : toggle,
-          icon: Icon(
-            obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-            size: 18,
-            color: MosiColors.navy,
+        ) => MosiPressSink(
+          child: IconButton(
+            tooltip: obscure ? show : hide,
+            onPressed: widget.isBusy ? null : toggle,
+            icon: Icon(
+              obscure
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+              size: 18,
+              color: navy,
+            ),
           ),
         );
 
@@ -244,8 +253,11 @@ class _PasswordFieldsState extends State<_PasswordFields> {
                 enabled: !widget.isBusy,
                 obscureText: _obscurePassword,
                 textInputAction: TextInputAction.next,
-                style: mosiFieldTextStyle(),
-                decoration: mosiInputDecoration(
+                style: mosiFieldTextStyle(
+                  mosiTheme: MosiColorTheme.of(context),
+                ),
+                decoration: platformInputDecoration(
+                  context,
                   hintText: context.l10n.password,
                   suffix: eye(
                     _obscurePassword,
@@ -329,8 +341,11 @@ class _PasswordFieldsState extends State<_PasswordFields> {
                 onSubmitted: (_) {
                   if (canSetPassword && !widget.isBusy) widget.onSetPassword();
                 },
-                style: mosiFieldTextStyle(),
-                decoration: mosiInputDecoration(
+                style: mosiFieldTextStyle(
+                  mosiTheme: MosiColorTheme.of(context),
+                ),
+                decoration: platformInputDecoration(
+                  context,
                   hintText: context.l10n.passwordAgain,
                   suffix: eye(
                     _obscureConfirmation,
@@ -372,17 +387,15 @@ class _PasswordFieldsState extends State<_PasswordFields> {
                     ),
               style: MosiFonts.sans(
                 locale: Localizations.maybeLocaleOf(context),
-                size: 12,
+                size: PlatformUiDimensions.text12,
                 weight: FontWeight.w600,
-                color: passwordsMatch
-                    ? const Color(0xFF2F7A1A)
-                    : const Color(0xFFA82E40),
+                color: passwordsMatch ? success : danger,
               ),
             ),
             const SizedBox(height: 12),
             MosiButton(
               label: widget.buttonLabel ?? context.l10n.next,
-              height: 54,
+              height: PlatformUiDimensions.buttonHeight54,
               expand: true,
               loading: widget.isSaving,
               onPressed: !widget.isBusy && canSetPassword
@@ -409,31 +422,38 @@ class _MailSentBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cream = context.mosiColor(MosiColors.cream);
+    final navy = context.mosiColor(MosiColors.navy);
+    final muted = context.mosiColor(MosiColors.muted);
     return MosiDashedBorder(
       radius: 10,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: MosiColors.cream,
+          color: cream,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           children: [
             completing
-                ? const SizedBox(
+                ? SizedBox(
                     width: 56,
                     height: 44,
                     child: Center(
-                      child: SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 3),
+                      child: MosiLoadingDots(
+                        color: context.mosiColor(MosiColors.navy),
+                        size: 6,
                       ),
                     ),
                   )
-                : const CustomPaint(
+                : CustomPaint(
                     size: Size(56, 44),
-                    painter: _MailPainter(),
+                    painter: _MailPainter(
+                      ink: context.mosiColor(MosiColors.ink),
+                      navy: context.mosiColor(MosiColors.navy),
+                      sun: context.mosiColor(MosiColors.sun),
+                      red: context.mosiColor(MosiColors.red),
+                    ),
                   ),
             const SizedBox(width: 14),
             Expanded(
@@ -456,9 +476,9 @@ class _MailSentBox extends StatelessWidget {
                           ),
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 14,
+                      size: PlatformUiDimensions.text14,
                       weight: FontWeight.w700,
-                      color: MosiColors.navy,
+                      color: navy,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -472,8 +492,8 @@ class _MailSentBox extends StatelessWidget {
                     maxLines: 3,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 13,
-                      color: MosiColors.navy,
+                      size: PlatformUiDimensions.text13,
+                      color: navy,
                       height: 1.5,
                     ),
                   ),
@@ -482,8 +502,8 @@ class _MailSentBox extends StatelessWidget {
                     maxLines: 3,
                     style: MosiFonts.sans(
                       locale: Localizations.maybeLocaleOf(context),
-                      size: 13,
-                      color: MosiColors.muted,
+                      size: PlatformUiDimensions.text13,
+                      color: muted,
                       height: 1.5,
                     ),
                   ),
@@ -498,12 +518,22 @@ class _MailSentBox extends StatelessWidget {
 }
 
 class _MailPainter extends CustomPainter {
-  const _MailPainter();
+  const _MailPainter({
+    required this.ink,
+    required this.navy,
+    required this.sun,
+    required this.red,
+  });
+
+  final Color ink;
+  final Color navy;
+  final Color sun;
+  final Color red;
 
   @override
   void paint(Canvas canvas, Size size) {
     final stroke = Paint()
-      ..color = MosiColors.ink
+      ..color = ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
       ..strokeJoin = StrokeJoin.round;
@@ -511,8 +541,8 @@ class _MailPainter extends CustomPainter {
       Rect.fromLTWH(x, y, 48, 34),
       const Radius.circular(4),
     );
-    canvas.drawRRect(r(5, 7), Paint()..color = MosiColors.navy);
-    canvas.drawRRect(r(2, 4), Paint()..color = MosiColors.sun);
+    canvas.drawRRect(r(5, 7), Paint()..color = navy);
+    canvas.drawRRect(r(2, 4), Paint()..color = sun);
     canvas.drawRRect(r(2, 4), stroke);
     canvas.drawPath(
       Path()
@@ -521,7 +551,7 @@ class _MailPainter extends CustomPainter {
         ..lineTo(48, 7),
       stroke,
     );
-    canvas.drawCircle(const Offset(46, 8), 6, Paint()..color = MosiColors.red);
+    canvas.drawCircle(const Offset(46, 8), 6, Paint()..color = red);
     canvas.drawCircle(const Offset(46, 8), 6, stroke..strokeWidth = 2);
   }
 
@@ -542,11 +572,15 @@ class _PasswordRequirement extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final white = context.mosiColor(MosiColors.white);
+    final success = context.mosiColor(MosiColors.green);
+    final danger = context.mosiColor(MosiColors.red);
+    final mutedStrong = context.mosiColor(MosiColors.mutedStrong);
     final color = met
-        ? const Color(0xFF2F7A1A)
+        ? success
         : evaluated
-        ? const Color(0xFFA82E40)
-        : const Color(0xFF8C8AA8);
+        ? danger
+        : mutedStrong;
     return Row(
       children: [
         Container(
@@ -554,16 +588,10 @@ class _PasswordRequirement extends StatelessWidget {
           height: 16,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: met ? const Color(0xFF4C8A1E) : MosiColors.white,
+            color: met ? success : white,
             border: Border.all(color: color, width: 2),
           ),
-          child: met
-              ? const Icon(
-                  Icons.check_rounded,
-                  size: 10,
-                  color: MosiColors.white,
-                )
-              : null,
+          child: met ? Icon(Icons.check_rounded, size: 10, color: white) : null,
         ),
         const SizedBox(width: 6),
         Expanded(
@@ -571,7 +599,7 @@ class _PasswordRequirement extends StatelessWidget {
             label,
             style: MosiFonts.sans(
               locale: Localizations.maybeLocaleOf(context),
-              size: 12,
+              size: PlatformUiDimensions.text12,
               weight: FontWeight.w600,
               color: color,
             ),

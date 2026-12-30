@@ -20,14 +20,14 @@ void main() {
   testWidgets('`#` 제목이 없으면 `##` 제목으로 항목을 나눈다', (tester) async {
     await pump(
       tester,
-      '## 진행 순서\n\n밤 → 낮\n\n## 밤\n\n마피아가 고릅니다.',
+      '## 진행 순서\n\n밤 → 낮\n\n## 밤\n\n늑대가 고릅니다.',
       const Size(390, 844),
     );
     expect(find.bySemanticsLabel('진행 순서'), findsOneWidget);
     expect(find.bySemanticsLabel('밤'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('밤'));
     await tester.pump();
-    expect(find.textContaining('마피아가 고릅니다'), findsOneWidget);
+    expect(find.textContaining('늑대가 고릅니다'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

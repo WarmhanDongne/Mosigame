@@ -4,6 +4,7 @@
 // 이 파일은 크기별 그림(실제 카드·덱·CALL·하트·프로필)과 문구만 만듭니다.
 
 // ========================[ import ]==========================
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -36,13 +37,18 @@ class FinalCallTabletRuleSummary extends StatelessWidget {
   final GameRoomContext provider;
 
   @override
-  Widget build(BuildContext context) => TabletGameRuleSummary(
-    palette: finalCallRulePalette,
-    content: finalCallRuleContent,
-    onReplayTutorial: () => replayRoomGameTutorial(
-      context,
-      provider: provider,
-      tutorial: const FinalCallTutorial(),
+  Widget build(BuildContext context) => UsageTelemetryView(
+    event: MosigameAnalyticsEvent.rulebookOpen,
+    gameId: 'final_call',
+    device: 'tablet',
+    child: TabletGameRuleSummary(
+      palette: finalCallRulePalette,
+      content: finalCallRuleContent,
+      onReplayTutorial: () => replayRoomGameTutorial(
+        context,
+        provider: provider,
+        tutorial: const FinalCallTutorial(),
+      ),
     ),
   );
 }
@@ -53,9 +59,14 @@ class FinalCallPhoneRuleSummary extends StatelessWidget {
   final String uid;
 
   @override
-  Widget build(BuildContext context) => PhoneGameRuleSummary(
-    palette: finalCallRulePalette,
-    content: finalCallRuleContent,
+  Widget build(BuildContext context) => UsageTelemetryView(
+    event: MosigameAnalyticsEvent.rulebookOpen,
+    gameId: 'final_call',
+    device: 'phone',
+    child: PhoneGameRuleSummary(
+      palette: finalCallRulePalette,
+      content: finalCallRuleContent,
+    ),
   );
 }
 
@@ -251,11 +262,21 @@ class _CallBadge extends StatelessWidget {
     width: width,
     height: height,
     decoration: BoxDecoration(
-      color: FinalCallColors.red,
+      color: MosiColorTheme.of(context).resolve(FinalCallColors.red),
       borderRadius: BorderRadius.circular(height * .25),
-      border: Border.all(color: FinalCallColors.ink, width: 4),
-      boxShadow: const [
-        BoxShadow(color: FinalCallColors.ink, offset: Offset(0, 5)),
+      border: Border.all(
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.text, FinalCallColors.ink),
+        width: 4,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.text, FinalCallColors.ink),
+          offset: const Offset(0, 5),
+        ),
       ],
     ),
     child: Padding(
@@ -275,8 +296,13 @@ class _CallBadge extends StatelessWidget {
                     color: MosiColors.white,
                     height: 1.05,
                   ).copyWith(
-                    shadows: const [
-                      Shadow(color: FinalCallColors.ink, offset: Offset(2, 2)),
+                    shadows: [
+                      Shadow(
+                        color: MosiColorTheme.of(
+                          context,
+                        ).pick(MosiColorRole.text, FinalCallColors.ink),
+                        offset: const Offset(2, 2),
+                      ),
                     ],
                   ),
             ),
@@ -334,7 +360,11 @@ class _HeartLoss extends StatelessWidget {
                           size: heart,
                         ),
                         Positioned.fill(
-                          child: CustomPaint(painter: _CrackPainter()),
+                          child: CustomPaint(
+                            painter: _CrackPainter(
+                              mosiTheme: MosiColorTheme.of(context),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -363,6 +393,9 @@ class _HeartLoss extends StatelessWidget {
 }
 
 class _CrackPainter extends CustomPainter {
+  final MosiColorTheme mosiTheme;
+  const _CrackPainter({this.mosiTheme = MosiColorTheme.base});
+
   @override
   void paint(Canvas canvas, Size size) {
     final sx = size.width / 24;
@@ -375,7 +408,7 @@ class _CrackPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = FinalCallColors.ink
+        ..color = mosiTheme.pick(MosiColorRole.text, FinalCallColors.ink)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.4 * sx
         ..strokeCap = StrokeCap.round
@@ -384,7 +417,8 @@ class _CrackPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CrackPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _CrackPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 /// 점수 = 같은 색 합과 같은 숫자 합 중 높은 쪽.

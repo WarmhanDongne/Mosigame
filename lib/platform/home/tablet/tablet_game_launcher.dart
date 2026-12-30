@@ -1,3 +1,4 @@
+import 'package:project00/platform/theme/game_visual_scope.dart';
 import 'dart:async';
 
 import 'package:game_kit/firebase/firebase_backend.dart';
@@ -23,13 +24,18 @@ import 'package:project00/platform/home/tablet/book_open_route.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/service/game_compatibility.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
-import 'package:project00/platform/home/room/services/room_common.dart';
 import 'package:project00/platform/home/room/services/room_restore_to_waiting.dart';
 import 'package:project00/platform/home/tablet/tablet_game_start.dart';
+import 'package:project00/platform/home/tablet/tablet_player_limits.dart';
+import 'package:project00/platform/home/tablet/tablet_seat_signals.dart';
 import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
+import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
+import 'package:project00/platform/home/newgui/common/lobby_models.dart';
+import 'package:project00/platform/home/newgui/tablet/tablet_lobby_seat_skin.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_return_guard.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
+import 'package:project00/platform/sound/lobby_music.dart';
 
 /// 로비를 유지한 채 자리 배치에서 게임으로 이어지는 기존 시작 흐름입니다.
 Future<void> launchTabletGame({
@@ -131,16 +137,9 @@ class _TabletGameLauncher {
         .where((player) => player.isActive && player.isPlayer)
         .toList(growable: false);
     final currentPlayerCount = players.length;
-    final minPlayers = game.id == 'yut'
-        ? 2
-        : game.minPlayers > 0
-        ? game.minPlayers
-        : 2;
-    final maxPlayers = game.id == 'yut'
-        ? 4
-        : game.maxPlayers > 0
-        ? game.maxPlayers
-        : RoomLimits.defaultMaxPlayers;
+    final limits = tabletPlayerLimits(game, provider.gameCatalog);
+    final minPlayers = limits.min;
+    final maxPlayers = limits.max;
 
     if (game.id.isEmpty) {
       _showMessage(
@@ -162,11 +161,8 @@ class _TabletGameLauncher {
       _showMessage(context, gameRequiresUpdateMessage);
       return;
     }
-    // Classic Yut has a range, even if an older package build still advertises
-    // a fixed count. The strategy variants keep their exact four-player rule.
-    final supportedCounts = game.id == 'yut'
-        ? null
-        : templateGame.supportedPlayerCounts;
+    // 기본 윷놀이는 범위를, 전략 변형은 정해진 인원을 씁니다(tabletPlayerLimits).
+    final supportedCounts = limits.counts;
     if (supportedCounts != null &&
         !supportedCounts.contains(currentPlayerCount)) {
       final message = GameLocale.select(
@@ -334,7 +330,8 @@ class _TabletGameLauncher {
       roomCode: roomCode,
     );
     final PageRoute<void> setupRoute = origin == null
-        ? MaterialPageRoute(builder: buildSetup)
+        // 새 로비에서는 고른 게임이 가운데로 굴러 오며 자리 배치로 이어집니다.
+        ? LobbySeatRoute(builder: buildSetup)
         : BookOpenRoute(
             origin: origin,
             coverColor: MosiGameArt.of(
@@ -357,9 +354,10 @@ class _TabletGameLauncher {
             ),
             builder: buildSetup,
           );
-    Navigator.of(
+    LobbyMusic.keepPlayingDuringRoute(
       context,
-    ).push<void>(setupRoute).whenComplete(() => _cleanup?.invalidate());
+      () => Navigator.of(context).push<void>(setupRoute),
+    ).whenComplete(() => _cleanup?.invalidate());
 
     // 상세→선반 교체와 선택 상태 정리는 책이 화면을 완전히 덮은 뒤에만
     // 수행합니다. 전환 중 뒤쪽 로비가 먼저 재배치되면 길이와 위치가 흔들려
@@ -470,12 +468,6 @@ class _TabletGameLauncher {
           startGame: () async {
             try {
               await templateGame.startGame(roomCode, options: options);
-              unawaited(
-                MosigameAnalytics.instance.log(
-                  MosigameAnalyticsEvent.gameStart,
-                  parameters: {'game_id': templateGame.id},
-                ),
-              );
             } catch (_) {
               unawaited(
                 MosigameAnalytics.instance.log(
@@ -602,28 +594,29 @@ class _TabletGameLauncher {
       //=======================태블릿 게임 방향 불변 조건==============================
       // 모든 태블릿 게임은 게임별 휴대폰 정책과 관계없이 항상 가로입니다.
       unawaited(AppOrientation.lockTabletGameLandscape());
-      // 자리 배치 연출이 화면을 게임 배경색으로 가득 채운 채로 끝나므로,
-      // 여기서 슬라이드·페이드 같은 전환 효과를 주면 오히려 화면이
-      // 바뀌었다는 느낌이 들어 연출이 끊겨 보입니다. 전환 없이 즉시
-      // 바꿔서 하나의 연출처럼 이어지게 합니다.
+      // 자리 배치가 끝나면 게임 표지가 화면을 다 덮고 있습니다. 같은 표지를 게임
+      // 위에 얹은 채 넘어가 걷어 내므로 하나의 연출로 이어집니다.
+      final cover = _gameView(layoutContext);
       Widget buildGame(
         BuildContext _,
         Animation<double> _,
         Animation<double> _,
-      ) => TabletLobbyReturnGuard(
+      ) => GameVisualScope(
         // 결과 화면에서 인원이 부족해져 서버가 방을 대기실로 되돌리면 로비로 돌아갑니다.
-        listenable: provider,
-        isReturnedToLobby: () => isRoomReturnedToLobby(provider),
-        child: templateGame.buildTabletScreen(
-          playerLayout: completedLayout,
-          provider: provider,
-          roomCode: roomCode,
+        child: TabletLobbyReturnGuard(
+          listenable: provider,
+          isReturnedToLobby: () => isRoomReturnedToLobby(provider),
+          child: templateGame.buildTabletScreen(
+            playerLayout: completedLayout,
+            provider: provider,
+            roomCode: roomCode,
+          ),
         ),
       );
-      // 윷놀이처럼 자기 입장 연출이 있는 게임은 창호문이 닫혔다 열리며 들어갑니다.
-      final PageRoute<void> gameRoute = templateGame.usesDoorEntrance
-          ? GameDoorEntryPageRoute<void>(pageBuilder: buildGame)
-          : GameExitInstantPageRoute<void>(pageBuilder: buildGame);
+      final gameRoute = GameCoverEntryPageRoute<void>(
+        pageBuilder: buildGame,
+        cover: (_) => LobbyCoverArtwork(game: cover),
+      );
       Navigator.of(layoutContext).pushReplacement(gameRoute);
       // 게임 화면의 퇴장 연출까지 끝난 뒤에 게임 데이터를 정리합니다.
       // 먼저 지우면 덮이는 동안 결과 화면이 사라질 수 있습니다.
@@ -651,31 +644,41 @@ class _TabletGameLauncher {
             onComplete: complete,
             onCancel: cancel,
           ) ??
-          PlayerLayoutEditor(
-            initialLayout: initialLayout,
-            previousLayout: previousLayout,
-            tableColor: templateGame.tableColor,
-            tableBackgroundImage: templateGame.tableBackgroundImage,
-            tableImage: templateGame.layoutTableImage,
-            chairImage: templateGame.layoutChairImage,
-            tableBuilder: templateGame.buildLayoutTable,
-            chairBuilder: templateGame.buildLayoutChair,
-            slotPositionsBuilder: templateGame.layoutSeatPositionsBuilder,
-            showShuffleButton: templateGame.showSeatShuffleButton,
-            showSeatLayoutModeButton: templateGame.showSeatLayoutModeButton,
-            seatTheme: MosiSeatTheme.of(templateGame.id),
-            zoomHandoff: !templateGame.usesDoorEntrance,
-            tabletMarkerQuarterTurns:
-                templateGame.layoutTabletMarkerQuarterTurns,
-            showSeatLayoutTools: templateGame.layoutShowsSeatTools,
-            edgeMargin: templateGame.layoutEdgeMargin,
-            tourViewerUid: FirebaseBackend.auth.currentUser?.uid,
-            onCancel: cancel,
-            onPrepare: prepare,
-            onComplete: complete,
+          TabletSeatSignals(
+            signals: provider.watchSeatSignals(roomCode),
+            builder: (_, waving) => PlayerLayoutEditor(
+              skin: LobbySeatSkin(
+                game: _gameView(layoutContext),
+                waving: waving,
+              ),
+              initialLayout: initialLayout,
+              previousLayout: previousLayout,
+              slotPositionsBuilder: templateGame.layoutSeatPositionsBuilder,
+              showSeatLayoutModeButton: templateGame.showSeatLayoutModeButton,
+              seatTheme: MosiSeatTheme.of(templateGame.id),
+              tabletMarkerQuarterTurns:
+                  templateGame.layoutTabletMarkerQuarterTurns,
+              showSeatLayoutTools: templateGame.layoutShowsSeatTools,
+              edgeMargin: templateGame.layoutEdgeMargin,
+              tourViewerUid: FirebaseBackend.auth.currentUser?.uid,
+              onCancel: cancel,
+              onPrepare: prepare,
+              onComplete: complete,
+            ),
           ),
     );
   }
+
+  /// 자리 배치 가운데에 놓을 표지입니다.
+  LobbyGameView _gameView(BuildContext context) => LobbyGameView(
+    id: game.id,
+    name: game.localizedName(
+      Localizations.maybeLocaleOf(context) ?? const Locale('ko'),
+    ),
+    players: '${game.minPlayers}–${game.maxPlayers}',
+    playTime: game.playTime,
+    imageUrl: game.imageUrl,
+  );
 
   Future<void> _clearSelectionAfterReturn(String roomCode) async {
     final cleared = await provider.clearSelectedGame();

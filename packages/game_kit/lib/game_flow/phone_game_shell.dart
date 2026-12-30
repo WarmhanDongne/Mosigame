@@ -7,6 +7,7 @@
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/phone/animations/game_entry_unroll.dart';
 import 'package:game_kit/phone/animations/control_entry_animation.dart';
 import 'package:game_kit/game_flow/game_announcement.dart';
@@ -245,7 +246,7 @@ class _PhoneGameShellState<TStage extends Enum>
             Positioned.fill(
               child: IgnorePointer(
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 350),
+                  duration: MosiMotion.fade,
                   child:
                       widget.waitingHint != null &&
                           widget.stageRole == PhoneGameShellStageRole.connecting

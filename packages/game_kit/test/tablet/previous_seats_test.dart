@@ -192,7 +192,6 @@ void main() {
     Future<List<PlayerLayoutModel>> pumpEditor(
       WidgetTester tester, {
       PlayerLayoutModel? previousLayout,
-      bool showShuffleButton = true,
       bool showSeatLayoutModeButton = true,
     }) async {
       tester.view.physicalSize = const Size(1180, 820);
@@ -204,9 +203,7 @@ void main() {
           home: PlayerLayoutEditor(
             initialLayout: initial,
             previousLayout: previousLayout,
-            showShuffleButton: showShuffleButton,
             showSeatLayoutModeButton: showSeatLayoutModeButton,
-            tableColor: Colors.green,
             onPrepare: (layout) async {
               prepared.add(layout);
               return false;
@@ -220,24 +217,13 @@ void main() {
       return prepared;
     }
 
-    testWidgets('섞기와 면·모서리 버튼은 각각 표시 여부를 설정한다', (tester) async {
-      await pumpEditor(tester, showShuffleButton: false);
+    testWidgets('섞기 버튼은 없고 면·모서리 버튼만 표시 여부를 설정한다', (tester) async {
+      await pumpEditor(tester);
       expect(find.byKey(const Key('seat-layout-shuffle')), findsNothing);
+      expect(find.byIcon(Icons.shuffle_rounded), findsNothing);
       expect(find.byKey(const Key('seat-layout-mode-toggle')), findsOneWidget);
 
-      await pumpEditor(
-        tester,
-        showShuffleButton: true,
-        showSeatLayoutModeButton: false,
-      );
-      expect(find.byKey(const Key('seat-layout-shuffle')), findsOneWidget);
-      expect(find.byKey(const Key('seat-layout-mode-toggle')), findsNothing);
-
-      await pumpEditor(
-        tester,
-        showShuffleButton: false,
-        showSeatLayoutModeButton: false,
-      );
+      await pumpEditor(tester, showSeatLayoutModeButton: false);
       expect(find.byKey(const Key('seat-layout-shuffle')), findsNothing);
       expect(find.byKey(const Key('seat-layout-mode-toggle')), findsNothing);
       expect(tester.takeException(), isNull);
@@ -247,7 +233,6 @@ void main() {
       final prepared = await pumpEditor(tester, previousLayout: previous);
       final button = find.widgetWithText(MosiButton, '이전 자리');
       expect(button, findsNothing);
-      expect(find.widgetWithText(MosiButton, '섞기'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(MosiButton, '설정 완료'));
       await tester.pump(const Duration(milliseconds: 1700));
@@ -259,7 +244,6 @@ void main() {
     testWidgets('불러올 배치가 없으면 버튼을 보이지 않는다', (tester) async {
       final prepared = await pumpEditor(tester);
       expect(find.widgetWithText(MosiButton, '이전 자리'), findsNothing);
-      expect(find.widgetWithText(MosiButton, '섞기'), findsOneWidget);
       await tester.tap(find.widgetWithText(MosiButton, '설정 완료'));
       await tester.pump(const Duration(milliseconds: 1700));
       await tester.pump(const Duration(milliseconds: 300));
@@ -329,7 +313,6 @@ void main() {
             data: const MediaQueryData(textScaler: TextScaler.linear(2)),
             child: PlayerLayoutEditor(
               initialLayout: threeCharacterLayout,
-              tableColor: Colors.green,
               onPrepare: (_) async => false,
               onComplete: (_) {},
               onCancel: () async => true,
@@ -353,7 +336,6 @@ void main() {
           home: PlayerLayoutEditor(
             initialLayout: initial,
             tourViewerUid: 'controller-a',
-            tableColor: Colors.green,
             onPrepare: (_) async => false,
             onComplete: (_) {},
             onCancel: () async => true,

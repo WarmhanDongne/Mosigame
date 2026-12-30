@@ -27,6 +27,7 @@ class GameMetadataBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resolvedColor = context.mosiColor(color);
     final scale = height / 48;
     final label =
         semanticLabel ??
@@ -53,7 +54,7 @@ class GameMetadataBadge extends StatelessWidget {
           height: height,
           padding: EdgeInsets.symmetric(horizontal: 8 * scale),
           decoration: BoxDecoration(
-            border: Border.all(color: color, width: 2.5 * scale),
+            border: Border.all(color: resolvedColor, width: 2.5 * scale),
             borderRadius: BorderRadius.circular(999),
           ),
           child: Align(
@@ -71,7 +72,7 @@ class GameMetadataBadge extends StatelessWidget {
                       GameMetadataBadgeType.players => Icons.group_rounded,
                     },
                     size: 20 * scale,
-                    color: color,
+                    color: resolvedColor,
                   ),
                   SizedBox(width: 5 * scale),
                   Text(
@@ -82,7 +83,7 @@ class GameMetadataBadge extends StatelessWidget {
                       locale: Localizations.maybeLocaleOf(context),
                       size: 20 * scale,
                       weight: FontWeight.w800,
-                      color: color,
+                      color: resolvedColor,
                       height: 1.1,
                       letterSpacing: -.3 * scale,
                     ),

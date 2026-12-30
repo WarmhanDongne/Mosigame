@@ -1,3 +1,6 @@
+export 'auth_service_exception.dart';
+import 'auth_service_exception.dart';
+import 'authenticated_callable.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -6,13 +9,6 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:project00/platform/auth/services/apple_auth_utils.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-
-class AuthServiceException implements Exception {
-  const AuthServiceException(this.code, this.message);
-
-  final String code;
-  final String message;
-}
 
 class FirebaseAuthService {
   FirebaseAuthService({
@@ -26,6 +22,9 @@ class FirebaseAuthService {
   final FirebaseAuth _auth;
   final FirebaseFunctions _functions;
   final FirebaseStorage _storage;
+
+  AuthenticatedCallable get _callable =>
+      AuthenticatedCallable(auth: _auth, functions: _functions);
 
   Future<void> signInAsGuest() async {
     try {
@@ -169,7 +168,7 @@ class FirebaseAuthService {
   Future<void> _markGuestAccountLinked(User user) async {
     try {
       await user.getIdToken(true);
-      await _functions.httpsCallable('markGuestAccountLinked').call();
+      await _callable.call<void>('markGuestAccountLinked');
     } on FirebaseFunctionsException catch (error) {
       // Firebase Auth 연결은 이미 완료되어 UID와 사용자 데이터가 보존된다.
       // 메타데이터 동기화 실패를 사용자에게 전체 연동 실패로 보여주면 같은
@@ -241,6 +240,29 @@ class FirebaseAuthService {
     }
   }
 
+  /// 닉네임과 프로필 이미지를 한 번의 서버 트랜잭션으로 저장합니다.
+  ///
+  /// 닉네임 중복 검사는 클라이언트 목록이 아니라 인증된 Cloud Function이
+  /// 수행하므로 방 미리보기와 관계없이 전체 사용자 기준으로 적용됩니다.
+  Future<void> updateProfile({
+    required String nickname,
+    required bool nicknameChanged,
+    required String profileCharacterId,
+  }) async {
+    try {
+      await _callable.call<void>('updateUserProfile', {
+        'nickname': nickname,
+        'nicknameChanged': nicknameChanged,
+        'profileCharacterId': profileCharacterId,
+      });
+    } on FirebaseFunctionsException catch (error) {
+      throw AuthServiceException(
+        error.code,
+        error.message ?? '프로필을 저장하지 못했습니다.',
+      );
+    }
+  }
+
   //프로필사진 업로드
   Future<String> uploadProfileImage({
     required Uint8List imageBytes,
@@ -301,7 +323,7 @@ class FirebaseAuthService {
 
     try {
       await _revokeAppleAuthorizationIfNeeded(user);
-      await _functions.httpsCallable('deleteAccount').call();
+      await _callable.call<void>('deleteAccount');
     } on SignInWithAppleAuthorizationException catch (error) {
       throw AuthServiceException(
         error.code.name,
@@ -364,7 +386,10 @@ class FirebaseAuthService {
 
     if (user.isAnonymous) {
       try {
-        await _functions.httpsCallable('completeOnboardingProfile').call({
+        await AuthenticatedCallable(
+          auth: _auth,
+          functions: _functions,
+        ).call<void>('completeOnboardingProfile', {
           'nickname': user.displayName,
           'profileImageUrl': user.photoURL,
         });
@@ -406,7 +431,7 @@ class FirebaseAuthService {
     required String failureMessage,
   }) async {
     try {
-      await _functions.httpsCallable(callable).call({
+      await _callable.call<void>(callable, {
         'nickname': user.displayName,
         'profileImageUrl': user.photoURL,
       });

@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
+import 'package:project00/platform/auth/services/authenticated_callable.dart';
 import 'package:project00/platform/localization/locale_settings.dart';
 
 /// Registers only a signed-in, fully onboarded phone for game event pushes.
@@ -26,6 +27,11 @@ class _PushNotificationHostState extends State<PushNotificationHost> {
   StreamSubscription<String>? _tokenSubscription;
   String _locale = 'korean';
   String? _token;
+
+  AuthenticatedCallable get _callable => AuthenticatedCallable(
+    auth: FirebaseBackend.auth,
+    functions: FirebaseBackend.functions,
+  );
 
   @override
   void initState() {
@@ -107,7 +113,7 @@ class _PushNotificationHostState extends State<PushNotificationHost> {
   Future<void> _register(String token) async {
     if (!mounted || FirebaseBackend.auth.currentUser?.uid != widget.uid) return;
     try {
-      await FirebaseBackend.functions.httpsCallable('registerPushDevice').call({
+      await _callable.call<void>('registerPushDevice', {
         'token': token,
         'locale': _locale,
       });
@@ -117,9 +123,9 @@ class _PushNotificationHostState extends State<PushNotificationHost> {
       PushDeviceRegistration.signedOutTokenCleared = false;
       if (previousToken != null && previousToken != token) {
         try {
-          await FirebaseBackend.functions
-              .httpsCallable('unregisterPushDevice')
-              .call({'token': previousToken});
+          await _callable.call<void>('unregisterPushDevice', {
+            'token': previousToken,
+          });
         } catch (error) {
           debugPrint('이전 게임 알림 토큰 해제 실패: ${error.runtimeType}');
         }
@@ -168,9 +174,13 @@ abstract final class PushDeviceRegistration {
     registeredToken = null;
     if (token == null) return;
     try {
-      await FirebaseBackend.functions
-          .httpsCallable('unregisterPushDevice')
-          .call({'token': token});
+      final user = FirebaseBackend.auth.currentUser;
+      if (user != null) {
+        await AuthenticatedCallable(
+          auth: FirebaseBackend.auth,
+          functions: FirebaseBackend.functions,
+        ).call<void>('unregisterPushDevice', {'token': token});
+      }
     } catch (error) {
       debugPrint('게임 알림 해제 실패: ${error.runtimeType}');
     }

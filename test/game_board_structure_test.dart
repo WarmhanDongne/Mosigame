@@ -10,9 +10,6 @@ import 'package:game_liars_poker/phone/phone_board.dart';
 import 'package:game_liars_poker/phone/providers/game_stage.dart';
 import 'package:game_liars_poker/tablet/tablet_board.dart';
 import 'package:game_liars_poker/tablet/providers/game_stage.dart';
-import 'package:game_mafia/game_mafia.dart';
-import 'package:game_mafia/phone/phone_board.dart';
-import 'package:game_mafia/phone/providers/game_stage.dart';
 import 'package:game_kit/game_flow/game_flow_config.dart';
 import 'package:game_kit/game_flow/game_screen_phase.dart';
 import 'package:game_kit/game_flow/phone_game_shell.dart';
@@ -32,7 +29,6 @@ void main() {
       const LiarsPokerGame().phoneOrientation,
       PhoneGameOrientation.portraitAndLandscape,
     );
-    expect(const MafiaGame().id, 'mafia');
   });
 
   test('기기별 board가 모든 기존 단계와 안내시간을 제공한다', () {
@@ -75,11 +71,6 @@ void main() {
       expect(step.buildAnnouncement(), isNull);
       expect(step.animation.enabled, isFalse);
       expect(step.blocksInteraction, isFalse);
-    }
-
-    final mafiaPhone = buildMafiaPhoneFlowConfig();
-    for (final stage in MafiaPhoneStage.values) {
-      expect(mafiaPhone.stepFor(stage).stage, stage);
     }
 
     final pokerPhone = buildLiarsPokerPhoneFlowConfig(

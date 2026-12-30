@@ -34,25 +34,25 @@ test("disconnected profile remains visible and reserved during the grace", () =>
     reconnecting: {nickname: "팝콘", characterId: "cat", isConnected: false,
       lastSeen},
   };
-  assert.equal(roomProfileConflict(players, "new-user", "팝콘", "cat", now), "character");
+  assert.equal(roomProfileConflict(players, "new-user", "팝콘", "cat", now), "nickname");
   assert.deepEqual(buildRoomJoinPreview(players, now).participants, [{
     nickname: "팝콘", characterId: "cat",
     reservationExpiresAt: lastSeen + ROOM_PROFILE_RECONNECT_GRACE_MS,
   }]);
 });
 
-test("character conflict is reported before its generated guest nickname", () => {
+test("profile images can repeat while nicknames remain reserved", () => {
   const players = {
     existing: {nickname: "팝콘", characterId: "cat"},
   };
 
   assert.equal(
     roomProfileConflict(players, "new-user", "팝콘", "cat"),
-    "character",
+    "nickname",
   );
   assert.equal(
     roomProfileConflict(players, "new-user", "다른이름", "cat"),
-    "character",
+    null,
   );
   assert.equal(
     roomProfileConflict(players, "new-user", "팝콘", "frog"),

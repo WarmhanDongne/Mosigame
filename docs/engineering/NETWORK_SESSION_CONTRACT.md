@@ -1,5 +1,7 @@
 # 네트워크·세션 구현 계약
 
+> 마피아와 홀덤은 2026-12-26에 서비스에서 뺐다. 아래에서 두 게임을 말하는 문장은 과거 기록이다.
+
 2026-10-09 E02~E12 및 2026-10-10 룰렛·시작 재시도 로컬 구현 후보의 계약이다. 배포 여부를 뜻하지 않는다.
 [채택한 A~C와 실행 계획](../planning/NETWORK_SESSION_IMPLEMENTATION_PLAN.md),
 [현재 검증과 한계](../planning/NETWORK_SESSION_E02_E12_IMPLEMENTATION.md),
@@ -14,7 +16,7 @@
 | 접속 | connectionId, connectionSeq | join/resume CAS, presence, 준비 보고 |
 | 게임 데이터 | gameInstanceId, phaseSeq, turnSeq, dataSeq | 의미 변경과 공개/본인 private._context 대응 |
 | 준비 barrier | resumeEpoch | 최초 pause·중단 중 의미 상태/필수 집합 변경, ready 보고 대응 |
-| 요청 | operationId 또는 commandId, UID·종류·정규화 domain fingerprint | 서버 sessionOperations, 재전송과 결과 조회 |
+| 요청 | operationId 또는 commandId, UID·종류·정규화 domain fingerprint | 서버 sessionOperations, 재전송과 결과 조회. 게임 명령·중단 처리 기록은 gameInstanceId를 함께 적고, 새 판을 시작할 때 10분 지난 옛 판 기록만 지운다. 시작·끝내기·나가기·입장·방 닫기 기록은 남긴다 |
 
 B1-C 신규 방은 presenceProtocol=2다. 정상 10초 heartbeat는 현재 connection의 lastSeen만
 서버 timestamp로 덮어쓴다. connected=true와 현재 접속 seed/요약은 서버 CAS만 갱신한다.

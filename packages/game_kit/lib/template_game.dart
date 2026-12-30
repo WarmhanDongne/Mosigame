@@ -4,7 +4,7 @@
 // - [GameGateway] : 게임 시작, 상태 구독 등 서버 통신 규칙
 // - [TemplateGame] : 실제 게임들이 공통으로 구현해야 하는 전체 규칙
 //
-// [MafiaGame], [LiarsPokerGame] 같은 실제 게임은 [TemplateGame]을 상속하며,
+// [FinalCallGame], [LiarsPokerGame] 같은 실제 게임은 [TemplateGame]을 상속하며,
 // 템플릿에 선언된 필수 함수와 값을 구현해야 한다.
 //
 // - [abstract] : 직접 생성하지 않고 상속해서 사용
@@ -92,52 +92,24 @@ abstract class TemplateGame implements GameGateway {
   //==========[ 에셋 ]==========
   //없으면 null => 기본 이미지나 아이콘 사용
 
-  //[테이블색상]
-  Color get tableColor;
-
-  //[테이블배경]
-  ImageProvider? get tableBackgroundImage;
-
-  //[테이블이미지]
-  ImageProvider? get layoutTableImage => null;
-
   /// 게임별 자리 배치 좌표입니다. null이면 공용 원형 좌표를 사용합니다.
   SeatingCardPositionsBuilder? get layoutSeatPositionsBuilder => null;
-
-  /// 공용 자리 배치 화면에서 `섞기` 버튼을 표시할지입니다.
-  /// 게임별로 false를 재정의하면 해당 기능만 숨깁니다.
-  bool get showSeatShuffleButton => true;
 
   /// 공용 자리 배치 화면에서 `모서리 자리 / 면 자리` 전환 버튼을 표시할지입니다.
   /// 게임별로 false를 재정의해 고정 배치만 사용할 수 있습니다.
   bool get showSeatLayoutModeButton => true;
 
-  /// true면 자리 배치 뒤 테이블 확대 대신 한지 창호문이 닫혔다 열리며
-  /// 게임 화면을 공개합니다(윷놀이 디자인의 입장 연출).
-  bool get usesDoorEntrance => false;
-
   /// 자리 배치 화면 가운데 '태블릿' 표시를 시계 방향으로 돌릴 횟수(90도 단위)입니다.
   /// 실제 태블릿을 놓는 방향에 맞춥니다. 0이면 가로로 둔 기본 모양입니다.
   int get layoutTabletMarkerQuarterTurns => 0;
 
-  /// 자리 배치 화면 상단의 '섞기'·'모서리 자리' 버튼을 보일지입니다.
+  /// 자리 배치 화면 상단의 '모서리 자리' 버튼을 보일지입니다.
   /// false면 버튼을 숨기고 자리 방식을 게임 기본 방식으로 고정합니다.
   bool get layoutShowsSeatTools => true;
 
   /// 자리 배치 화면의 대기실·설정 완료 버튼이 화면 가장자리에서 떨어질 여백입니다.
   /// null이면 공용 기본 여백을 씁니다.
   double? get layoutEdgeMargin => null;
-
-  //[의자이미지]
-  ImageProvider? get layoutChairImage => null;
-
-  /// 자리 배치 완료 연출의 가운데 테이블을 그림 대신 위젯으로 그립니다.
-  /// null이면 [layoutTableImage] 또는 [tableColor] 원형 테이블을 씁니다.
-  Widget? buildLayoutTable(BuildContext context) => null;
-
-  /// 자리 배치 완료 연출의 의자 자리를 위젯으로 그립니다. 테이블을 향해
-  /// 돌리지 않고 똑바로 세워 둡니다. null이면 [layoutChairImage]를 씁니다.
-  Widget? buildLayoutChair(BuildContext context, int seatIndex) => null;
 
   //==========[ 튜토리얼 ]==========
 

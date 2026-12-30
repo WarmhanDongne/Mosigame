@@ -48,26 +48,16 @@ test("dry-run reports the replacement without changing Firestore", async () => {
   assert.equal(result.status, "dry-run");
   assert.deepEqual(result.removedIds, ["liars_poker", "extra"]);
   assert.deepEqual(result.documentIds, [
-    "liars", "final_call", "mafia", "holdem",
-    "yut", "strategy_yut", "strategy_yut_edition", "russian_roulette",
+    "liars", "final_call",
+    "yut", "strategy_yut", "russian_roulette",
   ]);
-  for (const id of ["yut", "strategy_yut", "strategy_yut_edition"]) {
+  for (const id of ["yut", "strategy_yut"]) {
     assert.deepEqual(result.availability[id], {
       enabled: false,
-      accessType: "paid",
+      accessType: "free",
       storeVisible: true,
     });
   }
-  assert.deepEqual(result.availability.mafia, {
-    enabled: false,
-    accessType: "paid",
-    storeVisible: true,
-  });
-  assert.deepEqual(result.availability.holdem, {
-    enabled: false,
-    accessType: "free",
-    storeVisible: false,
-  });
   assert.deepEqual(result.availability.russian_roulette, {
     enabled: true,
     accessType: "free",
@@ -92,20 +82,18 @@ test("apply backs up, removes old documents, and writes only the minimal schema"
   assert.deepEqual(
     [...db.records.keys()].sort(),
     [
-      "games/final_call", "games/holdem", "games/liars", "games/mafia",
-      "games/russian_roulette", "games/strategy_yut", "games/strategy_yut_edition", "games/yut",
+      "games/final_call", "games/liars",
+      "games/russian_roulette", "games/strategy_yut", "games/yut",
     ],
   );
   assert.equal(backup.documents.length, 3);
   assert.equal(backup.projectId, "mosigame-test-project");
-  for (const id of ["yut", "strategy_yut", "strategy_yut_edition"]) {
+  for (const id of ["yut", "strategy_yut"]) {
     assert.deepEqual(db.records.get(`games/${id}`), minimalGameCatalog[id]);
     assert.equal(db.records.get(`games/${id}`).enabled, false);
-    assert.equal(db.records.get(`games/${id}`).accessType, "paid");
+    assert.equal(db.records.get(`games/${id}`).accessType, "free");
   }
   assert.deepEqual(db.records.get("games/liars"), minimalGameCatalog.liars);
-  assert.equal(db.records.get("games/mafia").enabled, false);
-  assert.equal(db.records.get("games/mafia").maxPlayers, 8);
   assert.equal(db.records.get("games/final_call").unnecessary, undefined);
   assert.deepEqual(db.records.get("games/russian_roulette").genres, [
     "파티", "심리전", "생존",

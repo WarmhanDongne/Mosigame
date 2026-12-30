@@ -8,11 +8,11 @@ import 'package:flutter/foundation.dart';
 /// One Firebase app for platform and game code. Local credentials/caches live in
 /// a named demo app; server mode retains the existing default app.
 abstract final class FirebaseBackend {
-  // jinsung 개발 브랜치는 TEST Firebase를 기본으로 사용합니다.
-  // 운영 확인·스토어 후보는 MOSIGAME_BACKEND=server를 명시합니다.
+  // develop의 기본 실행과 스토어 후보는 운영 Firebase를 사용합니다.
+  // TEST 검증은 MOSIGAME_BACKEND=test를 명시합니다.
   static const mode = String.fromEnvironment(
     'MOSIGAME_BACKEND',
-    defaultValue: 'test',
+    defaultValue: 'server',
   );
   static const isLocal = mode == 'local';
   static const isTest = mode == 'test';
@@ -20,6 +20,9 @@ abstract final class FirebaseBackend {
   static const appName = 'mosigame-local';
   static const _testAppName = 'mosigame-test';
   static const functionsRegion = 'asia-northeast3';
+
+  /// 게임 묶음 함수는 Realtime Database와 같은 싱가포르에 있습니다.
+  static const gameFunctionsRegion = 'asia-southeast1';
   static const configuredHost = String.fromEnvironment(
     'MOSIGAME_EMULATOR_HOST',
   );
@@ -78,4 +81,6 @@ abstract final class FirebaseBackend {
   );
   static FirebaseFunctions get functions =>
       FirebaseFunctions.instanceFor(app: app, region: functionsRegion);
+  static FirebaseFunctions get gameFunctions =>
+      FirebaseFunctions.instanceFor(app: app, region: gameFunctionsRegion);
 }

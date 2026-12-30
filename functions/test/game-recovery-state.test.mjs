@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {finalizeGameMutation} from "../lib/game-interruption/game-mutation.js";
 import {applyRecoveryReport, beginRecoveryPause, expireRecoveryCauses, extendRecoveryCause,
-  registerRecoveryFailure, reportStaleController, requestPreparationReconnect,
+  hasIndependentPlayerRecovery, registerRecoveryFailure, reportStaleController, requestPreparationReconnect,
   tryResumeRecovery} from "../lib/game-interruption/recovery-state.js";
 
 function fixture(deadline = 20000) {
@@ -50,11 +50,8 @@ test("최초 게임 준비는 모든 기기 ready까지 입력을 막고 initial
 for (const gameType of [
   'liars_poker',
   'final_call',
-  'mafia',
-  'holdem',
   'yut',
   'strategy_yut',
-  'strategy_yut_edition',
   'russian_roulette',
   'eleven',
 ]) {
@@ -89,6 +86,19 @@ test('already running protocol-2 games retain the legacy barrier until a new gam
   assert.equal(report(room, 'a').paused, true);
   assert.equal(report(room, 'b').paused, false);
   assert.equal(room.game.server.playerRecoveryPolicy, undefined);
+});
+
+test('Russian Roulette keeps the shared clock running when a player briefly disconnects', () => {
+  const room = fixture();
+  room.game.public.gameType = 'russian_roulette';
+  room.game.server.playerRecoveryPolicy = 'independent-v1';
+  assert.equal(hasIndependentPlayerRecovery(room), true);
+  const deadline = room.game.public.turnDeadlineAt;
+  assert.equal(registerRecoveryFailure(room, 'a', 'player', 1000), 'localOnly');
+  assert.equal(room.game.public.recovery, undefined);
+  assert.equal(room.game.public.turnDeadlineAt, deadline);
+  assert.equal(registerRecoveryFailure(room, 't', 'controller', 1000), 'paused');
+  assert.equal(room.game.public.recovery.paused, true);
 });
 
 test('startup readiness never revokes a healthy connection and legacy markers clear on lifecycle changes', () => {
@@ -178,9 +188,9 @@ for (const [gameType, phase, limit] of [
   });
 }
 
-test("다른 게임의 긴 단계 시간과 이미 지난 마감은 그대로 보존한다", () => {
+test("턴 제한이 정해지지 않은 게임의 긴 단계 시간과 이미 지난 마감은 그대로 보존한다", () => {
   const longPhase = fixture(92000);
-  Object.assign(longPhase.game.public, {gameType: "mafia", phase: "discussion"});
+  Object.assign(longPhase.game.public, {gameType: "sample_game", phase: "discussion"});
   beginRecoveryPause(longPhase, 5000, 2000);
   assert.equal(longPhase.game.server.recovery.timer.remainingMs, 90000);
   const expired = fixture(1000);

@@ -9,6 +9,7 @@ import {
 } from "firebase-admin/database";
 import {assertOnboardingComplete} from
   "../auth/require-complete-onboarding.js";
+import {canUseCharacter} from "../common/collectible-characters.js";
 import {
   RecoveryRoom,
   registerRecoveryFailure,
@@ -65,12 +66,11 @@ export function isValidRoomNickname(nickname: string): boolean {
 }
 
 type RoomProfilePlayer = RoomProfilePreviewSource;
-export type RoomProfileConflict = "character" | "nickname" | null;
+export type RoomProfileConflict = "nickname" | null;
 
 /**
- * Chooses the most useful room-profile conflict for the client. A generated
- * guest nickname follows its character, so when both collide the character is
- * the actionable cause and must be reported first.
+ * Checks the room nickname conflict. Profile images are intentionally reusable;
+ * only the nickname is unique in a room (and globally in the profile store).
  * @param {Record<string, RoomProfilePlayer>} players Current room players.
  * @param {string} uid Joining player UID.
  * @param {string} nickname Effective nickname.
@@ -88,9 +88,6 @@ export function roomProfileConflict(
     ([playerUid, player]) =>
       playerUid !== uid && isRoomProfileReserved(player, now),
   );
-  if (peers.some(([, player]) => player?.characterId === characterId)) {
-    return "character";
-  }
   if (peers.some(([, player]) => player?.nickname === nickname)) {
     return "nickname";
   }
@@ -106,7 +103,13 @@ const ROOM_CHARACTER_IDS = new Set([
   "bear", "bee", "cat", "crab", "deer", "elephant", "frog", "giraffe",
   "hedgehog", "kindbear", "octopus", "owl", "penguin", "rabbit", "shark",
   "snake", "whale",
+  // 도전과제·상점 캐릭터입니다. 보유 여부는 입장할 때 따로 확인합니다.
+  "dubaicookie", "bubbletea", "tteokbokki", "pudding", "donut", "onigiri",
+  "icepop", "macaron", "eiffel", "pyramid", "pisa", "moai", "bigben",
+  "liberty", "windmill", "cheomseongdae",
 ]);
+// 가지지 않은 캐릭터로 새로 들어온 사람에게 줍니다. 첫 프로필의 기본값과 같습니다.
+const DEFAULT_ROOM_CHARACTER_ID = "cat";
 
 type SaveSeatIndexesData = {
   presenceProtocol?: unknown;
@@ -123,6 +126,7 @@ type JoinRealtimeRoomData = {
   nickname?: unknown;
   characterId?: unknown;
   preserveProfile?: unknown;
+  profileUpdate?: unknown;
   roomInstanceId?: unknown;
   membershipId?: unknown;
   expectedConnectionSeq?: unknown;
@@ -262,6 +266,7 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
       throw new HttpsError("invalid-argument", "올바른 캐릭터를 선택해주세요.");
     }
     const preserveProfile = request.data?.preserveProfile === true;
+    const profileUpdate = request.data?.profileUpdate === true;
     const operationId = parseSessionId(request.data?.operationId, "작업 ID");
     const expectedRoomId = parseSessionId(request.data?.roomInstanceId, "방 세션");
     const connectionId = randomUUID();
@@ -272,6 +277,11 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
       membershipId: request.data?.membershipId,
       expectedConnectionSeq: request.data?.expectedConnectionSeq,
     };
+
+    // 가지지 않은 캐릭터여도 입장은 막지 않습니다. 앱은 답을 받지 못한 입장
+    // 요청을 보관했다가 되풀이하므로, 거절하면 그 방에 계속 못 들어옵니다.
+    const allowedCharacterId = await canUseCharacter(uid, characterId) ?
+      characterId : null;
 
     const database = getDatabase();
     const roomRef = database.ref(`rooms/${roomCode}`);
@@ -336,25 +346,22 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
 
         const roomIsWaiting = (currentRoom.status ?? "waiting") === "waiting" &&
           currentRoom.game?.public?.status !== "playing";
-        const keepExistingProfile = preserveProfile || !roomIsWaiting;
+        const keepExistingProfile =
+          !profileUpdate && (preserveProfile || !roomIsWaiting);
         const effectiveNickname = keepExistingProfile &&
           existingPlayer && typeof existingPlayer.nickname === "string" ?
           existingPlayer.nickname : nickname;
-        const effectiveCharacterId = keepExistingProfile &&
-          existingPlayer && typeof existingPlayer.characterId === "string" &&
+        const existingCharacterId =
+          typeof existingPlayer?.characterId === "string" &&
           ROOM_CHARACTER_IDS.has(existingPlayer.characterId) ?
-          existingPlayer.characterId : characterId;
+            existingPlayer.characterId : null;
+        const effectiveCharacterId =
+          (keepExistingProfile ? existingCharacterId : null) ??
+          allowedCharacterId ?? existingCharacterId ??
+          DEFAULT_ROOM_CHARACTER_ID;
         const profileConflict = roomProfileConflict(
           players, uid, effectiveNickname, effectiveCharacterId, now,
         );
-        if (profileConflict === "character") {
-          rejection = new HttpsError(
-            "already-exists",
-            "이미 선택된 캐릭터입니다.",
-            {reason: "characterTaken"},
-          );
-          return;
-        }
         if (profileConflict === "nickname") {
           rejection = new HttpsError(
             "already-exists",
@@ -412,7 +419,7 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
         players[uid] = {
           uid,
           nickname,
-          characterId,
+          characterId: effectiveCharacterId,
           isConnected: true,
           lastSeen: now,
           membershipId: newMembershipId,

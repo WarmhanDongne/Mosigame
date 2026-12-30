@@ -1,3 +1,6 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -17,7 +20,7 @@ class TabletBookCarousel extends StatefulWidget {
     required this.selected,
     required this.coverWidth,
     required this.deep,
-    this.emptyColor = const Color(0x660E0A3D),
+    this.emptyColor = PlatformPaints.navyAlpha66,
     required this.onSelect,
     required this.onOpenDetail,
     this.preparing = false,
@@ -306,7 +309,6 @@ class _TabletBookCarouselState extends State<TabletBookCarousel>
         ? firstGap * offset
         : offset.sign * (firstGap + (distance - 1) * 58);
     final opacity = (sideCount + 1 - distance).clamp(0.0, 1.0) * fade;
-    final bookScale = game.id == 'holdem' ? 0.88 : 1.0;
     return Positioned(
       key: ValueKey(
         'book-${game.id}-$virtualIndex${interactive ? '' : '-leaving'}',
@@ -320,7 +322,7 @@ class _TabletBookCarouselState extends State<TabletBookCarousel>
           child: Opacity(
             opacity: opacity,
             child: Transform.scale(
-              scale: bookScale * shrink,
+              scale: shrink,
               alignment: Alignment.bottomCenter,
               child: _PreparingBadge(
                 // LP continues into its game background without a ready badge.
@@ -480,8 +482,8 @@ class _PreparingBadge extends StatelessWidget {
       children: [
         AnimatedSlide(
           offset: Offset(0, visible ? -0.04 : 0),
-          duration: MosiMotion.of(context, const Duration(milliseconds: 320)),
-          curve: Curves.easeOutBack,
+          duration: MosiMotion.of(context, MosiMotion.appear),
+          curve: MosiMotion.curve,
           child: child,
         ),
         // 선반 그림 위 여백(24px) 안에 들어오도록 표지 윗변에 걸쳐 띄웁니다.
@@ -490,10 +492,7 @@ class _PreparingBadge extends StatelessWidget {
           child: IgnorePointer(
             child: AnimatedOpacity(
               opacity: visible ? 1 : 0,
-              duration: MosiMotion.of(
-                context,
-                const Duration(milliseconds: 220),
-              ),
+              duration: MosiMotion.of(context, MosiMotion.appear),
               child: AnimatedSlide(
                 offset: Offset(0, visible ? 0 : 0.4),
                 duration: MosiMotion.of(
@@ -507,11 +506,26 @@ class _PreparingBadge extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: MosiColors.white,
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      MosiColors.white,
+                    ),
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: MosiColors.ink, width: 2.5),
-                    boxShadow: const [
-                      BoxShadow(color: MosiColors.navy, offset: Offset(3, 3)),
+                    border: Border.all(
+                      color: PlatformPaints.resolve(
+                        MosiColorTheme.of(context),
+                        MosiColors.ink,
+                      ),
+                      width: 2.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: PlatformPaints.resolve(
+                          MosiColorTheme.of(context),
+                          MosiColors.navy,
+                        ),
+                        offset: PlatformUiEffects.shadow3x3,
+                      ),
                     ],
                   ),
                   child: Row(
@@ -521,14 +535,23 @@ class _PreparingBadge extends StatelessWidget {
                         context.l10n.gamePreparing,
                         style: MosiFonts.sans(
                           locale: Localizations.maybeLocaleOf(context),
-                          size: 14,
+                          size: PlatformUiDimensions.text14,
                           weight: FontWeight.w700,
-                          color: MosiColors.navy,
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.navy,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       if (visible)
-                        const MosiLoadingDots(color: MosiColors.navy, size: 6),
+                        MosiLoadingDots(
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            MosiColors.navy,
+                          ),
+                          size: 6,
+                        ),
                     ],
                   ),
                 ),

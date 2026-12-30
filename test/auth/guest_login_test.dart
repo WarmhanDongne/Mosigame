@@ -15,8 +15,10 @@ import 'package:project00/platform/auth/screens/login_screen.dart';
 import 'package:project00/platform/auth/screens/email_verification_screen.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
+import 'package:project00/platform/auth/widgets/auth_design.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
 import 'package:project00/platform/home/home.dart';
+import 'package:project00/platform/home/tablet/screens/tablet_home.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/firebase_test_bootstrap.dart';
@@ -119,32 +121,151 @@ void main() {
     unawaited(onboarding.states.close());
   });
 
-  testWidgets('태블릿 첫 실행은 게스트 인증 없이 로그인 화면을 유지한다', (tester) async {
-    tester.view.physicalSize = const Size(1194, 834);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final users = StreamController<User?>();
-    final auth = _LoginService();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AuthGate(
-          userChanges: users.stream,
-          onboardingService: _Onboarding(),
-          authService: auth,
+  group('태블릿은 로그인 화면이 없다', () {
+    late StreamController<User?> users;
+    late _LoginService auth;
+    late _Onboarding onboarding;
+
+    Future<void> open(WidgetTester tester, {Stream<Uri>? links}) async {
+      tester.view.physicalSize = const Size(1194, 834);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      users = StreamController<User?>();
+      auth = _LoginService();
+      onboarding = _Onboarding();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AuthGate(
+            userChanges: users.stream,
+            emailLinks: links,
+            onboardingService: onboarding,
+            authService: auth,
+          ),
         ),
-      ),
-    );
+      );
+    }
 
-    users.add(null);
-    await tester.pump();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(LoginScreen), findsOneWidget);
-    expect(auth.calls, 0);
-    expect(find.byKey(const ValueKey('automatic-guest-sign-in')), findsNothing);
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      // 로비가 시작하며 건 방 복구 제한 시간을 흘려보냅니다.
+      await tester.pump(const Duration(seconds: 9));
+      unawaited(users.close());
+      unawaited(onboarding.states.close());
+    }
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    unawaited(users.close());
+    for (final usedBefore in [false, true]) {
+      testWidgets('익명 인증만 하고 가입 없이 로비로 간다 (쓰던 기기=$usedBefore)', (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'auth.firstLaunchGuideSeen': true,
+          'auth.automaticGuestFirstLaunchConsumed': usedBefore,
+        });
+        await open(tester);
+        users.add(null);
+        await tester.pump();
+        await tester.pump();
+        expect(auth.calls, 1);
+        expect(find.byType(LoginScreen), findsNothing);
+
+        auth.pending.complete();
+        users.add(_Guest());
+        await tester.pump();
+        // 가입 기록이 없어도 약관·프로필 화면을 거치지 않습니다.
+        onboarding.states.add(null);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(find.byType(Home), findsOneWidget);
+        expect(find.byType(GuestSetupScreen), findsNothing);
+        expect(find.byType(LoginScreen), findsNothing);
+        // 목록과 상점 모두 이 기기 계정의 게임을 섞지 않습니다.
+        final dynamic home = tester.state(find.byType(TabletHome));
+        expect(home.gameProvider.service.usesAccountOwnership, isFalse);
+        expect(home.storeProvider.service.usesAccountOwnership, isFalse);
+        await close(tester);
+      });
+    }
+
+    testWidgets('인증이 풀리면 로그인 화면 대신 다시 익명 인증을 한다', (tester) async {
+      await open(tester);
+      users.add(_Guest());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(Home), findsOneWidget);
+      expect(auth.calls, 0, reason: '이미 인증된 기기는 그대로 씁니다.');
+      users.add(null);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(auth.calls, 1);
+      expect(find.byType(LoginScreen), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('연결에 실패하면 계정 버튼 없이 다시 시도만 보인다', (tester) async {
+      await open(tester);
+      users.add(null);
+      await tester.pump();
+      await tester.pump();
+      auth.pending.completeError(
+        const AuthServiceException('unavailable', '게스트 로그인에 실패했습니다.'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(
+        tester.widget<MosiAuthHeader>(find.byType(MosiAuthHeader)).title,
+        '서버에 연결하지 못했습니다',
+      );
+      expect(find.textContaining('게스트'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('automatic-guest-existing-login')),
+        findsNothing,
+      );
+      auth.pending = Completer<void>();
+      await tester.tap(find.byKey(const ValueKey('automatic-guest-retry')));
+      await tester.pump();
+      await tester.pump();
+      expect(auth.calls, 2);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
+    testWidgets('이메일 로그인 링크가 와도 로비를 닫지 않는다', (tester) async {
+      final links = StreamController<Uri>();
+      await open(tester, links: links.stream);
+      users.add(_Guest());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      // 로비 위에 떠 있는 게임 화면도 닫히면 안 됩니다.
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .push(MaterialPageRoute<void>(builder: (_) => const Text('하던 게임'))),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      links.add(Uri.parse('https://example.com/__/auth/links?mode=signIn'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('하던 게임'), findsOneWidget);
+      expect(find.byType(Home, skipOffstage: false), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+      unawaited(links.close());
+    });
+
+    testWidgets('펼친 폴더블을 접으면 하던 휴대폰 가입으로 이어진다', (tester) async {
+      await open(tester);
+      users.add(_Guest());
+      await tester.pump();
+      onboarding.states.add(null);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(Home), findsOneWidget);
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(GuestSetupScreen), findsOneWidget);
+      expect(auth.calls, 0);
+      await close(tester);
+    });
   });
 
   testWidgets('휴대폰은 첫 실행을 소비한 뒤 다시 시작하면 로그인 화면을 유지한다', (tester) async {
@@ -383,6 +504,8 @@ class _Onboarding implements OnboardingService {
   SignupConsents? consents;
   @override
   Stream<UserOnboarding?> watch(String uid) => states.stream;
+  @override
+  bool isEmailSignInLink(String link) => true;
   @override
   Future<void> completeGuest(SignupConsents value) {
     calls++;

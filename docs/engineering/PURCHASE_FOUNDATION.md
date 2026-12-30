@@ -45,3 +45,20 @@ storeProductIds:
 
 이 단계는 새 dependency, persistent data contract, Cloud Function, Firestore rules와
 운영 콘솔 설정을 포함하므로 별도 승인·테스트·배포 절차를 거친다.
+
+## 캐릭터 해금·구매와 결제 요청 (2026-12-24)
+
+도전과제 해금은 `FirebaseLobbyCollectionGateway`가 `claimChallengeCharacter`를 불러 처리한다.
+구매와 결제 요청은 계속 `DisabledLobbyCollectionGateway`의 `unavailable`이다.
+
+1. (완료) 게임이 끝나면 `recordGameResult`가 `users/{uid}.playStats`를 갱신한다.
+2. (완료) `claimChallengeCharacter`가 서버 기록으로 목표를 다시 확인한 뒤 `unlockedCharacters`에
+   추가한다. 목표 값이 앱의 `LobbyChallenge`와 같은지 `challenge-parity.test.mjs`가 검사한다.
+3. (없음) 게임·캐릭터 구매. 영수증 검증 뒤 `ownedGames`·`ownedCharacters`에 추가해야 한다.
+4. (서버만) 결제 요청 `requestRealtimeRoomPayment`·`respondRealtimeRoomPayment`·
+   `cancelRealtimeRoomPayment`. 3번이 없으면 받은 사람이 살 수 없어 앱에는 연결하지 않았다.
+
+캐릭터 ID 허용 목록(`update-user-profile.ts`, `realtime-room-functions.ts`,
+`database.rules.json`)에는 16종을 추가했고, 프로필 저장은 위 두 목록에 있는 캐릭터만
+받는다. 방 입장도 같은 보유 목록을 확인해, 가지지 않은 캐릭터면 기본 캐릭터로 들여보낸다.
+보유 확인은 `functions/src/common/collectible-characters.ts` 한 곳에 있다. 이 변경은 배포 전이다.

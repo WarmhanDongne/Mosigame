@@ -4,6 +4,7 @@
 // 이 파일은 크기별 그림(자리·총구·조작 버튼·프로필)과 문구만 만듭니다.
 
 // ========================[ import ]==========================
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -44,13 +45,18 @@ class RussianRouletteTabletRuleSummary extends StatelessWidget {
   final GameRoomContext provider;
 
   @override
-  Widget build(BuildContext context) => TabletGameRuleSummary(
-    palette: russianRouletteRulePalette,
-    content: russianRouletteRuleContent,
-    onReplayTutorial: () => replayRoomGameTutorial(
-      context,
-      provider: provider,
-      tutorial: const RussianRouletteTutorial(),
+  Widget build(BuildContext context) => UsageTelemetryView(
+    event: MosigameAnalyticsEvent.rulebookOpen,
+    gameId: 'russian_roulette',
+    device: 'tablet',
+    child: TabletGameRuleSummary(
+      palette: russianRouletteRulePalette,
+      content: russianRouletteRuleContent,
+      onReplayTutorial: () => replayRoomGameTutorial(
+        context,
+        provider: provider,
+        tutorial: const RussianRouletteTutorial(),
+      ),
     ),
   );
 }
@@ -61,9 +67,14 @@ class RussianRoulettePhoneRuleSummary extends StatelessWidget {
   final String uid;
 
   @override
-  Widget build(BuildContext context) => PhoneGameRuleSummary(
-    palette: russianRouletteRulePalette,
-    content: russianRouletteRuleContent,
+  Widget build(BuildContext context) => UsageTelemetryView(
+    event: MosigameAnalyticsEvent.rulebookOpen,
+    gameId: 'russian_roulette',
+    device: 'phone',
+    child: PhoneGameRuleSummary(
+      palette: russianRouletteRulePalette,
+      content: russianRouletteRuleContent,
+    ),
   );
 }
 
@@ -276,19 +287,39 @@ class _ChoiceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spin = kind == _Tile.spin;
-    final fg = spin ? RouletteColors.cream : RouletteColors.ink;
+    final fg = spin
+        ? MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.surface, RouletteColors.cream)
+        : MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.text, RouletteColors.ink);
     final big = size.width >= 80;
     return Container(
-      color: RouletteColors.ink,
+      color: MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.text, RouletteColors.ink),
       padding: EdgeInsets.all(math.max(4, size.width / 14)),
       child: Container(
         width: size.width,
         height: size.height,
         padding: EdgeInsets.all(big ? 10 : 6),
         decoration: BoxDecoration(
-          color: spin ? RouletteColors.red : RouletteColors.cream,
+          color: spin
+              ? MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.primary, RouletteColors.red)
+              : MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.surface, RouletteColors.cream),
           border: Border.all(
-            color: spin ? RouletteColors.cream : RouletteColors.ink,
+            color: spin
+                ? MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.surface, RouletteColors.cream)
+                : MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.text, RouletteColors.ink),
             width: 3,
           ),
         ),
@@ -373,6 +404,7 @@ class _SeatRing extends StatelessWidget {
                 radius: r,
                 arrow: palette.accent,
                 ring: palette.fg,
+                mosiTheme: MosiColorTheme.of(context),
               ),
             ),
           ),
@@ -385,13 +417,17 @@ class _SeatRing extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: [
                     if (i == aim)
-                      const BoxShadow(
-                        color: Color(0xFFE0243A),
+                      BoxShadow(
+                        color: MosiColorTheme.of(
+                          context,
+                        ).resolve(const Color(0xFFE0243A)),
                         spreadRadius: 2.5,
                       ),
                     if (stop != null && i == stop)
-                      const BoxShadow(
-                        color: Color(0xBFE0243A),
+                      BoxShadow(
+                        color: MosiColorTheme.of(
+                          context,
+                        ).resolve(const Color(0xBFE0243A)),
                         blurRadius: 14,
                         spreadRadius: 4,
                       ),
@@ -407,6 +443,8 @@ class _SeatRing extends StatelessWidget {
 }
 
 class _GunPainter extends CustomPainter {
+  final MosiColorTheme mosiTheme;
+
   const _GunPainter({
     required this.seats,
     required this.target,
@@ -414,6 +452,7 @@ class _GunPainter extends CustomPainter {
     required this.radius,
     required this.arrow,
     required this.ring,
+    this.mosiTheme = MosiColorTheme.base,
   });
 
   final int seats;
@@ -435,7 +474,7 @@ class _GunPainter extends CustomPainter {
       final a0 = 2 * math.pi * target / seats + .2;
       final a1 = 2 * math.pi * stop! / seats - .18;
       final paint = Paint()
-        ..color = arrow
+        ..color = mosiTheme.resolve(arrow)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.2
         ..strokeCap = StrokeCap.round;
@@ -471,26 +510,35 @@ class _GunPainter extends CustomPainter {
         Rect.fromLTWH(-4, -radius * .48, 8, radius * .48),
         const Radius.circular(2),
       ),
-      Paint()..color = RouletteColors.ink,
+      Paint()..color = mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
     );
     canvas.restore();
-    canvas.drawCircle(c, size.width * .1, Paint()..color = RouletteColors.ink);
+    canvas.drawCircle(
+      c,
+      size.width * .1,
+      Paint()..color = mosiTheme.pick(MosiColorRole.text, RouletteColors.ink),
+    );
     canvas.drawCircle(
       c,
       size.width * .1,
       Paint()
-        ..color = ring
+        ..color = mosiTheme.resolve(ring)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
-    canvas.drawCircle(c, 3, Paint()..color = const Color(0xFFE0243A));
+    canvas.drawCircle(
+      c,
+      3,
+      Paint()..color = mosiTheme.resolve(const Color(0xFFE0243A)),
+    );
   }
 
   @override
   bool shouldRepaint(covariant _GunPainter oldDelegate) =>
-      oldDelegate.target != target ||
-      oldDelegate.stop != stop ||
-      oldDelegate.radius != radius ||
-      oldDelegate.arrow != arrow ||
-      oldDelegate.ring != ring;
+      oldDelegate.mosiTheme != mosiTheme ||
+      (oldDelegate.target != target ||
+          oldDelegate.stop != stop ||
+          oldDelegate.radius != radius ||
+          oldDelegate.arrow != arrow ||
+          oldDelegate.ring != ring);
 }

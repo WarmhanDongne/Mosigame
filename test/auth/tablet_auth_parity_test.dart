@@ -177,13 +177,14 @@ void main() {
           googlePhotoURL: null,
           profileImageBytes: null,
           onPickProfileImage: () {},
+          onPickProfileCharacter: (_) {},
           onCheckNickname: () {},
         ),
       ),
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.byIcon(Icons.upload_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.face_retouching_natural_outlined), findsOneWidget);
   });
 
   testWidgets('태블릿 가로 + 큰 글자에서도 넘치지 않는다', (tester) async {

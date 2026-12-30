@@ -21,7 +21,6 @@ import 'package:game_final_call/shared/services/game_service.dart';
 import 'package:game_final_call/shared/services/query_service.dart';
 import 'package:game_final_call/tablet/providers/game_stage.dart';
 import 'package:game_final_call/tablet/tablet_board.dart';
-import 'package:game_final_call/tablet/animations/call_and_discard_animation.dart';
 import 'package:game_final_call/tablet/screens/game_overlay.dart';
 import 'package:game_kit/game_flow/game_flow_config.dart';
 import 'package:game_kit/models/game_room_context.dart';
@@ -322,7 +321,6 @@ Widget _phoneScreen(FinalCallController game, _Data data, String? selected) {
           child: FinalCallPhoneTopBar(
             controller: game,
             onExitRoom: () {},
-            onRulesPressed: (_) {},
             visibleCallerUid: caller,
           ),
         ),
@@ -428,7 +426,6 @@ void main() {
                 body: Stack(
                   fit: StackFit.expand,
                   children: [
-                    const FinalCallTableBackdrop(),
                     FinalCallTabletGameLayer(
                       controller: game,
                       stage: stage,
@@ -439,12 +436,6 @@ void main() {
                       onDealingCompleted: () {},
                       seatLayoutMode: SeatLayoutMode.sides,
                     ),
-                    if (stage == FinalCallTabletStage.playing)
-                      FinalCallTabletCallAnimation(
-                        controller: game,
-                        playerCount: game.players.length,
-                        seatLayoutMode: SeatLayoutMode.sides,
-                      ),
                     FinalCallTabletGameOverlay(
                       provider: _Room(),
                       visible: true,

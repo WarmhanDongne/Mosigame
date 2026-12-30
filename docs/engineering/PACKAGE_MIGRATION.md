@@ -1,7 +1,8 @@
 # 게임별 패키지 분리 기록과 현재 번들 정책
 
-> **현재 정책(2026-11-18):** `game_liars_poker`, `game_final_call`, `game_mafia`,
-> `game_holdem`, `game_yut`, `game_russian_roulette`의 코드와 에셋은 앱에 함께 번들한다.
+> **현재 정책(2026-12-26):** `game_liars_poker`, `game_final_call`, `game_yut`,
+> `game_russian_roulette`, `game_eleven`의 코드와 에셋은 앱에 함께 번들한다. 아래에 나오는
+> 마피아와 홀덤은 2026-12-26에 서비스에서 뺐다.
 > 모든 현재 게임의 `requiredAssetVersion`은 0이며 런타임 다운로드는 활성 정책이 아니다.
 > 아래 다운로드·migration 설계는 과거 결정 근거다. 새 작업은
 > [`ARCHITECTURE.md`](ARCHITECTURE.md)와 [`NEW_GAME_GUIDE.md`](NEW_GAME_GUIDE.md)를 우선한다.

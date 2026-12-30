@@ -10,6 +10,7 @@ class GameService {
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
     FirebaseFunctions? functions,
+    this.usesAccountOwnership = true,
   }) : _firestore = firestore ?? FirebaseBackend.firestore,
        _auth = auth ?? FirebaseBackend.auth,
        _functions = functions ?? FirebaseBackend.functions;
@@ -17,6 +18,10 @@ class GameService {
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
   final FirebaseFunctions _functions;
+
+  /// 이 기기 계정이 산 게임도 목록에 넣을지입니다. 로그인하지 않는 태블릿은 끄고,
+  /// 방 참가자의 게임([fetchGroupGames])만 봅니다.
+  final bool usesAccountOwnership;
   Future<QuerySnapshot<Map<String, dynamic>>>? _catalogRequest;
 
   // Share only an active read, never retain stale ownership/catalog decisions.
@@ -45,7 +50,7 @@ class GameService {
   Future<List<GameInfo>> _fetchPersonalCatalog({
     required bool Function(GameInfo game) include,
   }) async {
-    final user = _auth.currentUser;
+    final user = usesAccountOwnership ? _auth.currentUser : null;
 
     late QuerySnapshot<Map<String, dynamic>> gameSnapshot;
     Set<String> ownedGameIds = {};
@@ -58,7 +63,7 @@ class GameService {
           ownedGameIds = _ownedGameIds(value.data()?['ownedGames']);
         }),
     ]);
-    if (_auth.currentUser?.uid != user?.uid) {
+    if (usesAccountOwnership && _auth.currentUser?.uid != user?.uid) {
       throw StateError('계정이 변경되었습니다. 다시 조회해주세요.');
     }
 

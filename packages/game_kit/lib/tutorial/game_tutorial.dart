@@ -20,6 +20,7 @@
 //   누르면 처음부터 다시
 
 // ========================[ import ]==========================
+import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -185,7 +186,7 @@ abstract class GameTutorial {
   String get gameId;
 
   /// 방 튜토리얼 세션(`rooms/{roomCode}/tutorial/session.gameId`)·휴대폰 응답 칸·
-  /// 완료 기록(`tutorialProgress/{uid}/{progressId}`)에 쓰는 키입니다.
+  /// 완료 기록(`tutorialProgress/{uid}/games/{progressId}`)에 쓰는 키입니다.
   ///
   /// 기본값은 [gameId]입니다. 한 게임이 튜토리얼을 둘 이상 둘 때(예: 1분 요약과
   /// 첫 플레이 튜토리얼) 서로 다른 값을 주어 휴대폰이 어느 튜토리얼인지 알고,
@@ -286,24 +287,44 @@ Future<bool?> showStandaloneGameTutorial({
   required String uid,
   required GameTutorial tutorial,
   required GameTutorialStandaloneDevice device,
-}) => Navigator.of(context).push<bool>(
-  PageRouteBuilder<bool>(
-    transitionDuration: const Duration(milliseconds: 320),
-    reverseTransitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (_, _, _) => GameTutorialStandalonePage(
-      tutorial: tutorial,
-      device: device,
-      onCompleted: () => TutorialSeenStore.markSeen(
-        uid,
-        tutorial.progressId,
-        version: tutorial.version,
-        source: 'detail',
+}) async {
+  final parameters = {'game_id': tutorial.gameId, 'source': 'manual'};
+  UsageTelemetry.emit(
+    MosigameAnalyticsEvent.tutorialStart,
+    parameters: parameters,
+  );
+  var completed = false;
+  final result = await Navigator.of(context).push<bool>(
+    MosiPageRoute<bool>(
+      builder: (_) => GameTutorialStandalonePage(
+        tutorial: tutorial,
+        device: device,
+        onCompleted: () {
+          if (!completed) {
+            completed = true;
+            UsageTelemetry.emit(
+              MosigameAnalyticsEvent.tutorialComplete,
+              parameters: parameters,
+            );
+          }
+          return TutorialSeenStore.markSeen(
+            uid,
+            tutorial.progressId,
+            version: tutorial.version,
+            source: 'detail',
+          );
+        },
       ),
     ),
-    transitionsBuilder: (_, animation, _, child) =>
-        FadeTransition(opacity: animation, child: child),
-  ),
-);
+  );
+  if (!completed) {
+    UsageTelemetry.emit(
+      MosigameAnalyticsEvent.tutorialSkip,
+      parameters: parameters,
+    );
+  }
+  return result;
+}
 
 /// 같은 방의 태블릿과 모든 활성 휴대폰에서 튜토리얼을 함께 엽니다.
 ///
@@ -322,7 +343,8 @@ Future<bool> showSharedRoomGameTutorial({
   final key = '$roomCode:${tutorial.progressId}';
   if (!_openingSharedTutorials.add(key)) return false;
   final service = GameTutorialService(roomCode);
-  var opened = false;
+  var opened = false, presented = false, completed = false;
+  final parameters = {'game_id': tutorial.gameId, 'source': 'manual'};
   try {
     await service.open(
       gameId: tutorial.progressId,
@@ -330,11 +352,14 @@ Future<bool> showSharedRoomGameTutorial({
     );
     opened = true;
     if (!context.mounted) return false;
+    presented = true;
+    UsageTelemetry.emit(
+      MosigameAnalyticsEvent.tutorialStart,
+      parameters: parameters,
+    );
     await Navigator.of(context).push<void>(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 420),
-        reverseTransitionDuration: const Duration(milliseconds: 280),
-        pageBuilder: (routeContext, _, _) => PopScope(
+      MosiPageRoute<void>(
+        builder: (routeContext) => PopScope(
           canPop: false,
           child: GameTutorialTabletHost(
             tutorial: tutorial,
@@ -343,12 +368,17 @@ Future<bool> showSharedRoomGameTutorial({
             startsGameOnFinish: false,
             playBackgroundMusic: playBackgroundMusic,
             onFinished: (_) {
+              if (!completed) {
+                completed = true;
+                UsageTelemetry.emit(
+                  MosigameAnalyticsEvent.tutorialComplete,
+                  parameters: parameters,
+                );
+              }
               if (routeContext.mounted) Navigator.of(routeContext).pop();
             },
           ),
         ),
-        transitionsBuilder: (_, animation, _, child) =>
-            FadeTransition(opacity: animation, child: child),
       ),
     );
     return true;
@@ -356,6 +386,12 @@ Future<bool> showSharedRoomGameTutorial({
     debugPrint('공용 튜토리얼을 열지 못했습니다: $error');
     return false;
   } finally {
+    if (presented && !completed) {
+      UsageTelemetry.emit(
+        MosigameAnalyticsEvent.tutorialSkip,
+        parameters: parameters,
+      );
+    }
     if (opened) {
       await service.close().catchError((Object _) {});
     }
@@ -560,15 +596,17 @@ class _GameTutorialStandalonePageState
                   child: Semantics(
                     button: true,
                     label: _t('닫기', 'Close', '关闭', '關閉'),
-                    child: IconButton.filled(
-                      key: const ValueKey('standalone-tutorial-close'),
-                      onPressed: _close,
-                      style: IconButton.styleFrom(
-                        backgroundColor: _cream,
-                        foregroundColor: _ink,
-                        side: const BorderSide(color: _ink, width: 2),
+                    child: MosiPressSink(
+                      child: IconButton.filled(
+                        key: const ValueKey('standalone-tutorial-close'),
+                        onPressed: _close,
+                        style: IconButton.styleFrom(
+                          backgroundColor: _cream,
+                          foregroundColor: _ink,
+                          side: const BorderSide(color: _ink, width: 2),
+                        ),
+                        icon: const Icon(Icons.close_rounded),
                       ),
-                      icon: const Icon(Icons.close_rounded),
                     ),
                   ),
                 ),
@@ -703,28 +741,34 @@ class _StandaloneComplete extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton(
-                            key: const ValueKey('standalone-tutorial-replay'),
-                            onPressed: onReplay,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: _cream,
-                              side: const BorderSide(color: _cream, width: 2),
-                              minimumSize: const Size.fromHeight(54),
+                          child: MosiPressSink(
+                            child: OutlinedButton(
+                              key: const ValueKey('standalone-tutorial-replay'),
+                              onPressed: onReplay,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: _cream,
+                                side: const BorderSide(color: _cream, width: 2),
+                                minimumSize: const Size.fromHeight(54),
+                              ),
+                              child: Text(
+                                _t('다시 보기', 'Replay', '重新观看', '重新觀看'),
+                              ),
                             ),
-                            child: Text(_t('다시 보기', 'Replay', '重新观看', '重新觀看')),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: FilledButton(
-                            key: const ValueKey('standalone-tutorial-done'),
-                            onPressed: onClose,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: _lime,
-                              foregroundColor: _ink,
-                              minimumSize: const Size.fromHeight(54),
+                          child: MosiPressSink(
+                            child: FilledButton(
+                              key: const ValueKey('standalone-tutorial-done'),
+                              onPressed: onClose,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: _lime,
+                                foregroundColor: _ink,
+                                minimumSize: const Size.fromHeight(54),
+                              ),
+                              child: Text(_t('닫기', 'Done', '完成', '完成')),
                             ),
-                            child: Text(_t('닫기', 'Done', '完成', '完成')),
                           ),
                         ),
                       ],
@@ -2661,7 +2705,7 @@ class TutorialAutoSkipButton extends StatelessWidget {
         offset: 4,
         borderRadius: BorderRadius.circular(radius),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: MosiMotion.state,
           width: width,
           height: height,
           alignment: Alignment.center,
@@ -2702,6 +2746,41 @@ class TutorialEndStyle {
     this.labelStyle,
     this.goStyle,
   });
+
+  TutorialEndStyle resolved(MosiColorTheme theme) {
+    if (!theme.enabled) return this;
+    final onPrimary =
+        ThemeData.estimateBrightnessForColor(theme.primary) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
+    return TutorialEndStyle(
+      ink: theme.text,
+      cream: theme.surface,
+      accent: theme.primary,
+      goBg: theme.primary,
+      shade: theme.scrim,
+      numStyle:
+          (numStyle ??
+                  const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ))
+              .copyWith(color: onPrimary),
+      labelStyle:
+          (labelStyle ??
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))
+              .copyWith(color: theme.text),
+      goStyle:
+          (goStyle ??
+                  const TextStyle(
+                    fontSize: 38,
+                    fontWeight: FontWeight.w900,
+                    height: 1.2,
+                  ))
+              .copyWith(color: onPrimary),
+    );
+  }
 
   /// 글자·테두리·그림자 색입니다.
   final Color ink;
@@ -2752,6 +2831,7 @@ class TutorialAutoEnd extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = this.style.resolved(MosiColorTheme.of(context));
     final seconds = math.max(1, countdown.inSeconds);
     final fadeAt = _first + Duration(seconds: seconds);
     final goAt = fadeAt + const Duration(milliseconds: 100);
@@ -2775,14 +2855,14 @@ class TutorialAutoEnd extends StatelessWidget {
                     TutorialTimed(
                       to: fadeAt,
                       fade: const Duration(milliseconds: 250),
-                      child: _replay(seconds),
+                      child: _replay(seconds, style),
                     ),
                     TutorialLater(
                       at: goAt,
                       child: TutorialAppear(
                         fromScale: .6,
                         offset: Offset.zero,
-                        child: _go(),
+                        child: _go(style),
                       ),
                     ),
                   ],
@@ -2795,7 +2875,7 @@ class TutorialAutoEnd extends StatelessWidget {
     );
   }
 
-  Widget _replay(int seconds) => Semantics(
+  Widget _replay(int seconds, TutorialEndStyle style) => Semantics(
     button: true,
     label: _t('튜토리얼 다시 보기', 'Watch again', '再看一遍', '再看一遍'),
     child: GestureDetector(
@@ -2861,7 +2941,7 @@ class TutorialAutoEnd extends StatelessWidget {
     ),
   );
 
-  Widget _go() => Container(
+  Widget _go(TutorialEndStyle style) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 4),
     decoration: BoxDecoration(
       color: style.goBg,

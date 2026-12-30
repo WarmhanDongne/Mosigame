@@ -11,8 +11,6 @@ import 'package:game_liars_poker/tablet/tablet_board.dart';
 import 'package:game_liars_poker/shared/services/game_service.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/models/game_room_context.dart';
-import 'package:game_liars_poker/game_assets.dart';
-import 'package:game_liars_poker/gen/assets.gen.dart';
 import 'package:game_kit/recovery/widgets/critical_network_guard.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
@@ -45,19 +43,6 @@ class LiarsPokerGame extends TemplateGame {
   @override
   PhoneGameOrientation get phoneOrientation =>
       PhoneGameOrientation.portraitAndLandscape;
-  @override
-  Color get tableColor => const Color(0xFF351707);
-  @override
-  ImageProvider? get tableBackgroundImage => null;
-  // 자리 배치 완료 연출은 게임의 월넛 테이블과 이어지는 '월넛 살롱' 시안
-  // (월넛 상판·빨간 가죽 띠·진실/거짓 카드, 월넛 등받이·빨간 가죽 의자)을 씁니다.
-  @override
-  ImageProvider get layoutTableImage =>
-      Assets.games.liarsPoker.images.layout.layoutTable.game.provider();
-
-  @override
-  ImageProvider get layoutChairImage =>
-      Assets.games.liarsPoker.images.layout.layoutChair.game.provider();
 
   // 자리 배치 뒤 처음 하는 사람이 있으면 태블릿·휴대폰 튜토리얼을 먼저 봅니다.
   @override

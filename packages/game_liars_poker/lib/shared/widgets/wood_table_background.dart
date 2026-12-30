@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 /// 짙은 월넛 판자·나뭇결·긁힘·희미한 컵 자국을 그리는 게임 배경입니다.
 ///
@@ -16,19 +17,23 @@ class LiarsPokerWoodTableBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: CustomPaint(
-      painter: const _WalnutTablePainter(),
+      painter: _WalnutTablePainter(mosiTheme: MosiColorTheme.of(context)),
       child: SizedBox.expand(child: child),
     ),
   );
 }
 
 class _WalnutTablePainter extends CustomPainter {
-  const _WalnutTablePainter();
+  final MosiColorTheme mosiTheme;
+
+  const _WalnutTablePainter({this.mosiTheme = MosiColorTheme.base});
 
   static const _base = Color(0xFF351707);
   static const _deep = Color(0xFF140805);
   static const _warm = Color(0xFF895027);
   static const _light = Color(0xFFC07A42);
+
+  Color _resolve(Color color) => mosiTheme.resolve(color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -37,16 +42,20 @@ class _WalnutTablePainter extends CustomPainter {
     // 비어 버벅이거나 하얗게 보입니다. 빈 크기에서는 그리지 않습니다.
     if (size.isEmpty || !size.isFinite) return;
     final surface = Offset.zero & size;
-    canvas.drawRect(surface, Paint()..color = _base);
+    canvas.drawRect(surface, Paint()..color = _resolve(_base));
 
     // 좌측은 그늘지고 우측 가장자리에는 오래 닳은 목재의 따뜻한 반사가 남습니다.
     canvas.drawRect(
       surface,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [_deep, Color(0x00140805), Color(0x88542915)],
+          colors: [
+            _resolve(_deep),
+            _resolve(const Color(0x00140805)),
+            _resolve(const Color(0x88542915)),
+          ],
           stops: [0, .47, 1],
         ).createShader(surface),
     );
@@ -56,7 +65,10 @@ class _WalnutTablePainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(.92, .18),
           radius: 1.04,
-          colors: [_light.withValues(alpha: .28), Colors.transparent],
+          colors: [
+            _resolve(_light.withValues(alpha: .28)),
+            _resolve(const Color(0x00000000)),
+          ],
           stops: const [0, .72],
         ).createShader(surface),
     );
@@ -73,14 +85,14 @@ class _WalnutTablePainter extends CustomPainter {
     for (var index = 0; index < seams.length; index++) {
       final y = size.height * seams[index];
       final dark = Paint()
-        ..color = _deep.withValues(alpha: index.isEven ? .78 : .58)
+        ..color = _resolve(_deep.withValues(alpha: index.isEven ? .78 : .58))
         ..strokeWidth = math.max(1.2, size.height * .0032);
       canvas.drawLine(Offset(0, y), Offset(size.width, y), dark);
       canvas.drawLine(
         Offset(0, y + dark.strokeWidth + 1),
         Offset(size.width, y + dark.strokeWidth + 1),
         Paint()
-          ..color = _warm.withValues(alpha: .28)
+          ..color = _resolve(_warm.withValues(alpha: .28))
           ..strokeWidth = math.max(.6, size.height * .0011),
       );
     }
@@ -101,8 +113,8 @@ class _WalnutTablePainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = (isLight ? _light : _deep).withValues(
-            alpha: isLight ? .16 : .24,
+          ..color = _resolve(
+            (isLight ? _light : _deep).withValues(alpha: isLight ? .16 : .24),
           )
           ..style = PaintingStyle.stroke
           ..strokeWidth = isLight ? .65 : 1.05
@@ -137,7 +149,7 @@ class _WalnutTablePainter extends CustomPainter {
         canvas.drawOval(
           rect,
           Paint()
-            ..color = _deep.withValues(alpha: .28 - ring * .06)
+            ..color = _resolve(_deep.withValues(alpha: .28 - ring * .06))
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.4,
         );
@@ -152,7 +164,7 @@ class _WalnutTablePainter extends CustomPainter {
         center,
         math.min(size.width, size.height) * .08,
         Paint()
-          ..color = _deep.withValues(alpha: .28)
+          ..color = _resolve(_deep.withValues(alpha: .28))
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5,
       );
@@ -171,7 +183,9 @@ class _WalnutTablePainter extends CustomPainter {
         Offset(x, y),
         Offset(x + length, y + slope),
         Paint()
-          ..color = (index.isEven ? _light : _deep).withValues(alpha: .16)
+          ..color = _resolve(
+            (index.isEven ? _light : _deep).withValues(alpha: .16),
+          )
           ..strokeWidth = index % 7 == 0 ? 1.5 : .65
           ..strokeCap = StrokeCap.round,
       );
@@ -184,12 +198,16 @@ class _WalnutTablePainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           radius: 1.12,
-          colors: [Colors.transparent, _deep.withValues(alpha: .46)],
+          colors: [
+            _resolve(const Color(0x00000000)),
+            _resolve(_deep.withValues(alpha: .46)),
+          ],
           stops: const [.42, 1],
         ).createShader(surface),
     );
   }
 
   @override
-  bool shouldRepaint(covariant _WalnutTablePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _WalnutTablePainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }

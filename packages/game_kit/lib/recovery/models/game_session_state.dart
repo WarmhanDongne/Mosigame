@@ -8,7 +8,7 @@
 //=======================공용 컨트롤러가 요구하는 최소 계약==============================
 /// [GameSessionController] 가 게임 상태를 건드릴 때 쓰는 **최소한의** 창구입니다.
 ///
-/// 게임마다 상태 필드가 완전히 다르기 때문에(마피아 40개 · 파이널콜 26개),
+/// 게임마다 상태 필드가 완전히 다르기 때문에(예: 파이널콜 26개),
 /// 공용 컨트롤러가 `copyWith` 를 직접 부를 수는 없습니다. 대신 공용 컨트롤러가
 /// 실제로 바꿔야 하는 **네 가지 순간**만 메서드로 노출합니다.
 ///
@@ -17,7 +17,7 @@
 /// 필드를 모르는 채 건드리는 일이 없습니다.
 ///
 /// `T` 는 자기 자신입니다. 각 게임은
-/// `class MafiaGameState implements GameSessionState<MafiaGameState>` 처럼
+/// `class FinalCallGameState implements GameSessionState<FinalCallGameState>` 처럼
 /// 자기 타입을 넣습니다.
 abstract interface class GameSessionState<T extends GameSessionState<T>> {
   /// 서버 명령이 진행 중인지입니다. 중복 전송을 막는 데 씁니다.

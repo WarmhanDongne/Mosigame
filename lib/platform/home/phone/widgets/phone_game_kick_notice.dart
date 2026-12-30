@@ -1,3 +1,5 @@
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
+import 'package:project00/platform/theme/platform_paints.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -102,9 +104,11 @@ class _PhoneGameKickNoticeState extends State<PhoneGameKickNotice>
           return ClipPath(
             clipper: _KickRevealClipper(_reveal.value),
             child: ColoredBox(
-              color: _navy,
+              color: PlatformPaints.resolve(MosiColorTheme.of(context), _navy),
               child: CustomPaint(
-                painter: const _KickPatternPainter(),
+                painter: _KickPatternPainter(
+                  mosiTheme: MosiColorTheme.of(context),
+                ),
                 child: SafeArea(
                   child: LayoutBuilder(
                     builder: (context, constraints) => Padding(
@@ -135,9 +139,12 @@ class _PhoneGameKickNoticeState extends State<PhoneGameKickNotice>
                                         textAlign: TextAlign.center,
                                         maxLines: 2,
                                         style: MosiFonts.sans(
-                                          size: 30,
+                                          size: PlatformUiDimensions.text30,
                                           weight: FontWeight.w900,
-                                          color: Colors.white,
+                                          color: PlatformPaints.resolve(
+                                            MosiColorTheme.of(context),
+                                            Colors.white,
+                                          ),
                                           height: 1.15,
                                         ),
                                       ),
@@ -151,9 +158,12 @@ class _PhoneGameKickNoticeState extends State<PhoneGameKickNotice>
                                         ),
                                         textAlign: TextAlign.center,
                                         style: MosiFonts.sans(
-                                          size: 15,
+                                          size: PlatformUiDimensions.text15,
                                           weight: FontWeight.w600,
-                                          color: const Color(0xFFC8C1EC),
+                                          color: PlatformPaints.resolve(
+                                            MosiColorTheme.of(context),
+                                            PlatformPaints.noticeSoft,
+                                          ),
                                           height: 1.4,
                                         ),
                                       ),
@@ -182,9 +192,12 @@ class _PhoneGameKickNoticeState extends State<PhoneGameKickNotice>
                             key: const Key('phone-game-kick-countdown'),
                             textAlign: TextAlign.center,
                             style: MosiFonts.sans(
-                              size: 13,
+                              size: PlatformUiDimensions.text13,
                               weight: FontWeight.w600,
-                              color: const Color(0xFFA9A2CC),
+                              color: PlatformPaints.resolve(
+                                MosiColorTheme.of(context),
+                                PlatformPaints.noticeMuted,
+                              ),
                             ),
                           ),
                         ],
@@ -219,43 +232,56 @@ class _KickLobbyButton extends StatelessWidget {
           offset: 5,
           borderRadius: BorderRadius.circular(15),
           child: Material(
-            color: _sun,
+            color: PlatformPaints.resolve(MosiColorTheme.of(context), _sun),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(15),
-              side: const BorderSide(color: _ink, width: 3),
+              side: BorderSide(
+                color: PlatformPaints.resolve(MosiColorTheme.of(context), _ink),
+                width: 3,
+              ),
             ),
             clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              key: const Key('phone-game-kick-lobby-button'),
-              onTap: onPressed,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: progress.clamp(0.0, 1.0),
-                      child: const ColoredBox(color: Color(0x241E1840)),
-                    ),
-                  ),
-                  Center(
-                    child: Text(
-                      GameLocale.select(
-                        ko: '로비로 가기',
-                        en: 'Go to lobby',
-                        zhHans: '返回大厅',
-                        zhHant: '返回大廳',
-                      ),
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      style: MosiFonts.sans(
-                        size: 17,
-                        weight: FontWeight.w800,
-                        color: _ink,
+            child: MosiPressSink(
+              child: InkWell(
+                key: const Key('phone-game-kick-lobby-button'),
+                onTap: onPressed,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: progress.clamp(0.0, 1.0),
+                        child: ColoredBox(
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            PlatformPaints.noticeDarkAlpha24,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    Center(
+                      child: Text(
+                        GameLocale.select(
+                          ko: '로비로 가기',
+                          en: 'Go to lobby',
+                          zhHans: '返回大厅',
+                          zhHant: '返回大廳',
+                        ),
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        style: MosiFonts.sans(
+                          size: PlatformUiDimensions.text17,
+                          weight: FontWeight.w800,
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            _ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -285,10 +311,19 @@ class _KickDoor extends StatelessWidget {
             child: Container(
               width: 260,
               height: 260,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
-                  colors: [Color(0x38FFD54A), Color(0x00FFD54A)],
+                  colors: [
+                    PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      PlatformPaints.highlightGoldAlpha38,
+                    ),
+                    PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      PlatformPaints.highlightGoldAlpha00,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -300,7 +335,10 @@ class _KickDoor extends StatelessWidget {
             width: 142,
             height: 10,
             decoration: BoxDecoration(
-              color: const Color(0x800B0920),
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                PlatformPaints.noticeInkAlpha80,
+              ),
               borderRadius: BorderRadius.circular(99),
             ),
           ),
@@ -310,19 +348,34 @@ class _KickDoor extends StatelessWidget {
           height: 166,
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: _sun,
-            border: Border.all(color: const Color(0xFF0B0920), width: 5),
+            color: PlatformPaints.resolve(MosiColorTheme.of(context), _sun),
+            border: Border.all(
+              color: PlatformPaints.resolve(
+                MosiColorTheme.of(context),
+                PlatformPaints.noticeInk,
+              ),
+              width: 5,
+            ),
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(18),
               bottom: Radius.circular(5),
             ),
           ),
           child: DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFFFFF6D6), Color(0xFFFFD54A)],
+                colors: [
+                  PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.noticeWarningSoft,
+                  ),
+                  PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.highlightGold,
+                  ),
+                ],
               ),
               borderRadius: BorderRadius.vertical(
                 top: Radius.circular(10),
@@ -336,8 +389,17 @@ class _KickDoor extends StatelessWidget {
                 ..rotateY(-1.25 * Curves.easeOutBack.transform(progress)),
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF5B4BC4),
-                  border: Border.all(color: const Color(0xFF0B0920), width: 3),
+                  color: PlatformPaints.resolve(
+                    MosiColorTheme.of(context),
+                    PlatformPaints.noticeBrand,
+                  ),
+                  border: Border.all(
+                    color: PlatformPaints.resolve(
+                      MosiColorTheme.of(context),
+                      PlatformPaints.noticeInk,
+                    ),
+                    width: 3,
+                  ),
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(9),
                     bottom: Radius.circular(2),
@@ -353,7 +415,10 @@ class _KickDoor extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           border: Border.all(
-                            color: const Color(0x730B0920),
+                            color: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              PlatformPaints.noticeInkAlpha73,
+                            ),
                             width: 3,
                           ),
                           borderRadius: BorderRadius.circular(6),
@@ -367,9 +432,18 @@ class _KickDoor extends StatelessWidget {
                         width: 12,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: _sun,
+                          color: PlatformPaints.resolve(
+                            MosiColorTheme.of(context),
+                            _sun,
+                          ),
                           shape: BoxShape.circle,
-                          border: Border.all(color: _ink, width: 2),
+                          border: Border.all(
+                            color: PlatformPaints.resolve(
+                              MosiColorTheme.of(context),
+                              _ink,
+                            ),
+                            width: 2,
+                          ),
                         ),
                       ),
                     ),
@@ -408,11 +482,14 @@ class _KickRevealClipper extends CustomClipper<Path> {
 }
 
 class _KickPatternPainter extends CustomPainter {
-  const _KickPatternPainter();
+  final MosiColorTheme mosiTheme;
+
+  const _KickPatternPainter({this.mosiTheme = MosiColorTheme.base});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0x12FFFFFF);
+    final paint = Paint()
+      ..color = PlatformPaints.resolve(mosiTheme, PlatformPaints.whiteAlpha12);
     for (double y = 8; y < size.height; y += 16) {
       for (double x = 8; x < size.width; x += 16) {
         canvas.drawCircle(Offset(x, y), 1.2, paint);
@@ -421,9 +498,10 @@ class _KickPatternPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_KickPatternPainter oldDelegate) => false;
+  bool shouldRepaint(_KickPatternPainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
-const _navy = Color(0xFF1E1840);
-const _ink = Color(0xFF0B0920);
-const _sun = Color(0xFFFFD54A);
+const _navy = PlatformPaints.noticeDark;
+const _ink = PlatformPaints.noticeInk;
+const _sun = PlatformPaints.highlightGold;

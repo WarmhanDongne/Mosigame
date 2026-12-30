@@ -13,6 +13,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_eleven/shared/models/tiles.dart';
 import 'package:game_eleven/shared/widgets/noir_dashed_box.dart';
 
@@ -351,12 +352,20 @@ class ElevenNoirTile extends StatelessWidget {
       ElevenTileFace.black => ElevenNoirColors.blackTile,
       ElevenTileFace.white => ElevenNoirColors.whiteTile,
       ElevenTileFace.back => ElevenNoirColors.backStripeDark,
-      ElevenTileFace.empty => ElevenNoirColors.emptySlot,
-      ElevenTileFace.placeholder => ElevenNoirColors.creamCard,
+      ElevenTileFace.empty => MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.surface, ElevenNoirColors.emptySlot),
+      ElevenTileFace.placeholder => MosiColorTheme.of(
+        context,
+      ).pick(MosiColorRole.surfaceMuted, ElevenNoirColors.creamCard),
     };
     final foreground = face == ElevenTileFace.black
-        ? ElevenNoirColors.cream
-        : ElevenNoirColors.ink;
+        ? MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.surface, ElevenNoirColors.cream)
+        : MosiColorTheme.of(
+            context,
+          ).pick(MosiColorRole.text, ElevenNoirColors.ink);
     final showsNumber =
         value != null &&
         (face == ElevenTileFace.black || face == ElevenTileFace.white);
@@ -374,7 +383,12 @@ class ElevenNoirTile extends StatelessWidget {
         : cream
         ? [
             ...spec.shadow,
-            const BoxShadow(color: ElevenNoirColors.ink, spreadRadius: 2),
+            BoxShadow(
+              color: MosiColorTheme.of(
+                context,
+              ).pick(MosiColorRole.text, ElevenNoirColors.ink),
+              spreadRadius: 2,
+            ),
           ]
         : spec.shadow;
 
@@ -387,7 +401,13 @@ class ElevenNoirTile extends StatelessWidget {
         border: dashed
             ? null
             : Border.all(
-                color: cream ? ElevenNoirColors.cream : ElevenNoirColors.ink,
+                color: cream
+                    ? MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.surface, ElevenNoirColors.cream)
+                    : MosiColorTheme.of(
+                        context,
+                      ).pick(MosiColorRole.text, ElevenNoirColors.ink),
                 width: spec.border,
               ),
         boxShadow: shadows,
@@ -400,7 +420,11 @@ class ElevenNoirTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(
                 math.max(0, spec.radius - spec.border),
               ),
-              child: const CustomPaint(painter: _BackStripePainter()),
+              child: CustomPaint(
+                painter: _BackStripePainter(
+                  mosiTheme: MosiColorTheme.of(context),
+                ),
+              ),
             ),
           if (dashed)
             CustomPaint(
@@ -437,6 +461,7 @@ class ElevenNoirTile extends StatelessWidget {
               painter: _CornerDotPainter(
                 radius: dot,
                 anchor: spec.dotAnchor ?? Offset.zero,
+                mosiTheme: MosiColorTheme.of(context),
               ),
             ),
           if (showsNumber)
@@ -458,7 +483,9 @@ class ElevenNoirTile extends StatelessWidget {
                 '?',
                 style: ElevenNoirText.number(
                   spec.numberSize,
-                  color: ElevenNoirColors.greyBeige,
+                  color: MosiColorTheme.of(
+                    context,
+                  ).pick(MosiColorRole.textMuted, ElevenNoirColors.greyBeige),
                 ),
               ),
             ),
@@ -576,7 +603,9 @@ class ElevenNoirBadge extends StatelessWidget {
       color: color,
       borderRadius: BorderRadius.circular(ElevenNoirRadius.badge),
       border: Border.all(
-        color: ElevenNoirColors.ink,
+        color: MosiColorTheme.of(
+          context,
+        ).pick(MosiColorRole.text, ElevenNoirColors.ink),
         width: ElevenNoirBorder.thin,
       ),
     ),
@@ -584,14 +613,16 @@ class ElevenNoirBadge extends StatelessWidget {
       label,
       maxLines: 1,
       softWrap: false,
-      style: ElevenNoirText.badge(),
+      style: ElevenNoirText.badge(mosiTheme: MosiColorTheme.of(context)),
     ),
   );
 }
 
 /// `repeating-linear-gradient(45deg,#7d1d22 0 8px,#9b262c 8px 16px)`.
 class _BackStripePainter extends CustomPainter {
-  const _BackStripePainter();
+  final MosiColorTheme mosiTheme;
+
+  const _BackStripePainter({this.mosiTheme = MosiColorTheme.base});
 
   static const _band = 8.0;
 
@@ -599,9 +630,10 @@ class _BackStripePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = ElevenNoirColors.backStripeDark,
+      Paint()..color = mosiTheme.resolve(ElevenNoirColors.backStripeDark),
     );
-    final light = Paint()..color = ElevenNoirColors.backStripeLight;
+    final light = Paint()
+      ..color = mosiTheme.resolve(ElevenNoirColors.backStripeLight);
     // 45deg 그라디언트 축은 오른쪽 위를 향하므로 띠 경계선은 그와 수직인 `\` 방향
     // (왼쪽 위 → 오른쪽 아래)이다. 축 방향 간격 8px = 가로 간격 8√2px.
     final step = _band * math.sqrt2;
@@ -618,12 +650,19 @@ class _BackStripePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BackStripePainter oldDelegate) => false;
+  bool shouldRepaint(_BackStripePainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }
 
 /// 모서리 점 6개: 오른쪽 위·왼쪽 아래 대각선으로 3개씩(#d42a2f).
 class _CornerDotPainter extends CustomPainter {
-  const _CornerDotPainter({required this.radius, required this.anchor});
+  final MosiColorTheme mosiTheme;
+
+  const _CornerDotPainter({
+    required this.radius,
+    required this.anchor,
+    this.mosiTheme = MosiColorTheme.base,
+  });
 
   final double radius;
 
@@ -632,7 +671,7 @@ class _CornerDotPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = ElevenNoirColors.warnRed;
+    final paint = Paint()..color = mosiTheme.resolve(ElevenNoirColors.warnRed);
     final step = Offset(radius * 2.5, radius * 1.5);
     for (var i = 0; i < 3; i++) {
       final topRight =
@@ -645,5 +684,6 @@ class _CornerDotPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CornerDotPainter oldDelegate) =>
-      radius != oldDelegate.radius || anchor != oldDelegate.anchor;
+      oldDelegate.mosiTheme != mosiTheme ||
+      (radius != oldDelegate.radius || anchor != oldDelegate.anchor);
 }

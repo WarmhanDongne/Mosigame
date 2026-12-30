@@ -99,38 +99,44 @@ class MosiConnectionBand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final white = context.mosiColor(MosiColors.white);
+    final ink = context.mosiColor(MosiColors.ink);
+    final sun = context.mosiColor(MosiColors.sun);
+    final lime = context.mosiColor(MosiColors.lime);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final locale = Localizations.maybeLocaleOf(context);
     final (label, background, foreground, icon) = switch (phase) {
       MosiConnectionBandPhase.lost || MosiConnectionBandPhase.hidden => (
         labels.lost,
         _lostColor,
-        MosiColors.white,
+        white,
         Icons.wifi_off_rounded,
       ),
       MosiConnectionBandPhase.reconnecting => (
         labels.reconnecting,
-        MosiColors.sun,
-        MosiColors.ink,
+        sun,
+        ink,
         Icons.sync_rounded,
       ),
       MosiConnectionBandPhase.restored => (
         labels.restored,
-        MosiColors.lime,
-        MosiColors.ink,
+        lime,
+        ink,
         Icons.check_rounded,
       ),
     };
+    final resolvedBackground = context.mosiColor(background);
+    final resolvedForeground = context.mosiColor(foreground);
     final striped = phase == MosiConnectionBandPhase.reconnecting;
     return Semantics(
       liveRegion: true,
       label: label,
       excludeSemantics: true,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 240),
-        color: background,
-        foregroundDecoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: MosiColors.ink, width: 3)),
+        duration: MosiMotion.state,
+        color: resolvedBackground,
+        foregroundDecoration: BoxDecoration(
+          border: Border(top: BorderSide(color: ink, width: 3)),
         ),
         child: Stack(
           children: [
@@ -151,8 +157,11 @@ class MosiConnectionBand extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           striped
-                              ? _SpinningIcon(icon: icon, color: foreground)
-                              : Icon(icon, size: 18, color: foreground),
+                              ? _SpinningIcon(
+                                  icon: icon,
+                                  color: resolvedForeground,
+                                )
+                              : Icon(icon, size: 18, color: resolvedForeground),
                           const SizedBox(width: 8),
                           Text(
                             label,
@@ -161,7 +170,7 @@ class MosiConnectionBand extends StatelessWidget {
                               locale: locale,
                               size: 14,
                               weight: FontWeight.w700,
-                              color: foreground,
+                              color: resolvedForeground,
                             ),
                           ),
                         ],

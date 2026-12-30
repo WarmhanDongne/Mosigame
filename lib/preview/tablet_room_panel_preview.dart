@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'support/palette_preview_app.dart';
 import 'package:flutter/material.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
@@ -8,9 +12,9 @@ import 'package:project00/preview/support/preview_chrome.dart';
 
 void main() => runApp(buildTabletRoomPanelPreview());
 
-Widget buildTabletRoomPanelPreview() => const MosigamePreviewApp(
+Widget buildTabletRoomPanelPreview() => PalettePreviewApp(
   title: '태블릿 방 패널 Preview',
-  home: _TabletRoomPanelPreview(),
+  builder: (_) => const _TabletRoomPanelPreview(),
 );
 
 class _TabletRoomPanelPreview extends StatefulWidget {
@@ -26,6 +30,7 @@ class _TabletRoomPanelPreviewState extends State<_TabletRoomPanelPreview> {
     ..roomCode = 'ABCDE'
     ..players = _players.take(3).toList();
   int _feedback = 0;
+  bool _detailOpen = false;
 
   static final _players = [
     _player('p1', '물안경', 'kindbear'),
@@ -48,7 +53,21 @@ class _TabletRoomPanelPreviewState extends State<_TabletRoomPanelPreview> {
           title: 'tablet_room_panel.dart',
           child: Wrap(
             spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              Text(_detailOpen ? '설명 보기 · 오른쪽 UI 유지' : '로비 · 오른쪽 UI'),
+              FilledButton.tonal(
+                onPressed: () {
+                  final opening = !_detailOpen;
+                  setState(() => _detailOpen = opening);
+                  unawaited(
+                    opening
+                        ? _room.selectGame('russian_roulette')
+                        : _room.clearSelectedGame(),
+                  );
+                },
+                child: Text(_detailOpen ? '로비로 돌아가기' : '설명 보기'),
+              ),
               FilledButton.tonal(
                 onPressed: () => _room.showEmpty(),
                 child: const Text('빈 방'),
@@ -74,17 +93,16 @@ class _TabletRoomPanelPreviewState extends State<_TabletRoomPanelPreview> {
         ),
         Expanded(
           child: ColoredBox(
-            color: const Color(0xFF5A3FF0),
+            color: context.mosiColor(MosiColors.violet),
             child: Center(
               child: SizedBox(
                 width: 380,
                 child: TabletRoomPanel(
                   provider: _room,
-                  maxSlots: 4,
                   onStart: () => setState(() => _feedback++),
                   insufficientPlayersFeedback: _feedback,
-                  deep: const Color(0xFF0E0A3D),
-                  coverGemColor: const Color(0xFFF2E14C),
+                  deep: context.mosiColor(MosiColors.navy),
+                  coverGemColor: context.mosiColor(MosiColors.sun),
                 ),
               ),
             ),
@@ -181,6 +199,10 @@ class _PreviewRoomProvider extends RoomProvider {
 }
 
 class _PreviewRoomService implements RoomService {
+  @override
+  Future<void> selectGame({required String roomCode, String? gameId}) =>
+      Future<void>.delayed(const Duration(milliseconds: 900));
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

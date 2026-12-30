@@ -18,6 +18,9 @@ class GameProvider extends ChangeNotifier {
   final GameBundleService _bundleService;
   final GameListScope scope;
 
+  @visibleForTesting
+  GameService get service => _service;
+
   List<GameInfo> games = [];
   List<GameBundle> bundles = [];
   bool isLoading = false;

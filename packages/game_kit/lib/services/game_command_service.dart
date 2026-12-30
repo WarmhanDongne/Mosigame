@@ -19,6 +19,7 @@ import 'package:game_kit/recovery/models/game_recovery_context.dart';
 import 'package:game_kit/recovery/models/room_session_identity.dart';
 import 'package:game_kit/recovery/services/game_command_batch.dart';
 import 'package:game_kit/recovery/services/room_recovery_batch.dart';
+import 'package:game_kit/services/game_callable_router.dart';
 
 // ============================================================
 
@@ -26,29 +27,31 @@ import 'package:game_kit/recovery/services/room_recovery_batch.dart';
 /// 모든 게임의 `<game>_command_service.dart`가 상속하는 쓰기 전용 베이스입니다.
 ///
 /// 게임마다 똑같이 복사되던 것들을 여기 한곳으로 모읍니다.
-/// - callable 리전 (게임별로 문자열을 각자 들고 있으면 한 곳만 고쳤을 때 그
-///   게임만 다른 리전을 호출하게 됩니다)
+/// - callable 리전과 게임 묶음 함수 선택([GameCallableRouter])
 /// - `controllerCommandData`로 roomCode 정규화와 controllerSessionId 첨부
 /// - [CallableRetryPolicy]를 통한 일시 오류 재전송
 /// - 응답 Map 변환과 비-Map 응답 방어
 /// - 멱등 재전송용 `commandId` 생성
 /// - 콜드스타트 예열 호출
 ///
-/// **오류는 감싸지 않고 그대로 올려보냅니다.** `userErrorMessage`와 마피아
+/// **오류는 감싸지 않고 그대로 올려보냅니다.** `userErrorMessage`와 게임
 /// 컨트롤러가 `FirebaseFunctionsException`의 `code`와 서버가 내려준 한국어
 /// `message`를 직접 읽기 때문입니다. 자체 예외로 포장하면 그 두 값이 가려져
 /// 사용자에게 일반 문구만 보이게 됩니다.
 abstract class GameCommandService {
   GameCommandService({
     FirebaseFunctions? functions,
+    FirebaseFunctions? gameFunctions,
     this.retryPolicy = const CallableRetryPolicy(),
-  }) : functions = functions ?? FirebaseBackend.functions;
+  }) : _router = GameCallableRouter(
+         functions: functions ?? FirebaseBackend.functions,
+         // 테스트가 가짜 함수만 넣으면 묶음 함수로 새어 나가지 않게 합니다.
+         gameFunctions:
+             gameFunctions ??
+             (functions == null ? FirebaseBackend.gameFunctions : null),
+       );
 
-  /// 게임 callable이 배포된 리전입니다.
-  static const String functionsRegion = 'asia-northeast3';
-
-  @protected
-  final FirebaseFunctions functions;
+  final GameCallableRouter _router;
 
   final CallableRetryPolicy retryPolicy;
   final Map<String, Map<String, dynamic>> _unresolved = {};
@@ -254,7 +257,7 @@ abstract class GameCommandService {
         late HttpsCallableResult<dynamic> status;
         try {
           status = await retryPolicy.run(
-            () => functions.httpsCallable('game_common_operation_status').call({
+            () => _router.call('game_common_operation_status', {
               ...refreshEnvelope(retained),
               'operationId': retained['commandId'],
             }),
@@ -337,9 +340,7 @@ abstract class GameCommandService {
           );
           try {
             payload = refreshEnvelope(payload);
-            final response = await functions
-                .httpsCallable(functionName)
-                .call(payload);
+            final response = await _router.call(functionName, payload);
             return response.data is Map
                 ? Map<String, dynamic>.from(response.data as Map)
                 : const <String, dynamic>{};
@@ -427,11 +428,15 @@ abstract class GameCommandService {
   ///
   /// 서버는 `warmup: true`를 받으면 아무 일도 하지 않고 즉시 돌아옵니다.
   /// 예열 실패는 호출자가 삼킵니다 — 실제 명령이 어차피 다시 호출합니다.
+  /// 묶음 함수는 한 번만 깨우면 되므로 같은 함수로 가는 이름은 건너뜁니다.
   @protected
   Future<void> warmUpCommands(List<String> functionNames) async {
-    await Future.wait(
-      functionNames.map((name) => invoke(name, const {'warmup': true})),
-    );
+    final targets = <String>{};
+    await Future.wait([
+      for (final name in functionNames)
+        if (targets.add(_router.targetOf(name)))
+          invoke(name, const {'warmup': true}),
+    ]);
   }
 }
 
@@ -445,10 +450,6 @@ String _commandLabel(String functionName) => switch (functionName) {
   'game_final_call_complete_turn' => '파이널콜 카드 교체',
   'game_final_call_declare' => '파이널콜 CALL 선언',
   'game_final_call_submit_hand' => '파이널콜 최종 카드 제출',
-  'game_holdem_act' => '홀덤 행동',
-  'game_holdem_complete_dealing' => '홀덤 카드 배분 완료',
-  'game_holdem_timeout_turn' => '홀덤 턴 시간 초과',
-  'game_holdem_complete_result' => '홀덤 핸드 결과 완료',
   'game_eleven_pick_draw_tile' => '일레븐 공용 타일 뽑기',
   'game_eleven_submit_tile' => '일레븐 타일 제출',
   'game_eleven_timeout_turn' => '일레븐 제출 시간 초과',

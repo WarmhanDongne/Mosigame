@@ -9,6 +9,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
@@ -19,13 +20,15 @@ class ElevenNoirStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const _StagePainter(),
+    painter: _StagePainter(mosiTheme: MosiColorTheme.of(context)),
     child: child ?? const SizedBox.expand(),
   );
 }
 
 class _StagePainter extends CustomPainter {
-  const _StagePainter();
+  final MosiColorTheme mosiTheme;
+
+  const _StagePainter({this.mosiTheme = MosiColorTheme.base});
 
   /// 줄 두께 2px, 반복 간격 14px(그라디언트 축 방향).
   static const _line = 2.0;
@@ -35,13 +38,21 @@ class _StagePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = ElevenNoirColors.table,
+      Paint()
+        ..color = mosiTheme.pick(
+          MosiColorRole.darkSurface,
+          ElevenNoirColors.table,
+        ),
     );
     // 135deg 축은 오른쪽 아래를 향하므로 줄은 그와 수직인 `/` 방향이다.
     // 축 방향 간격 p는 가로 간격 p·√2에 해당한다.
     final step = _period * math.sqrt2;
     final width = _line * math.sqrt2;
-    final paint = Paint()..color = ElevenNoirColors.stageStripe;
+    final paint = Paint()
+      ..color = mosiTheme.pick(
+        MosiColorRole.surface,
+        ElevenNoirColors.stageStripe,
+      );
     final span = size.width + size.height;
     for (var x = 0.0; x < span + step; x += step) {
       final path = Path()
@@ -55,5 +66,6 @@ class _StagePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_StagePainter oldDelegate) => false;
+  bool shouldRepaint(_StagePainter oldDelegate) =>
+      oldDelegate.mosiTheme != mosiTheme || (false);
 }

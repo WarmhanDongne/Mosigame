@@ -9,9 +9,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:game_kit/core/layout/app_orientation.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_final_call/game_assets.dart';
-import 'package:game_final_call/game_theme.dart';
-import 'package:game_final_call/gen/assets.gen.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_final_call/tutorial/quick_tutorial.dart';
@@ -48,18 +45,6 @@ class FinalCallGame extends TemplateGame {
   @override
   PhoneGameOrientation get phoneOrientation =>
       PhoneGameOrientation.landscapeOnly;
-  // 게임 화면은 그림 대신 코드로 그리는 배경이라 배경 이미지가 없습니다.
-  @override
-  Color get tableColor => FinalCallColors.night;
-  @override
-  ImageProvider? get tableBackgroundImage => null;
-  // 자리 배치 화면의 테이블과 의자는 Party Pop 시안으로 그린 그림을 씁니다.
-  @override
-  ImageProvider get layoutTableImage =>
-      Assets.games.finalCall.images.layout.table.game.provider();
-  @override
-  ImageProvider get layoutChairImage =>
-      Assets.games.finalCall.images.layout.chair.game.provider();
   @override
   get layoutSeatPositionsBuilder => finalCallSeatingCardTopLeftPositions;
 

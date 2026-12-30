@@ -24,6 +24,11 @@ const systemMapTablet = Size(1194, 834);
 const systemMapPhoneLandscape = Size(844, 390);
 const systemMapPhonePortrait = Size(390, 844);
 
+/// 새 우승 화면은 전환이 끝난 뒤에도 햇살·색종이·캐릭터가 계속 움직입니다.
+/// 0.4초 사이 평소 21~30%가 바뀌고 전환 중에는 41~74%가 바뀌어, 그 사이 값으로
+/// 전환 도중 프레임만 걸러 냅니다.
+const systemMapWinnerMaxMotion = 0.35;
+
 final systemMapShotKey = GlobalKey();
 
 /// 기기 크기·안전 영역을 맞춥니다. 캡처는 1배율(논리 픽셀 = 이미지 픽셀)입니다.

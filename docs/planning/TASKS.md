@@ -16,13 +16,16 @@ E02~E12의 [구현 후보와 관련 검사](NETWORK_SESSION_E02_E12_IMPLEMENTATI
 후속 사용자 결정으로 기존 Firebase에 변경 전체 배포·구버전 호환 불필요·Android 실기기 APK
 설치를 확정했다. [준비/배포 기록](../operations/NETWORK_SESSION_TEST_PREPARATION.md)을 따른다.
 
+2026-12-26 사용자 결정으로 마피아와 홀덤을 서비스에서 뺐다. `MAFIA-RULES-03`, `MAFIA-ROLE-SETUP-02`,
+`HOLDEM-01`은 더 진행하지 않아 목록에서 지웠고 상세 기록만 [작업 상세](tasks/)에 남긴다.
+
 | 분류 | 개수 |
 | --- | ---: |
-| 구현 검증 대기 | 9 |
-| 출시 전 필수 | 11 |
-| 출시 전 권장 | 11 |
+| 구현 검증 대기 | 7 |
+| 출시 전 필수 | 10 |
+| 출시 전 권장 | 12 |
 | 출시 후 작업 | 8 |
-| 합계 | 39 |
+| 합계 | 37 |
 
 ## 구현 검증 대기
 
@@ -37,10 +40,8 @@ Flutter587개·session/auth 5단계 PASS, FULL·실기기·배포는 대기다.
 | [LOCAL-EMULATOR-01](tasks/LOCAL-EMULATOR-01.md#local-emulator-01) | 로컬 Firebase 개발환경과 서버 전환 | 검증 대기 — local 통합·auth/session·양 모드 회귀·iPad 실행 PASS | 사용자 승인 FULL |
 | [GAME-CATALOG-I18N-01](tasks/GAME-CATALOG-I18N-01.md#game-catalog-i18n-01) | Firestore 게임 이름 다국어화 | 검증 대기 — 앱·Functions targeted PASS | 운영 문서 갱신·확인, 사용자 승인 FULL |
 | [LIARS-CATALOG-01](tasks/LIARS-CATALOG-01.md#liars-catalog-01) | 라이어스 Firebase 문서 ID 이전 | 검증 대기 — 호환 reader·이전 스크립트 회귀/session PASS | 사용자 승인 FULL, 사용 앱 배포 범위 확인 → 서버 두 함수/앱 반영 → 문서 원자 이전 및 실제 게임 확인 |
-| [MAFIA-RULES-03](tasks/MAFIA-RULES-03.md#mafia-rules-03) | 마피아 규칙·역할·룰북 개선 | 검증 대기 | 사용자 명시 승인 후 FULL, 양 기기 실제 게임 흐름 확인 |
-| [MAFIA-ROLE-SETUP-02](tasks/MAFIA-ROLE-SETUP-02.md#mafia-role-setup-02) | 마피아 신분카드 구성 화면 개선 | 검증 대기 | 사용자 승인 후 FULL, 실제 태블릿 터치·전환 확인 |
 | [GAME-DEVICE-BOARD-01](tasks/GAME-DEVICE-BOARD-01.md#game-device-board-01) | 게임 패키지 기기별 화면·흐름 구조 정리 | 검증 대기 — LP/FC 사전 문구 제거 targeted PASS | [11/9 휴대폰 시작 문구 제거](tasks/GAME-DEVICE-BOARD-01.md#phone-start-copy-removal-20261109) 후 사용자 승인 FULL, 실기기 확인 |
-| [YUT-GAMEPLAY-01](tasks/YUT-GAMEPLAY-01.md#yut-gameplay-01) | 윷놀이 3종 서버 게임·휴대폰/태블릿 플레이 화면 | 구현 완료, 개별 검사 PASS/최종 FULL 확인 대기 | [통합 검증](DEVELOP1_WAIT_REDUCTION_INTEGRATION_20261020.md)의 Draft PR 검토·CI 확인, 4인 실제 플레이 검증. 카탈로그 공개·Functions 배포는 별도 출시 승인 |
+| [YUT-GAMEPLAY-01](tasks/YUT-GAMEPLAY-01.md#yut-gameplay-01) | 윷놀이 3종 서버 게임·휴대폰/태블릿 플레이 화면 | 기획서·한옥 화면 반영, 서버 테스트 PASS/FULL·실기기 확인 대기 | 테스트 프로젝트에 Functions 배포 후 여러 기기로 실제 플레이. 카탈로그 공개·운영 배포는 별도 출시 승인 |
 
 | [RUSSIAN-ROULETTE-01](tasks/RUSSIAN-ROULETTE-01.md#russian-roulette-01) | 러시안 룰렛 서버 규칙·휴대폰/태블릿·로비 아트 | 1차 구현 완료, targeted PASS/FULL 대기 | 사용자 승인 후 FULL, 3~8인 실기기 플레이, 음원 수령 후 연결. 카탈로그 공개·Functions 배포는 별도 승인 |
 | [ELEVEN-01](tasks/ELEVEN-01.md#eleven-01) | 2인 숫자 추리 게임 ELEVEN(구 흑과 백 리버스) | 새 UI(v2)·룰 변경 S0 완료, 레인 A·B·C 대기(#248, 2026-11-29) | [레인 Codex 진행](tasks/ELEVEN-01.md#v2-s0-20261129) → 검수·병합 → FULL·TEST 배포(승인) → 실기기. 운영 배포·카탈로그는 별도 승인 |
@@ -49,7 +50,6 @@ Flutter587개·session/auth 5단계 PASS, FULL·실기기·배포는 대기다.
 
 | ID | 작업 | 상태 | 다음 행동 |
 | --- | --- | --- | --- |
-| [HOLDEM-01](tasks/HOLDEM-01.md#holdem-01) | 다운로드형 텍사스 홀덤·복구 흐름 보완 | 검증 대기 — E04/E07 로컬 검증 PASS | 복구·allIn 회귀의 기존 FULL PASS 유지. 10/10 로컬 사운드·진동·연결 띠 통합 후보 검증 중. E13 통합·E14 실기기 확인 |
 | [NEWGUI-RECOVERY-01](tasks/NEWGUI-RECOVERY-01.md#newgui-recovery-01) | 새 연결 화면·로비·에셋·퇴장 흐름에 세션 복구 연결 | 검증 대기 — 10/11 통합 관련 검사 PASS | [develop 네트워크·로컬 GUI 통합 후보](DEVELOP_GUI_INTEGRATION_20261011.md): d9a61f8 후속 반영, 세션 Flutter180/Functions116 및 로비·음악 PASS, 목록 회귀 보완20 PASS. 기존 작업 보존, 이번 후보 FULL 승인 대기. E13/E14 확인 |
 | [NET-RECOVERY-01](tasks/NET-RECOVERY-01.md#net-recovery-01) | 네트워크 복구·앱 응답 지연 | 검증 대기 — 앱 복귀 입력 잠금 후보, FULL·실기기 확인 대기 | [11/6 복귀 입력 후보](tasks/NET-RECOVERY-01.md#foreground-input-20261106): 실제 reconnect 배선·중복 합침·복구/나가기 접근 유지, 관련53개·분석·session5단계 PASS(exit0), FULL 승인·실기기 확인 대기. [11/6 개선 방향](APP_SERVER_RECOVERY_PLAN_20261106.md): 복구 실행 통일→분배/새 게임 경계→종료→서버 정책→성능/GUI. 신규 프로젝트에서 검증, 운영 배포 없음. [11/5 단절된 pending join 복구 배포](tasks/NET-RECOVERY-01.md#pending-join-disconnected-20261105): 서버603개/session5단계/FULL13단계 PASS(exit0), joinRealtimeRoom 단일 배포 성공·운영 source hash 교체 확인. 앱 제품 코드 변경 없음. [LP 분배·종료 진단 후보](tasks/NET-RECOVERY-01.md#restart-transition-diagnostics-20261105) FULL13단계와 두 함수 배포 PASS/exit0, 실제 재현 대기. [11/5 강제 끊김 중단](tasks/NET-RECOVERY-01.md#stop-failed-disconnect-20261105)을 game_common_recovery_report에 배포 완료(exit0). 서버593개·FULL13단계 PASS, 휴대폰 실기기 확인 필요. startup 보조 복구 활성화 보류. 아래는 이전 단계 기록. [11/4 서버 복구 후보](tasks/NET-RECOVERY-01.md#independent-recovery-20261104): 휴대폰 이탈 중 진행·수신된 실패 보고의 1회 자동 재연결 유도. 이전 후보 FULL13단계/1,419개 PASS(exit0). [11/5 보조 복구](tasks/NET-RECOVERY-01.md#startup-watchdog-20261105)는 관련 검증 PASS·FULL 재승인·지원 함수 선배포·새 게임 활성화·실기기 확인 필요. 앱 변경/배포 없음, 전체 장애 해결 미확정. [10/12 생성·탈퇴·초기화 계획](ROOM_ACTION_LATENCY_PLAN_20261012.md): 승인된10/11 15~17시 로그에서 leave6건170~184ms/2.82~3.27초 두 군 확인. 버전·leave/transaction 계측 후 실행 준비·close 중복 읽기/create 독립 읽기·접속 예약 대기 중 확인된 병목부터 개선. [10/22 효율 개선](ROOM_ACTION_EFFICIENCY_20261022.md)에서 독립 준비 병행·추방 게임 조회·서버 중복 준비 제거와 close 결과 확인 구현. FULL1 오류 우선순위 회귀 수정 후 FULL2 13단계·1,370개 PASS/exit0. [영상 비교 지시문](../operations/PERFORMANCE_CAPTURE_CHECKLIST_20261022.md)과 측정용1.0.0+6 APK 준비, 실측 대기. [개발팀 공유](../engineering/NETWORK_LATENCY_IMPROVEMENTS.md)의 최초 퇴장·목록/자리 배치/다운로드 개선 및 과거 session/auth/FULL PASS(99초/exit0), create 단독 배포 기록 보존. 후속 ready FULL1006개/exit0·iPad568ms 승인 확인. 휴대폰 재참여 실패·분배/첫 턴·E14 미완료 유지 [10/20 대기 단축 통합](tasks/NET-RECOVERY-01.md#wait-reduction-integration-20261020): 조회·취소 병행의 제품 코드와 회귀 테스트만 이식. 계측·원본·상세 분석은 기록 브랜치에 보존. 전체 체감 단축량 미확정, G1 생략·V1 보류 유지. |
 | [GAME-COMM-DIAGNOSTICS-01](tasks/GAME-COMM-DIAGNOSTICS-01.md#game-comm-diagnostics-01) | 게임 통신 실시간 진단 | 검증 대기 — E12 로컬 검증 PASS | debug·버퍼/N/A·단계 회귀와 현재 FULL PASS. E14 룰렛·실측 확인 |

@@ -69,6 +69,40 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // 플레이 기록의 중복 방지·집계 재료와 출시 알림 신청입니다. 서버만 씁니다.
+    // 앱이 보는 누적 기록은 `users/{uid}.playStats`·`lastPlay`에 있습니다.
+    match /playHistory/{userId} {
+      allow read, write: if false;
+    }
+    match /gameReleaseNotices/{noticeId} {
+      allow read, write: if false;
+    }
+
+    // 튜토리얼 완료 기록입니다. 본인만 읽고 쓰며 버전은 낮출 수 없습니다.
+    match /tutorialProgress/{userId}/games/{progressId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) &&
+        progressId.size() <= 40 &&
+        request.resource.data.keys().hasOnly(['version', 'completedAt', 'source']) &&
+        request.resource.data.version is int &&
+        request.resource.data.version >= 1 &&
+        request.resource.data.version <= 10000 &&
+        (resource == null || request.resource.data.version >= resource.data.version) &&
+        request.resource.data.completedAt == request.time &&
+        request.resource.data.source in ['detail', 'room', 'migration'];
+      allow delete: if false;
+    }
+
+    // 서버가 센 하루 판 수입니다. 사람·방 정보 없이 게임별 합계만 있으며 운영자만
+    // 읽습니다. 두 번 세지 않으려고 남기는 판 번호는 아무도 읽지 못합니다.
+    match /gameStatsDaily/{date} {
+      allow read: if signedIn() && request.auth.token.operationsAdmin == true;
+      allow write: if false;
+    }
+    match /gameStatsRecent/{documentId} {
+      allow read, write: if false;
+    }
+
     // 인증·프로필 설정 단계는 본인만 읽고 Cloud Functions만 씁니다.
     match /userOnboarding/{userId} {
       allow read: if isOwner(userId);

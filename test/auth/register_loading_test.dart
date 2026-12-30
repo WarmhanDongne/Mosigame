@@ -15,7 +15,7 @@ void main() {
       action: RegisterAction.sendEmail,
     );
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(MosiLoadingDots), findsOneWidget);
   });
 
   testWidgets('인증 대기 중에는 안내 배너에 로더 하나만 표시한다', (tester) async {
@@ -25,7 +25,7 @@ void main() {
       action: RegisterAction.completeLink,
     );
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(MosiLoadingDots), findsOneWidget);
   });
 
   testWidgets('5분 재전송 안내 시간 중에도 즉시 재전송을 허용한다', (tester) async {
@@ -38,7 +38,7 @@ void main() {
       onResendEmail: () => resendCalls++,
     );
 
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(MosiLoadingDots), findsNothing);
     final resend = find.byKey(const Key('register-send-email-button'));
     expect(tester.widget<MosiButton>(resend).label, '인증 메일 다시 보내기');
     expect(tester.widget<MosiButton>(resend).onPressed, isNotNull);
@@ -111,10 +111,10 @@ void main() {
     expect(confirmationField().obscureText, isTrue);
   });
 
-  testWidgets('프로필 작업 중에는 앨범과 키보드 완료 동작이 비활성화된다', (tester) async {
+  testWidgets('프로필 작업 중에는 이미지 선택과 키보드 완료 동작이 비활성화된다', (tester) async {
     final nickname = TextEditingController(text: '테스트');
     addTearDown(nickname.dispose);
-    var albumCalls = 0;
+    var characterCalls = 0;
     var completeCalls = 0;
 
     await tester.pumpWidget(
@@ -126,7 +126,8 @@ void main() {
             isLoading: true,
             googlePhotoURL: null,
             profileImageBytes: null,
-            onPickProfileImage: () => albumCalls++,
+            onPickProfileImage: () {},
+            onPickProfileCharacter: (_) => characterCalls++,
             onCheckNickname: () => completeCalls++,
           ),
         ),
@@ -134,20 +135,17 @@ void main() {
     );
 
     final upload = find.ancestor(
-      of: find.byIcon(Icons.upload_rounded),
+      of: find.byIcon(Icons.face_retouching_natural_outlined),
       matching: find.byType(MosiButton),
     );
     expect(tester.widget<MosiButton>(upload).onPressed, isNull);
     await tester.tap(upload, warnIfMissed: false);
-    await tester.tap(
-      find.byIcon(Icons.photo_camera_outlined),
-      warnIfMissed: false,
-    );
+    await tester.tap(find.byIcon(Icons.edit_outlined), warnIfMissed: false);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.enabled, isFalse);
     field.onSubmitted?.call('테스트');
 
-    expect(albumCalls, 0);
+    expect(characterCalls, 0);
     expect(completeCalls, 0);
   });
 }

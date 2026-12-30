@@ -10,6 +10,7 @@ import 'package:game_kit/core/sound/providers/sound_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:project00/app.dart';
 import 'package:project00/platform/startup/startup_boot.dart';
+import 'package:project00/platform/startup/startup_intro_store.dart';
 import 'package:project00/platform/startup/startup_splash.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:provider/provider.dart';
@@ -68,6 +69,7 @@ class _StartupShellState extends State<StartupShell>
     with WidgetsBindingObserver {
   /// 걷어내는 움직임까지 끝났는지입니다. 그 전까지는 앱 위에 덮여 있습니다.
   bool _splashGone = false;
+  bool _appReady = false;
   bool _soundStarted = false;
 
   @override
@@ -106,6 +108,11 @@ class _StartupShellState extends State<StartupShell>
     setState(() {});
   }
 
+  void _onInitialViewReady() {
+    if (!mounted || _appReady) return;
+    setState(() => _appReady = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final boot = widget.boot;
@@ -119,11 +126,14 @@ class _StartupShellState extends State<StartupShell>
               child: ChangeNotifierProvider.value(
                 value: widget.soundProvider,
                 child: App(
+                  onInitialViewReady: _onInitialViewReady,
                   userChanges: boot.userChanges,
                   emailLinks: widget.emailLinks,
                   initialEmailLink: boot.initialEmailLink,
                   initialUpdateRequired: boot.updateRequired,
                   initialUpdateCheckCompleted: true,
+                  initialSpecialDayTheme: boot.specialDayTheme,
+                  specialDayThemeService: boot.specialDayThemeService,
                 ),
               ),
             ),
@@ -131,7 +141,9 @@ class _StartupShellState extends State<StartupShell>
             StartupSplash(
               failure: boot.failure,
               onRetry: boot.retry,
-              exiting: boot.ready,
+              showPendingRetry: !boot.ready,
+              loadSeen: StartupIntroStore.readAndMark,
+              exiting: boot.ready && (boot.updateRequired || _appReady),
               onExitDone: () => setState(() => _splashGone = true),
             ),
         ],

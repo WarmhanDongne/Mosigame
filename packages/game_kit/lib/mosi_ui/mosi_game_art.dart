@@ -15,7 +15,6 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/localization/game_locale.dart';
 
 part 'mosi_game_art_yut_covers.dart';
-part 'mosi_game_art_holdem_cover.dart';
 
 // ============================================================
 
@@ -32,7 +31,6 @@ class MosiGameArt {
     required this.spineText,
     required this.accent,
     this.detailShelfTheme,
-    this.lobbyDetailShelfTheme,
   });
 
   final String id;
@@ -40,15 +38,10 @@ class MosiGameArt {
   final String englishName;
   final MosiShelfTheme shelfTheme;
 
-  /// 설명보기(상세)를 열었을 때만 쓰는 테마입니다. 없으면 [shelfTheme]과 같습니다.
+  /// 룰북에서 쓰는 테마입니다. 없으면 [shelfTheme]과 같습니다.
   final MosiShelfTheme? detailShelfTheme;
   MosiShelfTheme get detailTheme => detailShelfTheme ?? shelfTheme;
 
-  /// 태블릿 로비에서 설명보기(상세)를 열었을 때 쓰는 테마입니다.
-  /// 룰북은 [detailTheme]을 그대로 쓰고, 로비 상세만 다른 색이 필요한 게임은
-  /// [lobbyDetailShelfTheme]을 둡니다. 없으면 [detailTheme]과 같습니다.
-  final MosiShelfTheme? lobbyDetailShelfTheme;
-  MosiShelfTheme get lobbyDetailTheme => lobbyDetailShelfTheme ?? detailTheme;
   final Color spineColor;
   final Color spineText;
 
@@ -86,36 +79,6 @@ class MosiGameArt {
     spineColor: Color(0xFFEFEDE8),
     spineText: Color(0xFF141414),
     accent: MosiColors.sun,
-  );
-
-  static const mafia = MosiGameArt(
-    id: 'mafia',
-    koreanName: '마피아',
-    englishName: 'MAFIA',
-    shelfTheme: MosiShelfTheme.midnight,
-    spineColor: Color(0xFF10131A),
-    spineText: MosiColors.white,
-    accent: Color(0xFFFF4D4D),
-  );
-
-  static const holdem = MosiGameArt(
-    id: 'holdem',
-    koreanName: '홀덤',
-    englishName: "TEXAS HOLD'EM",
-    shelfTheme: MosiShelfTheme(
-      ground: MosiColors.green,
-      fg: MosiColors.white,
-      fgDim: Color(0x99FFFFFF),
-      deep: Color(0xFF103C2A),
-      btnBg: Color(0xFFD7B56D),
-      btnFg: MosiColors.navy,
-      accA: Color(0xFFD7B56D),
-      accB: Color(0xFFD7B56D),
-    ),
-    // 원본 빨간 표지의 장식 없는 영역 대표색.
-    spineColor: Color(0xFFC42732),
-    spineText: MosiColors.white,
-    accent: Color(0xFFD7B56D),
   );
 
   static const yut = MosiGameArt(
@@ -156,25 +119,6 @@ class MosiGameArt {
     accent: Color(0xFFE1C990),
   );
 
-  static const strategyYutEdition = MosiGameArt(
-    id: 'strategy_yut_edition',
-    koreanName: '전략 윷놀이 에디션',
-    englishName: 'STRATEGY YUT · EDITION',
-    shelfTheme: MosiShelfTheme(
-      ground: Color(0xFF151E58),
-      fg: Color(0xFFF4E8CA),
-      fgDim: Color(0xB3F4E8CA),
-      deep: Color(0xFF0D143F),
-      btnBg: Color(0xFFC99A48),
-      btnFg: Color(0xFF111B55),
-      accA: Color(0xFFC99A48),
-      accB: Color(0xFFCF5A50),
-    ),
-    spineColor: Color(0xFF101747),
-    spineText: Color(0xFFF2D58F),
-    accent: Color(0xFFC99A48),
-  );
-
   static const russianRoulette = MosiGameArt(
     id: 'russian_roulette',
     koreanName: '러시안 룰렛',
@@ -208,14 +152,13 @@ class MosiGameArt {
     btnShadow: Color(0xFF8F8576),
   );
 
-  /// ELEVEN 선반과 로비 상세는 크림 시안을 쓰고, 룰북([detailTheme])은
+  /// ELEVEN 선반은 크림 시안을 쓰고, 룰북([detailTheme])은
   /// 시안 A(느와르 카드룸: 먹색 테이블, 크림 글자, 빨강 버튼)를 유지합니다.
   static const eleven = MosiGameArt(
     id: 'eleven',
     koreanName: '일레븐',
     englishName: 'ELEVEN',
     shelfTheme: _elevenCream,
-    lobbyDetailShelfTheme: _elevenCream,
     detailShelfTheme: MosiShelfTheme(
       ground: Color(0xFF262524),
       fg: Color(0xFFF7F0E4),
@@ -234,11 +177,8 @@ class MosiGameArt {
   static const _known = <String, MosiGameArt>{
     'liars_poker': liarsPoker,
     'final_call': finalCall,
-    'mafia': mafia,
-    'holdem': holdem,
     'yut': yut,
     'strategy_yut': strategyYut,
-    'strategy_yut_edition': strategyYutEdition,
     'russian_roulette': russianRoulette,
     'eleven': eleven,
   };
@@ -289,6 +229,8 @@ class MosiGameCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = context.mosiColor(MosiColors.ink);
+    final resolvedShadow = context.mosiColor(shadowColor);
     final height = width * 4 / 3;
     final s = shadow ?? (width * 0.047).roundToDouble();
     final known = MosiGameArt.isKnown(gameId);
@@ -301,25 +243,8 @@ class MosiGameCover extends StatelessWidget {
         : artInfo.englishName;
     final imageUrl = fallbackImageUrl;
     Widget art;
-    if (gameId == 'yut' ||
-        gameId == 'strategy_yut' ||
-        gameId == 'strategy_yut_edition') {
+    if (gameId == 'yut' || gameId == 'strategy_yut') {
       art = _YutCoverArtwork(gameId: gameId, width: width, height: height);
-    } else if (gameId == 'holdem') {
-      // 빨간 카드 상자 표지(749×1050)를 코드로 그려 상자 비율에 맞춥니다.
-      art = SizedBox(
-        key: const Key('holdem-cardbox-cover'),
-        width: width,
-        height: height,
-        child: const FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(
-            width: 749,
-            height: 1050,
-            child: CustomPaint(painter: _HoldemCardboxPainter()),
-          ),
-        ),
-      );
     } else if (gameId == 'final_call') {
       // 코드로 그린 새 표지입니다. 300×400 판을 상자 크기에 맞춰 줄입니다.
       art = SizedBox(
@@ -369,11 +294,11 @@ class MosiGameCover extends StatelessWidget {
         height: height,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: MosiColors.ink,
+          color: ink,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: MosiColors.ink, width: 3),
+          border: Border.all(color: ink, width: 3),
           boxShadow: s > 0
-              ? [BoxShadow(color: shadowColor, offset: Offset(s, s))]
+              ? [BoxShadow(color: resolvedShadow, offset: Offset(s, s))]
               : null,
         ),
         child: FittedBox(fit: BoxFit.cover, child: art),
@@ -430,12 +355,9 @@ class _YutCoverPainter extends CustomPainter {
       case 'yut':
         _paintYutClassicCover(canvas);
         _classicTitle(canvas);
-      case 'strategy_yut_edition':
-        _paintStrategyYutEditionCover(canvas);
-        _strategyText(canvas, edition: true);
       default:
         _paintStrategyYutCover(canvas);
-        _strategyText(canvas, edition: false);
+        _strategyText(canvas);
     }
     canvas.restore();
   }
@@ -484,8 +406,8 @@ class _YutCoverPainter extends CustomPainter {
     );
   }
 
-  void _strategyText(Canvas canvas, {required bool edition}) {
-    final ink = edition ? const Color(0xFF0B0A12) : const Color(0xFFEFE6D3);
+  void _strategyText(Canvas canvas) {
+    final ink = const Color(0xFFEFE6D3);
     final mark = TextStyle(
       fontFamily: 'SongMyung',
       fontFamilyFallback: _myeongjo,
@@ -499,39 +421,27 @@ class _YutCoverPainter extends CustomPainter {
       canvas,
       '청',
       const Offset(272, 152.3),
-      mark.copyWith(color: edition ? Colors.white : const Color(0xFF2A3654)),
+      mark.copyWith(color: const Color(0xFF2A3654)),
     );
-    final label = edition ? 'SPECIAL EDITION · 吉祥' : 'KOREAN TRADITIONAL GAME';
+    const label = 'KOREAN TRADITIONAL GAME';
     final caption = MosiFonts.playfair(
       size: 9.5,
-      color: edition ? const Color(0xFFC9B8FF) : const Color(0xFF5C6478),
+      color: const Color(0xFF5C6478),
       height: 1,
     ).copyWith(letterSpacing: 4, fontWeight: FontWeight.w600);
     _coverText(canvas, label, const Offset(150, 306), caption, maxWidth: 230);
 
-    // 제목은 언어에 맞추되 에디션도 `전략 윷놀이`만 씁니다.
     final title = GameLocale.select(
       ko: '전략 윷놀이',
       en: 'Strategy Yut',
       zhHans: '策略掷柶',
       zhHant: '策略擲柶',
     );
-    final gradient = edition
-        ? const LinearGradient(
-            colors: [
-              Color(0xFFC9B8FF),
-              Color(0xFFA9E8F0),
-              Color(0xFFF6C3DF),
-              Color(0xFFD9F2E4),
-              Color(0xFFB6C7FF),
-              Color(0xFFF3D2F0),
-            ],
-          )
-        : const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF2A3654), Color(0xFF1E2840)],
-          );
+    const gradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xFF2A3654), Color(0xFF1E2840)],
+    );
     final titleStyle = GameLocale.isEnglish
         ? MosiFonts.playfair(
             size: 32,
@@ -564,36 +474,10 @@ class _YutCoverPainter extends CustomPainter {
       const Offset(150, 366),
       MosiFonts.playfair(
         size: 10.5,
-        color: edition ? const Color(0xFFE6DCFF) : const Color(0xFF5C6478),
+        color: const Color(0xFF5C6478),
         height: 1,
       ).copyWith(letterSpacing: 5, fontWeight: FontWeight.w600),
       maxWidth: 220,
-    );
-    if (!edition) return;
-    canvas.save();
-    canvas.translate(258, 42);
-    canvas.rotate(math.pi / 4);
-    _coverText(
-      canvas,
-      'LIMITED',
-      Offset.zero,
-      MosiFonts.playfair(
-        size: 11,
-        color: const Color(0xFF0B0A12),
-        height: 1,
-      ).copyWith(letterSpacing: 3, fontWeight: FontWeight.w600),
-    );
-    canvas.restore();
-    _coverText(
-      canvas,
-      'No. 001',
-      const Offset(268, 384),
-      MosiFonts.playfair(
-        size: 8.5,
-        color: const Color(0xFFB9B0D6),
-        height: 1,
-      ).copyWith(letterSpacing: 1.5),
-      align: TextAlign.right,
     );
   }
 
@@ -642,10 +526,12 @@ class _GenericCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final violet = context.mosiColor(MosiColors.violet);
+    final white = context.mosiColor(MosiColors.white);
     return Container(
       width: width,
       height: width * 4 / 3,
-      color: MosiColors.violet,
+      color: violet,
       padding: EdgeInsets.all(width * 0.08),
       alignment: Alignment.topLeft,
       child: Text(
@@ -653,7 +539,7 @@ class _GenericCover extends StatelessWidget {
         style: MosiFonts.sans(
           size: width * 0.13,
           weight: FontWeight.w700,
-          color: MosiColors.white,
+          color: white,
           height: 1.1,
         ),
       ),
@@ -681,13 +567,8 @@ class _CoverPainter extends CustomPainter {
         _paintLiar(canvas, displayName, englishName);
       case 'final_call':
         _paintFinal(canvas, displayName, englishName);
-      case 'mafia':
-        _paintMafia(canvas, displayName, englishName);
-      case 'holdem':
-        _paintHoldem(canvas);
       case 'yut':
       case 'strategy_yut':
-      case 'strategy_yut_edition':
         _paintYut(canvas, gameId, displayName, englishName);
       case 'russian_roulette':
         _paintRussianRoulette(canvas, displayName, englishName);
@@ -1370,149 +1251,20 @@ void _paintFinal(Canvas canvas, String displayName, String englishName) {
   );
 }
 
-//=======================마피아==============================
-void _paintMafia(Canvas canvas, String displayName, String englishName) {
-  final night = MosiGameArt.mafia.spineColor;
-  const gold = Color(0xFFFFC400);
-  canvas.drawRect(const Rect.fromLTWH(0, 0, 300, 400), _fill(night));
-  canvas.drawCircle(const Offset(206, 92), 56, _fill(gold));
-  canvas.drawCircle(const Offset(206, 92), 56, _stroke(MosiColors.ink, 3));
-  canvas.drawCircle(const Offset(226, 80), 56, _fill(night));
-  final star = _fill(MosiColors.white);
-  canvas.drawCircle(const Offset(40, 40), 3, star);
-  canvas.drawCircle(const Offset(96, 70), 2.5, star);
-  canvas.drawCircle(const Offset(130, 28), 3, star);
-  canvas.drawCircle(const Offset(268, 170), 2, star);
-  final skyline = Path()
-    ..moveTo(0, 230)
-    ..relativeLineTo(40, 0)
-    ..relativeLineTo(0, -40)
-    ..relativeLineTo(36, 0)
-    ..relativeLineTo(0, 24)
-    ..relativeLineTo(30, 0)
-    ..relativeLineTo(0, -60)
-    ..relativeLineTo(52, 0)
-    ..relativeLineTo(0, 46)
-    ..relativeLineTo(34, 0)
-    ..relativeLineTo(0, -30)
-    ..relativeLineTo(46, 0)
-    ..relativeLineTo(0, 40)
-    ..relativeLineTo(62, 0)
-    ..relativeLineTo(0, 190)
-    ..lineTo(0, 420)
-    ..close();
-  canvas.drawPath(skyline, _fill(const Color(0xFF212730)));
-  canvas.drawPath(skyline, _stroke(MosiColors.ink, 3));
-  final window = _fill(gold);
-  canvas.drawRect(const Rect.fromLTWH(12, 246, 18, 22), window);
-  canvas.drawRect(const Rect.fromLTWH(50, 210, 16, 20), window);
-  canvas.drawRect(
-    const Rect.fromLTWH(116, 172, 34, 40),
-    _fill(const Color(0xFF000000)),
-  );
-  canvas.drawRect(const Rect.fromLTWH(116, 172, 34, 40), _stroke(gold, 2));
-  final eye = _fill(const Color(0xFFFF0000));
-  canvas.drawOval(
-    Rect.fromCenter(center: const Offset(126, 192), width: 8, height: 5.2),
-    eye,
-  );
-  canvas.drawOval(
-    Rect.fromCenter(center: const Offset(140, 192), width: 8, height: 5.2),
-    eye,
-  );
-  canvas.drawRect(const Rect.fromLTWH(198, 198, 18, 22), window);
-  canvas.drawRect(const Rect.fromLTWH(250, 214, 18, 22), window);
-  canvas.drawRect(
-    const Rect.fromLTWH(0, 292, 300, 108),
-    _fill(const Color(0xFFFF0000)),
-  );
-  canvas.drawLine(
-    const Offset(0, 292),
-    const Offset(300, 292),
-    _stroke(MosiColors.ink, 3),
-  );
-  _text(
-    canvas,
-    displayName,
-    150,
-    352,
-    MosiFonts.sans(
-      size: 56,
-      weight: FontWeight.w700,
-      color: MosiColors.white,
-      letterSpacing: -2,
-      height: 1,
-    ),
-    align: TextAlign.center,
-  );
-  if (displayName.toUpperCase() != englishName.toUpperCase()) {
-    _text(
-      canvas,
-      englishName.toUpperCase(),
-      150,
-      382,
-      _grotesk(16, night, 8),
-      align: TextAlign.center,
-    );
-  }
-}
-
-void _paintHoldem(Canvas canvas) {
-  const felt = Color(0xFF0A5B3E);
-  const deep = Color(0xFF063B2B);
-  const ivory = Color(0xFFF7F1DE);
-  const gold = Color(0xFFD7B56D);
-  canvas.drawRect(const Rect.fromLTWH(0, 0, 300, 400), _fill(deep));
-  canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      const Rect.fromLTWH(22, 34, 256, 250),
-      const Radius.circular(118),
-    ),
-    _fill(felt),
-  );
-  canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      const Rect.fromLTWH(22, 34, 256, 250),
-      const Radius.circular(118),
-    ),
-    _stroke(gold, 5),
-  );
-  _text(canvas, 'A', 91, 196, _playfair(96, ivory), align: TextAlign.center);
-  _text(canvas, '♠', 207, 202, _playfair(92, ivory), align: TextAlign.center);
-  _text(
-    canvas,
-    "TEXAS HOLD'EM",
-    150,
-    334,
-    _grotesk(21, gold, 3),
-    align: TextAlign.center,
-  );
-  _text(
-    canvas,
-    'MOSIGAME',
-    150,
-    370,
-    _grotesk(12, ivory, 5),
-    align: TextAlign.center,
-  );
-}
-
 void _paintYut(
   Canvas canvas,
   String gameId,
   String displayName,
   String englishName,
 ) {
-  final edition = gameId == 'strategy_yut_edition';
   final strategy = gameId != 'yut';
   final art = MosiGameArt.of(gameId);
-  final ground = edition ? const Color(0xFF101747) : art.shelfTheme.ground;
-  final ink = edition ? const Color(0xFFF2D58F) : const Color(0xFFF5EEDC);
-  final line = edition ? const Color(0xFFC99A48) : const Color(0xFF203C42);
+  final ground = art.shelfTheme.ground;
+  final ink = const Color(0xFFF5EEDC);
+  final line = const Color(0xFF203C42);
   canvas.drawRect(const Rect.fromLTWH(0, 0, 300, 400), _fill(ground));
 
-  // Quiet Korean pattern around the title keeps the three covers related while
-  // the board geometry and palette distinguish the strategy edition.
+  // Quiet Korean pattern around the title keeps the two covers related.
   for (var i = -1; i < 5; i++) {
     final x = 28.0 + i * 62;
     canvas.drawCircle(
@@ -1553,7 +1305,7 @@ void _paintYut(
     const Rect.fromLTWH(35, 168, 230, 184),
     const Radius.circular(16),
   );
-  canvas.drawRRect(board, _fill(edition ? const Color(0xFF18235F) : ink));
+  canvas.drawRRect(board, _fill(ink));
   canvas.drawRRect(board, _stroke(line, 3));
   final track = Path()
     ..moveTo(150, 194)
@@ -1561,16 +1313,16 @@ void _paintYut(
     ..lineTo(150, 326)
     ..lineTo(64, 260)
     ..close();
-  canvas.drawPath(track, _stroke(edition ? ink : line, 5));
+  canvas.drawPath(track, _stroke(line, 5));
   canvas.drawLine(
     const Offset(64, 260),
     const Offset(236, 260),
-    _stroke(edition ? ink : line, 4),
+    _stroke(line, 4),
   );
   canvas.drawLine(
     const Offset(150, 194),
     const Offset(150, 326),
-    _stroke(edition ? ink : line, 4),
+    _stroke(line, 4),
   );
   for (final point in const [
     Offset(150, 194),
@@ -1579,8 +1331,8 @@ void _paintYut(
     Offset(64, 260),
     Offset(150, 260),
   ]) {
-    canvas.drawCircle(point, 9, _fill(edition ? line : art.accent));
-    canvas.drawCircle(point, 9, _stroke(edition ? ink : line, 2));
+    canvas.drawCircle(point, 9, _fill(art.accent));
+    canvas.drawCircle(point, 9, _stroke(line, 2));
   }
 
   for (var i = 0; i < 4; i++) {
@@ -1589,8 +1341,6 @@ void _paintYut(
     canvas.rotate((i - 1.5) * .08);
     final stickColor = !strategy && i == 0
         ? const Color(0xFFB83D37)
-        : edition
-        ? const Color(0xFFE6D2A2)
         : const Color(0xFFD7B878);
     final stick = RRect.fromRectAndRadius(
       const Rect.fromLTWH(0, -38, 16, 50),
@@ -1647,13 +1397,11 @@ class MosiGameSpine extends StatelessWidget {
       englishTitleValue,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: gameId == 'mafia'
-          ? MosiFonts.grotesk(size: 16, color: art.spineText, letterSpacing: 4)
-          : MosiFonts.playfair(
-              size: 18,
-              color: art.spineText,
-              letterSpacing: 1,
-            ),
+      style: MosiFonts.playfair(
+        size: 18,
+        color: art.spineText,
+        letterSpacing: 1,
+      ),
     );
     if (gameId == 'final_call') {
       return Semantics(
@@ -1761,14 +1509,6 @@ class MosiGameSpine extends StatelessWidget {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                'mafia' => Container(
-                  width: 18,
-                  height: 18,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFF0000),
-                    shape: BoxShape.circle,
-                  ),
-                ),
                 _ => RotatedBox(
                   quarterTurns: 1,
                   child: Text(
@@ -1805,12 +1545,6 @@ String _localizedGameTitle(MosiGameArt art) => switch (art.id) {
     zhHans: '策略掷柶',
     zhHant: '策略擲柶',
   ),
-  'strategy_yut_edition' => GameLocale.select(
-    ko: '전략 윷놀이 에디션',
-    en: 'Strategy Yut · Edition',
-    zhHans: '策略掷柶 · 特别版',
-    zhHant: '策略擲柶 · 特別版',
-  ),
   'liars_poker' => GameLocale.select(
     ko: '라이어스 포커',
     en: "Liar's Poker",
@@ -1822,18 +1556,6 @@ String _localizedGameTitle(MosiGameArt art) => switch (art.id) {
     en: 'Final Call',
     zhHans: '最后叫牌',
     zhHant: '最後叫牌',
-  ),
-  'mafia' => GameLocale.select(
-    ko: '마피아',
-    en: 'Mafia',
-    zhHans: '黑手党',
-    zhHant: '黑手黨',
-  ),
-  'holdem' => GameLocale.select(
-    ko: '텍사스 홀덤',
-    en: "Texas Hold'em",
-    zhHans: '德州扑克',
-    zhHant: '德州撲克',
   ),
   'russian_roulette' => GameLocale.select(
     ko: '러시안 룰렛',
@@ -1864,7 +1586,6 @@ class _SpineBadge extends StatelessWidget {
         '7',
         MosiColors.white,
       ),
-      'mafia' => (const Color(0xFFFFC400), MosiColors.ink, '', MosiColors.ink),
       'russian_roulette' => (
         const Color(0xFF121110),
         const Color(0xFFECE3D0),
@@ -1885,7 +1606,7 @@ class _SpineBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(gameId == 'mafia' ? 11 : 3),
+        borderRadius: BorderRadius.circular(3),
         border: Border.all(color: border, width: 1.5),
       ),
       child: Text(
@@ -2032,7 +1753,7 @@ class MosiSeatTheme {
   final Color ring;
   final MosiSeatTeams? teams;
 
-  /// 플랫 테이블이 실제 테이블 그림의 '보이는 원'과 맞도록 하는 비율·위치입니다.
+  /// 자리 배치의 플랫 테이블 크기 비율과 세로 위치입니다.
   final double tableFit;
   final double tableDy;
 
@@ -2069,33 +1790,6 @@ class MosiSeatTheme {
     tableDy: -0.0136,
   );
 
-  static const mafia = MosiSeatTheme(
-    ground: Color(0xFF10131A),
-    deep: Color(0xFF000000),
-    table: Color(0xFF212730),
-    dots: Color(0x0FFFFFFF),
-    pill: Color(0x0DFFFFFF),
-    pillLine: Color(0x80FF2A2A),
-    button: Color(0xFFFF2A2A),
-    buttonFg: MosiColors.white,
-    selected: Color(0xFFFFD6D6),
-    ring: Color(0x8CFF2A2A),
-  );
-
-  static const holdem = MosiSeatTheme(
-    ground: Color(0xFF07130F),
-    deep: Color(0xFF031E16),
-    table: Color(0xFF0A5B3E),
-    dots: Color(0x12FFFFFF),
-    pill: Color(0xB3063B2B),
-    pillLine: Color(0x99D7B56D),
-    button: Color(0xFFD7B56D),
-    buttonFg: Color(0xFF101713),
-    selected: Color(0xFFF7F1DE),
-    ring: Color(0x99D7B56D),
-    tableFit: 0.93,
-  );
-
   static const fallback = MosiSeatTheme(
     ground: MosiColors.navy,
     deep: MosiColors.navyDeepest,
@@ -2120,7 +1814,6 @@ class MosiSeatTheme {
     buttonFg: Color(0xFF121110),
     selected: Color(0xFFB3201F),
     ring: Color(0x99ECE3D0),
-    // 원탁 그림(layout_table.png)의 테두리 지름이 그림 폭의 92%이고 가운데에 있습니다.
     tableFit: 0.92,
     tableDy: 0,
   );
@@ -2139,56 +1832,56 @@ class MosiSeatTheme {
     ring: Color(0x99F7F0E4),
   );
 
-  static const strategyYut = MosiSeatTheme(
-    ground: MosiColors.navy,
-    deep: MosiColors.navyDeepest,
-    table: MosiColors.violet,
-    dots: Color(0x14FFFFFF),
-    pill: Color(0x14FFFFFF),
-    pillLine: Color(0x99A4D65E),
-    button: MosiColors.lime,
-    buttonFg: MosiColors.navy,
-    selected: MosiColors.lime,
-    ring: Color(0x99A4D65E),
+  /// 전략 윷놀이(한옥 마당): 마주 앉은 두 사람이 한 팀입니다. 짝수 자리가
+  /// 청팀, 홀수 자리가 홍팀입니다.
+  static const hanokYut = MosiSeatTheme(
+    ground: Color(0xFFE0C28C),
+    deep: Color(0xFF2A2A31),
+    table: Color(0xFFE0C28C),
+    dots: Color(0x142A2A31),
+    pill: Color(0xFFFFFBF0),
+    pillLine: Color(0x992A2A31),
+    button: Color(0xFFB9301F),
+    buttonFg: MosiColors.white,
+    selected: Color(0xFFB9301F),
+    ring: Color(0x99B9301F),
     teams: MosiSeatTeams(
       left: MosiSeatTeamSide(
-        nameKo: '청군',
+        nameKo: '청팀',
         nameEn: 'Blue Team',
-        nameZhHans: '青军',
-        nameZhHant: '青軍',
+        nameZhHans: '青队',
+        nameZhHant: '青隊',
         markKo: '청',
         markEn: 'B',
         markZhHans: '青',
         markZhHant: '青',
-        accent: Color(0xFF71B0FF),
-        zone: Color(0x323478DF),
-        badge: Color(0xFF397DE7),
+        accent: Color(0xFF1F5FAE),
+        zone: Color(0x321F5FAE),
+        badge: Color(0xFF1F5FAE),
         badgeFg: MosiColors.white,
       ),
       right: MosiSeatTeamSide(
-        nameKo: '백군',
-        nameEn: 'White Team',
-        nameZhHans: '白军',
-        nameZhHant: '白軍',
-        markKo: '백',
-        markEn: 'W',
-        markZhHans: '白',
-        markZhHant: '白',
-        accent: Color(0xFFFFF9E9),
-        zone: Color(0x20F7F4EC),
-        badge: Color(0xFFEAE7DF),
-        badgeFg: MosiColors.navy,
+        nameKo: '홍팀',
+        nameEn: 'Red Team',
+        nameZhHans: '红队',
+        nameZhHant: '紅隊',
+        markKo: '홍',
+        markEn: 'R',
+        markZhHans: '红',
+        markZhHant: '紅',
+        accent: Color(0xFFCB382C),
+        zone: Color(0x32CB382C),
+        badge: Color(0xFFCB382C),
+        badgeFg: MosiColors.white,
       ),
-      divider: MosiColors.lime,
+      divider: Color(0xFFFFF6E2),
     ),
   );
 
   static MosiSeatTheme of(String? gameId) => switch (gameId) {
     'liars_poker' => liarsPoker,
     'final_call' => finalCall,
-    'mafia' => mafia,
-    'holdem' => holdem,
-    'strategy_yut' || 'strategy_yut_edition' => strategyYut,
+    'strategy_yut' => hanokYut,
     'russian_roulette' => russianRoulette,
     'eleven' => eleven,
     _ => fallback,

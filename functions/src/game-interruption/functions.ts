@@ -56,11 +56,13 @@ async function execute(uid: string | undefined, data: Data, kind: string, contro
     if (role === "controller") assertControllerSession(room, uid, data.controllerSessionId);
     assertRecoveryConnection(room, {uid, role, membershipId: data.membershipId as string,
       connectionId: data.connectionId as string, connectionSeq: data.connectionSeq as number});
-    if (!room.game || data.gameInstanceId !== room.game.public.gameInstanceId) {
+    // 요청이 보낸 값이 아니라 서버가 아는 판 번호를 적습니다. 옛 판의 요청이어도 다시 오면 또 거절됩니다.
+    const gameInstanceId = room.game?.public.gameInstanceId;
+    if (!room.game || data.gameInstanceId !== gameInstanceId) {
       response = {status: "staleContext"};
     } else response = withTransactionRandom(seed, () => reduce(room, uid, now));
     decorateRecoveryCauses(room, now);
-    recordRoomOperation(room, uid, operationId, kind, payload, response, now);
+    recordRoomOperation(room, uid, operationId, kind, payload, response, now, gameInstanceId);
     return room;
   });
   if (!result.committed || !response) throw new HttpsError("not-found", "현재 게임을 찾을 수 없습니다.");

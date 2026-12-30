@@ -7,6 +7,7 @@
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_transitions.dart';
 import 'package:game_kit/shared/animations/mat_unroll_animation.dart';
 import 'package:game_kit/shared/animations/one_shot_timeline.dart';
 
@@ -24,7 +25,7 @@ class GameEntryUnroll extends StatelessWidget {
   const GameEntryUnroll({
     super.key,
     required this.child,
-    this.duration = const Duration(milliseconds: 900),
+    this.duration = MosiTransitions.special,
   });
 
   final Widget child;

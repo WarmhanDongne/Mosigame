@@ -1,3 +1,4 @@
+import 'package:game_kit/services/shared_value_streams.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:game_kit/recovery/services/durable_room_operation_store.dart';
 import 'package:game_kit/recovery/services/room_recovery_batch.dart';
@@ -677,10 +678,15 @@ class RoomService {
   }
 
   //[observe] 특정 방의 현재 상태를 파베에서 실시간으로 감시
-  Stream<String?> watchRoomStatus(String roomCode) => realtime
-      .ref('rooms/$roomCode/status')
-      .onValue
-      .map((event) => event.snapshot.value?.toString());
+  final _roomStatusStreams = SharedValueStreams<String, String?>();
+
+  Stream<String?> watchRoomStatus(String roomCode) => _roomStatusStreams.watch(
+    roomCode,
+    () => realtime
+        .ref('rooms/$roomCode/status')
+        .onValue
+        .map((event) => event.snapshot.value?.toString()),
+  );
 
   /// 방 전체를 읽지 않고 생성 시부터 삭제까지 유지되는 공개 roomCode 마커를
   /// 구독합니다. `false` 이벤트는 서버 재조회로 한 번 더 확인한 뒤 사용합니다.
@@ -710,7 +716,7 @@ class RoomService {
     }
     late StreamController<List<RoomPlayer>> output;
     StreamSubscription<DatabaseEvent>? metadata;
-    StreamSubscription<DatabaseEvent>? status;
+    StreamSubscription<String?>? status;
     StreamSubscription<DatabaseEvent>? instance;
     final peers = <String, StreamSubscription<ControllerPresence>>{};
     final bindings = <String, String>{};
@@ -802,19 +808,16 @@ class RoomService {
               },
             );
         if (observeCurrent) {
-          status = realtime
-              .ref('rooms/$roomCode/status')
-              .onValue
-              .listen(
-                (event) {
-                  playing = event.snapshot.value == 'playing';
-                  bind();
-                },
-                onError: (Object _) {
-                  playing = false;
-                  bind();
-                },
-              );
+          status = watchRoomStatus(roomCode).listen(
+            (value) {
+              playing = value == 'playing';
+              bind();
+            },
+            onError: (Object _) {
+              playing = false;
+              bind();
+            },
+          );
         }
         metadata = realtime.ref('rooms/$roomCode/players').onValue.listen((
           event,
@@ -1094,6 +1097,23 @@ class RoomService {
     );
   }
 
+  /// 자리를 맞추는 태블릿에서 내 캐릭터를 흔들어 달라고 알립니다.
+  Future<void> showSeat(String roomCode) async {
+    final identity = await _sessionIdentity(roomCode, 'player');
+    await _call('showRealtimeRoomSeat', identity.envelope);
+  }
+
+  /// 사람마다 '내 자리 보기'를 마지막으로 누른 서버 시각입니다(태블릿 전용).
+  Stream<Map<String, int>> watchSeatSignals(String roomCode) =>
+      realtime.ref('rooms/$roomCode/seatSignals').onValue.map((event) {
+        final value = event.snapshot.value;
+        return <String, int>{
+          if (value is Map)
+            for (final MapEntry(:key, :value) in value.entries)
+              if (value is num) '$key': value.toInt(),
+        };
+      });
+
   /// 태블릿이 발견한 stale 후보를 서버가 최신 heartbeat와 함께 재검증합니다.
   /// 정상 heartbeat에서는 호출하지 않으며, 실제 후보 한 건에만 호출합니다.
   Future<void> reportStalePlayer({
@@ -1286,6 +1306,7 @@ class RoomService {
     nickname: nickname,
     characterId: characterId,
     preserveProfile: false,
+    profileUpdate: true,
   );
 
   Future<void> _joinRoomWithRetry({
@@ -1293,6 +1314,7 @@ class RoomService {
     required String nickname,
     required String characterId,
     required bool preserveProfile,
+    bool profileUpdate = false,
     bool allowNewMembershipAfterRemoval = false,
   }) async {
     if (RoomRecoveryBatch.current == null) {
@@ -1302,6 +1324,7 @@ class RoomService {
           nickname: nickname,
           characterId: characterId,
           preserveProfile: preserveProfile,
+          profileUpdate: profileUpdate,
           allowNewMembershipAfterRemoval: allowNewMembershipAfterRemoval,
         ),
       );
@@ -1375,6 +1398,7 @@ class RoomService {
             nickname: nickname,
             characterId: characterId,
             preserveProfile: preserveProfile,
+            profileUpdate: profileUpdate,
             allowNewMembershipAfterRemoval: allowNewMembershipAfterRemoval,
           );
         }
@@ -1387,6 +1411,7 @@ class RoomService {
             nickname: nickname,
             characterId: characterId,
             preserveProfile: false,
+            profileUpdate: profileUpdate,
             allowNewMembershipAfterRemoval: allowNewMembershipAfterRemoval,
           );
         }
@@ -1468,6 +1493,7 @@ class RoomService {
       'nickname': nickname,
       'characterId': characterId,
       'preserveProfile': preserveProfile,
+      'profileUpdate': profileUpdate,
       'operationId': newRecoveryOperationId('join'),
       'membershipId': ?membership,
       'expectedConnectionSeq': sequence ?? 0,

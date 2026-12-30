@@ -1,4 +1,4 @@
-// [time_up_warning.dart] 는 여러 게임이 함께 사용하는 '마지막 5초' 경고 연출을 담당하는 파일이다.
+// [time_up_warning.dart] 는 여러 게임이 함께 사용하는 '마지막 10초' 경고 연출을 담당하는 파일이다.
 //
 // - [Package] : 게임 공통 기반
 // - [Widget] : 남은 시간이 얼마 없을 때 화면 전체에 빨간 두근두근을 깔아 줌
@@ -11,7 +11,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ============================================================
 
-//=======================마지막 5초 경고==============================
+//=======================마지막 10초 경고==============================
 /// 남은 시간이 [MosiTimeUpWarning.threshold] 이하일 때 화면 전체에 깔리는
 /// 빨간 경고 연출입니다(확정 2안).
 ///
@@ -29,7 +29,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 /// 차례인 사람이 분명히 구분되는 게임(ELEVEN)만 예외로 켭니다.
 abstract final class MosiTimeUpWarning {
   /// 이 시간 이하로 남으면 경고가 켜집니다.
-  static const Duration threshold = Duration(seconds: 5);
+  static const Duration threshold = Duration(seconds: 10);
 
   /// 초가 바뀐 직후 한 번 밝아졌다 가라앉는 시간입니다.
   ///
@@ -72,8 +72,8 @@ class TimeUpWarningOverlay {
   /// 남은 시간을 반영합니다. [enabled]가 꺼져 있거나 [threshold]보다 많이
   /// 남았으면 연출을 뺍니다.
   ///
-  /// [threshold]의 기본값은 [MosiTimeUpWarning.threshold](5초)입니다. 게임
-  /// 디자인이 다른 시점을 정한 경우에만 바꿉니다(예: ELEVEN 10초).
+  /// [threshold]의 기본값은 [MosiTimeUpWarning.threshold](10초)입니다. 게임
+  /// 디자인이 다른 시점을 정한 경우에만 바꿉니다.
   /// [builder]를 넘기면 공용 연출 대신 그 위젯을 그립니다.
   ///
   /// **빌드 도중 불러도 됩니다.** 오버레이를 건드리는 일은 이 프레임 뒤로

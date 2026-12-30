@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:game_kit/shared/widgets/short_handed_notice.dart';
 import 'package:game_yut/src/rules.dart';
 
 Map<String, dynamic> _map(Object? value) => value is Map
@@ -97,8 +98,6 @@ class YutRollView {
   /// 전략 윷놀이에서 사람마다 고른 면입니다. true가 앞면입니다.
   final Map<String, bool> revealed;
   final int createdAt;
-
-  int get frontCount => stickUps.where((up) => up).length;
 }
 
 @immutable
@@ -121,6 +120,9 @@ class YutMoveView {
   final int createdAt;
 }
 
+/// 휴대폰에서 고르는 중인 말과 결과입니다.
+typedef YutPreview = ({int pieceId, int poolIndex});
+
 /// 서버 공개 상태를 화면이 쓰기 좋은 형태로 바꾼 값입니다.
 @immutable
 class YutGameView {
@@ -142,6 +144,13 @@ class YutGameView {
     required this.winningTeam,
     required this.finishReason,
     required this.paused,
+    this.startedAt = 0,
+    this.choiceUids = const {},
+    this.finishOrder = const [],
+    this.throwStartedAt = 0,
+    this.fallenUid,
+    this.fallenAt = 0,
+    this.preview,
   });
 
   factory YutGameView.fromPublic(String gameId, Map<String, dynamic> pub) {
@@ -180,6 +189,8 @@ class YutGameView {
     final roll = _map(pub['lastRoll']);
     final rollResult = YutResult.fromWire(roll['name']);
     final move = _map(pub['lastMove']);
+    final fall = _map(pub['lastFall']);
+    final preview = _map(pub['preview']);
     return YutGameView(
       gameId: gameId,
       status: '${pub['status'] ?? ''}',
@@ -223,6 +234,18 @@ class YutGameView {
       winningTeam: YutTeam.fromWire(pub['winningTeam']),
       finishReason: pub['finishReason'] as String?,
       paused: _map(pub['recovery'])['paused'] == true,
+      startedAt: _int(pub['startedAt']),
+      choiceUids: _list(pub['choiceUids']).map((uid) => '$uid').toSet(),
+      finishOrder: _list(pub['finishOrder']).map((uid) => '$uid').toList(),
+      throwStartedAt: _int(pub['throwStartedAt']),
+      fallenUid: fall['actorUid'] as String?,
+      fallenAt: _int(fall['createdAt']),
+      preview: preview.isEmpty
+          ? null
+          : (
+              pieceId: _int(preview['pieceId']),
+              poolIndex: _int(preview['poolIndex']),
+            ),
     );
   }
 
@@ -243,11 +266,45 @@ class YutGameView {
   final YutTeam? winningTeam;
   final String? finishReason;
   final bool paused;
+  final int startedAt;
+
+  /// 전략판에서 이번에 앞·뒤를 고른 사람입니다. 무엇을 골랐는지는 들어 있지 않습니다.
+  final Set<String> choiceUids;
+
+  /// 일반판에서 말을 모두 내보낸 순서입니다.
+  final List<String> finishOrder;
+
+  /// 지금 윷을 흔들기 시작한 시각입니다. 흔드는 중이 아니면 0입니다.
+  final int throwStartedAt;
+
+  /// 마지막 낙(6초 초과)을 낸 사람과 시각입니다.
+  final String? fallenUid;
+  final int fallenAt;
+  final YutPreview? preview;
 
   bool get loaded => status.isNotEmpty;
   bool get strategy => gameId != 'yut';
-  bool get edition => gameId == 'strategy_yut_edition';
   bool get finished => status == 'finished';
+
+  /// 팀전에서 한 명이라도 나가 끝났는지입니다.
+  bool get shortHanded =>
+      strategy && finished && finishReason == 'insufficientPlayers';
+
+  /// 지금 게임에 있는 사람입니다. 나간 사람을 가려낼 때 씁니다.
+  Iterable<String> get playingUids => [
+    for (final player in players.values)
+      if (player.alive) player.uid,
+  ];
+
+  /// 인원 부족 안내에 보여 줄 사람들입니다.
+  List<ShortHandedPlayer> shortHandedPlayers(Set<String> left) => [
+    for (final player in seated)
+      ShortHandedPlayer(
+        characterId: player.characterId,
+        nickname: player.nickname,
+        left: left.contains(player.uid) || !player.alive,
+      ),
+  ];
   bool get selecting => !finished && phase == 'selecting';
   bool get rolling => !finished && phase == 'rolling';
   bool get moving => !finished && phase == 'moving';
@@ -264,6 +321,58 @@ class YutGameView {
   /// 말 묶음의 주인 키입니다. 일반은 UID, 전략은 팀 이름입니다.
   String ownerKeyOf(String uid) =>
       strategy ? (players[uid]?.team?.name ?? '') : uid;
+
+  /// 완주 등수입니다. 아직이면 0입니다.
+  int rankOf(String uid) => finishOrder.indexOf(uid) + 1;
+
+  /// [chip]으로 움직일 수 있는 [owner]의 말입니다. 업은 말은 한 묶음으로 셉니다.
+  List<YutMoveOption> optionsFor(String owner, YutChip chip) {
+    final options = <YutMoveOption>[];
+    final seen = <int>{};
+    for (final piece in piecesOf(owner)) {
+      if (piece.finished || (piece.ready && chip.result.steps < 0)) continue;
+      // 같은 칸의 말은 함께 움직이고, 기다리는 말은 하나만 꺼냅니다.
+      final spot = piece.onBoard ? piece.position : -1;
+      if (!seen.add(spot)) continue;
+      final path = YutBoard.advance(piece.path, chip.result.steps);
+      final end = path.isEmpty ? -1 : path.last;
+      final rivals = [
+        for (final entry in pieces.entries)
+          if (entry.key != owner)
+            for (final other in entry.value)
+              if (other.onBoard && other.position == end) other,
+      ];
+      options.add(
+        YutMoveOption(
+          pieceId: piece.id,
+          chip: chip,
+          from: spot,
+          path: chip.result.steps < 0
+              ? [end]
+              : path.sublist(piece.path.length.clamp(0, path.length)),
+          count: piece.onBoard
+              ? piecesOf(
+                  owner,
+                ).where((p) => p.onBoard && p.position == piece.position).length
+              : 1,
+          captures: rivals.isNotEmpty,
+          stacks: piecesOf(
+            owner,
+          ).any((p) => p.onBoard && p.position == end && p.position != spot),
+        ),
+      );
+    }
+    return options;
+  }
+
+  /// 화면에 번호를 붙여 보여 줄 순서입니다. 판 위의 말이 먼저이고, 새 말은 마지막입니다.
+  List<YutMoveOption> choicesFor(String owner, YutChip chip) {
+    final options = optionsFor(owner, chip);
+    return [
+      ...options.where((option) => option.from >= 0),
+      ...options.where((option) => option.from < 0),
+    ];
+  }
 
   String? get turnOwner => strategy ? turnTeam?.name : turnUid;
 
@@ -285,4 +394,30 @@ class YutGameView {
 
   int finishedCount(String owner) =>
       piecesOf(owner).where((piece) => piece.finished).length;
+}
+
+/// 고른 결과로 말 하나(또는 업은 묶음)를 움직였을 때의 모습입니다.
+@immutable
+class YutMoveOption {
+  const YutMoveOption({
+    required this.pieceId,
+    required this.chip,
+    required this.from,
+    required this.path,
+    required this.count,
+    required this.captures,
+    required this.stacks,
+  });
+  final int pieceId;
+  final YutChip chip;
+
+  /// 지금 칸입니다. 아직 출발하지 않았으면 -1입니다.
+  final int from;
+  final List<int> path;
+  final int count;
+  final bool captures;
+  final bool stacks;
+
+  int get end => path.last;
+  bool get goesHome => end == YutBoard.home;
 }

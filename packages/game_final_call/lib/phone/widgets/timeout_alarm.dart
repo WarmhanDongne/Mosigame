@@ -1,3 +1,4 @@
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 // [timeout_alarm.dart] 는 내 차례 시간이 다 됐을 때 오른쪽 조작 패널을
 // 노란 "시간 끝!" 안내로 잠깐 덮는 파일이다.
 //
@@ -129,22 +130,32 @@ class _FinalCallTimeoutAlarmState extends State<FinalCallTimeoutAlarm>
                           children: [
                             Transform.rotate(
                               angle: ring,
-                              child: const Icon(
+                              child: Icon(
                                 Icons.alarm_rounded,
                                 size: 54,
-                                color: FinalCallColors.ink,
+                                color: MosiColorTheme.of(
+                                  context,
+                                ).pick(MosiColorRole.text, FinalCallColors.ink),
                               ),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               title,
-                              style: finalCallPopText(30, height: 1.05),
+                              style: finalCallPopText(
+                                30,
+                                height: 1.05,
+                                mosiTheme: MosiColorTheme.of(context),
+                              ),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               widget.kind.message,
                               textAlign: TextAlign.center,
-                              style: finalCallPopText(14, height: 1.4),
+                              style: finalCallPopText(
+                                14,
+                                height: 1.4,
+                                mosiTheme: MosiColorTheme.of(context),
+                              ),
                             ),
                           ],
                         ),

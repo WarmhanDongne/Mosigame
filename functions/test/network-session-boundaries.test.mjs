@@ -5,7 +5,7 @@ import {roomCleanupDeadline, sameCleanupTarget, cleanupScanPage} from '../lib/ro
 import {ABANDONED_ROOM_RETENTION_MS, FINISHED_ROOM_RETENTION_MS} from '../lib/room/cleanup-signal.js';
 import {withTransactionRandom, gameRandomInt, gameRandomUUID} from '../lib/common/transaction-random.js';
 import {finalizeGameMutation} from '../lib/game-interruption/game-mutation.js';
-import {createHoldemGame, completeHoldemDealing, excludeHoldemPlayer} from '../lib/holdem/game.js';
+import {createRussianRouletteGame} from '../lib/russian-roulette/game.js';
 import {previewRecoveryExclusion} from '../lib/game-interruption/game-adapters.js';
 
 const reservation = {roomCode:'ABCDE', roomInstanceId:'room-current', expectedAllocationGeneration:0,
@@ -57,28 +57,25 @@ test('transaction retries rewind deterministic entropy including rejection sampl
   assert.notDeepEqual(withTransactionRandom(seed,reducer),withTransactionRandom(Buffer.alloc(32,2),reducer));
 });
 
-function holdemRoom() {
+function rouletteRoom() {
   const players=['a','b','c'].map((uid,seatIndex)=>({uid,seatIndex,nickname:uid,characterId:'frog'}));
-  const game=createHoldemGame(players,1000);completeHoldemDealing(game,2000);
-  const room={...initial,selectedGame:'holdem',status:'playing',players:Object.fromEntries(players.map(p=>[p.uid,{status:'active'}])),game};
+  const room={...initial,selectedGame:'russian_roulette',status:'playing',players:Object.fromEntries(players.map(p=>[p.uid,{status:'active'}])),
+    game:createRussianRouletteGame(players,1000)};
   finalizeGameMutation(room,undefined,2000,'game-current');return room;
 }
-test('zero-stack all-in is a surviving player until the pots are settled; preview uses the reducer', () => {
-  const room=holdemRoom();
-  room.game.public.players.a.stack=0;
-  room.game.server.betting.players.a.stack=0;
-  room.game.server.betting.players.a.status='allIn';
-  room.game.public.players.a.status='alive';
-  room.game.public.turnUid='b';room.game.server.betting.turnUid='b';
+test('exclusion preview uses the reducer, keeps the game going with enough players and never writes', () => {
+  const room=rouletteRoom();
   const preview=previewRecoveryExclusion(room,'c',3000);
   assert.equal(preview.canContinue,true);
   assert.notEqual(preview.room.game.public.finishReason,'insufficientPlayers');
+  assert.equal(preview.room.game.public.players.c.status,'eliminated');
   assert.equal(room.game.public.players.c.status,'alive','preview never writes');
-  excludeHoldemPlayer(room.game,'c',3000);
-  assert.notEqual(room.game.public.finishReason,'insufficientPlayers');
+  const last=previewRecoveryExclusion(preview.room,'b',3000);
+  assert.equal(last.canContinue,false);
+  assert.equal(last.room.game.public.finishReason,'insufficientPlayers');
 });
 test('semantic/private changes stamp one context and invalidate an existing pause barrier', () => {
-  const room=holdemRoom();const before=structuredClone(room.game);
+  const room=rouletteRoom();const before=structuredClone(room.game);
   room.game.public.players.a.nickname='changed';
   finalizeGameMutation(room,before,3000,'ignored-new-id');
   assert.equal(room.game.public.gameInstanceId,'game-current');

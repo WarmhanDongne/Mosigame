@@ -658,11 +658,15 @@ class _LiarsPokerTabletGameState extends ConsumerState<LiarsPokerTabletGame>
                     cardPileVersion: _cardPileVersion,
                     table: game.table,
                     winnerPlayer: _playerByUid(game.winnerUid),
+                    analyticsInstanceId:
+                        _controller?.recoverySession.context?.gameInstanceId,
                     remainingCardCounts: _remainingCardCounts,
                     currentTurnPlayerIndex: _currentTurnPlayerIndex,
                     onDealCompleted: _onDealCompleted,
                     onRoundRevealCompleted: _onRoundRevealCompleted,
-                    onRestartGame: _restartGame,
+                    onRestartGame: () => unawaited(
+                      UsageTelemetry.replay('liars_poker', game.restartGame),
+                    ),
                     onExitToLobby: _endGame,
                   ),
                 ),

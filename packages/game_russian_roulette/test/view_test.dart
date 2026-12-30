@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/models/game_room_context.dart';
+import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/recovery/models/game_recovery_context.dart';
@@ -18,6 +19,7 @@ import 'package:game_russian_roulette/game_russian_roulette.dart';
 import 'package:game_russian_roulette/game_sounds.dart';
 import 'package:game_russian_roulette/src/phone.dart';
 import 'package:game_russian_roulette/src/session.dart';
+import 'package:game_russian_roulette/src/show_stage.dart';
 import 'package:game_russian_roulette/src/stage.dart';
 import 'package:game_russian_roulette/src/tablet.dart';
 import 'package:game_russian_roulette/src/timing.dart';
@@ -39,63 +41,59 @@ void main() {
     expect(game.id, 'russian_roulette');
     expect(game.supportedPlayerCounts, [2, 3, 4, 5, 6, 7, 8]);
     expect(game.leaveFunctionName, 'game_russian_roulette_leave_game');
-    expect(game.layoutChairImage, isA<AssetImage>());
   });
 
-  testWidgets('phone result ranks stay in one right-aligned column', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    const args = RussianRouletteSessionArgs(
-      roomCode: 'RESULT',
-      uid: 'me',
-      watchPrivate: true,
-    );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          russianRouletteUidProvider.overrideWithValue('me'),
-          russianRouletteSessionProvider(
-            args,
-          ).overrideWith(() => _ResultSession(args)),
-        ],
-        child: MaterialApp(
-          home: RussianRoulettePhoneScreen(
-            roomCode: 'RESULT',
-            provider: _Room(),
-            onExitRoom: () async => true,
+  // 새 휴대폰 결과는 순위 목록 대신 최후의 1인과 내 승패만 크게 알립니다.
+  for (final (uid, title, sub) in const [
+    ('me', '마지막까지 살았어요!', '최후의 1인이에요'),
+    ('second', '아쉽게 졌어요', '최후의 1인은 나'),
+  ]) {
+    testWidgets('휴대폰 결과는 $uid에게 승패와 최후의 1인을 알려 준다', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final size in const [Size(320, 568), Size(390, 844)]) {
+        tester.view.physicalSize = size;
+        final args = RussianRouletteSessionArgs(
+          roomCode: 'RESULT',
+          uid: uid,
+          watchPrivate: true,
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [
+              russianRouletteUidProvider.overrideWithValue(uid),
+              russianRouletteSessionProvider(
+                args,
+              ).overrideWith(() => _ResultSession(args)),
+            ],
+            child: MaterialApp(
+              home: RussianRoulettePhoneScreen(
+                roomCode: 'RESULT',
+                provider: _Room(),
+                onExitRoom: () async => true,
+              ),
+            ),
           ),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 1000));
+        );
+        await tester.pump(const Duration(milliseconds: 1000));
 
-    final one = tester.getTopRight(
-      find.byKey(const ValueKey('roulette-result-rank-me')),
-    );
-    final two = tester.getTopRight(
-      find.byKey(const ValueKey('roulette-result-rank-second')),
-    );
-    final three = tester.getTopRight(
-      find.byKey(const ValueKey('roulette-result-rank-third')),
-    );
-    expect(one.dx, closeTo(two.dx, .1));
-    expect(two.dx, closeTo(three.dx, .1));
-    expect(one.dx, greaterThan(340));
-    expect(one.dy, lessThan(two.dy));
-    expect(two.dy, lessThan(three.dy));
-    for (final label in ['1위', '2위', '3위']) {
-      final text = tester.widget<Text>(find.text(label));
-      expect(text.maxLines, 1);
-      expect(text.softWrap, isFalse);
-      expect(text.textAlign, TextAlign.right);
-    }
-    expect(tester.takeException(), isNull);
-  });
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(sub), findsOneWidget);
+        // 끝난 게임에는 고르기 버튼이 남지 않습니다.
+        expect(find.text('하나를 골라 주세요'), findsNothing);
+        final face = tester.widget<ShowPhoneFace>(
+          find.byWidgetPredicate((w) => w is ShowPhoneFace && w.size > 100),
+        );
+        expect(face.characterId, 'milk');
+        expect(
+          (Offset.zero & size).contains(tester.getCenter(find.text(sub))),
+          isTrue,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
 
   test('game seats and gun targets share both lobby layout positions', () {
     for (final mode in SeatLayoutMode.values) {
@@ -118,6 +116,18 @@ void main() {
           );
         }
       }
+    }
+  });
+
+  test('방패 윗면은 캐릭터 머리와 같은 바깥쪽을 보고 끝은 가운데를 향한다', () {
+    final layout = RouletteShowLayout(const Size(1194, 834));
+    for (var i = 0; i < 8; i++) {
+      final theta = i * math.pi / 4;
+      final turn = layout.shieldTurn(theta);
+      // 돌리기 전 방패는 위쪽(-y)이 윗면입니다.
+      final top = Offset(math.sin(turn), -math.cos(turn));
+      final head = Offset.fromDirection(layout.direction(theta));
+      expect((top - head).distance, lessThan(1e-9), reason: '자리 $i');
     }
   });
 
@@ -560,7 +570,6 @@ void main() {
     tester,
   ) async {
     for (final asset in [
-      'packages/game_russian_roulette/assets/games/russian_roulette/images/layout_chair.png',
       RussianRouletteSounds.background,
       ...RussianRouletteSounds.preloadTargets,
     ]) {
@@ -649,14 +658,14 @@ void main() {
     expect(session.state.publicState['phase'], 'firing');
   });
 
-  testWidgets('창호문이 완전히 열린 뒤 총 시작 연출을 첫 프레임부터 재생한다', (tester) async {
+  testWidgets('표지가 다 걷힌 뒤 총 시작 연출을 첫 프레임부터 재생한다', (tester) async {
     tester.view.physicalSize = const Size(1194, 834);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     const args = RussianRouletteSessionArgs(
-      roomCode: 'DOOR1',
+      roomCode: 'COVER1',
       uid: 'controller',
       watchPrivate: false,
     );
@@ -672,9 +681,10 @@ void main() {
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () => Navigator.of(context).push(
-                GameDoorEntryPageRoute<void>(
+                GameCoverEntryPageRoute<void>(
+                  cover: (_) => const ColoredBox(color: Colors.black),
                   pageBuilder: (_, _, _) => RussianRouletteTabletScreen(
-                    roomCode: 'DOOR1',
+                    roomCode: 'COVER1',
                     provider: _Room(),
                     playerLayout: _tabletLayout,
                   ),
@@ -689,23 +699,25 @@ void main() {
 
     await tester.tap(find.text('게임 열기'));
     await tester.pump();
-    // 게임 화면은 닫힌 문 아래에서 먼저 만들어지지만, 실제 기기 프레임처럼
+    // 게임 화면은 표지 아래에서 먼저 만들어지지만, 실제 기기 프레임처럼
     // 50ms씩 흘려도 총 등장 시간은 소비되지 않아야 합니다.
-    for (var frame = 0; frame < 40; frame++) {
+    for (var frame = 0; frame < 6; frame++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    final coveredStage = tester.widget<RouletteStage>(
-      find.byType(RouletteStage),
+    final coveredStage = tester.widget<RouletteShowStage>(
+      find.byType(RouletteShowStage),
     );
+    expect(coveredStage.introMs, 0);
     expect(coveredStage.model.cylinderReveal, 0);
     expect(coveredStage.model.gunPose?.roll, 90);
 
-    for (var frame = 0; frame < 20; frame++) {
+    for (var frame = 0; frame < 6; frame++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    final openedStage = tester.widget<RouletteStage>(
-      find.byType(RouletteStage),
+    final openedStage = tester.widget<RouletteShowStage>(
+      find.byType(RouletteShowStage),
     );
+    expect(openedStage.introMs, 0);
     expect(openedStage.model.cylinderReveal, 0);
     expect(openedStage.model.gunPose?.roll, 90);
 
@@ -714,9 +726,10 @@ void main() {
     // 이 검사가 실패합니다.
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
-    final startedStage = tester.widget<RouletteStage>(
-      find.byType(RouletteStage),
+    final startedStage = tester.widget<RouletteShowStage>(
+      find.byType(RouletteShowStage),
     );
+    expect(startedStage.introMs, greaterThan(50));
     expect(startedStage.model.cylinderReveal, greaterThan(0));
     expect(startedStage.model.gunPose?.roll, 90);
     expect(tester.takeException(), isNull);

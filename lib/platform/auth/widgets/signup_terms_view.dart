@@ -1,3 +1,5 @@
+import 'package:project00/platform/theme/platform_ui_effects.dart';
+import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 // [signup_terms_view.dart] 는 회원가입 첫 단계의 약관 동의 화면을 구성하는 파일이다.
 //
 // - [Platform] : 회원가입(이메일·Google·Apple 공통)
@@ -68,6 +70,11 @@ class _SignupTermsViewState extends State<SignupTermsView> {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.maybeLocaleOf(context);
+    final violet = context.mosiColor(MosiColors.violet);
+    final navy = context.mosiColor(MosiColors.navy);
+    final mutedStrong = context.mosiColor(MosiColors.mutedStrong);
+    final softViolet = violet.withValues(alpha: .1);
+    final borderMuted = mutedStrong.withValues(alpha: .6);
     final left = _consents.requiredLeft;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -76,8 +83,8 @@ class _SignupTermsViewState extends State<SignupTermsView> {
           'WELCOME',
           style: MosiFonts.grotesk(
             locale: locale,
-            size: 13,
-            color: MosiColors.violet,
+            size: PlatformUiDimensions.text13,
+            color: violet,
             letterSpacing: 1.6,
           ),
         ),
@@ -91,9 +98,9 @@ class _SignupTermsViewState extends State<SignupTermsView> {
           ),
           style: MosiFonts.sans(
             locale: locale,
-            size: 22,
+            size: PlatformUiDimensions.text22,
             weight: FontWeight.w700,
-            color: MosiColors.navy,
+            color: navy,
             height: 1.35,
           ),
         ),
@@ -105,7 +112,7 @@ class _SignupTermsViewState extends State<SignupTermsView> {
         Container(
           height: 1.5,
           margin: const EdgeInsets.fromLTRB(4, 18, 4, 6),
-          color: const Color(0xFFE4E0F2),
+          color: mutedStrong.withValues(alpha: .22),
         ),
         _TermsRow(
           key: const ValueKey('terms-age14'),
@@ -179,7 +186,7 @@ class _SignupTermsViewState extends State<SignupTermsView> {
               zhHans: '同意并继续',
               zhHant: '同意並繼續',
             ),
-            height: 54,
+            height: PlatformUiDimensions.buttonHeight54,
             expand: true,
             loading: widget.busy,
             onPressed: widget.busy ? null : () => widget.onAgreed(_consents),
@@ -193,9 +200,9 @@ class _SignupTermsViewState extends State<SignupTermsView> {
               height: 54,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1EFF8),
+                color: softViolet,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFA9A4C8), width: 2),
+                border: Border.all(color: borderMuted, width: 2),
               ),
               child: Text(
                 GameLocale.select(
@@ -206,9 +213,9 @@ class _SignupTermsViewState extends State<SignupTermsView> {
                 ),
                 style: MosiFonts.sans(
                   locale: locale,
-                  size: 15,
+                  size: PlatformUiDimensions.text15,
                   weight: FontWeight.w700,
-                  color: MosiColors.mutedStrong,
+                  color: mutedStrong,
                 ),
               ),
             ),
@@ -225,22 +232,27 @@ class _CheckBox extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: const Duration(milliseconds: 160),
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: checked ? MosiColors.violet : MosiColors.white,
-      borderRadius: BorderRadius.circular(size * .27),
-      border: Border.all(
-        color: checked ? MosiColors.navy : const Color(0xFFA9A4C8),
-        width: 2,
+  Widget build(BuildContext context) {
+    final violet = context.mosiColor(MosiColors.violet);
+    final navy = context.mosiColor(MosiColors.navy);
+    final white = context.mosiColor(MosiColors.white);
+    final borderMuted = context
+        .mosiColor(MosiColors.mutedStrong)
+        .withValues(alpha: .6);
+    return AnimatedContainer(
+      duration: MosiMotion.state,
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: checked ? violet : white,
+        borderRadius: BorderRadius.circular(size * .27),
+        border: Border.all(color: checked ? navy : borderMuted, width: 2),
       ),
-    ),
-    child: checked
-        ? Icon(Icons.check_rounded, size: size * .7, color: MosiColors.white)
-        : null,
-  );
+      child: checked
+          ? Icon(Icons.check_rounded, size: size * .7, color: white)
+          : null,
+    );
+  }
 }
 
 class _AllAgreeCard extends StatelessWidget {
@@ -252,6 +264,10 @@ class _AllAgreeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.maybeLocaleOf(context);
+    final white = context.mosiColor(MosiColors.white);
+    final navy = context.mosiColor(MosiColors.navy);
+    final mutedStrong = context.mosiColor(MosiColors.mutedStrong);
+    final violet = context.mosiColor(MosiColors.violet);
     return Semantics(
       key: const ValueKey('terms-all'),
       checked: checked,
@@ -267,14 +283,14 @@ class _AllAgreeCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: MosiMotion.state,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: checked ? const Color(0xFFEDE9FF) : MosiColors.white,
+            color: checked ? violet.withValues(alpha: .1) : white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: MosiColors.navy, width: 2),
-            boxShadow: const [
-              BoxShadow(color: MosiColors.navy, offset: Offset(4, 4)),
+            border: Border.all(color: navy, width: 2),
+            boxShadow: [
+              BoxShadow(color: navy, offset: PlatformUiEffects.shadow4x4),
             ],
           ),
           child: Row(
@@ -289,9 +305,9 @@ class _AllAgreeCard extends StatelessWidget {
                       '전체 동의'.localized,
                       style: MosiFonts.sans(
                         locale: locale,
-                        size: 17,
+                        size: PlatformUiDimensions.text17,
                         weight: FontWeight.w700,
-                        color: MosiColors.navy,
+                        color: navy,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -305,8 +321,8 @@ class _AllAgreeCard extends StatelessWidget {
                       maxLines: 2,
                       style: MosiFonts.sans(
                         locale: locale,
-                        size: 12,
-                        color: MosiColors.mutedStrong,
+                        size: PlatformUiDimensions.text12,
+                        color: mutedStrong,
                       ),
                     ),
                   ],
@@ -341,6 +357,11 @@ class _TermsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.maybeLocaleOf(context);
+    final navy = context.mosiColor(MosiColors.navy);
+    final muted = context.mosiColor(MosiColors.muted);
+    final mutedStrong = context.mosiColor(MosiColors.mutedStrong);
+    final violet = context.mosiColor(MosiColors.violet);
+    final danger = context.mosiColor(MosiColors.red);
     final tag = (required ? '필수' : '선택').localized;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 60),
@@ -377,19 +398,17 @@ class _TermsRow extends StatelessWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: required
-                                        ? const Color(0xFFFFE4E8)
-                                        : const Color(0xFFEEEBF8),
+                                        ? danger.withValues(alpha: .12)
+                                        : violet.withValues(alpha: .08),
                                     borderRadius: BorderRadius.circular(99),
                                   ),
                                   child: Text(
                                     tag,
                                     style: MosiFonts.sans(
                                       locale: locale,
-                                      size: 11,
+                                      size: PlatformUiDimensions.text11,
                                       weight: FontWeight.w700,
-                                      color: required
-                                          ? const Color(0xFFB4233A)
-                                          : MosiColors.mutedStrong,
+                                      color: required ? danger : mutedStrong,
                                     ),
                                   ),
                                 ),
@@ -403,9 +422,9 @@ class _TermsRow extends StatelessWidget {
                                       maxLines: 1,
                                       style: MosiFonts.sans(
                                         locale: locale,
-                                        size: 15,
+                                        size: PlatformUiDimensions.text15,
                                         weight: FontWeight.w700,
-                                        color: MosiColors.navy,
+                                        color: navy,
                                       ),
                                     ),
                                   ),
@@ -418,8 +437,8 @@ class _TermsRow extends StatelessWidget {
                               maxLines: 3,
                               style: MosiFonts.sans(
                                 locale: locale,
-                                size: 12,
-                                color: MosiColors.muted,
+                                size: PlatformUiDimensions.text12,
+                                color: muted,
                               ),
                             ),
                           ],
@@ -432,17 +451,16 @@ class _TermsRow extends StatelessWidget {
             ),
           ),
           if (onView != null)
-            IconButton(
-              tooltip: GameLocale.select(
-                ko: '$title 전문 보기',
-                en: 'View full $title',
-                zhHans: '查看$title全文',
-                zhHant: '查看$title全文',
-              ),
-              onPressed: onView,
-              icon: const Icon(
-                Icons.chevron_right_rounded,
-                color: MosiColors.muted,
+            MosiPressSink(
+              child: IconButton(
+                tooltip: GameLocale.select(
+                  ko: '$title 전문 보기',
+                  en: 'View full $title',
+                  zhHans: '查看$title全文',
+                  zhHant: '查看$title全文',
+                ),
+                onPressed: onView,
+                icon: Icon(Icons.chevron_right_rounded, color: muted),
               ),
             ),
         ],
@@ -451,19 +469,24 @@ class _TermsRow extends StatelessWidget {
   }
 }
 
-/// 약관 전문을 아래에서 올라오는 시트로 보여 줍니다.
+/// 약관 전문을 화면 아래에 붙은 시트 모양으로 보여 줍니다.
 ///
-/// '확인하고 동의하기'를 누르면 true를 돌려줍니다.
+/// 통일안 팝업 규칙에 따라 원으로 퍼지며 열립니다. '확인하고 동의하기'를
+/// 누르면 true를 돌려줍니다.
 Future<bool?> showLegalDocumentSheet(
   BuildContext context,
   LegalDocument document,
 ) {
-  return showModalBottomSheet<bool>(
+  return showMosiRippleDialog<bool>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    builder: (context) => _LegalDocumentSheet(document: document),
+    barrierColor: context.mosiColor(MosiColors.scrim),
+    builder: (context) => Material(
+      type: MaterialType.transparency,
+      child: SafeArea(
+        bottom: false,
+        child: _LegalDocumentSheet(document: document),
+      ),
+    ),
   );
 }
 
@@ -475,6 +498,13 @@ class _LegalDocumentSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.maybeLocaleOf(context);
+    final white = context.mosiColor(MosiColors.white);
+    final ink = context.mosiColor(MosiColors.ink);
+    final ink2 = context.mosiColor(MosiColors.ink2);
+    final navy = context.mosiColor(MosiColors.navy);
+    final muted = context.mosiColor(MosiColors.muted);
+    final sun = context.mosiColor(MosiColors.sun);
+    final mutedStrong = context.mosiColor(MosiColors.mutedStrong);
     final height = MediaQuery.sizeOf(context).height;
     return Center(
       child: ConstrainedBox(
@@ -482,10 +512,10 @@ class _LegalDocumentSheet extends StatelessWidget {
         child: Align(
           alignment: Alignment.bottomCenter,
           child: Container(
-            decoration: const BoxDecoration(
-              color: MosiColors.white,
+            decoration: BoxDecoration(
+              color: white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-              border: Border(top: BorderSide(color: MosiColors.ink, width: 3)),
+              border: Border(top: BorderSide(color: ink, width: 3)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -497,7 +527,7 @@ class _LegalDocumentSheet extends StatelessWidget {
                     height: 5,
                     margin: const EdgeInsets.only(top: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD6D2E8),
+                      color: mutedStrong.withValues(alpha: .28),
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -511,18 +541,17 @@ class _LegalDocumentSheet extends StatelessWidget {
                           document.title,
                           style: MosiFonts.sans(
                             locale: locale,
-                            size: 19,
+                            size: PlatformUiDimensions.text19,
                             weight: FontWeight.w700,
-                            color: MosiColors.navy,
+                            color: navy,
                           ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: '닫기'.localized,
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          color: MosiColors.navy,
+                      MosiPressSink(
+                        child: IconButton(
+                          tooltip: '닫기'.localized,
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: Icon(Icons.close_rounded, color: navy),
                         ),
                       ),
                     ],
@@ -541,8 +570,8 @@ class _LegalDocumentSheet extends StatelessWidget {
                         ),
                         style: MosiFonts.sans(
                           locale: locale,
-                          size: 12,
-                          color: MosiColors.muted,
+                          size: PlatformUiDimensions.text12,
+                          color: muted,
                         ),
                       ),
                       if (document.isDraft) ...[
@@ -554,9 +583,9 @@ class _LegalDocumentSheet extends StatelessWidget {
                             zhHans: '待审核草案',
                             zhHant: '待審核草案',
                           ),
-                          background: MosiColors.sun,
-                          borderColor: MosiColors.ink,
-                          fontSize: 11,
+                          background: sun,
+                          borderColor: ink,
+                          fontSize: PlatformUiDimensions.text11,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 2,
@@ -577,8 +606,8 @@ class _LegalDocumentSheet extends StatelessWidget {
                           document.intro!,
                           style: MosiFonts.sans(
                             locale: locale,
-                            size: 14,
-                            color: MosiColors.ink2,
+                            size: PlatformUiDimensions.text14,
+                            color: ink2,
                             height: 1.6,
                           ),
                         ),
@@ -589,9 +618,9 @@ class _LegalDocumentSheet extends StatelessWidget {
                           heading,
                           style: MosiFonts.sans(
                             locale: locale,
-                            size: 15,
+                            size: PlatformUiDimensions.text15,
                             weight: FontWeight.w700,
-                            color: MosiColors.navy,
+                            color: navy,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -599,8 +628,8 @@ class _LegalDocumentSheet extends StatelessWidget {
                           body,
                           style: MosiFonts.sans(
                             locale: locale,
-                            size: 13,
-                            color: MosiColors.ink2,
+                            size: PlatformUiDimensions.text13,
+                            color: ink2,
                             height: 1.6,
                           ),
                         ),
@@ -616,9 +645,12 @@ class _LegalDocumentSheet extends StatelessWidget {
                     22,
                     24 + MediaQuery.paddingOf(context).bottom,
                   ),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(
-                      top: BorderSide(color: Color(0xFFE4E0F2), width: 1.5),
+                      top: BorderSide(
+                        color: mutedStrong.withValues(alpha: .22),
+                        width: 1.5,
+                      ),
                     ),
                   ),
                   child: MosiButton(
@@ -629,7 +661,7 @@ class _LegalDocumentSheet extends StatelessWidget {
                       zhHans: '确认并同意',
                       zhHant: '確認並同意',
                     ),
-                    height: 54,
+                    height: PlatformUiDimensions.buttonHeight54,
                     expand: true,
                     onPressed: () => Navigator.of(context).pop(true),
                   ),

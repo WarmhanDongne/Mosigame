@@ -1,6 +1,4 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_holdem/game_assets.dart';
 import 'package:project00/games/game_registry.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 
@@ -19,19 +17,5 @@ void main() {
     });
     expect(other.isFree, isFalse);
     expect(other.isAccessible, isFalse);
-  });
-
-  testWidgets('앱 번들에 홀덤 필수 이미지 다섯 개가 포함된다', (tester) async {
-    final images = [
-      HoldemAssets.phoneBackground,
-      HoldemAssets.tabletBackground,
-      HoldemAssets.layoutTable,
-      HoldemAssets.layoutChair,
-      HoldemAssets.cardBack,
-    ];
-    for (final image in images) {
-      final data = await rootBundle.load('packages/game_holdem/${image.path}');
-      expect(data.lengthInBytes, greaterThan(0), reason: image.path);
-    }
   });
 }
