@@ -149,20 +149,19 @@ void main() {
     semantics.dispose();
   });
 
-  test('정렬 버튼은 숫자순 → 색깔순 → 내 순서(있을 때만)로 돈다', () {
-    var now = const ElevenHandOrder();
-    now = now.next();
-    expect(now.sort, ElevenHandSort.number);
+  test('정렬에서 고른 순서가 되고, 끌어 둔 내 순서는 다른 정렬을 보고 와도 남는다', () {
+    var now = const ElevenHandOrder().by(ElevenHandSort.number);
     expect(now.tiles, ElevenHandOrder.byNumber);
-    now = now.next();
-    expect(now.sort, ElevenHandSort.color);
-    now = now.dropped([2, 0, 4, 6, 8, 11, 1, 3, 5, 7, 9]);
+    // 끌어 둔 것이 없으면 지금 보이는 순서에서 시작한다.
+    expect(now.by(ElevenHandSort.mine).sort, ElevenHandSort.mine);
+    expect(now.by(ElevenHandSort.mine).tiles, ElevenHandOrder.byNumber);
+
+    const mine = [2, 0, 4, 6, 8, 11, 1, 3, 5, 7, 9];
+    now = now.by(ElevenHandSort.color).dropped(mine);
     expect(now.sort, ElevenHandSort.mine);
-    now = now.next();
-    expect(now.sort, ElevenHandSort.number);
-    now = now.next().next();
-    expect(now.sort, ElevenHandSort.mine);
-    expect(now.tiles.first, 2);
+    now = now.by(ElevenHandSort.number).by(ElevenHandSort.color);
+    expect(now.tiles, ElevenHandOrder.byColor);
+    expect(now.by(ElevenHandSort.mine).tiles, mine);
   });
 
   testWidgets('늘어놓은 타일에도 낼 때와 같은 빨간 점과 안쪽 선이 있다', (tester) async {

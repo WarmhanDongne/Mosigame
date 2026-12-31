@@ -19,6 +19,7 @@ import 'package:game_eleven/phone/animations/room_show.dart';
 import 'package:game_eleven/phone/providers/game_stage.dart';
 import 'package:game_eleven/phone/providers/hand_order.dart';
 import 'package:game_eleven/phone/widgets/cork_note.dart';
+import 'package:game_eleven/phone/widgets/sort_menu.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
 import 'package:game_eleven/phone/widgets/turn_timer_chip.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
@@ -513,7 +514,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
         ),
       ),
       _topBar(),
-      if (canSort) _sortButton(shift.$1),
+      if (canSort) _sortMenu(shift.$1),
       if (_canSend && chosen != null) _submitButton(chosen, shift.$2),
     ];
   }
@@ -627,53 +628,14 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
     );
   }
 
-  Widget _sortButton(double shift) {
-    final (name, icon) = switch (_order.sort) {
-      ElevenHandSort.number => (
-        ElevenScreenCopy.sortNumber,
-        Text(
-          '123',
-          style: ElevenNoirText.number(19, letterSpacing: 1, height: 1),
-        ),
-      ),
-      ElevenHandSort.color => (
-        ElevenScreenCopy.sortColor,
-        const CustomPaint(size: Size(30, 18), painter: _SortIcon(mine: false)),
-      ),
-      ElevenHandSort.mine => (
-        ElevenScreenCopy.sortMine,
-        const CustomPaint(size: Size(38, 18), painter: _SortIcon(mine: true)),
-      ),
-    };
-    const rect = ElevenRoomLayout.sort;
-    return Positioned(
-      left: rect.left + shift,
-      top: rect.top,
-      child: _button(
-        key: const ValueKey('eleven-phone-sort'),
-        label: ElevenScreenCopy.sortSemantics(name),
-        onPressed: () => setState(() => _order = _order.next()),
-        size: rect.size,
-        radius: ElevenRoomLayout.sortRadius,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(height: 20, child: Center(child: icon)),
-            const SizedBox(height: 2),
-            Text(
-              name,
-              maxLines: 1,
-              style: ElevenNoirText.body(
-                13,
-                weight: FontWeight.w900,
-                height: 1.15,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _sortMenu(double shift) => Positioned(
+    left: ElevenRoomLayout.sortArea.left + shift,
+    top: ElevenRoomLayout.sortArea.top,
+    child: ElevenSortMenu(
+      order: _order,
+      onChanged: (order) => setState(() => _order = order),
+    ),
+  );
 
   /// 점수 칸: [내 얼굴] [내 점수 : 상대 점수] [상대 얼굴].
   Widget _scoreChip() {
@@ -806,56 +768,6 @@ class _ScorePop extends StatelessWidget {
   );
 }
 
-/// 정렬 버튼 그림: 흑·백 두 칸, 또는 좌우로 옮기는 타일.
-class _SortIcon extends CustomPainter {
-  const _SortIcon({required this.mine});
-
-  final bool mine;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = mine ? 2.2 : 1.5
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..color = ElevenRoomColors.whiteText;
-    RRect box(double left, double top, double width, double height) =>
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(left, top, width, height),
-          const Radius.circular(3.2),
-        );
-    if (mine) {
-      canvas
-        ..drawPath(
-          Path()
-            ..moveTo(8, 5)
-            ..lineTo(4, 9)
-            ..lineTo(8, 13)
-            ..moveTo(30, 5)
-            ..lineTo(34, 9)
-            ..lineTo(30, 13),
-          line,
-        )
-        ..drawRRect(box(13.5, 1.5, 11, 15), line);
-      return;
-    }
-    canvas
-      ..drawRRect(
-        box(.8, .8, 12, 16.4),
-        Paint()..color = ElevenRoomColors.whiteText,
-      )
-      ..drawRRect(
-        box(17.2, .8, 12, 16.4),
-        Paint()..color = ElevenRoomColors.white,
-      )
-      ..drawRRect(box(17.2, .8, 12, 16.4), line);
-  }
-
-  @override
-  bool shouldRepaint(_SortIcon old) => old.mine != mine;
-}
-
 /// 끝난 화면 아래 띠: “태블릿에서 선택을 기다리는 중 …”. 누를 수 있는 것이 아니다.
 class _Footer extends StatefulWidget {
   const _Footer({required this.scale});
@@ -907,9 +819,8 @@ class _FooterState extends State<_Footer> with SingleTickerProviderStateMixin {
         children: [
           Text(
             ElevenScreenCopy.waitingForTablet,
-            style: ElevenNoirText.body(
+            style: ElevenNoirText.status(
               20 * scale,
-              weight: FontWeight.w700,
               color: ElevenRoomColors.barText,
             ),
           ),
@@ -977,9 +888,10 @@ class ElevenPhoneStatusChip extends StatelessWidget {
         children: [
           Text(
             tag,
-            style: ElevenNoirText.body(
-              message.isEmpty ? 22 : 17,
-              weight: FontWeight.w700,
+            style: ElevenNoirText.status(
+              message.isEmpty
+                  ? ElevenNoirSpacing.statusFontSize
+                  : ElevenNoirSpacing.statusTagFontSize,
               color: color,
             ),
           ),
@@ -997,7 +909,8 @@ class ElevenPhoneStatusChip extends StatelessWidget {
 }
 
 /// 상태 문구 맞춤 규칙:
-/// 1. 17에서 [ElevenNoirSpacing.statusMinFontSize]까지 줄이며 한 줄에 맞춘다.
+/// 1. [ElevenNoirSpacing.statusFontSize]에서 [ElevenNoirSpacing.statusMinFontSize]까지
+///    줄이며 한 줄에 맞춘다.
 /// 2. 최소 크기에서도 넘치면 2줄을 허용하고, 2줄이 칩 안에 들어가는 가장 큰 크기를
 ///    고른다(하한 [ElevenNoirSpacing.statusTwoLineMinFontSize]).
 /// 말줄임(…)은 쓰지 않는다.

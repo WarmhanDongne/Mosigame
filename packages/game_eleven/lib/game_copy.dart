@@ -579,7 +579,9 @@ abstract final class ElevenScreenCopy {
     zhHant: '正在公開兩張牌',
   );
 
-  /// 손패 정렬 버튼 이름.
+  /// 손패 정렬 버튼과 펼쳐지는 세 칸의 이름.
+  static String get sort =>
+      GameLocale.select(ko: '정렬', en: 'Sort', zhHans: '排序', zhHant: '排序');
   static String get sortNumber =>
       GameLocale.select(ko: '숫자순', en: 'Number', zhHans: '按数字', zhHant: '按數字');
   static String get sortColor =>

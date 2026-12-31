@@ -62,6 +62,14 @@ void _expectNotClipped(WidgetTester tester, String reason) {
     textDirection: TextDirection.ltr,
   )..layout(maxWidth: box.size.width);
   expect(paragraph.didExceedMaxLines, isFalse, reason: reason);
+  // 화면에 실제로 그려진 글자(테마에서 물려받은 자간 포함)의 폭으로도 확인한다.
+  if (text.maxLines == 1) {
+    expect(
+      paragraph.getMaxIntrinsicWidth(double.infinity),
+      lessThanOrEqualTo(box.size.width + .01),
+      reason: '$reason: 그려진 글자가 칸보다 넓다',
+    );
+  }
   expect(painter.didExceedMaxLines, isFalse, reason: reason);
   expect(
     painter.width,
@@ -184,7 +192,7 @@ void main() {
     });
   }
 
-  test('short messages stay on one line at 17', () {
+  test('short messages stay on one line at the full size', () {
     final (size, lines) = ElevenPhoneStatusText.fit(
       '내 차례예요',
       const BoxConstraints(maxWidth: 300, maxHeight: 46),

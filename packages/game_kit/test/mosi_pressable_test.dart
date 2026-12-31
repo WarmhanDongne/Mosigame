@@ -97,4 +97,49 @@ void main() {
     expect(down.boxShadow!.single.offset, const Offset(0, 5));
     expect(faceSize(), const Size(180, 50));
   });
+
+  testWidgets('held keeps the pressed-in shape and still takes taps', (
+    tester,
+  ) async {
+    var taps = 0;
+    Future<BoxDecoration> face({required bool held}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: MosiSurfaceButton(
+              width: 180,
+              height: 50,
+              shadowDepth: 5,
+              shadowStraightDown: true,
+              held: held,
+              background: Colors.green,
+              borderColor: Colors.black,
+              shadowColor: Colors.black,
+              onPressed: () => taps++,
+              child: const Text('action'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester
+              .widget<DecoratedBox>(
+                find.descendant(
+                  of: find.byType(MosiSurfaceButton),
+                  matching: find.byType(DecoratedBox),
+                ),
+              )
+              .decoration
+          as BoxDecoration;
+    }
+
+    final up = await face(held: false);
+    final size = tester.getSize(find.byType(MosiSurfaceButton));
+    expect(up.boxShadow!.single.offset, const Offset(0, 5));
+    final down = await face(held: true);
+    expect(down.boxShadow!.single.offset, const Offset(0, 1));
+    expect(tester.getSize(find.byType(MosiSurfaceButton)), size);
+    await tester.tap(find.text('action'));
+    expect(taps, 1);
+  });
 }

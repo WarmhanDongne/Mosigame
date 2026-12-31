@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 /// 패키지 루트(packages/game_eleven)에서 본 저장소 루트입니다.
 const _repoRoot = '../..';
@@ -25,15 +26,24 @@ Future<void> loadElevenTestFonts() async {
 
   final number = FontLoader(ElevenNoirFonts.number)
     ..addFont(read('$_repoRoot/assets/fonts/StardosStencil-Bold.ttf'));
-  final body = FontLoader(ElevenNoirFonts.body);
-  for (final weight in ['Regular', 'SemiBold', 'Bold']) {
-    body.addFont(
-      read(
-        '$_repoRoot/packages/game_kit/assets/fonts/IBMPlexSansKR-$weight.ttf',
-      ),
-    );
+  // 상태 안내는 앱에 들어 있는 글꼴(MosiFonts.body)을 직접 쓴다.
+  final bodies = [
+    for (final family in [
+      ElevenNoirFonts.body,
+      'packages/${MosiFonts.package}/${MosiFonts.body}',
+    ])
+      FontLoader(family),
+  ];
+  for (final body in bodies) {
+    for (final weight in ['Regular', 'SemiBold', 'Bold']) {
+      body.addFont(
+        read(
+          '$_repoRoot/packages/game_kit/assets/fonts/IBMPlexSansKR-$weight.ttf',
+        ),
+      );
+    }
   }
-  await Future.wait([number.load(), body.load()]);
+  await Future.wait([number.load(), for (final body in bodies) body.load()]);
 }
 
 /// 검수 스크린샷을 만들지 여부입니다(`ELEVEN_REVIEW=1`).

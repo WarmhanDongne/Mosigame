@@ -404,6 +404,12 @@ abstract final class ElevenRoomMotion {
   static const tileMove = Duration(milliseconds: 250);
   static const tileCurve = Cubic(0.22, 0.8, 0.3, 1);
   static const noteIn = Duration(milliseconds: 320);
+
+  /// 정렬 칸이 펼쳐지는 시간, 왼쪽에서 밀려 나오는 거리와 처음 크기.
+  static const sortOpen = Duration(milliseconds: 160);
+  static const sortCurve = Curves.easeOut;
+  static const sortSlide = 14.0;
+  static const sortScale = 0.92;
   static const scorePop = Duration(milliseconds: 300);
   static const footerDots = Duration(milliseconds: 1500);
 

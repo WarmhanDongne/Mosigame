@@ -10,6 +10,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 // ========================[ import ]==========================
 import 'package:flutter/painting.dart';
+import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 
 // ============================================================
@@ -103,9 +104,27 @@ abstract final class ElevenNoirText {
   // ---------------------------------------------------------------------------
   // 휴대폰
   // ---------------------------------------------------------------------------
-  /// 상단 바·상태 칩 메시지 17/900.
+  /// 상태 안내(코르크판 종이, 상단 안내 문구, 종료 화면 아래 띠).
+  ///
+  /// [body]의 Noto Sans KR은 앱에 없어 기기 글꼴로 바뀌고, 900은 기기가 획을 억지로
+  /// 두껍게 그려 “를”의 ㄹ 틈이 메워진다. 앱에 들어 있는 글꼴의 600으로 고정한다.
+  static TextStyle status(
+    double size, {
+    Color color = ElevenNoirColors.ink,
+    double? height,
+  }) => MosiFonts.sans(
+    locale: GameLocale.current,
+    size: size,
+    weight: FontWeight.w600,
+    color: color,
+    height: height,
+    // 비우면 화면 테마의 자간을 물려받아, 잰 폭보다 넓게 그려져 끝이 잘린다.
+    letterSpacing: 0,
+  );
+
+  /// 상단 바·상태 칩 메시지 17.
   static TextStyle topBar({Color color = ElevenNoirColors.ink}) =>
-      body(17, weight: FontWeight.w900, color: color);
+      status(17, color: color);
 
   /// 상단 점수 “x : y” 17/900 주 빨강.
   static TextStyle topBarScore() =>

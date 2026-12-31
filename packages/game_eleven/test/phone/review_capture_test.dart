@@ -189,6 +189,28 @@ void main() {
     );
   }, skip: !elevenReviewEnabled);
 
+  // 정렬을 펼친 모습입니다. 고른 정렬이 진하게 보입니다.
+  for (final (locale, tag) in const [
+    (Locale('ko'), 'ko'),
+    (Locale('en'), 'en'),
+    (Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'), 'zhHans'),
+  ]) {
+    testWidgets('P02 sort $tag review', (tester) async {
+      GameLocale.current = locale;
+      addTearDown(() => GameLocale.current = const Locale('ko'));
+      await capture(tester, p02, 'P02-sort-$tag');
+      await tester.tap(find.byKey(const ValueKey('eleven-phone-sort')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await captureElevenReview(
+        tester,
+        find.byType(ElevenPhoneNoirView),
+        lane: 'phone',
+        name: 'P02-sort-$tag',
+      );
+    }, skip: !elevenReviewEnabled);
+  }
+
   testWidgets('P02 low review', (tester) async {
     await capture(
       tester,

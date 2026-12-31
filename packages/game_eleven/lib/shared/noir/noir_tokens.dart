@@ -254,8 +254,10 @@ abstract final class ElevenNoirSpacing {
 
   static const chipHeight = 52.0;
 
-  /// 상태 문구는 17에서 이 크기까지 줄여 한 줄에 맞추고, 그래도 넘치면 2줄을 허용한다.
-  static const statusFontSize = 17.0;
+  /// 상단 안내 문구의 크기. 넘치면 [statusMinFontSize]까지 줄여 한 줄에 맞추고, 그래도
+  /// 넘치면 2줄을 허용한다. 문구 앞 꼬리표(5R · 선공)는 [statusTagFontSize]로 쓴다.
+  static const statusFontSize = 22.0;
+  static const statusTagFontSize = 17.0;
   static const statusMinFontSize = 13.0;
 
   /// 2줄에서도 넘칠 때만 쓰는 마지막 하한(칩 높이 52 유지).
@@ -381,6 +383,7 @@ abstract final class ElevenRoomColors {
   static const clockWell = Color(0x6B000000);
   static const button = Color(0xFFF7F0E4);
   static const buttonLine = Color(0xFF141414);
+  static const panelShadow = Color(0x73140A04);
   static const submit = Color(0xFFD42A2F);
   static const white = Color(0xFFFFFFFF);
   static const footer = Color(0xFF251914);
@@ -493,6 +496,16 @@ abstract final class ElevenRoomLayout {
   static const buttonDepth = 4.0;
   static const sort = Rect.fromLTWH(20, 204, 68, 54);
   static const sortRadius = 14.0;
+
+  /// 정렬 버튼 옆으로 펼쳐지는 세 칸과, 버튼까지 합친 자리.
+  static const sortPanel = Rect.fromLTWH(98, 200, 234, 62);
+  static const sortPanelRadius = 17.0;
+  static const sortPanelShadow = Offset(0, 12);
+  static const sortPanelBlur = 22.0;
+  static const sortOption = Size(72, 48);
+  static const sortOptionRadius = 11.0;
+  static const sortOptionGap = 2.0;
+  static const sortArea = Rect.fromLTRB(20, 200, 332, 262);
   static const submit = Rect.fromLTWH(644, 206, 180, 52);
   static const submitDepth = 5.0;
   static const footerHeight = 62.0;

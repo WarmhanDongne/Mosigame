@@ -69,9 +69,8 @@ class ElevenCorkNote extends StatelessWidget {
                         child: Text(
                           message,
                           maxLines: 1,
-                          style: ElevenNoirText.body(
+                          style: ElevenNoirText.status(
                             tile == null ? 79 : 48,
-                            weight: FontWeight.w900,
                             color: ElevenRoomColors.photoInk,
                             height: 1.2,
                           ),

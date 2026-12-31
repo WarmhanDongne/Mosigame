@@ -85,6 +85,7 @@ class MosiSurfaceButton extends StatelessWidget {
     this.borderWidth,
     this.shadowDepth,
     this.shadowStraightDown = false,
+    this.held = false,
     this.semanticLabel,
   });
   final Widget child;
@@ -93,6 +94,9 @@ class MosiSurfaceButton extends StatelessWidget {
 
   /// true면 그림자가 오른쪽 아래 대각선이 아니라 바로 아래로만 떨어집니다.
   final bool shadowStraightDown;
+
+  /// true면 눌러 들어간 모양으로 머뭅니다. 메뉴를 펼쳐 둔 버튼에 씁니다.
+  final bool held;
   final double? width;
   final double? height, radius, borderWidth, shadowDepth;
   final String? semanticLabel;
@@ -108,7 +112,9 @@ class MosiSurfaceButton extends StatelessWidget {
       semanticLabel: semanticLabel,
       builder: (context, pressed) {
         final enabled = onPressed != null;
-        final depth = enabled ? (pressed ? 1.0 : resolvedShadowDepth) : 0.0;
+        final depth = enabled
+            ? (pressed || held ? 1.0 : resolvedShadowDepth)
+            : 0.0;
         final side = shadowStraightDown ? 0.0 : 1.0;
         return AnimatedOpacity(
           opacity: enabled ? 1 : .45,

@@ -26,6 +26,7 @@ void main() {
     void Function()? onSubmit,
     bool submitting = false,
     ElevenRoomShow? show,
+    ValueChanged<int?>? onSelect,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -42,7 +43,7 @@ void main() {
             selected: fixture.selected,
             submitting: submitting,
             show: show,
-            onSelect: (_) {},
+            onSelect: onSelect ?? (_) {},
             onSubmit: onSubmit ?? () {},
             onExit: () {},
             onRules: () {},
@@ -524,24 +525,83 @@ void main() {
     }
   });
 
-  testWidgets('정렬 버튼은 라운드 중에만 있고 누르면 순서가 바뀐다', (tester) async {
+  testWidgets('정렬을 누르면 세 가지가 펼쳐지고, 고르면 순서가 바뀌고 접힌다', (tester) async {
     final sort = find.byKey(const ValueKey('eleven-phone-sort'));
+    final panel = find.byKey(const ValueKey('eleven-phone-sort-panel'));
+    Finder option(String name) =>
+        find.byKey(ValueKey('eleven-phone-sort-$name'));
+    ElevenHandSort now() =>
+        tester.widget<ElevenTileRack>(find.byType(ElevenTileRack)).order.sort;
     await render(tester, caseOf('G1'));
     expect(sort, findsNothing);
+
     await render(tester, caseOf('P03'));
-    expect(find.text('색깔순'), findsOneWidget);
+    expect(find.text('정렬'), findsOneWidget);
+    expect(panel, findsNothing);
     await tester.tap(sort);
     await tester.pump();
-    expect(find.text('숫자순'), findsOneWidget);
-    expect(
-      tester.widget<ElevenTileRack>(find.byType(ElevenTileRack)).order.sort,
-      ElevenHandSort.number,
-    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.getRect(panel), ElevenRoomLayout.sortPanel);
+    for (final name in ['숫자순', '색깔순', '내 순서']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    await tester.tap(option('number'));
+    await tester.pump();
+    expect(now(), ElevenHandSort.number);
+    expect(panel, findsNothing);
+
+    // 버튼을 다시 눌러도 접힌다.
+    await tester.tap(sort);
+    await tester.pump();
+    expect(panel, findsOneWidget);
+    await tester.tap(sort);
+    await tester.pump();
+    expect(panel, findsNothing);
     await tester.pump(const Duration(seconds: 1));
+
     // 화면이 바뀌어도 내가 고른 정렬은 남는다.
     await render(tester, caseOf('P05'));
-    expect(find.text('숫자순'), findsOneWidget);
+    expect(now(), ElevenHandSort.number);
     await tester.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('펼친 채 타일을 누르면 접히면서 그 타일이 바로 골라진다', (tester) async {
+    final picks = <int?>[];
+    await render(tester, caseOf('P02'), onSelect: picks.add);
+    await tester.tap(find.byKey(const ValueKey('eleven-phone-sort')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('eleven-tile-0')));
+    await tester.pump();
+    expect(picks, [0]);
+    expect(find.byKey(const ValueKey('eleven-phone-sort-panel')), findsNothing);
+  });
+
+  testWidgets('정렬 버튼은 펼침과 지금 고른 정렬을 읽어 준다', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await render(tester, caseOf('P02'));
+    final button = find.bySemanticsLabel('타일 정렬 바꾸기. 지금 색깔순');
+    expect(
+      tester.getSemantics(button),
+      isSemantics(
+        isButton: true,
+        hasTapAction: true,
+        hasExpandedState: true,
+        isExpanded: false,
+      ),
+    );
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.getSemantics(button), isSemantics(isExpanded: true));
+    for (final (name, on) in [('숫자순', false), ('색깔순', true), ('내 순서', false)]) {
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(name)),
+        isSemantics(isButton: true, hasTapAction: true, isSelected: on),
+        reason: name,
+      );
+    }
+    semantics.dispose();
   });
 
   testWidgets('방이 667×375 휴대폰을 빈 띠 없이 채운다', (tester) async {

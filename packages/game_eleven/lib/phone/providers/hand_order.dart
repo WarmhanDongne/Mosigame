@@ -32,14 +32,10 @@ class ElevenHandOrder {
     ElevenHandSort.mine => mine ?? byColor,
   };
 
-  /// 정렬 버튼: 숫자순 → 색깔순 → (만들어 둔 것이 있으면) 내 순서 → 숫자순.
-  ElevenHandOrder next() => ElevenHandOrder(
-    sort: switch (sort) {
-      ElevenHandSort.number => ElevenHandSort.color,
-      ElevenHandSort.color when mine != null => ElevenHandSort.mine,
-      _ => ElevenHandSort.number,
-    },
-    mine: mine,
+  /// 정렬 버튼에서 [sort]를 고릅니다. 만들어 둔 내 순서가 없으면 지금 보이는 순서가 내 순서가 됩니다.
+  ElevenHandOrder by(ElevenHandSort sort) => ElevenHandOrder(
+    sort: sort,
+    mine: sort == ElevenHandSort.mine ? mine ?? List.unmodifiable(tiles) : mine,
   );
 
   /// 끌어서 놓은 순서를 받습니다. 바뀐 것이 없으면 정렬도 그대로 둡니다.
