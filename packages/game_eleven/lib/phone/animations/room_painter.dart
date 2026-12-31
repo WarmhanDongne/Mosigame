@@ -374,6 +374,8 @@ class ElevenRoomPushMoment {
         strain: strain,
         lean: lean,
         squash: squash,
+        // 카드를 잡으러 가면서 뒤로 돌아, 미는 동안 등을 보인다.
+        turn: ElevenEase.smooth(reach),
         hands: [
           for (final side in const [-1.0, 1.0])
             Offset.lerp(

@@ -66,10 +66,13 @@ void main() {
     );
     final context = tester.element(find.byType(ElevenPhoneNoirView));
     await tester.runAsync(
-      () => precacheImage(
-        AssetImage(roomCharacterById('bear').topAssetPath!),
-        context,
-      ),
+      () => Future.wait([
+        for (final asset in [
+          roomCharacterById('bear').topAssetPath!,
+          roomCharacterById('bear').turnAssetPath!,
+        ])
+          precacheImage(AssetImage(asset), context),
+      ]),
     );
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));

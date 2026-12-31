@@ -718,7 +718,8 @@ class ElevenDeskActorPainter extends CustomPainter {
     );
   }
 
-  /// 두 자리 사이를 통통 뛰어가는 자세입니다. [turnFrom]·[turnTo]는 머리가 가운데를 보는 정도.
+  /// 두 자리 사이를 통통 뛰어가는 자세입니다. [turnFrom]·[turnTo]는 머리가 가운데를 보는 정도,
+  /// [backFrom]·[backTo]는 등을 보이는 정도.
   ElevenCharacterPose _hopping(
     int seat,
     Offset from,
@@ -726,13 +727,16 @@ class ElevenDeskActorPainter extends CustomPainter {
     double t, {
     required double turnFrom,
     required double turnTo,
+    double backFrom = 0,
+    double backTo = 0,
     int hops = 2,
   }) {
     final k = ElevenEase.smooth(t);
     return ElevenCharacterPose(
       foot: _seat(seat, Offset.lerp(from, to, k)!),
       height: ElevenDeskLayout.characterHeight,
-      up: _up(seat, ElevenEase.mix(turnFrom, turnTo, ElevenEase.smooth(t))),
+      up: _up(seat, ElevenEase.mix(turnFrom, turnTo, k)),
+      turn: ElevenEase.mix(backFrom, backTo, k),
       hop: 26 * (math.sin(t * math.pi * hops)).abs(),
       squash: t <= 0 || t >= 1 ? 0 : .1 * math.cos(t * math.pi * 2 * hops),
     );
@@ -1111,6 +1115,7 @@ class ElevenDeskActorPainter extends CustomPainter {
           height: ElevenDeskLayout.characterHeight,
           up: _up(seat, 1),
           act: ElevenCharacterAct.push,
+          turn: 1,
           strain: landed ? 0 : strain,
           squash: .16 * strain - .05,
           lean: math.sin(q * 6) * .07 * (1 - gather),
@@ -1132,6 +1137,7 @@ class ElevenDeskActorPainter extends CustomPainter {
           ElevenEase.seg(rest, .16, ElevenDeskMotion.pushRest + away / 1400),
           turnFrom: 1,
           turnTo: 0,
+          backFrom: 1,
           hops: 1 + away ~/ 170,
         ),
       );
@@ -1218,6 +1224,7 @@ class ElevenDeskActorPainter extends CustomPainter {
           now.seg(.15, .82),
           turnFrom: 0,
           turnTo: 1,
+          backTo: 1,
           hops: 1 + (column - 597).abs() ~/ 170,
         );
       } else if (home <= 0) {
@@ -1226,6 +1233,7 @@ class ElevenDeskActorPainter extends CustomPainter {
           foot: _seat(seat, hold),
           height: ElevenDeskLayout.characterHeight,
           up: _up(seat, 1),
+          turn: 1,
           act: working || winner == null || back > 0
               ? ElevenCharacterAct.push
               : won
@@ -1247,6 +1255,7 @@ class ElevenDeskActorPainter extends CustomPainter {
           home,
           turnFrom: 1,
           turnTo: 0,
+          backFrom: 1,
           hops: 1 + (column - 597).abs() ~/ 170,
         );
       }

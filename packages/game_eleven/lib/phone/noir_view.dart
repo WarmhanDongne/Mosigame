@@ -166,7 +166,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
     final screen = widget.screen;
     final animate =
         !_still && old != null && old.screen != ElevenPhoneScreen.connecting;
-    CharacterTopArt.instance.preload([_characterId]);
+    CharacterTopArt.instance.preload([_characterId], turn: true);
     if (_ended(screen)) {
       _show.startEnd(animate: animate);
       return;

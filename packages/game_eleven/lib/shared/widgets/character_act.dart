@@ -48,6 +48,7 @@ class ElevenCharacterPose {
     this.squash = 0,
     this.hop = 0,
     this.opacity = 1,
+    this.turn = 0,
     this.hands = const [],
     this.handSize = 34,
   });
@@ -73,7 +74,11 @@ class ElevenCharacterPose {
   final double hop;
   final double opacity;
 
+  /// 돌아선 정도(0 앞모습, 1 뒷모습). 카드를 밀거나 맞댈 때는 등을 보인다.
+  final double turn;
+
   /// 장갑 자리(왼손, 오른손). 비어 있으면 장갑을 그리지 않는다.
+  /// 앞을 보면 몸 위에, 등을 보이면 몸에 가려지게 그린다.
   final List<Offset> hands;
   final double handSize;
 }
@@ -185,6 +190,8 @@ abstract final class ElevenCharacterArt {
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, pose.height * .045),
       )
       ..restore();
+    final behind = pose.turn > .5;
+    if (behind) _gloves(canvas, pose, across * shake);
     CharacterTopArt.instance.paint(
       canvas,
       characterId: characterId,
@@ -195,14 +202,19 @@ abstract final class ElevenCharacterArt {
       stretch: stretch.clamp(-.4, .4),
       opacity: pose.opacity,
       blink: blink,
+      turn: pose.turn,
     );
     if (pose.act == ElevenCharacterAct.nervous) {
       _sweat(canvas, pose, head, across, t, moving);
     }
+    if (!behind) _gloves(canvas, pose, across * shake);
+  }
+
+  static void _gloves(Canvas canvas, ElevenCharacterPose pose, Offset shake) {
     for (final (index, hand) in pose.hands.indexed) {
       ElevenGloveArt.paint(
         canvas,
-        center: hand + across * shake,
+        center: hand + shake,
         size: pose.handSize,
         left: index == 0,
         up: pose.up,

@@ -86,7 +86,7 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
 
   void _sync() {
     if (widget.show == null) _show.sync(widget.game, animate: false);
-    CharacterTopArt.instance.preload(_characters.nonNulls);
+    CharacterTopArt.instance.preload(_characters.nonNulls, turn: true);
   }
 
   @override

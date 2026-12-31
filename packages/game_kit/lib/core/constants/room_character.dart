@@ -65,6 +65,14 @@ class RoomCharacter {
     return 'packages/game_kit/assets/images/character_top/$art.webp';
   }
 
+  /// [topAssetPath]와 같은 크기·자리에서 뒤로 돌아서는 그림입니다. 한 장에 네 칸
+  /// (45°, 옆, 135°, 뒷모습)이 있습니다. 없는 캐릭터는 null이라 앞모습 그대로 둡니다.
+  String? get turnAssetPath {
+    final art = _artById[id] ?? id;
+    if (!_floatArts.contains(art)) return null;
+    return 'packages/game_kit/assets/images/character_turn/$art.webp';
+  }
+
   /// [skin](예: 행사 ID)에 이 캐릭터의 그림이 있으면 그 그림, 없으면 기본 그림입니다.
   /// 저장 ID는 그대로이므로 서버·구버전 앱·방 데이터는 영향을 받지 않습니다.
   String assetPathFor(String? skin) {

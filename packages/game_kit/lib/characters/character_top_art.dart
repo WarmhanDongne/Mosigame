@@ -5,6 +5,8 @@
 //
 // 그림은 `character_top/<이름>.webp` 한 장에 2×2칸입니다.
 // 서 있음 · 서서 눈 감음 / 묶임 · 묶인 채 눈 감음
+// 뒤로 돌아서는 그림은 `character_turn/<이름>.webp` 한 장에 2×2칸입니다.
+// 45° · 옆 / 135° · 뒷모습
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -45,16 +47,20 @@ class CharacterTopArt extends ChangeNotifier {
     return _images[asset];
   }
 
-  void preload(Iterable<String> characterIds) {
+  /// 돌아서는 장면이 있는 게임만 [turn]을 켜서 뒷모습 그림도 함께 읽습니다.
+  void preload(Iterable<String> characterIds, {bool turn = false}) {
     for (final id in characterIds) {
       final character = roomCharacterById(id);
       image(character.topAssetPath ?? character.assetPath);
+      final turned = turn ? character.turnAssetPath : null;
+      if (turned != null) image(turned);
     }
   }
 
   /// 발이 [foot]에 닿고 머리가 [up] 방향(라디안)을 향하게 그립니다.
   ///
   /// [unit]은 판 좌표 1의 화면 길이, [stretch]는 눌림(-)과 늘어남(+)입니다.
+  /// [turn]은 돌아선 정도(0 앞모습, 1 뒷모습)이고, 묶인 모습은 앞모습만 있습니다.
   void paint(
     Canvas canvas, {
     required String characterId,
@@ -68,18 +74,25 @@ class CharacterTopArt extends ChangeNotifier {
     bool tied = false,
     bool blink = false,
     double gray = 0,
+    double turn = 0,
   }) {
     if (opacity <= 0 || scale <= 0) return;
     final character = roomCharacterById(characterId);
     final top = character.topAssetPath;
-    final art = image(top ?? character.assetPath);
+    // 0이면 앞모습, 1–4는 돌아서는 그림의 칸입니다.
+    final step = tied ? 0 : (turn.clamp(0.0, 1.0) * 4).round();
+    final turnedAsset = step == 0 ? null : character.turnAssetPath;
+    final turned = turnedAsset == null ? null : image(turnedAsset);
+    final art = turned ?? image(top ?? character.assetPath);
     if (art == null) return;
+    final right = turned == null ? blink : step.isEven;
+    final below = turned == null ? tied : step > 2;
     final size = cellUnits * unit * scale;
     final source = top == null
         ? Offset.zero & Size(art.width.toDouble(), art.height.toDouble())
         : Rect.fromLTWH(
-            blink ? art.width / 2 : 0,
-            tied ? art.height / 2 : 0,
+            right ? art.width / 2 : 0,
+            below ? art.height / 2 : 0,
             art.width / 2,
             art.height / 2,
           );

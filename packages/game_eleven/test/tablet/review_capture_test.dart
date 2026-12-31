@@ -46,6 +46,8 @@ void main() {
         ElevenImages.deskBrown,
         roomCharacterById('cat').topAssetPath!,
         roomCharacterById('kindbear').topAssetPath!,
+        roomCharacterById('cat').turnAssetPath!,
+        roomCharacterById('kindbear').turnAssetPath!,
       ]) {
         await precacheImage(AssetImage(asset), context);
       }

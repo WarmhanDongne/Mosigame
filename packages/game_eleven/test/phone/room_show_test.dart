@@ -91,6 +91,14 @@ void main() {
       expect(end.card.dy, lessThan(-ElevenRoomLayout.tile.height / 2));
       expect(end.pose.foot.dy, lessThan(0));
     });
+
+    test('카드를 잡으러 가면서 돌아서고 미는 동안 등을 보인다(시간 초과 $auto)', () {
+      final item = ElevenRoomPush(value: 7, from: push.from, auto: auto);
+      expect(ElevenRoomPushMoment.at(item, 0).pose.turn, 0);
+      for (var t = .5; t <= item.length; t += .1) {
+        expect(ElevenRoomPushMoment.at(item, t).pose.turn, 1, reason: '$t초');
+      }
+    });
   }
 
   test('캐릭터는 태블릿에서 다 나간 뒤에 휴대폰에 내려온다', () {

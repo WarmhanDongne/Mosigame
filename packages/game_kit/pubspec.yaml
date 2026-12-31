@@ -33,6 +33,7 @@ flutter:
   assets:
     - assets/images/character_move/
     - assets/images/character_top/
+    - assets/images/character_turn/
     - assets/images/phone_result/
     - assets/sounds/
     - assets/images/reconnect/
