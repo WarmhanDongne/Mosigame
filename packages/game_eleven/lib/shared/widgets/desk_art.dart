@@ -165,24 +165,8 @@ abstract final class ElevenTileArt {
     if (color == null) {
       _lattice(canvas, front, w);
     } else {
-      final dark = color == ElevenTileColor.black;
-      final soft = dark
-          ? ElevenDeskColors.blackNumber
-          : ElevenDeskColors.whiteNumber;
-      canvas.drawRRect(
-        rrect.deflate(w * .075),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = math.max(.8, w * .009)
-          ..color = soft.withValues(alpha: dark ? .16 : .14),
-      );
-      final dot = Paint()..color = ElevenDeskColors.tileDot;
-      final r = w * .023;
-      for (final s in const [1.0, -1.0]) {
-        canvas
-          ..drawCircle(Offset(s * w * .25, -s * h * .355), r, dot)
-          ..drawCircle(Offset(s * w * .31, -s * h * .328), r, dot);
-      }
+      paintMarks(canvas, size, color);
+      final soft = _soft(color);
       if (value != null) {
         ElevenInk.text(
           canvas,
@@ -196,6 +180,45 @@ abstract final class ElevenTileArt {
     }
     if (opacity < 1) canvas.restore();
     canvas.restore();
+  }
+
+  static Color _soft(ElevenTileColor color) => switch (color) {
+    ElevenTileColor.black => ElevenDeskColors.blackNumber,
+    ElevenTileColor.white => ElevenDeskColors.whiteNumber,
+  };
+
+  /// 앞면의 안쪽 테두리 선과 두 모서리의 빨간 점입니다. 타일 가운데를 원점으로 그립니다.
+  ///
+  /// 휴대폰에 늘어놓은 타일도 이것을 써서, 낼 때 무늬가 갑자기 생기지 않게 합니다.
+  static void paintMarks(
+    Canvas canvas,
+    Size size,
+    ElevenTileColor color, {
+    double opacity = 1,
+  }) {
+    final w = size.width, h = size.height;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset.zero, width: w, height: h),
+        Radius.circular(w * .13),
+      ).deflate(w * .075),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(.8, w * .009)
+        ..color = _soft(color).withValues(
+          alpha: (color == ElevenTileColor.black ? .16 : .14) * opacity,
+        ),
+    );
+    final dot = Paint()
+      ..color = ElevenDeskColors.tileDot.withValues(
+        alpha: ElevenDeskColors.tileDot.a * opacity,
+      );
+    final r = w * .023;
+    for (final s in const [1.0, -1.0]) {
+      canvas
+        ..drawCircle(Offset(s * w * .25, -s * h * .355), r, dot)
+        ..drawCircle(Offset(s * w * .31, -s * h * .328), r, dot);
+    }
   }
 
   static void _lattice(Canvas canvas, RRect front, double w) {

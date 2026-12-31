@@ -209,6 +209,8 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
       child: GameTurnCountdown(
         expiresAt: widget.game.public.turnDeadlineAt,
         nowMillis: widget.nowMillis,
+        // 휴대폰 칩과 같은 순간에 숫자가 바뀐다.
+        onWholeSeconds: true,
         // ELEVEN은 2인 대결이고 시간 선이 누구 차례인지 보여 주므로 공용 화면에서도
         // 화면 경고를 켭니다(#270). 휴대폰과 같은 10초입니다(#291).
         warnsTimeUp: true,
@@ -216,9 +218,10 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
         warningBuilder: ElevenTimeWarningFlash.builder,
         builder: (context, remaining) {
           final left = remaining ?? Duration.zero;
+          final seconds = (left.inMilliseconds + 999) ~/ 1000;
           final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
           return Semantics(
-            label: ElevenScreenCopy.remainingSeconds(left.inSeconds),
+            label: ElevenScreenCopy.remainingSeconds(seconds),
             child: TweenAnimationBuilder<double>(
               tween: Tween(
                 end:
@@ -233,7 +236,7 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
                   seat: seat,
                   round: state.round,
                   seconds: ElevenV2TimeWarnMotion.isWarning(left)
-                      ? (left.inMilliseconds + 999) ~/ 1000
+                      ? seconds
                       : null,
                 ),
               ),

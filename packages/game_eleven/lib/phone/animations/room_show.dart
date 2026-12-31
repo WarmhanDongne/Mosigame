@@ -61,7 +61,7 @@ class ElevenRoomShow extends ChangeNotifier {
   /// 이번 차례에 이미 밀었는지. 서버 응답이 오기 전에 다시 나타나지 않게 한다.
   bool _sent = false;
 
-  /// 도착·밀기 시작과 끝, 종료 화면의 마디가 바뀔 때만 알립니다(위젯 다시 그리기용).
+  /// 내려오기·도착·밀기의 시작과 끝, 종료 화면의 마디가 바뀔 때만 알립니다(위젯 다시 그리기용).
   final ElevenRoomSignal changed = ElevenRoomSignal();
 
   ElevenRoomActor get actor => _actor;
@@ -71,6 +71,12 @@ class ElevenRoomShow extends ChangeNotifier {
   double get clock => _clock;
   ElevenRoomPush? get push => _push;
   bool get pushing => _actor == ElevenRoomActor.pushing;
+
+  /// 내 차례는 왔지만 캐릭터가 아직 태블릿에서 나오는 중인지.
+  bool get waiting => _actor == ElevenRoomActor.arriving && _time < 0;
+
+  /// 캐릭터가 오는 중이라(내려오는 동안까지) 아직 카드를 밀 수 없는지.
+  bool get arriving => _actor == ElevenRoomActor.arriving;
 
   /// 끝난 화면이 열린 뒤 흐른 시간(초). 끝나지 않았으면 null입니다.
   double? get endTime => _endTime;
@@ -99,7 +105,8 @@ class ElevenRoomShow extends ChangeNotifier {
       _set(ElevenRoomActor.away);
       return;
     }
-    if (_sent || pushing || _actor != ElevenRoomActor.away) return;
+    // 화면이 꺼진 사이 다음 차례가 왔으면 지난 차례의 밀기가 남아 있을 수 있다. 새로 온다.
+    if (_sent || arriving || _actor == ElevenRoomActor.here) return;
     if (animate) {
       _set(ElevenRoomActor.arriving, -arriveAfter);
     } else {
@@ -155,9 +162,10 @@ class ElevenRoomShow extends ChangeNotifier {
 
   void advance(double seconds) {
     if (seconds <= 0) return;
+    final waited = waiting;
     _clock += seconds;
     _time += seconds;
-    var turned = false;
+    var turned = waited && !waiting;
     if (_actor == ElevenRoomActor.arriving &&
         _time >= ElevenRoomMotion.arrive) {
       _actor = ElevenRoomActor.here;

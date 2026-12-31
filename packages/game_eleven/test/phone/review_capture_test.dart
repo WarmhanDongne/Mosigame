@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/phone/animations/room_show.dart';
 import 'package:game_eleven/phone/noir_view.dart';
 import 'package:game_eleven/phone/providers/hand_order.dart';
+import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/widgets/rule_summary.dart';
 import 'package:game_kit/core/constants/room_character.dart';
@@ -173,6 +174,21 @@ void main() {
       );
     }, skip: !elevenReviewEnabled);
   }
+  // 선공이 태블릿에서 카드를 미는 동안의 후공 휴대폰입니다. 타일만 고를 수 있습니다.
+  testWidgets('P05 waiting review', (tester) async {
+    await capture(
+      tester,
+      phoneCases.firstWhere((item) => item.id == 'P05'),
+      'P05-waiting',
+      show: ElevenRoomShow()
+        ..sync(
+          here: true,
+          arriveAfter: ElevenRoomMotion.arriveAfterPush,
+          animate: true,
+        ),
+    );
+  }, skip: !elevenReviewEnabled);
+
   testWidgets('P02 low review', (tester) async {
     await capture(
       tester,

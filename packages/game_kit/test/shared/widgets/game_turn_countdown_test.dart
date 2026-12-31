@@ -120,6 +120,37 @@ void main() {
     expect(starts, [4, 3]);
     await _tearDown(tester);
   });
+
+  testWidgets('onWholeSeconds: 서로 다른 때에 붙어도 숫자가 같은 순간에 바뀐다', (tester) async {
+    var now = _deadline - 12300;
+    final shown = <String, int>{};
+    Widget timer(String id) => GameTurnCountdown(
+      key: ValueKey(id),
+      expiresAt: _deadline,
+      nowMillis: () => now,
+      onWholeSeconds: true,
+      builder: (_, left) {
+        shown[id] = (left!.inMilliseconds / 1000).ceil();
+        return const SizedBox();
+      },
+    );
+    Future<void> step(int millis) async {
+      now += millis;
+      await tester.pump(Duration(milliseconds: millis));
+    }
+
+    await tester.pumpWidget(Column(children: [timer('phone')]));
+    await step(450);
+    await tester.pumpWidget(
+      Column(children: [timer('phone'), timer('tablet')]),
+    );
+    for (var i = 0; i < 260; i++) {
+      await step(50);
+      final want = ((_deadline - now).clamp(0, 1 << 31) / 1000).ceil();
+      expect(shown, {'phone': want, 'tablet': want}, reason: '$now');
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
 }
 
 class _Probe extends StatefulWidget {

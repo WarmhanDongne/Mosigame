@@ -147,7 +147,7 @@ void main() {
     'push': (
       deskGame(phase: 'firstSubmit', round: 5, history: 4),
       deskGame(phase: 'secondSubmit', round: 5, history: 4, colorA: 'black'),
-      [1.6, 2.3, 3.1, 3.6, 3.75, 4.1, 4.9],
+      [1.6, 2.3, 3.1, 3.6, 3.75, 4.1, 4.6, 4.8, 5.0],
     ),
     'bump': (
       deskGame(phase: 'secondSubmit', round: 5, history: 4, colorA: 'black'),
@@ -159,7 +159,7 @@ void main() {
         colorB: 'white',
         resultWinner: 'b',
       ),
-      [2.0, 3.5, 5.0, 5.6, 5.95, 6.3, 6.6, 7.25, 8.1],
+      [2.0, 3.5, 4.2, 4.6, 4.9, 5.1, 5.6, 5.95, 6.3, 6.6, 7.25, 8.1],
     ),
     'next_round': (
       deskGame(
@@ -171,7 +171,7 @@ void main() {
         resultWinner: 'a',
       ),
       deskGame(phase: 'firstSubmit', round: 6, history: 5),
-      [.15, .4, .9],
+      [.15, .4, .8],
     ),
     'end': (
       deskGame(

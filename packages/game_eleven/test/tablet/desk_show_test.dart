@@ -272,4 +272,50 @@ void main() {
       }
     }
   });
+
+  test('마지막으로 낸 사람은 자리로 돌아가지 않고 카드 옆에서 부딪치기를 기다린다', () {
+    final open = deskGame(phase: 'firstSubmit', round: 5, history: 4);
+    final one = deskGame(
+      phase: 'secondSubmit',
+      round: 5,
+      history: 4,
+      colorA: 'black',
+    );
+    final both = deskGame(
+      phase: 'secondSubmit',
+      round: 5,
+      history: 4,
+      colorA: 'black',
+      colorB: 'white',
+    );
+    final result = deskGame(
+      phase: 'roundResult',
+      round: 5,
+      history: 5,
+      colorA: 'black',
+      colorB: 'white',
+      resultWinner: 'a',
+    );
+    show
+      ..sync(open, animate: false)
+      ..sync(one, animate: true);
+    drain();
+    expect(show.state!.standing, isNull, reason: '선공은 자리로 돌아간다');
+
+    // 결과가 카드와 함께 와도, 카드보다 늦게 와도 같다.
+    for (final late in [false, true]) {
+      show.sync(one, animate: false);
+      if (late) {
+        show.sync(both, animate: true);
+        expect(drain(), [ElevenDeskBeatKind.push]);
+        expect(show.state!.standing, 1);
+      }
+      show.sync(result, animate: true);
+      if (!late) show.advance(show.beat!.length);
+      expect(show.beat!.kind, ElevenDeskBeatKind.bump);
+      expect(show.state!.standing, 1);
+      drain();
+      expect(show.state!.standing, isNull, reason: '부딪친 뒤에는 자리로 돌아간다');
+    }
+  });
 }

@@ -336,7 +336,9 @@ abstract final class ElevenDeskMotion {
   static const autoLead = 0.6;
   static const autoSlam = 1.05;
   static const pushRest = 0.7;
-  static const turnWave = 1.1;
+
+  /// 차례가 넘어갈 때 물결이 왼쪽에서 오른쪽으로 지나가는 시간.
+  static const turnWave = 0.9;
 
   /// 라운드 결과: 카드끼리 부딪치기.
   static const bumpWaveEnd = 0.9;

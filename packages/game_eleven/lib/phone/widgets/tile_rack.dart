@@ -331,6 +331,9 @@ class ElevenHandTilePainter extends CustomPainter {
 
   static const _skew = 3.9 * math.pi / 180;
 
+  /// 이미 낸 타일은 점과 선도 숫자처럼 흐리게 남긴다.
+  static const _usedMarks = .45;
+
   @override
   void paint(Canvas canvas, Size size) {
     const tile = ElevenRoomLayout.tile;
@@ -405,6 +408,16 @@ class ElevenHandTilePainter extends CustomPainter {
           (false, false) => ElevenRoomColors.whiteFace,
         },
     );
+    canvas
+      ..save()
+      ..translate(front.center.dx, front.center.dy);
+    ElevenTileArt.paintMarks(
+      canvas,
+      box.size,
+      ElevenTileColor.of(value),
+      opacity: used ? _usedMarks : 1,
+    );
+    canvas.restore();
     ElevenInk.text(
       canvas,
       '$value',

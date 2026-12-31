@@ -90,6 +90,9 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
   bool _low = false;
   Timer? _lowTimer;
 
+  /// 내 차례 알림(진동)을 아직 하지 않았는지. 캐릭터가 내려오기 시작할 때 한 번 알린다.
+  bool _announce = false;
+
   ElevenRoomShow get _show => widget.show ?? _own;
   ElevenPublicSnapshot get _pub => widget.game.public;
 
@@ -189,12 +192,22 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
       arriveAfter: old == null ? 0 : _arriveAfter(old.game.public.phase),
       animate: animate,
     );
-    if (animate && _choosing(screen) && !_choosing(old.screen)) {
-      unawaited(HapticFeedback.lightImpact());
+    if (!_choosing(screen)) {
+      _announce = false;
+    } else if (animate && !_choosing(old.screen)) {
+      _announce = true;
+      _tellTurn();
     }
   }
 
-  /// 캐릭터는 한 기기에만 있으므로 태블릿에서 걸어 나간 뒤에 내려옵니다. 조작은 바로 됩니다.
+  void _tellTurn() {
+    if (!_announce || _waiting) return;
+    _announce = false;
+    unawaited(HapticFeedback.lightImpact());
+  }
+
+  /// 캐릭터는 한 기기에만 있으므로 태블릿에서 걸어 나간 뒤에 내려옵니다. 그동안 타일은 고를 수
+  /// 있지만 내는 것은 도착한 뒤입니다.
   double _arriveAfter(String before) => switch (before) {
     'drawPick' || 'drawReveal' => ElevenRoomMotion.arriveAfterDraw,
     'roundResult' => ElevenRoomMotion.arriveAfterRound,
@@ -215,7 +228,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
 
   void _submit(int value) {
     // 다시 그려지기 전에 연달아 눌러도 한 번만 낸다.
-    if (!widget.stage.canSubmit || _busy || _sent != null) return;
+    if (!_canSend || _sent != null) return;
     HapticFeedback.mediumImpact();
     setState(() => _push(value));
     _run();
@@ -224,6 +237,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
 
   void _onChanged() {
     if (!mounted) return;
+    _tellTurn();
     // 화면을 그리는 도중에 바뀐 것은 이번 그리기에 이미 들어간다.
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
@@ -287,6 +301,14 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
 
   bool get _busy => widget.submitting || _show.pushing;
 
+  /// 캐릭터가 태블릿에서 나오는 중이라 아직 내 차례를 알리지 않는지. 태블릿도 이때는 시간을
+  /// 보여 주지 않는다. 시간이 얼마 남지 않았으면(화면을 껐다 켠 때) 기다리지 않는다.
+  bool get _waiting => _show.waiting && !_low;
+
+  /// 지금 낼 수 있는지: 캐릭터가 휴대폰에 도착한 뒤.
+  bool get _canSend =>
+      widget.stage.canSubmit && !_busy && (!_show.arriving || _low);
+
   /// 지금 제출할 타일. 마지막 한 장은 고르지 않아도 됩니다.
   int? get _chosen {
     if (_sent != null) return null;
@@ -297,7 +319,9 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
 
   (String, String) get _status {
     final round = _pub.round;
-    String ask(String message) => widget.submitting || _sent != null
+    String ask(String message) => _waiting
+        ? ''
+        : widget.submitting || _sent != null
         ? ElevenScreenCopy.submittingNow
         : _low
         ? ElevenScreenCopy.timeAlmostUp
@@ -374,7 +398,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
   /// 위쪽 안내 칸이 빨간색인지: 지금 내가 할 일이 있거나 내 타일을 내는 동안.
   bool get _hot => switch (widget.screen) {
     ElevenPhoneScreen.g1DrawMyTurn => true,
-    _ => _choosing(widget.screen) || _show.pushing,
+    _ => (_choosing(widget.screen) && !_waiting) || _show.pushing,
   };
 
   // ---- 그리기 ----
@@ -490,8 +514,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
       ),
       _topBar(),
       if (canSort) _sortButton(shift.$1),
-      if (widget.stage.canSubmit && !_busy && chosen != null)
-        _submitButton(chosen, shift.$2),
+      if (_canSend && chosen != null) _submitButton(chosen, shift.$2),
     ];
   }
 
@@ -524,6 +547,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
               hot: _hot,
               timer:
                   _choosing(widget.screen) &&
+                      !_waiting &&
                       !_busy &&
                       _sent == null &&
                       _pub.turnDeadlineAt != null

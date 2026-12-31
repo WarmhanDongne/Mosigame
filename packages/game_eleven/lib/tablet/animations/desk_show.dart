@@ -68,6 +68,7 @@ class ElevenDeskState {
     this.colors = const [null, null],
     this.history = const {},
     this.away,
+    this.standing,
     this.resultShown = false,
     this.resultSeat,
     this.winnerSeat,
@@ -92,6 +93,9 @@ class ElevenDeskState {
   /// 휴대폰으로 건너간 캐릭터의 좌석. 캐릭터는 한 기기에만 있습니다.
   final int? away;
 
+  /// 카드를 내고 자리로 돌아가지 않은 채 카드 옆에서 부딪치기를 기다리는 좌석입니다.
+  final int? standing;
+
   /// 이번 라운드 승패까지 보여 준 뒤인지와 이긴 좌석(null = 동점).
   final bool resultShown;
   final int? resultSeat;
@@ -108,6 +112,7 @@ class ElevenDeskState {
     List<ElevenTileColor?>? colors,
     Map<int, ElevenDeskRound>? history,
     int? Function()? away,
+    int? Function()? standing,
     bool? resultShown,
     int? Function()? resultSeat,
   }) => ElevenDeskState(
@@ -120,6 +125,7 @@ class ElevenDeskState {
     colors: colors ?? this.colors,
     history: history ?? this.history,
     away: away == null ? this.away : away(),
+    standing: standing == null ? this.standing : standing(),
     resultShown: resultShown ?? this.resultShown,
     resultSeat: resultSeat == null ? this.resultSeat : resultSeat(),
     winnerSeat: winnerSeat,
@@ -382,6 +388,7 @@ List<ElevenDeskBeat>? planElevenDeskBeats(
         colors: colors,
         light: other < 0 ? now.light : ElevenDeskLight.ofSeat(other),
         away: () => other < 0 ? null : other,
+        standing: () => other < 0 ? seat : null,
       ),
       seat: seat,
       auto: auto,
@@ -394,6 +401,7 @@ List<ElevenDeskBeat>? planElevenDeskBeats(
       now.copyWith(
         light: ElevenDeskLight.none,
         away: () => null,
+        standing: () => null,
         resultShown: true,
         resultSeat: () => to.resultSeat,
       ),
@@ -445,7 +453,8 @@ class ElevenDeskShow extends ChangeNotifier {
     final next = elevenDeskStateOf(game);
     if (next == null) return;
     final pub = game.public;
-    final from = _target;
+    // 결과가 카드보다 늦게 와도 카드 옆에 선 사람은 그대로 이어서 부딪친다.
+    final from = _target?.copyWith(standing: () => _settled?.standing);
     final sameGame = _startedAt == pub.startedAt;
     _startedAt = pub.startedAt;
     _target = next;

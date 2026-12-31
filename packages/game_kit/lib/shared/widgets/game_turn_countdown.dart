@@ -36,6 +36,7 @@ class GameTurnCountdown extends StatefulWidget {
     required this.builder,
     this.onTimeout,
     this.nowMillis,
+    this.onWholeSeconds = false,
     this.warnsTimeUp = false,
     this.warnThreshold = MosiTimeUpWarning.threshold,
     this.warningBuilder,
@@ -59,6 +60,13 @@ class GameTurnCountdown extends StatefulWidget {
   /// 실제 시계는 거의 흐르지 않아, 이 값을 바꿔 주지 않으면 시간이 가는
   /// 모습을 확인할 수 없습니다.
   final int Function()? nowMillis;
+
+  /// 남은 초(올림)가 바뀌는 순간에 맞춰 다시 그릴지입니다.
+  ///
+  /// 기본값은 붙은 순간부터 1초마다라서, 휴대폰과 태블릿이 서로 다른 때에
+  /// 붙으면 같은 마감이어도 숫자가 1초까지 어긋나 보입니다. 두 화면에 같은
+  /// 숫자를 함께 보여 주는 게임은 양쪽 모두 켭니다.
+  final bool onWholeSeconds;
 
   /// 남은 시간이 [warnThreshold](기본 10초) 이하일 때 화면 전체에 빨간 경고를
   /// 깔지입니다.
@@ -103,7 +111,8 @@ class _GameTurnCountdownState extends State<GameTurnCountdown> {
   void didUpdateWidget(GameTurnCountdown oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.expiresAt != oldWidget.expiresAt ||
-        widget.nowMillis != oldWidget.nowMillis) {
+        widget.nowMillis != oldWidget.nowMillis ||
+        widget.onWholeSeconds != oldWidget.onWholeSeconds) {
       _configurationGeneration += 1;
       _hasFiredTimeout = false;
       _remaining = _calculateRemaining();
@@ -113,7 +122,23 @@ class _GameTurnCountdownState extends State<GameTurnCountdown> {
 
   void _startTimer() {
     _timer?.cancel();
-    _timer = Timer.periodic(_refreshInterval, (_) => _tick());
+    if (!widget.onWholeSeconds) {
+      _timer = Timer.periodic(_refreshInterval, (_) => _tick());
+      return;
+    }
+    // 서버 시계 보정이 바뀌어도 다음 초에는 다시 맞도록 매번 새로 잰다.
+    final left = _calculateRemaining()?.inMilliseconds ?? 0;
+    _timer = Timer(
+      left <= 0
+          ? _refreshInterval
+          : Duration(
+              milliseconds: (left - 1) % _refreshInterval.inMilliseconds + 1,
+            ),
+      () {
+        _tick();
+        if (mounted) _startTimer();
+      },
+    );
   }
 
   void _tick() {
@@ -141,9 +166,13 @@ class _GameTurnCountdownState extends State<GameTurnCountdown> {
     }
 
     // 초 단위가 그대로면 다시 그리지 않습니다.
-    if (next?.inSeconds == _remaining?.inSeconds) return;
+    if (_shownSeconds(next) == _shownSeconds(_remaining)) return;
     setState(() => _remaining = next);
   }
+
+  int? _shownSeconds(Duration? left) => widget.onWholeSeconds && left != null
+      ? (left.inMilliseconds / 1000).ceil()
+      : left?.inSeconds;
 
   Duration? _calculateRemaining() {
     final expiresAt = widget.expiresAt;

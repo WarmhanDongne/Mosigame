@@ -7,6 +7,7 @@ import 'package:game_eleven/phone/noir_view.dart';
 import 'package:game_eleven/phone/providers/hand_order.dart';
 import 'package:game_eleven/phone/widgets/cork_note.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
+import 'package:game_eleven/phone/widgets/turn_timer_chip.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 
@@ -359,13 +360,13 @@ void main() {
     await render(tester, game(2, 'drawPick'));
     await render(tester, game(2, 'firstSubmit'));
     await tester.pump();
-    expect(submit, findsOneWidget);
     expect(
       tester.widget<ElevenTileRack>(find.byType(ElevenTileRack)).remaining,
       contains(6),
     );
     await tester.pump(const Duration(seconds: 9));
     expect(actorOf(tester).actor, ElevenRoomActor.here);
+    expect(submit, findsOneWidget);
   });
 
   testWidgets('밀던 중 서버가 다른 타일을 냈으면 서버를 따른다', (tester) async {
@@ -427,18 +428,58 @@ void main() {
     expect(actorOf(tester).actor, ElevenRoomActor.away);
   });
 
-  testWidgets('후공 차례가 오면 바로 고를 수 있고 캐릭터는 태블릿에서 나온 뒤 도착한다', (tester) async {
+  testWidgets('후공은 바로 고를 수 있지만 캐릭터가 휴대폰에 도착한 뒤에만 낼 수 있다', (tester) async {
+    ElevenPhoneStatusChip bar() =>
+        tester.widget(find.byType(ElevenPhoneStatusChip));
     await render(tester, caseOf('P03'));
     expect(actorOf(tester).actor, ElevenRoomActor.away);
     await render(tester, caseOf('P05'));
     await tester.pump();
-    expect(submit, findsOneWidget);
-    expect(actorOf(tester).actor, ElevenRoomActor.arriving);
+    // 선공이 태블릿에서 카드를 미는 동안: 타일만 고를 수 있다.
+    expect(
+      tester.widget<ElevenTileRack>(find.byType(ElevenTileRack)).enabled,
+      isTrue,
+    );
+    expect(submit, findsNothing);
+    expect(bar().hot, isFalse);
+    expect(find.byType(ElevenPhoneTurnTimerChip), findsNothing);
     expect(actorOf(tester).time, -ElevenRoomMotion.arriveAfterPush);
-    await tester.pump(const Duration(seconds: 5));
-    expect(actorOf(tester).actor, ElevenRoomActor.arriving);
-    await tester.pump(const Duration(seconds: 2));
+    // 내려오기 시작하면 태블릿의 시간 선과 함께 남은 시간이 보인다.
+    const step = Duration(milliseconds: 50);
+    while (actorOf(tester).time < 0) {
+      expect(submit, findsNothing);
+      await tester.pump(step);
+    }
+    await tester.pump(step);
+    expect(bar().hot, isTrue);
+    expect(find.byType(ElevenPhoneTurnTimerChip), findsOneWidget);
+    expect(submit, findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
     expect(actorOf(tester).actor, ElevenRoomActor.here);
+    expect(submit, findsOneWidget);
+  });
+
+  testWidgets('남은 시간이 10초 안쪽이면 캐릭터를 기다리지 않고 낼 수 있다', (tester) async {
+    await render(tester, caseOf('P03'));
+    final base = caseOf('P05');
+    await render(
+      tester,
+      PhoneCase(
+        base.id,
+        base.public,
+        uid: base.uid,
+        private: base.private,
+        selected: base.selected,
+        countdownSeconds: 5,
+        text: base.text,
+        canSubmit: base.canSubmit,
+      ),
+    );
+    await tester.pump();
+    expect(actorOf(tester).actor, ElevenRoomActor.arriving);
+    expect(submit, findsOneWidget);
+    await tester.pump(const Duration(seconds: 9));
   });
 
   testWidgets('P06 shows the actual automatically submitted tile', (

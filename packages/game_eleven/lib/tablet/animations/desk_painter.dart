@@ -118,49 +118,73 @@ Rect elevenBigSlotRect(int seat, int round) => Rect.fromCenter(
   height: ElevenDeskLayout.bigTile.height,
 );
 
-/// 밝은 땅의 위·아래 끝과 물결 높이입니다.
+/// 밝은 땅입니다. 두 사람의 절반이 따로 바뀌고, 바뀌는 절반마다 물결이 왼쪽에서 오른쪽으로 지나갑니다.
 class _Light {
-  const _Light(this.top, this.bottom, this.wave);
-  final double top;
-  final double bottom;
-  final double wave;
+  const _Light(this.from, this.to, this.t);
 
-  bool get empty => bottom - top < .5;
+  final ElevenDeskLight from;
+  final ElevenDeskLight to;
 
-  /// 바깥 가장자리는 물결이 화면 안으로 들어오지 않도록 조금 더 내보낸다.
-  static (double, double) _range(ElevenDeskLight light, double edge) =>
-      switch (light) {
-        ElevenDeskLight.bottom => (417, _bottomless(edge)),
-        ElevenDeskLight.top => (-edge, 417),
-        ElevenDeskLight.both => (-edge, _bottomless(edge)),
-        ElevenDeskLight.none => (0, 0),
-      };
+  /// 물결이 화면을 지나간 정도(0–1).
+  final double t;
 
-  /// 한쪽에서 반대쪽으로는 밝은 띠가 미끄러지고, 꺼질 때는 가운데에서 바깥으로 물러난다.
-  static _Light between(
-    ElevenDeskLight from,
-    ElevenDeskLight to,
-    double t,
-    double bleed,
-  ) {
-    final edge = bleed + 26;
-    var (a0, a1) = _range(from, edge);
-    var (b0, b1) = _range(to, edge);
-    double shut(ElevenDeskLight other) => switch (other) {
-      ElevenDeskLight.bottom => _bottomless(edge),
-      ElevenDeskLight.top => -edge,
-      _ => 417,
-    };
-    if (from == ElevenDeskLight.none) a0 = a1 = shut(to);
-    if (to == ElevenDeskLight.none) b0 = b1 = shut(from);
-    final k = ElevenEase.smooth(t);
-    return _Light(
-      ElevenEase.mix(a0, b0, k),
-      ElevenEase.mix(a1, b1, k),
-      from == to ? 0 : ElevenEase.hump(t),
+  bool get _moving => t > 0 && t < 1;
+  bool _changes(int seat) => from.lights(seat) != to.lights(seat);
+
+  /// 밝은 땅의 모양. 없으면 빈 길입니다.
+  Path area(double bleed) {
+    final whole = _whole(bleed);
+    if (!_moving) return _lit(t < 1 ? from : to, whole);
+    // 물결이 지나간 왼쪽은 다음 색, 아직 안 지나간 오른쪽은 이전 색이다.
+    final passed = _crest(bleed)
+      ..lineTo(whole.left, whole.bottom)
+      ..lineTo(whole.left, whole.top)
+      ..close();
+    return Path.combine(
+      PathOperation.union,
+      Path.combine(PathOperation.intersect, _lit(to, whole), passed),
+      Path.combine(PathOperation.difference, _lit(from, whole), passed),
     );
   }
+
+  /// 색이 바뀌는 절반에만 그리는 물결 앞머리. 바뀌는 것이 없으면 null입니다.
+  (Path, Rect)? front(double bleed) {
+    if (!_moving) return null;
+    final whole = _whole(bleed);
+    return switch ((_changes(0), _changes(1))) {
+      (true, true) => (_crest(bleed), whole),
+      (true, false) => (_crest(bleed), _half(0, whole)),
+      (false, true) => (_crest(bleed), _half(1, whole)),
+      _ => null,
+    };
+  }
+
+  Path _crest(double bleed) => _crestPath(_waveFront(t, bleed), t, bleed);
+
+  static Rect _whole(double bleed) => Rect.fromLTRB(
+    -bleed,
+    -bleed,
+    ElevenDeskLayout.size.width + bleed,
+    _bottomless(bleed),
+  );
+
+  static Rect _half(int seat, Rect whole) => seat == 0
+      ? Rect.fromLTRB(whole.left, _middle, whole.right, whole.bottom)
+      : Rect.fromLTRB(whole.left, whole.top, whole.right, _middle);
+
+  static final double _middle = ElevenDeskLayout.center.dy;
+
+  static Path _lit(ElevenDeskLight light, Rect whole) => switch (light) {
+    ElevenDeskLight.bottom => Path()..addRect(_half(0, whole)),
+    ElevenDeskLight.top => Path()..addRect(_half(1, whole)),
+    ElevenDeskLight.both => Path()..addRect(whole),
+    ElevenDeskLight.none => Path(),
+  };
 }
+
+/// [bounds]에서 밝은 땅을 뺀 나머지입니다.
+Path _outside(Path cream, Rect bounds) =>
+    Path.combine(PathOperation.difference, Path()..addRect(bounds), cream);
 
 /// 재생 중인 장면을 읽기 쉽게 묶은 값입니다.
 class _Moment {
@@ -174,29 +198,32 @@ class _Moment {
   ElevenDeskBeatKind? get kind => beat?.kind;
   double seg(double from, double to) => ElevenEase.seg(t, from, to);
 
-  _Light light(double bleed) {
+  _Light get light {
     final item = beat;
     if (item == null) {
       final light = state!.light;
-      return _Light.between(light, light, 1, bleed);
+      return _Light(light, light, 1);
     }
     final from = item.before.light, to = item.after.light;
     const none = ElevenDeskLight.none;
-    _Light run(ElevenDeskLight a, ElevenDeskLight b, double k) =>
-        _Light.between(a, b, k, bleed);
     switch (item.kind) {
       case ElevenDeskBeatKind.deal:
-        return run(none, to, seg(.15, 1));
+        return _Light(none, to, seg(.15, 1));
       case ElevenDeskBeatKind.pick:
-        return run(
+        return _Light(
           from,
           to,
           seg(ElevenDeskMotion.pickSettle, ElevenDeskMotion.pickTurn),
         );
       case ElevenDeskBeatKind.reveal:
         return t < ElevenDeskMotion.revealStamp
-            ? run(from, none, seg(0, 1.1))
-            : run(
+            // 남은 카드를 쓸어 가는 물결([_sweepLines])과 한 줄로 지나간다.
+            ? _Light(
+                from,
+                none,
+                ElevenEase.smooth(seg(0, ElevenDeskMotion.revealWave)),
+              )
+            : _Light(
                 none,
                 to,
                 seg(
@@ -205,22 +232,22 @@ class _Moment {
                 ),
               );
       case ElevenDeskBeatKind.toBoard:
-        return run(from, to, 1);
+        return _Light(from, to, 1);
       case ElevenDeskBeatKind.push:
-        return run(
+        return _Light(
           from,
           to,
           seg(item.length - ElevenDeskMotion.turnWave, item.length),
         );
       case ElevenDeskBeatKind.bump:
-        return run(from, none, seg(.05, ElevenDeskMotion.bumpWaveEnd));
+        return _Light(from, none, seg(.05, ElevenDeskMotion.bumpWaveEnd));
       case ElevenDeskBeatKind.nextRound:
-        return run(none, to, seg(.35, .35 + ElevenDeskMotion.turnWave));
+        return _Light(none, to, seg(.35, .35 + ElevenDeskMotion.turnWave));
       case ElevenDeskBeatKind.end:
         const at = ElevenDeskMotion.endHold + ElevenDeskMotion.endLight;
         return t < at
-            ? run(from, none, seg(0, ElevenDeskMotion.endHold))
-            : run(none, to, seg(at, at + .9));
+            ? _Light(from, none, seg(0, ElevenDeskMotion.endHold))
+            : _Light(none, to, seg(at, at + ElevenDeskMotion.turnWave));
     }
   }
 
@@ -247,7 +274,7 @@ class _Moment {
 
 /// 왼쪽에서 오른쪽으로 지나가는 물결 앞머리의 x입니다.
 double _sweepFront(double t, double bleed) =>
-    ElevenEase.mix(-bleed - 160, 1194 + bleed + 160, ElevenEase.smooth(t));
+    _waveFront(ElevenEase.smooth(t), bleed);
 
 /// 물결에 쓸린 물건의 밀린 거리와 남은 진하기입니다.
 (double, double) _swept(double x, double sweep, double bleed) {
@@ -257,23 +284,26 @@ double _sweepFront(double t, double bleed) =>
   return (past * .72, (1 - past / 260).clamp(0.0, 1.0));
 }
 
-Path _waveBand(_Light light, double bleed, double clock) {
-  double edge(double base, double x, double phase) =>
-      base +
-      light.wave *
-          (13 * math.sin(x / 92 + phase) + 6 * math.sin(x / 37 - phase * 1.6));
-  final left = -bleed - 4, right = 1194 + bleed + 4;
-  final phase = light.top / 70 + light.bottom / 70;
-  final path = Path()..moveTo(left, edge(light.top, left, phase));
-  for (var x = left; x <= right; x += 14) {
-    path.lineTo(x, edge(light.top, x, phase));
+/// 차례가 바뀔 때 지나가는 물결 앞머리의 x입니다. 시안처럼 일정한 빠르기로 지나갑니다.
+double _waveFront(double t, double bleed) => ElevenEase.mix(
+  -bleed - _waveMargin,
+  ElevenDeskLayout.size.width + bleed + _waveMargin,
+  t,
+);
+
+/// 물결이 화면 밖에서 시작해 화면 밖에서 끝나는 여유입니다.
+const _waveMargin = 160.0;
+
+/// 위에서 아래로 구불구불 이어지는 물결 앞머리입니다.
+Path _crestPath(double front, double t, double bleed) {
+  final path = Path();
+  final bottom = _bottomless(bleed);
+  for (var y = -bleed; ; y += 14) {
+    final at = math.min(y, bottom);
+    final x = front + 15 * math.sin(at / 76 + t * 9) + 6 * math.sin(at / 31);
+    y == -bleed ? path.moveTo(x, at) : path.lineTo(x, at);
+    if (at >= bottom) return path;
   }
-  path.lineTo(right, edge(light.top, right, phase));
-  for (var x = right; x >= left; x -= 14) {
-    path.lineTo(x, edge(light.bottom, x, phase + 1));
-  }
-  path.lineTo(left, edge(light.bottom, left, phase + 1));
-  return path..close();
 }
 
 /// 나무판, 라운드 칸, 지난 타일, 엎은 카드. 장면이 있을 때만 다시 그립니다.
@@ -303,31 +333,30 @@ class ElevenDeskBoardPainter extends CustomPainter {
     _plank(canvas, bounds, wood.brown, ElevenDeskColors.brown);
     if (show.state != null) {
       final now = _Moment(show);
-      final light = now.light(_spread);
-      final band = _waveBand(light, _spread, show.clock);
-      if (!light.empty) {
-        canvas
-          ..save()
-          ..clipPath(band);
-        _plank(canvas, bounds, wood.cream, ElevenDeskColors.cream);
-        canvas.restore();
-        if (light.wave > 0) _foam(canvas, band, light.wave);
-        canvas
-          ..save()
-          ..clipPath(band);
-        _marks(canvas, now, onCream: true);
-        canvas.restore();
-      }
+      final light = now.light;
+      final cream = light.area(_spread);
       canvas
         ..save()
-        ..clipPath(
-          Path()
-            ..fillType = PathFillType.evenOdd
-            ..addRect(bounds)
-            ..addPath(light.empty ? Path() : band, Offset.zero),
-        );
+        ..clipPath(cream);
+      _plank(canvas, bounds, wood.cream, ElevenDeskColors.cream);
+      _marks(canvas, now, onCream: true);
+      canvas
+        ..restore()
+        ..save()
+        ..clipPath(_outside(cream, bounds));
       _marks(canvas, now, onCream: false);
       canvas.restore();
+      // 공개할 때는 카드를 쓸어 가는 물결([_sweepLines])이 앞머리를 대신 그린다.
+      final swept =
+          now.kind == ElevenDeskBeatKind.reveal &&
+          now.t < ElevenDeskMotion.revealStamp;
+      if (light.front(_spread) case (final crest, final side)? when !swept) {
+        canvas
+          ..save()
+          ..clipRect(side);
+        _foam(canvas, crest);
+        canvas.restore();
+      }
       _sweepLines(canvas, now);
       _history(canvas, now);
       _deck(canvas, now);
@@ -354,24 +383,23 @@ class ElevenDeskBoardPainter extends CustomPainter {
     );
   }
 
-  void _foam(Canvas canvas, Path band, double wave) {
-    canvas
-      ..drawPath(
-        band,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 16
-          ..color = ElevenDeskColors.waveShade.withValues(alpha: .3 * wave)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-      )
-      ..drawPath(
-        band,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 5
-          ..color = ElevenDeskColors.waveFoam.withValues(alpha: .85 * wave),
-      );
-  }
+  /// 물결 앞머리의 그늘과 거품.
+  void _foam(Canvas canvas, Path crest) => canvas
+    ..drawPath(
+      crest.shift(const Offset(-16, 0)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 40
+        ..color = ElevenDeskColors.waveShade.withValues(alpha: .26)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 15),
+    )
+    ..drawPath(
+      crest,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..color = ElevenDeskColors.waveFoam.withValues(alpha: .7),
+    );
 
   /// 판을 새기거나 쓸어 가는 물결의 앞머리.
   void _sweepLines(Canvas canvas, _Moment now) {
@@ -384,28 +412,8 @@ class ElevenDeskBoardPainter extends CustomPainter {
         ? now.swept
         : reveal;
     if (t <= 0 || t >= 1) return;
-    final front = _sweepFront(t, _spread);
-    final path = Path();
-    for (var y = -_spread; y <= _bottomless(_spread); y += 14) {
-      final x = front + 15 * math.sin(y / 76 + t * 9) + 6 * math.sin(y / 31);
-      y == -_spread ? path.moveTo(x, y) : path.lineTo(x, y);
-    }
-    canvas
-      ..drawPath(
-        path.shift(const Offset(-16, 0)),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 40
-          ..color = ElevenDeskColors.waveShade.withValues(alpha: .26)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 15),
-      )
-      ..drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 5
-          ..color = ElevenDeskColors.waveFoam.withValues(alpha: .7),
-      );
+    final k = ElevenEase.smooth(t);
+    _foam(canvas, _crestPath(_waveFront(k, _spread), k, _spread));
   }
 
   /// 점선 칸·라운드 숫자·승패 글자. 나무 색에 따라 글자색이 다르다.
@@ -676,7 +684,11 @@ class ElevenDeskActorPainter extends CustomPainter {
       case ElevenDeskMode.board:
         for (var seat = 0; seat < 2; seat++) {
           _bigCard(canvas, state, seat);
-          if (state.away != seat) _home(canvas, seat);
+          if (state.standing == seat) {
+            _character(canvas, seat, _standing(state, seat));
+          } else if (state.away != seat) {
+            _home(canvas, seat);
+          }
         }
       case ElevenDeskMode.end:
         _end(canvas, state, double.infinity, 1, state);
@@ -741,6 +753,39 @@ class ElevenDeskActorPainter extends CustomPainter {
       squash: t <= 0 || t >= 1 ? 0 : .1 * math.cos(t * math.pi * 2 * hops),
     );
   }
+
+  /// 카드를 다 민 사람이 그 자리에서 카드에 손을 얹고 기다리는 자세입니다.
+  /// [ready]는 부딪치러 갈 자세로 다가선 정도(0–1).
+  ElevenCharacterPose _standing(
+    ElevenDeskState state,
+    int seat, {
+    double ready = 0,
+  }) {
+    final x = elevenColumnX(state.round, state.round.toDouble());
+    final column = seat == 0 ? x : ElevenDeskLayout.size.width - x;
+    final edge = ElevenDeskLayout.bigY + ElevenDeskLayout.bigTile.height / 2;
+    double mix(double pushed, double hold) =>
+        ElevenEase.mix(pushed, hold, ready);
+    final grip = mix(_pushGrip.dx, _holdGrip.dx);
+    final hand = edge - mix(_pushGrip.dy, _holdGrip.dy);
+    return ElevenCharacterPose(
+      foot: _seat(seat, Offset(column, edge + mix(_pushStep, _holdStep))),
+      height: ElevenDeskLayout.characterHeight,
+      up: _up(seat, 1),
+      act: ElevenCharacterAct.push,
+      turn: 1,
+      hands: [
+        _seat(seat, Offset(column - grip, hand)),
+        _seat(seat, Offset(column + grip, hand)),
+      ],
+    );
+  }
+
+  /// 카드 아래 끝에서 발까지의 거리와 손 자리(가운데에서 옆, 끝에서 위). 밀 때와 부딪칠 때.
+  static const _pushStep = 62.0;
+  static const _pushGrip = Offset(41, 6);
+  static const _holdStep = 34.0;
+  static const _holdGrip = Offset(45, 12);
 
   /// 휴대폰으로 가려고 판 밖으로 뛰어나갑니다.
   void _leave(Canvas canvas, int seat, double t, {Offset from = _homeFoot}) {
@@ -1105,8 +1150,13 @@ class ElevenDeskActorPainter extends CustomPainter {
       rotation: landed ? 0 : math.sin(q * 5) * .035 * (1 - gather),
     );
     final reach = ElevenDeskLayout.bigTile.height / 2;
-    final foot = Offset(column, y + reach + 62 + gather * 13);
-    if (rest < .16) {
+    final foot = Offset(column, y + reach + _pushStep + gather * 13);
+    // 마지막으로 낸 사람은 자리로 돌아가지 않고 카드 옆에서 부딪치기를 기다린다.
+    final stays = beat.after.standing == seat;
+    final settle = stays
+        ? 1 - ElevenEase.smooth(ElevenEase.seg(rest, 0, .3))
+        : 1.0;
+    if (stays || rest < .16) {
       _character(
         canvas,
         seat,
@@ -1117,11 +1167,11 @@ class ElevenDeskActorPainter extends CustomPainter {
           act: ElevenCharacterAct.push,
           turn: 1,
           strain: landed ? 0 : strain,
-          squash: .16 * strain - .05,
-          lean: math.sin(q * 6) * .07 * (1 - gather),
+          squash: (.16 * strain - .05) * settle,
+          lean: math.sin(q * 6) * .07 * (1 - gather) * settle,
           hands: [
-            _seat(seat, Offset(cardAt.dx - 41, y + reach - 6)),
-            _seat(seat, Offset(cardAt.dx + 41, y + reach - 6)),
+            _seat(seat, cardAt + Offset(-_pushGrip.dx, reach - _pushGrip.dy)),
+            _seat(seat, cardAt + Offset(_pushGrip.dx, reach - _pushGrip.dy)),
           ],
         ),
       );
@@ -1132,7 +1182,7 @@ class ElevenDeskActorPainter extends CustomPainter {
         seat,
         _hopping(
           seat,
-          Offset(column, target + reach + 62),
+          Offset(column, target + reach + _pushStep),
           _homeFoot,
           ElevenEase.seg(rest, .16, ElevenDeskMotion.pushRest + away / 1400),
           turnFrom: 1,
@@ -1213,10 +1263,17 @@ class ElevenDeskActorPainter extends CustomPainter {
       final column = seat == 0 ? x : ElevenDeskLayout.size.width - x;
       final cardY = ElevenDeskLayout.bigY + y;
       const reach = 179 / 2;
-      final hold = Offset(column, cardY + reach + 34);
+      final hold = Offset(column, cardY + reach + _holdStep);
       final ElevenCharacterPose pose;
       final won = winner == seat;
-      if (t < .82) {
+      if (t < .82 && now.state!.standing == seat) {
+        // 방금 카드를 낸 사람은 이미 카드 옆에 있다. 상대가 오는 동안 한 걸음 다가선다.
+        pose = _standing(
+          after,
+          seat,
+          ready: ElevenEase.smooth(now.seg(.15, .82)),
+        );
+      } else if (t < .82) {
         pose = _hopping(
           seat,
           _homeFoot,
@@ -1243,14 +1300,20 @@ class ElevenDeskActorPainter extends CustomPainter {
           squash: .12 * wind * (1 - dash) + (won ? 0 : .1 * shove * (1 - back)),
           lean: tilt,
           hands: [
-            _seat(seat, Offset(column - 45, cardY + reach - 12)),
-            _seat(seat, Offset(column + 45, cardY + reach - 12)),
+            for (final side in const [-1, 1])
+              _seat(
+                seat,
+                Offset(
+                  column + side * _holdGrip.dx,
+                  cardY + reach - _holdGrip.dy,
+                ),
+              ),
           ],
         );
       } else {
         pose = _hopping(
           seat,
-          Offset(column, ElevenDeskLayout.bigY + reach + 34),
+          Offset(column, ElevenDeskLayout.bigY + reach + _holdStep),
           _homeFoot,
           home,
           turnFrom: 1,
@@ -1328,14 +1391,13 @@ class ElevenDeskActorPainter extends CustomPainter {
     );
     final walk = seg(hold + .2, hold + 1.1);
     // 글자는 지나가는 물결을 따라 나무 색에 맞는 색으로 바뀐다.
-    final light = _Moment(show).light(_spread);
-    final band = light.empty ? Path() : _waveBand(light, _spread, show.clock);
-    final outside = Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect(bleed.inflateRect(Offset.zero & ElevenDeskLayout.size))
-      ..addPath(band, Offset.zero);
+    final cream = _Moment(show).light.area(_spread);
+    final outside = _outside(
+      cream,
+      bleed.inflateRect(Offset.zero & ElevenDeskLayout.size),
+    );
     for (final (clip, ink) in [
-      (band, ElevenDeskColors.inkOnCream),
+      (cream, ElevenDeskColors.inkOnCream),
       (outside, ElevenDeskColors.inkOnBrown),
     ]) {
       canvas

@@ -142,4 +142,30 @@ void main() {
       ),
     );
   });
+
+  test('화면이 꺼진 사이 다음 차례가 왔으면 밀던 것을 접고 새로 온다', () {
+    final show = ElevenRoomShow()
+      ..sync(here: true, animate: false)
+      ..startPush(push, animate: true)
+      ..sync(here: false, animate: true)
+      ..newTurn()
+      ..sync(here: true, arriveAfter: 1, animate: true);
+    expect(show.waiting, isTrue);
+    expect(show.push, isNull);
+    show.advance(1 + ElevenRoomMotion.arrive);
+    expect(show.actor, ElevenRoomActor.here);
+  });
+
+  test('내려오기 시작할 때와 도착할 때를 한 번씩 알린다', () {
+    final show = ElevenRoomShow()
+      ..sync(here: true, arriveAfter: 1, animate: true);
+    var turns = 0;
+    show.changed.addListener(() => turns++);
+    show.advance(.9);
+    expect((turns, show.waiting, show.arriving), (0, true, true));
+    show.advance(.2);
+    expect((turns, show.waiting, show.arriving), (1, false, true));
+    show.advance(ElevenRoomMotion.arrive);
+    expect((turns, show.arriving), (2, false));
+  });
 }

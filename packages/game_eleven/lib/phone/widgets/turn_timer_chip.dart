@@ -48,6 +48,7 @@ class ElevenPhoneTurnTimerChip extends StatelessWidget {
     return GameTurnCountdown(
       expiresAt: turnDeadlineAt,
       nowMillis: nowMillis,
+      onWholeSeconds: true,
       warnsTimeUp: true,
       warnThreshold: ElevenV2RingMotion.warnFrom,
       warningBuilder: ElevenTimeWarningFlash.builder,

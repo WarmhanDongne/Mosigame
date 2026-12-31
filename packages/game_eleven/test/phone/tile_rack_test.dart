@@ -164,4 +164,37 @@ void main() {
     expect(now.sort, ElevenHandSort.mine);
     expect(now.tiles.first, 2);
   });
+
+  testWidgets('늘어놓은 타일에도 낼 때와 같은 빨간 점과 안쪽 선이 있다', (tester) async {
+    await pump(tester, remaining: [0, 7]);
+    for (final (value, faded) in [(0, false), (7, false), (5, true)]) {
+      final painter = tester
+          .widgetList<CustomPaint>(
+            find.descendant(
+              of: tile(value),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .map((paint) => paint.painter)
+          .whereType<ElevenHandTilePainter>()
+          .single;
+      const dot = ElevenDeskColors.tileDot;
+      final color = faded ? dot.withValues(alpha: dot.a * .45) : dot;
+      // 그림자(낼 수 있는 타일만) → 옆면 → 앞면 → 안쪽 선 → 점 네 개.
+      final pattern = paints;
+      if (!faded) pattern.rrect();
+      pattern
+        ..rrect()
+        ..rrect()
+        ..rrect(style: PaintingStyle.stroke);
+      for (var i = 0; i < 4; i++) {
+        pattern.circle(color: color);
+      }
+      expect(
+        (Canvas canvas) => painter.paint(canvas, ElevenRoomLayout.tileTouch),
+        pattern,
+        reason: '$value',
+      );
+    }
+  });
 }
