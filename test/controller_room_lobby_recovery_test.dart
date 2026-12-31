@@ -9,6 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
+import 'package:game_kit/models/game_room_context.dart';
+import 'package:game_kit/mosi_ui/mosi_transitions.dart';
+import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/recovery/services/controller_room_session_store.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:project00/firebase_bootstrap.dart';
@@ -373,6 +376,71 @@ void main() {
     expect(find.byType(PlatformAnnouncementHost), findsOneWidget);
   });
 
+  testWidgets('복원한 게임 화면이 열린 뒤 시작 로고를 한 번만 걷는다', (tester) async {
+    service
+      ..failRestore = false
+      ..activeGame = true;
+    provider.selectedGameId = 'known-game';
+    var readyCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TabletHome(
+          gameCatalog: _MutableCatalog(),
+          roomProvider: provider,
+          gameProvider: _GameProvider(),
+          storeProvider: _GameProvider(scope: GameListScope.store),
+          onInitialViewReady: () => readyCalls++,
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    });
+    await tester.pump(const Duration(milliseconds: 20));
+
+    // 참가자를 아직 받지 못해 게임을 열 수 없는 동안에는 로고를 유지합니다.
+    expect(find.byKey(_KnownGame.screenKey), findsNothing);
+    expect(readyCalls, 0);
+
+    provider
+      ..players = [
+        RoomPlayer.fromJson({'nickname': '친구1', 'seatIndex': 0}, key: 'one'),
+      ]
+      ..notifyListeners();
+    for (
+      var attempt = 0;
+      attempt < 20 && find.byKey(_KnownGame.screenKey).evaluate().isEmpty;
+      attempt++
+    ) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    // 게임 화면이 들어오는 중에는 아직 걷지 않습니다.
+    expect(find.byKey(_KnownGame.screenKey), findsOneWidget);
+    expect(readyCalls, 0);
+
+    await tester.pump(MosiTransitions.enter);
+    await tester.pump();
+    expect(readyCalls, 1);
+    expect(find.byType(PlatformAnnouncementHost), findsNothing);
+
+    // 게임을 마치고 로비로 돌아와도 준비 신호를 다시 보내지 않습니다.
+    Navigator.of(tester.element(find.byKey(_KnownGame.screenKey))).pop();
+    await tester.pump();
+    await tester.pump(MosiTransitions.exit);
+    for (
+      var attempt = 0;
+      attempt < 20 && find.byType(NewGuiTabletLobby).evaluate().isEmpty;
+      attempt++
+    ) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(find.byKey(_KnownGame.screenKey), findsNothing);
+    expect(find.byType(NewGuiTabletLobby), findsOneWidget);
+    expect(readyCalls, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('foreground recovery reopens the tablet game status stream', (
     tester,
   ) async {
@@ -705,6 +773,21 @@ class _MutableCatalog implements GameCatalog {
 
 class _KnownGame implements TemplateGame {
   const _KnownGame();
+
+  static const screenKey = ValueKey('known-game-tablet');
+
+  @override
+  String get id => 'known-game';
+
+  @override
+  int get requiredAssetVersion => 0;
+
+  @override
+  Widget buildTabletScreen({
+    required PlayerLayoutModel playerLayout,
+    required GameRoomContext provider,
+    required String roomCode,
+  }) => const SizedBox.expand(key: screenKey);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

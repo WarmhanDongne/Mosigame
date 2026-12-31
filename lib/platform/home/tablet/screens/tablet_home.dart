@@ -398,6 +398,11 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
       ),
     );
     Navigator.of(context).push(gameRoute);
+    // 게임이 덮고 있는 동안 이 홈은 로비를 그리지 않으므로, 게임 화면이 다
+    // 들어온 때 시작 로고를 직접 걷습니다.
+    gameRoute.animation?.addStatusListener((status) {
+      if (status == AnimationStatus.completed) _reportInitialViewReady();
+    });
     gameRoute.completed.then((_) {
       _isOpeningRestoredGame = false;
       _finishInitialRoomRecovery();
@@ -410,6 +415,16 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
           captured: true,
         ),
       );
+    });
+  }
+
+  /// 처음 보여 줄 화면(로비·복귀 선택·복원한 게임)이 준비됐음을 한 번만 알려
+  /// 시작 로고를 걷습니다.
+  void _reportInitialViewReady() {
+    if (_initialViewReported || widget.onInitialViewReady == null) return;
+    _initialViewReported = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onInitialViewReady?.call();
     });
   }
 
@@ -540,12 +555,7 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     if (_checkingPreviousRoom) return const AppStartupSurface();
-    if (!_initialViewReported && widget.onInitialViewReady != null) {
-      _initialViewReported = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) widget.onInitialViewReady?.call();
-      });
-    }
+    _reportInitialViewReady();
     if (_restorable != RestorableSession.none) {
       return SessionReturnPrompt(
         // 진행 중 게임은 위 복원 단계에서 자동으로 열리므로 이 화면에는
