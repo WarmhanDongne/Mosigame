@@ -176,7 +176,7 @@ const phoneCases = <PhoneCase>[
     },
     selected: 11,
     countdownSeconds: 51,
-    text: '마지막 타일이에요 · 밀어서 제출하세요',
+    text: '마지막 타일이에요 · 제출하세요',
     canSubmit: true,
   ),
   PhoneCase('P08', {

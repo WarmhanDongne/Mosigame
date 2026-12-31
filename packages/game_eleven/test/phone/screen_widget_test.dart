@@ -6,7 +6,6 @@ import 'package:game_eleven/phone/animations/room_show.dart';
 import 'package:game_eleven/phone/noir_view.dart';
 import 'package:game_eleven/phone/providers/hand_order.dart';
 import 'package:game_eleven/phone/widgets/cork_note.dart';
-import 'package:game_eleven/phone/widgets/submit_slide.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
@@ -17,7 +16,7 @@ import 'screen_fixtures.dart';
 void main() {
   setUpAll(loadElevenTestFonts);
 
-  final slide = find.byKey(const ValueKey('eleven-phone-submit'));
+  final submit = find.byKey(const ValueKey('eleven-phone-submit'));
 
   Future<void> render(
     WidgetTester tester,
@@ -265,24 +264,25 @@ void main() {
     }
   });
 
-  testWidgets('P02 submits one command only by sliding; P03 has no slider', (
+  testWidgets('P02 submits one command with one tap; P03 has no button', (
     tester,
   ) async {
     var submitted = 0;
     await render(tester, caseOf('P02'), onSubmit: () => submitted++);
-    await tester.tap(slide);
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(submitted, 0);
-    await tester.drag(slide, const Offset(200, 0));
+    expect(find.text('제출하기'), findsOneWidget);
+    // 화면이 다시 그려지기 전에 연달아 눌러도 한 번만 낸다.
+    final at = tester.getCenter(submit);
+    await tester.tapAt(at);
+    await tester.tapAt(at);
     await tester.pump();
     expect(submitted, 1);
-    // 미는 동안에는 손잡이가 사라져 두 번 낼 수 없다.
-    expect(slide, findsNothing);
+    // 카드를 미는 동안에는 버튼이 사라져 두 번 낼 수 없다.
+    expect(submit, findsNothing);
     await tester.pump(const Duration(seconds: 3));
 
     await tester.pumpWidget(const SizedBox.shrink());
     await render(tester, caseOf('P03'), onSubmit: () => submitted++);
-    expect(slide, findsNothing);
+    expect(submit, findsNothing);
     expect(submitted, 1);
   });
 
@@ -295,23 +295,37 @@ void main() {
       altered(caseOf('P07'), keepSelection: false),
       onSubmit: () => submitted++,
     );
-    expect(find.text('밀어서 흑 11 제출'), findsOneWidget);
-    await tester.drag(slide, const Offset(200, 0));
+    expect(find.bySemanticsLabel('흑 11 제출하기'), findsOneWidget);
+    await tester.tap(submit);
     await tester.pump();
     expect(submitted, 1);
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('제출하기 버튼은 시안 크기로 그리고, 밀거나 벗어나면 내지 않는다', (tester) async {
+    var submitted = 0;
+    await render(tester, caseOf('P02'), onSubmit: () => submitted++);
+    // 아래 5px은 버튼 그림자다.
+    expect(tester.getSize(submit), const Size(180, 57));
+    final style = tester.widget<Text>(find.text('제출하기')).style!;
+    expect(style.fontSize, 25);
+    expect(style.fontWeight, FontWeight.w700);
+    await tester.drag(submit, const Offset(0, -120));
+    await tester.pump();
+    expect(submitted, 0);
+    expect(submit, findsOneWidget);
+  });
+
   testWidgets('P02 cannot submit until a tile is selected', (tester) async {
     await render(tester, altered(caseOf('P02'), keepSelection: false));
-    expect(find.byType(ElevenSubmitSlide), findsNothing);
+    expect(submit, findsNothing);
   });
 
   testWidgets('제출하면 응답을 기다리지 않고 밀고, 거절되면 돌아온다', (tester) async {
     final p02 = caseOf('P02');
     await render(tester, p02);
     expect(actorOf(tester).actor, ElevenRoomActor.here);
-    await tester.drag(slide, const Offset(200, 0));
+    await tester.tap(submit);
     await tester.pump();
     expect(actorOf(tester).pushing, isTrue);
     expect(
@@ -329,7 +343,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(actorOf(tester).actor, ElevenRoomActor.here);
-    expect(slide, findsOneWidget);
+    expect(submit, findsOneWidget);
   });
 
   testWidgets('1라운드에서 새 판이 시작돼도 다시 고르고 낼 수 있다', (tester) async {
@@ -339,13 +353,13 @@ void main() {
       private: {'tiles': ElevenHandOrder.byColor, 'played': <int>[]},
     );
     await render(tester, game(1, 'firstSubmit'));
-    await tester.drag(slide, const Offset(200, 0));
+    await tester.tap(submit);
     await tester.pump(const Duration(seconds: 3));
-    expect(slide, findsNothing);
+    expect(submit, findsNothing);
     await render(tester, game(2, 'drawPick'));
     await render(tester, game(2, 'firstSubmit'));
     await tester.pump();
-    expect(slide, findsOneWidget);
+    expect(submit, findsOneWidget);
     expect(
       tester.widget<ElevenTileRack>(find.byType(ElevenTileRack)).remaining,
       contains(6),
@@ -356,7 +370,7 @@ void main() {
 
   testWidgets('밀던 중 서버가 다른 타일을 냈으면 서버를 따른다', (tester) async {
     await render(tester, caseOf('P02'));
-    await tester.drag(slide, const Offset(200, 0));
+    await tester.tap(submit);
     await tester.pump();
     final tiles = [...caseOf('P02').game.private.tiles]..remove(7);
     await render(
@@ -376,16 +390,16 @@ void main() {
     expect(rack.remaining, isNot(contains(7)));
   });
 
-  testWidgets('끄는 중에 화면이 바뀌어도 오류가 나지 않는다', (tester) async {
-    await render(tester, caseOf('P02'));
-    final onSlide = await tester.startGesture(tester.getCenter(slide));
-    await onSlide.moveBy(const Offset(60, 0));
+  testWidgets('누르거나 끄는 중에 화면이 바뀌어도 오류가 나지 않는다', (tester) async {
+    var submitted = 0;
+    await render(tester, caseOf('P02'), onSubmit: () => submitted++);
+    final onButton = await tester.startGesture(tester.getCenter(submit));
+    await tester.pump(const Duration(milliseconds: 200));
+    await render(tester, caseOf('P04'), onSubmit: () => submitted++);
     await tester.pump();
-    await render(tester, caseOf('P04'));
-    await tester.pump();
-    await onSlide.moveBy(const Offset(20, 0));
-    await onSlide.up();
+    await onButton.up();
     expect(tester.takeException(), isNull);
+    expect(submitted, 0);
 
     final onTile = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('eleven-tile-2'))),
@@ -401,7 +415,7 @@ void main() {
 
   testWidgets('제출이 받아들여지면 다 민 뒤에 제출 완료 종이가 붙는다', (tester) async {
     await render(tester, caseOf('P02'));
-    await tester.drag(slide, const Offset(200, 0));
+    await tester.tap(submit);
     await tester.pump();
     await render(tester, caseOf('P02'), submitting: true);
     await render(tester, caseOf('P04'));
@@ -418,7 +432,7 @@ void main() {
     expect(actorOf(tester).actor, ElevenRoomActor.away);
     await render(tester, caseOf('P05'));
     await tester.pump();
-    expect(slide, findsOneWidget);
+    expect(submit, findsOneWidget);
     expect(actorOf(tester).actor, ElevenRoomActor.arriving);
     expect(actorOf(tester).time, -ElevenRoomMotion.arriveAfterPush);
     await tester.pump(const Duration(seconds: 5));
@@ -501,7 +515,7 @@ void main() {
     }
   });
 
-  testWidgets('정렬 버튼과 제출 손잡이가 다이내믹 아일랜드에 가리지 않는다', (tester) async {
+  testWidgets('정렬 버튼과 제출하기 버튼이 다이내믹 아일랜드에 가리지 않는다', (tester) async {
     tester.view.padding = const FakeViewPadding(left: 62, right: 62);
     addTearDown(tester.view.resetPadding);
     await render(tester, caseOf('P02'), size: const Size(874, 402));
@@ -509,10 +523,7 @@ void main() {
       find.byKey(const ValueKey('eleven-phone-sort')),
     );
     expect(sort.left, moreOrLessEquals(62));
-    expect(
-      tester.getRect(find.byType(ElevenSubmitSlide)).right,
-      moreOrLessEquals(874 - 62),
-    );
+    expect(tester.getRect(submit).right, moreOrLessEquals(874 - 62));
   });
 
   testWidgets('played order badges come only from private.played', (

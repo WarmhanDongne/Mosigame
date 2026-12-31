@@ -1,7 +1,7 @@
 // [noir_view.dart] 는 ELEVEN 휴대폰 방 화면(v3)을 조립하는 파일이다.
 //
 // - [Package] : ELEVEN
-// - [Widget] : 위쪽 줄 + 코르크판 종이 + 내 캐릭터 + 손패 + 밀어서 제출, 끝난 화면
+// - [Widget] : 위쪽 줄 + 코르크판 종이 + 내 캐릭터 + 손패 + 제출하기 버튼, 끝난 화면
 //
 // 어느 화면인지는 밖에서 정해 준 [ElevenPhoneScreen]만 믿는다. 화면이 바뀌어도 이 위젯은 그대로
 // 남아 캐릭터가 이어서 움직인다. 재생은 ElevenRoomShow, 그리기는 room_painter.dart가 맡는다.
@@ -19,7 +19,6 @@ import 'package:game_eleven/phone/animations/room_show.dart';
 import 'package:game_eleven/phone/providers/game_stage.dart';
 import 'package:game_eleven/phone/providers/hand_order.dart';
 import 'package:game_eleven/phone/widgets/cork_note.dart';
-import 'package:game_eleven/phone/widgets/submit_slide.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
 import 'package:game_eleven/phone/widgets/turn_timer_chip.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
@@ -215,7 +214,9 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
   }
 
   void _submit(int value) {
-    if (!widget.stage.canSubmit || widget.submitting) return;
+    // 다시 그려지기 전에 연달아 눌러도 한 번만 낸다.
+    if (!widget.stage.canSubmit || _busy || _sent != null) return;
+    HapticFeedback.mediumImpact();
     setState(() => _push(value));
     _run();
     widget.onSubmit();
@@ -430,7 +431,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
       inset(safe.left, ElevenRoomLayout.sort.left),
       inset(
         safe.right,
-        ElevenRoomLayout.size.width - ElevenRoomLayout.slide.right,
+        ElevenRoomLayout.size.width - ElevenRoomLayout.submit.right,
       ),
     );
   }
@@ -490,13 +491,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
       _topBar(),
       if (canSort) _sortButton(shift.$1),
       if (widget.stage.canSubmit && !_busy && chosen != null)
-        Positioned.fromRect(
-          rect: ElevenRoomLayout.slide.shift(Offset(-shift.$2, 0)),
-          child: ElevenSubmitSlide(
-            tileLabel: elevenTileLabel(chosen),
-            onSubmit: () => _submit(chosen),
-          ),
-        ),
+        _submitButton(chosen, shift.$2),
     ];
   }
 
@@ -568,21 +563,45 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
     required Widget child,
     Size size = ElevenRoomLayout.button,
     double radius = ElevenRoomLayout.buttonRadius,
+    double depth = ElevenRoomLayout.buttonDepth,
+    Color background = ElevenRoomColors.button,
   }) => MosiSurfaceButton(
     key: key,
     onPressed: onPressed,
     semanticLabel: label,
-    background: ElevenRoomColors.button,
+    background: background,
     borderColor: ElevenRoomColors.buttonLine,
     shadowColor: ElevenRoomColors.buttonLine,
     width: size.width,
     height: size.height,
     radius: radius,
     borderWidth: ElevenNoirBorder.regular,
-    shadowDepth: ElevenRoomLayout.buttonDepth,
+    shadowDepth: depth,
     shadowStraightDown: true,
     child: Center(child: child),
   );
+
+  /// 고른 타일을 내는 빨간 버튼. 글자에는 타일 이름을 넣지 않고 화면 읽기에만 알려 준다.
+  Widget _submitButton(int value, double shift) {
+    const rect = ElevenRoomLayout.submit;
+    return Positioned(
+      left: rect.left - shift,
+      top: rect.top,
+      child: _button(
+        key: const ValueKey('eleven-phone-submit'),
+        label: ElevenScreenCopy.submitSemantics(elevenTileLabel(value)),
+        onPressed: () => _submit(value),
+        size: rect.size,
+        depth: ElevenRoomLayout.submitDepth,
+        background: ElevenRoomColors.submit,
+        child: Text(
+          ElevenScreenCopy.submit,
+          maxLines: 1,
+          style: ElevenNoirText.submitButton(),
+        ),
+      ),
+    );
+  }
 
   Widget _sortButton(double shift) {
     final (name, icon) = switch (_order.sort) {

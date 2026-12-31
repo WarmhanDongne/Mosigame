@@ -162,16 +162,13 @@ abstract final class ElevenNoirText {
         ),
       );
 
-  /// 제출 버튼 18/900 (잠김 15/900 보조 글자색).
-  static TextStyle submitButton({
-    bool locked = false,
-    MosiColorTheme mosiTheme = MosiColorTheme.base,
-  }) => body(
-    locked ? 15 : 18,
-    weight: FontWeight.w900,
-    color: locked
-        ? mosiTheme.pick(MosiColorRole.textMuted, ElevenNoirColors.mutedText)
-        : mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
+  /// 휴대폰 제출하기 버튼 25/700. 900은 한글 획이 뭉쳐 읽기 어렵다.
+  static TextStyle submitButton() => body(
+    25,
+    weight: FontWeight.w700,
+    color: ElevenRoomColors.white,
+    letterSpacing: 0.5,
+    height: 1.15,
   );
 
   /// 대시 상자 15/700.

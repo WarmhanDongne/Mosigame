@@ -398,13 +398,9 @@ abstract final class ElevenRoomMotion {
   static const drawResultAt =
       ElevenDeskMotion.pickSettle + ElevenDeskMotion.revealStamp;
   static const autoNote = Duration(milliseconds: 2600);
-  static const slideTravel = 176.0;
-  static const slideCommit = 0.85;
   static const peekDelay = Duration(milliseconds: 150);
   static const tileMove = Duration(milliseconds: 250);
   static const tileCurve = Cubic(0.22, 0.8, 0.3, 1);
-  static const slideBack = Duration(milliseconds: 220);
-  static const nudge = Duration(milliseconds: 420);
   static const noteIn = Duration(milliseconds: 320);
   static const scorePop = Duration(milliseconds: 300);
   static const footerDots = Duration(milliseconds: 1500);

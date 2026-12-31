@@ -381,8 +381,7 @@ abstract final class ElevenRoomColors {
   static const clockWell = Color(0x6B000000);
   static const button = Color(0xFFF7F0E4);
   static const buttonLine = Color(0xFF141414);
-  static const slideFill = Color(0xFFE9AEA6);
-  static const slideKnob = Color(0xFFD42A2F);
+  static const submit = Color(0xFFD42A2F);
   static const white = Color(0xFFFFFFFF);
   static const footer = Color(0xFF251914);
   static const footerLine = Color(0xFF5D4030);
@@ -485,7 +484,7 @@ abstract final class ElevenRoomLayout {
   static const stand = Rect.fromLTWH(345, 233, 154, 40);
   static const tray = Rect.fromLTWH(36, 272.5, 772.5, 98.5);
 
-  /// 위쪽 줄, 정렬 버튼, 제출 손잡이, 끝난 화면 아래 띠.
+  /// 위쪽 줄, 정렬 버튼, 제출하기 버튼, 끝난 화면 아래 띠.
   static const topBar = Rect.fromLTWH(20, 14, 804, 52);
   static const topBarGap = 12.0;
   static const barRadius = 18.0;
@@ -494,10 +493,8 @@ abstract final class ElevenRoomLayout {
   static const buttonDepth = 4.0;
   static const sort = Rect.fromLTWH(20, 204, 68, 54);
   static const sortRadius = 14.0;
-  static const slide = Rect.fromLTWH(584, 198, 240, 62);
-  static const slideRadius = 20.0;
-  static const slideKnob = Size(52, 50);
-  static const slideKnobRadius = 14.0;
+  static const submit = Rect.fromLTWH(644, 206, 180, 52);
+  static const submitDepth = 5.0;
   static const footerHeight = 62.0;
 
   /// 손패가 놓이는 띠(가로는 화면 전체).

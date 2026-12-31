@@ -229,7 +229,7 @@ abstract final class ElevenScreenCopy {
   static String get selectedBadge =>
       GameLocale.select(ko: '선택', en: 'Selected', zhHans: '已选', zhHant: '已選');
 
-  /// 제출 버튼: P02·P05·P09 “제출하기”.
+  /// 제출 버튼: “제출하기”.
   static String get submit =>
       GameLocale.select(ko: '제출하기', en: 'Submit', zhHans: '提交', zhHant: '提交');
 
@@ -422,12 +422,12 @@ abstract final class ElevenScreenCopy {
   );
 
   // --- P09 마지막 타일 --------------------------------------------------------
-  /// 상태: “마지막 타일이에요 · 밀어서 제출하세요”.
+  /// 상태: “마지막 타일이에요 · 제출하세요”.
   static String get lastTileStatus => GameLocale.select(
-    ko: '마지막 타일이에요 · 밀어서 제출하세요',
-    en: 'Last tile · Slide to submit',
-    zhHans: '最后一张牌 · 滑动提交',
-    zhHant: '最後一張牌 · 滑動提交',
+    ko: '마지막 타일이에요 · 제출하세요',
+    en: 'Last tile · Tap Submit',
+    zhHans: '最后一张牌 · 请提交',
+    zhHant: '最後一張牌 · 請提交',
   );
 
   // --- P10 게임 종료 (결정 10: 진 사람도 승자 표시) ------------------------
@@ -515,20 +515,12 @@ abstract final class ElevenScreenCopy {
       );
 
   // --- 휴대폰 방 화면(v3) -------------------------------------------------------
-  /// 제출 손잡이: “밀어서 백 7 제출”.
-  static String slideToSubmit(String tile) => GameLocale.select(
-    ko: '밀어서 $tile 제출',
-    en: 'Slide: $tile',
-    zhHans: '滑动提交$tile',
-    zhHant: '滑動提交$tile',
-  );
-
-  /// 제출 손잡이 접근성.
-  static String slideSemantics(String tile) => GameLocale.select(
-    ko: '오른쪽으로 밀어서 $tile 제출',
-    en: 'Slide right to submit $tile',
-    zhHans: '向右滑动提交$tile',
-    zhHant: '向右滑動提交$tile',
+  /// 제출하기 버튼 접근성: “백 7 제출하기”.
+  static String submitSemantics(String tile) => GameLocale.select(
+    ko: '$tile 제출하기',
+    en: 'Submit $tile',
+    zhHans: '提交$tile',
+    zhHant: '提交$tile',
   );
 
   /// 서버 응답을 기다리는 동안의 상태: “제출하고 있어요”.
