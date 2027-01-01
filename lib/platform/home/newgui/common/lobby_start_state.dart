@@ -70,15 +70,18 @@ final class LobbyStartState {
     );
   }
 
-  /// [game]의 인원 정보로 계산합니다. 최소·최대가 비어 있으면 `2–6` 같은
+  /// [game]의 인원 정보로 계산합니다. 최소·최대가 비어 있으면 `2–6`이나 `2` 같은
   /// 인원 표기를 읽고, 그것도 없으면 인원 제한이 없는 것으로 봅니다.
   factory LobbyStartState.forGame(LobbyGameView game, int playerCount) {
-    final range = RegExp(r'(\d+)\D+(\d+)').firstMatch(game.players);
+    final range = RegExp(r'(\d+)(?:\D+(\d+))?').firstMatch(game.players);
+    final first = range?.group(1) ?? '';
     return LobbyStartState.evaluate(
       playerCount: playerCount,
-      minPlayers: game.minPlayers ?? int.tryParse(range?.group(1) ?? '') ?? 1,
+      minPlayers: game.minPlayers ?? int.tryParse(first) ?? 1,
       maxPlayers:
-          game.maxPlayers ?? int.tryParse(range?.group(2) ?? '') ?? playerCount,
+          game.maxPlayers ??
+          int.tryParse(range?.group(2) ?? first) ??
+          playerCount,
       supportedCounts: game.supportedCounts,
     );
   }

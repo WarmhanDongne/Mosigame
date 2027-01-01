@@ -118,6 +118,10 @@ class GameInfo implements GameRoomMetadata {
   final Map<String, List<String>> localizedGenres;
   final int minPlayers;
   final int maxPlayers;
+
+  /// 화면에 보일 인원 숫자입니다(예: `2–6`). 인원이 정해진 게임은 `2`처럼 하나만 씁니다.
+  String get playerRange =>
+      minPlayers == maxPlayers ? '$minPlayers' : '$minPlayers–$maxPlayers';
   final int playTime;
   final int order;
   @override

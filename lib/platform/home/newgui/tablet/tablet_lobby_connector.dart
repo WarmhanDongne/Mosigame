@@ -203,7 +203,7 @@ class NewGuiTabletLobby extends StatelessWidget {
     return LobbyGameView(
       id: game.id,
       name: game.localizedName(locale),
-      players: '${game.minPlayers}–${game.maxPlayers}',
+      players: game.playerRange,
       playTime: game.playTime,
       description: game.effectiveTabletDescriptionFor(locale),
       imageUrl: game.imageUrl,

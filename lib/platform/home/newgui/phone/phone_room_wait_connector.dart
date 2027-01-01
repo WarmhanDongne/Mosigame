@@ -478,7 +478,7 @@ LobbyGameView phoneLobbyGame(
 }) => LobbyGameView(
   id: game.id,
   name: game.localizedName(locale),
-  players: '${game.minPlayers}–${game.maxPlayers}',
+  players: game.playerRange,
   playTime: game.playTime,
   description: game.localizedDescription(locale),
   imageUrl: game.imageUrl,
