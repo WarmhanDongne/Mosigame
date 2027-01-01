@@ -4,14 +4,16 @@
 // 소리를 낼지 결정한다. 재생 장치 없이 시험할 수 있도록 순수 함수로 둔다.
 
 // ========================[ import ]==========================
+import 'package:game_eleven/game_sounds.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
+import 'package:game_eleven/tablet/animations/desk_show.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 
 // ============================================================
 
 /// 공개 상태 변화로 생기는 효과음 종류입니다.
 ///
-/// 뒤집기(공개) 소리는 화면 연출 타이머에 맞춰 board_state가 직접 냅니다.
+/// 연출 안의 소리는 장면이 알려 주는 순간([elevenDeskCueSound])에 냅니다.
 enum ElevenTabletSoundCue {
   /// 새 판 시작(첫 선공 뽑기, 아직 아무도 뽑지 않음).
   intro,
@@ -58,3 +60,19 @@ bool _tileSubmitted(ElevenPublicSnapshot previous, ElevenPublicSnapshot next) {
   return (before.firstColor == null && after.firstColor != null) ||
       (before.secondColor == null && after.secondColor != null);
 }
+
+/// 장면의 순간마다 낼 소리입니다.
+String elevenDeskCueSound(ElevenDeskCue cue) => switch (cue) {
+  ElevenDeskCue.deal => ElevenSounds.cardDeal,
+  ElevenDeskCue.place => ElevenSounds.cardPlace,
+  ElevenDeskCue.flip => ElevenSounds.cardFlip,
+  ElevenDeskCue.wave => ElevenSounds.turnWave,
+  ElevenDeskCue.pushFirst => ElevenSounds.cardPushFirst,
+  ElevenDeskCue.pushSecond => ElevenSounds.cardPushSecond,
+  ElevenDeskCue.pushLast => ElevenSounds.cardPushLast,
+  ElevenDeskCue.slam => ElevenSounds.cardSlam,
+  ElevenDeskCue.bump => ElevenSounds.cardBump,
+  ElevenDeskCue.stamp => ElevenSounds.stamp,
+  ElevenDeskCue.roll => ElevenSounds.scoreRoll,
+  ElevenDeskCue.win => ElevenSounds.win,
+};

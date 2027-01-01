@@ -43,6 +43,12 @@ import 'package:game_kit/core/time/server_clock.dart';
 /// }
 /// ```
 class CountdownTickCue {
+  CountdownTickCue({this.asset = AppSounds.timer});
+
+  /// 초읽기 소리입니다. 게임 전용 소리로 바꿀 때도 [AppSounds.timer]와 같은
+  /// 규격(첫 틱 즉시 + 1초 간격 5회)이어야 합니다.
+  final String asset;
+
   /// 초읽기가 시작되는 시점(마감까지 남은 시간)입니다.
   ///
   /// [AppSounds.timer]가 1초 간격 다섯 번으로 만들어져 있으므로 5초입니다.
@@ -93,7 +99,7 @@ class CountdownTickCue {
     if (sound == null) return;
 
     _isPlaying = true;
-    _run(sound.playSustainedEffect(AppSounds.timer));
+    _run(sound.playSustainedEffect(asset));
   }
 
   void _reset() {

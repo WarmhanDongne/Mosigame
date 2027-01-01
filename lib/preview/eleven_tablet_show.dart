@@ -3,21 +3,36 @@
 // 실제 ElevenTabletBoardView와 장면 재생기(ElevenDeskShow)를 Firebase 없이 그립니다.
 // - 장면: 시작 인트로(손전등 수색), 카드 깔기·뽑기, 선공 공개, 판 새기기, 끙끙 밀기,
 //   시간 초과 밀기, 부딪치기(승·패·동점), 다음 라운드, 종료(승리·조기 종료·무승부), 10초 경고
+// - 소리: 실제 앱과 같은 순간([elevenDeskCueSound])에 냅니다. 10초 경고에서는 초읽기도
+//   들리고, 배경음악을 켜서 효과음과의 크기를 비교합니다.
 // - 0.25배속·멈춤으로 자세를 확인하고, 캐릭터와 동작 줄이기를 바꿉니다.
 //
 // 실행: flutter run -t lib/preview/eleven_tablet_show.dart
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:game_eleven/game_sounds.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/tablet/animations/desk_show.dart';
+import 'package:game_eleven/tablet/src/sound_cues.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
 import 'package:game_kit/core/constants/room_character.dart';
+import 'package:game_kit/sound/countdown_tick_cue.dart';
+import 'package:game_kit/sound/game_background_music.dart';
+import 'package:game_kit/sound/providers/sound_provider.dart';
+import 'package:game_kit/sound/sound_effects.dart';
 import 'package:project00/preview/support/eleven_sample.dart';
 import 'package:project00/preview/support/preview_chrome.dart';
+import 'package:provider/provider.dart';
 
-void main() => runApp(buildElevenTabletShowPreview());
+/// 소리는 직접 실행할 때만 납니다. 화면만 시험하는 테스트에는 재생 장치가 없습니다.
+void main() => runApp(
+  ChangeNotifierProvider(
+    create: (_) => SoundProvider()..initialize(),
+    child: buildElevenTabletShowPreview(),
+  ),
+);
 
 Widget buildElevenTabletShowPreview() => const MosigamePreviewApp(
   title: 'ELEVEN 태블릿 연출 Preview',
@@ -54,7 +69,10 @@ class _TabletShowPreview extends StatefulWidget {
 
 class _TabletShowPreviewState extends State<_TabletShowPreview>
     with SingleTickerProviderStateMixin {
-  late ElevenDeskShow _show = ElevenDeskShow();
+  ElevenDeskShow _show = ElevenDeskShow();
+  final CountdownTickCue _tickCue = CountdownTickCue(asset: ElevenSounds.timer);
+  final GameBackgroundMusic _music = GameBackgroundMusic();
+  bool _musicOn = false;
   late final Ticker _ticker;
   Duration _last = Duration.zero;
   _Scene _scene = _Scene.push;
@@ -72,7 +90,21 @@ class _TabletShowPreviewState extends State<_TabletShowPreview>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _tickCue.attach(context);
+    _music.attach(context);
+    SoundEffects.of(context)?.preloadEffects(
+      ElevenSounds.preloadTargets,
+      solo: true,
+      scope: ElevenSounds.preloadScope,
+    );
+  }
+
+  @override
   void dispose() {
+    _tickCue.stop();
+    _music.dispose();
     _ticker.dispose();
     _show.dispose();
     super.dispose();
@@ -185,7 +217,9 @@ class _TabletShowPreviewState extends State<_TabletShowPreview>
   void _play(_Scene scene) {
     final old = _show;
     final (before, after) = _states(scene);
-    _show = ElevenDeskShow();
+    _show = ElevenDeskShow()
+      ..onCue = (cue) => SoundEffects.play(context, elevenDeskCueSound(cue));
+    _tickCue.schedule(after.public.turnDeadlineAt);
     if (before != null) _show.sync(before, animate: false);
     _show.sync(after, animate: !_still);
     // 새 판은 인트로부터 시작하므로, 카드 깔기만 볼 때는 인트로를 흘려보낸다.
@@ -241,6 +275,15 @@ class _TabletShowPreviewState extends State<_TabletShowPreview>
                 onChanged: (value) {
                   _character = value!;
                   _play(_scene);
+                },
+              ),
+              const SizedBox(width: 8),
+              FilterChip(
+                label: const Text('배경음악'),
+                selected: _musicOn,
+                onSelected: (value) {
+                  setState(() => _musicOn = value);
+                  value ? _music.start(ElevenSounds.background) : _music.stop();
                 },
               ),
               const SizedBox(width: 8),

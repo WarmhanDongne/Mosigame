@@ -42,6 +42,12 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
   /// 인트로가 울린 뒤 배경음악을 시작하는 타이머입니다.
   Timer? _backgroundStartTimer;
 
+  /// 마감 5초 전 초읽기입니다. 차례가 먼저 끝나면 함께 멈춥니다.
+  final CountdownTickCue _tickCue = CountdownTickCue(asset: ElevenSounds.timer);
+
+  /// 이번 프레임이 너무 늦게 와 지나간 소리를 건너뛰는 중인지입니다.
+  bool _lateFrame = false;
+
   /// 효과음 판정에 쓰는 직전 공개 상태입니다.
   ElevenPublicSnapshot? _soundSnapshot;
   bool _soundsPreloaded = false;
@@ -81,6 +87,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
     }
     // dispose에서는 context를 읽을 수 없으므로 미리 붙잡아 둡니다.
     _backgroundMusic.attach(context);
+    _tickCue.attach(context);
     if (_soundsPreloaded) return;
     _soundsPreloaded = true;
     final sound = SoundEffects.of(context);
@@ -89,6 +96,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
       sound
           .preloadEffects(
             ElevenSounds.preloadTargets,
+            solo: true,
             scope: ElevenSounds.preloadScope,
           )
           .catchError((Object error) {
@@ -101,6 +109,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
   void dispose() {
     _backgroundStartTimer?.cancel();
     _backgroundMusic.dispose();
+    _tickCue.stop();
     _timeoutTimer?.cancel();
     _closingTimer?.cancel();
     _ticker.dispose();
@@ -135,6 +144,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
     _armTimeout(game, stage);
     _playSoundCues(game, stage);
     _syncBackgroundMusic(stage);
+    _tickCue.schedule(stage.hasDeadline ? game.public.turnDeadlineAt : null);
   }
 
   // ---------------------------------------------------------------------------
@@ -167,11 +177,10 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
     }
   }
 
-  /// 카드가 놓이고 뒤집히는 순간은 장면이 알려 줍니다.
-  void _playCue(ElevenDeskCue cue) => _playSound(switch (cue) {
-    ElevenDeskCue.flip => ElevenSounds.cardFlip,
-    ElevenDeskCue.place || ElevenDeskCue.stamp => ElevenSounds.cardPlace,
-  });
+  /// 연출 안의 소리는 장면이 그 순간을 지날 때 알려 줍니다.
+  void _playCue(ElevenDeskCue cue) {
+    if (!_lateFrame) _playSound(elevenDeskCueSound(cue));
+  }
 
   void _syncBackgroundMusic(ElevenTabletStage stage) {
     switch (stage) {
@@ -274,6 +283,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
   void _onTick(Duration elapsed) {
     final step = elapsed - _lastTick;
     _lastTick = elapsed;
+    _lateFrame = step > ElevenSounds.lateLimit;
     _show.advance(step.inMicroseconds / Duration.microsecondsPerSecond);
   }
 

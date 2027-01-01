@@ -783,3 +783,12 @@
 - 태블릿 Preview가 시계를 켜지 않아 모든 장면이 멈춰 있던 결함을 함께 고치고 `test/ui_preview_smoke_test.dart`에 검사를 더했다.
 - `dart run :mosigame validate --full` PASS 13/13(exit 0). 같은 작업 폴더에 다른 작업의 라이어스포커 미커밋 변경이 있는 상태에서 돌렸다.
 - 남은 일: 실제 기기 두 대의 시작 차이 확인, 시작 소리와 3.5초 불 켜짐이 어울리는지 확인.
+
+<a id="sound-20270102"></a>
+### 2027-01-02 확정한 배경음악과 효과음 적용 (#392, 담당 하준, Claude Code)
+
+- 사용자가 소리보드에서 정한 SHADY와 효과음을 태블릿의 모든 장면에 넣었다. 장면별 표는 `docs/design/eleven/v3/README.md`의
+  소리 절, 출처는 `packages/game_eleven/lib/game_sounds.dart`에 있다. 서버·Functions·Firebase 데이터는 바꾸지 않았다.
+- 소리마다 재생 사본을 하나만 준비한다(`solo`). 기기가 한 번에 준비할 수 있는 수를 넘지 않게 하려는 것이다.
+- 공용 `CountdownTickCue`에 소리를 고르는 `asset` 옵션을 더했다. 기본값은 예전 소리라 다른 게임은 그대로다.
+- 남은 일: Freesound 원본으로 교체, 시작 인트로 소리를 새 분위기에 맞출지 결정, 실제 태블릿에서 크기 확인, 스토어 빌드.

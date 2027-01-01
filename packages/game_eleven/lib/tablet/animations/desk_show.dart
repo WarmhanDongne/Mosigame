@@ -594,7 +594,8 @@ class ElevenDeskShow extends ChangeNotifier {
     final fire = onCue;
     if (fire == null) return;
     for (final (at, cue) in elevenDeskCues(item)) {
-      if (at > from && at <= to) fire(cue);
+      // 장면이 시작되자마자 나는 소리(0초)도 첫 걸음에서 한 번 알린다.
+      if ((at > from || (at == 0 && from == 0)) && at <= to) fire(cue);
     }
   }
 }
@@ -605,30 +606,72 @@ class ElevenDeskPulse extends ChangeNotifier {
 }
 
 /// 장면 안에서 소리를 낼 순간입니다.
-enum ElevenDeskCue { place, flip, stamp }
+enum ElevenDeskCue {
+  deal,
+  place,
+  flip,
+  wave,
+  pushFirst,
+  pushSecond,
+  pushLast,
+  slam,
+  bump,
+  stamp,
+  roll,
+  win,
+}
 
-List<(double, ElevenDeskCue)> elevenDeskCues(ElevenDeskBeat beat) =>
-    switch (beat.kind) {
-      ElevenDeskBeatKind.pick => const [
-        (ElevenDeskMotion.pickBack, ElevenDeskCue.place),
-      ],
-      ElevenDeskBeatKind.reveal => const [
-        (ElevenDeskMotion.revealFlipAt, ElevenDeskCue.flip),
-        (ElevenDeskMotion.revealStamp, ElevenDeskCue.stamp),
-      ],
-      ElevenDeskBeatKind.push => [(beat.slamAt, ElevenDeskCue.place)],
-      ElevenDeskBeatKind.bump => [
-        const (ElevenDeskMotion.bumpHit, ElevenDeskCue.place),
-        (elevenBumpStampAt(beat.after), ElevenDeskCue.stamp),
-      ],
-      ElevenDeskBeatKind.end => const [
-        (
-          ElevenDeskMotion.endHold + ElevenDeskMotion.endReveal,
-          ElevenDeskCue.stamp,
+List<(double, ElevenDeskCue)> elevenDeskCues(ElevenDeskBeat beat) {
+  // 차례가 상대에게 넘어갈 때만 물결이 지나간다.
+  final turns = beat.before.light != beat.after.light;
+  return switch (beat.kind) {
+    ElevenDeskBeatKind.deal => const [(0, ElevenDeskCue.deal)],
+    ElevenDeskBeatKind.pick => [
+      const (ElevenDeskMotion.pickBack, ElevenDeskCue.place),
+      if (turns) const (ElevenDeskMotion.pickSettle, ElevenDeskCue.wave),
+    ],
+    ElevenDeskBeatKind.reveal => const [
+      (ElevenDeskMotion.revealFlipAt, ElevenDeskCue.flip),
+      (ElevenDeskMotion.revealStamp, ElevenDeskCue.stamp),
+    ],
+    ElevenDeskBeatKind.push => [
+      (beat.lead, ElevenDeskCue.pushFirst),
+      if (!beat.auto)
+        (beat.lead + ElevenDeskMotion.pushSecondAt, ElevenDeskCue.pushSecond),
+      (beat.slamAt - ElevenDeskMotion.pushLastLead, ElevenDeskCue.pushLast),
+      (beat.slamAt, ElevenDeskCue.slam),
+      if (turns) (beat.length - ElevenDeskMotion.turnWave, ElevenDeskCue.wave),
+    ],
+    ElevenDeskBeatKind.bump => [
+      const (ElevenDeskMotion.bumpHit, ElevenDeskCue.bump),
+      (elevenBumpStampAt(beat.after), ElevenDeskCue.stamp),
+    ],
+    ElevenDeskBeatKind.nextRound => const [
+      (ElevenDeskMotion.nextRoundWave, ElevenDeskCue.wave),
+    ],
+    ElevenDeskBeatKind.end => [
+      const (
+        ElevenDeskMotion.endHold +
+            ElevenDeskMotion.endRollAt -
+            ElevenDeskMotion.endRollLead,
+        ElevenDeskCue.roll,
+      ),
+      const (
+        ElevenDeskMotion.endHold + ElevenDeskMotion.endReveal,
+        ElevenDeskCue.stamp,
+      ),
+      // 왕관은 이긴 사람에게만 내려온다. 무승부는 도장까지만 울린다.
+      if (beat.after.winnerSeat != null)
+        const (
+          ElevenDeskMotion.endHold +
+              ElevenDeskMotion.endReveal +
+              ElevenDeskMotion.endCrownDelay,
+          ElevenDeskCue.win,
         ),
-      ],
-      _ => const [],
-    };
+    ],
+    ElevenDeskBeatKind.intro || ElevenDeskBeatKind.toBoard => const [],
+  };
+}
 
 /// 밀기(또는 튕김)가 끝나고 0.1초 뒤 두 도장이 함께 찍히는 시각입니다.
 double elevenBumpStampAt(ElevenDeskState result) =>
