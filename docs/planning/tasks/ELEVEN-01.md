@@ -770,3 +770,16 @@
   앱에 없는 글꼴이라 기기 글꼴로 바뀌면서 "를"의 ㄹ이 뭉쳤고, iPhone 18 Pro 시뮬레이터에서 전후를 비교해 확인했다.
   상단 안내 문구는 17에서 시안과 같은 22로 키웠다. 이때 드러난 긴 문구 끝 잘림(테마 자간이 폭 계산에서 빠짐)도 고치고,
   그려진 폭으로 확인하는 검사를 `top_bar_fit_test.dart`에 더했다. 실제 기기 확인은 남아 있다.
+
+<a id="intro-20270101"></a>
+### 2027-01-01 시작 인트로 "손전등 수색" (#392, 담당 하준, Claude Code)
+
+- 기준: 시안 A0와 `docs/design/eleven/v3/README.md`의 시작 인트로 절. 서버·Functions·Firebase 데이터는 바꾸지 않았다.
+- 태블릿·휴대폰에 4.4초 인트로를 넣고, 카드 깔기는 가운데 더미에서 펼쳐지게 바꿨다.
+- 시작한 지 15초가 지난 판에 다시 들어올 때 나던 시작 소리도 함께 막았다.
+- 검증: `packages/game_eleven` `flutter test --no-pub` 351 PASS(101 skip), 루트 `flutter test --no-pub test` 962 PASS,
+  양쪽 `flutter analyze --no-pub` 문제 0건, `python3 tool/check_package_boundaries.py --max 0` 위반 없음.
+  Preview를 iPhone 18 Pro·iPad Pro 11 시뮬레이터에서 재생해 확인했다.
+- 태블릿 Preview가 시계를 켜지 않아 모든 장면이 멈춰 있던 결함을 함께 고치고 `test/ui_preview_smoke_test.dart`에 검사를 더했다.
+- `dart run :mosigame validate --full` PASS 13/13(exit 0). 같은 작업 폴더에 다른 작업의 라이어스포커 미커밋 변경이 있는 상태에서 돌렸다.
+- 남은 일: 실제 기기 두 대의 시작 차이 확인, 시작 소리와 3.5초 불 켜짐이 어울리는지 확인.

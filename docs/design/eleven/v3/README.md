@@ -15,8 +15,9 @@
 | 무엇 | 파일 |
 | --- | --- |
 | 색·크기·좌표 | `packages/game_eleven/lib/shared/noir/noir_tokens.dart`의 `ElevenDesk*`, `ElevenRoom*` |
-| 시간 | `packages/game_eleven/lib/shared/noir/noir_motion.dart`의 `ElevenDeskMotion`, `ElevenRoomMotion` |
+| 시간 | `packages/game_eleven/lib/shared/noir/noir_motion.dart`의 `ElevenIntroMotion`, `ElevenDeskMotion`, `ElevenRoomMotion` |
 | 타일·도장·종이·장갑·왕관 그리기 | `packages/game_eleven/lib/shared/widgets/desk_art.dart` |
+| 시작 인트로의 어둠과 손전등 | `packages/game_eleven/lib/shared/widgets/torch_art.dart` |
 | 캐릭터 동작 이름 | `packages/game_eleven/lib/shared/widgets/character_act.dart` |
 | 태블릿 장면 순서와 그리기 | `packages/game_eleven/lib/tablet/animations/` |
 | 휴대폰 장면 순서와 그리기 | `packages/game_eleven/lib/phone/animations/` |
@@ -27,6 +28,7 @@
 
 | 시안 | 화면 | 조건 |
 | --- | --- | --- |
+| A0 | 시작 인트로 "손전등 수색" | 막 시작한 `drawPick`, 아직 아무도 뽑지 않음 |
 | T1-1·2, P1-1·2·3 | 카드 뽑기 | `drawPick` |
 | T1-4, P1-4·5 | 선공 공개 | `drawReveal` |
 | T2-1, P2-1·P2-3 | 선공이 고르는 중 / 후공 미리 고르기 | `firstSubmit` |
@@ -64,8 +66,32 @@
 - 시간 초과 전에 낸 제출이 연출 때문에 늦지 않도록, 밀기 연출은 서버 응답을 기다리지 않고 시작한다.
   거절되면 캐릭터가 카드를 들고 돌아온다.
 
+## 시작 인트로 "손전등 수색" (시안 A0, 2027-01-01 반영)
+
+새 판이 시작되면 4.4초 동안 튼다. 두 기기가 같은 시간표(`ElevenIntroMotion`)를 쓴다.
+
+| 초 | 태블릿 | 휴대폰 |
+| --- | --- | --- |
+| 0~0.3 | 불이 꺼져 있다 | 같음 |
+| 0.3 | 손전등이 켜지고 한 번 깜박인다 | 빛이 종이를 훑는다 |
+| 1.15 | 아래 캐릭터가 들켜 펄쩍 뛰고 얼었다가 제자리로 달린다 | |
+| 1.8 | | 빛이 커지며 "태블릿을 보세요"를 다 비춘다 |
+| 2.05 | 위 캐릭터가 들킨다 | |
+| 2.5~3.4 | 빛이 가운데 카드 더미와 양쪽 방향 ELEVEN을 비춘다 | |
+| 3.5 | 불이 켜지고 메뉴 버튼이 나온다 | 불이 켜진다 |
+| 4.05~4.35 | ELEVEN 글자가 사라진다 | |
+| 4.4 | 가운데 더미에서 카드가 펼쳐진다 | 뽑기 안내로 바뀐다 |
+
+- 인트로와 카드 펼치기가 끝나야 카드를 누를 수 있다.
+- 도는 사이에 뽑은 카드가 서버에서 오면 인트로를 접고 바로 카드부터 펼친다.
+- 다시 하기로 새 판이 시작돼도 튼다. 동작 줄이기에서는 틀지 않는다.
+- 시작한 지 15초가 지난 판에 다시 들어오면 화면과 시작 소리를 모두 틀지 않는다(`ElevenTiming.justStarted`).
+- 휴대폰에는 인트로 동안 캐릭터가 없다. 두 기기가 시작하는 시각의 차이는 따로 맞추지 않는다.
+
 ## 시안과 일부러 다른 곳
 
+- 인트로 첫 0.2초에 불이 꺼지는 과정을 넣었다. 게임 화면이 열린 뒤에 시작하므로 갑자기 검어지지 않게 한다.
+- 들킨 캐릭터는 눈을 크게 뜨는 대신 눈을 깜박이지 않는다. 공용 캐릭터 그림에 놀란 눈이 없다.
 - 캐릭터 그림은 시안의 예시 대신 공용 캐릭터(`CharacterTopArt`)를 쓴다. 위에서 본 그림이 없는 옛 캐릭터는 프로필 그림으로 대신한다.
 - 뒤로 도는 그림은 `packages/game_kit/assets/images/character_turn/<이름>.webp`(45°·옆·135°·뒷모습 2×2칸)이다.
   로비 시안의 원본 3D 모델 24종을 앞모습 그림(`character_top/`)과 같은 각도·크기·발 위치로 렌더했다.
