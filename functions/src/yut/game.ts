@@ -3,24 +3,29 @@
 import {HttpsError} from "firebase-functions/v2/https";
 import {gameRandomInt} from "../common/transaction-random.js";
 import {
-  YutGameId, YutGameState, YutMovePreview, YutPiece, YutPlayer, YutPoolEntry, YutPrivatePlayer,
+  YutFate, YutGameId, YutGameState, YutMovePreview, YutPiece, YutPlayer, YutPoolEntry, YutPrivatePlayer,
   YutPublicState, YutResultName, YutRoll, YutTeam,
 } from "./types.js";
+import {SECOND_MS} from "../common/time.js";
 
 /** Time for one throw, one hidden choice round or one tablet move. */
-export const YUT_TURN_MS = 30000;
+export const YUT_TURN_MS = 30 * SECOND_MS;
 /** Board node 0 is the start corner; a piece that leaves it goes home. */
 export const YUT_START_NODE = 0;
-export const YUT_CENTER_NODE = 22;
 export const YUT_HOME = 29;
 
 /** 태블릿 연출(윷이 날아와 멈추고, 말이 걷는 시간)만큼 다음 제한 시간을 늘립니다. */
-export const YUT_REVEAL_MS = 5000;
-export const YUT_MOVE_ANIMATION_MS = 2000;
+export const YUT_REVEAL_MS = 5 * SECOND_MS;
+export const YUT_MOVE_ANIMATION_MS = 2 * SECOND_MS;
 /** 이 시간을 넘게 흔들거나 누르고 있으면 낙입니다. */
-export const YUT_FALL_MS = 6000;
+export const YUT_FALL_MS = 3 * SECOND_MS;
+/** 전략판의 특별한 칸: 멈추면 바로 나는 천국과, 처음부터 다시 나가는 지옥입니다. */
+export const YUT_HEAVEN_NODE = 13;
+export const YUT_HELL_NODE = 28;
+/** 천국·지옥에 멈춘 장면을 태블릿이 다 보여 줄 시간입니다. */
+export const YUT_FATE_ANIMATION_MS = 4 * SECOND_MS;
 /** 휴대폰과 서버 사이의 지연을 감안한 여유입니다. */
-const YUT_FALL_GRACE_MS = 2000;
+const YUT_FALL_GRACE_MS = 2 * SECOND_MS;
 
 /** 이만큼 말이 나면(집에 들어오면) 완주입니다. */
 export const YUT_WIN_PIECES = 2;
@@ -167,7 +172,7 @@ function assertThrower(pub: YutPublicState, uid: string): void {
   }
 }
 
-/** Classic: the phone started shaking (or pressing). Six seconds later it is 낙. */
+/** Classic: the phone started shaking (or pressing). Three seconds later it is 낙. */
 export function beginClassicThrow(game: YutGameState, uid: string, now: number): void {
   const pub = game.public;
   assertThrower(pub, uid);
@@ -368,6 +373,9 @@ export function moveYutPiece(
     }
   }
 
+  const fate = applyYutFate(pub, carried, destination);
+  const animationMs = YUT_MOVE_ANIMATION_MS + (fate ? YUT_FATE_ANIMATION_MS : 0);
+
   pub.preview = null;
   pub.pool.splice(poolIndex, 1);
   const extraThrow = captured.length > 0;
@@ -378,6 +386,7 @@ export function moveYutPiece(
     result: entry.name,
     captured,
     extraThrow,
+    ...(fate ? {fate} : {}),
     createdAt: now,
   };
   touch(game, now);
@@ -391,7 +400,7 @@ export function moveYutPiece(
     // 일반판은 1등이 나와도 이어집니다. 남은 결과는 버리고 다음 사람에게 넘깁니다.
     pub.finishOrder = [...(pub.finishOrder ?? []), ownerKey];
     const ended = finishWhenRanked(game, now);
-    if (!ended) endTurn(game, now, YUT_MOVE_ANIMATION_MS);
+    if (!ended) endTurn(game, now, animationMs);
     return {
       success: true, type: ended ? "winner" : "playerFinished",
       winnerUid: pub.winnerUid, winningTeam: pub.winningTeam,
@@ -399,8 +408,8 @@ export function moveYutPiece(
     };
   }
 
-  if (extraThrow) beginThrow(game, now, YUT_MOVE_ANIMATION_MS);
-  else enterMoving(game, now, YUT_MOVE_ANIMATION_MS);
+  if (extraThrow) beginThrow(game, now, animationMs);
+  else enterMoving(game, now, animationMs);
   return {
     success: true,
     type: "pieceMoved",
@@ -432,6 +441,19 @@ function stepsToHome(piece: YutPiece): number {
     if (advancePath(piece.path, steps).includes(YUT_HOME)) return steps;
   }
   return YUT_HOME;
+}
+
+/** 전략판에서 천국·지옥에 멈춘 말을 바로 내보내거나 처음 자리로 돌려보냅니다. */
+function applyYutFate(pub: YutPublicState, pieces: YutPiece[], destination: number): YutFate | null {
+  if (pub.gameType !== "strategy_yut") return null;
+  const heaven = destination === YUT_HEAVEN_NODE;
+  if (!heaven && destination !== YUT_HELL_NODE) return null;
+  for (const piece of pieces) {
+    piece.path = [];
+    piece.position = heaven ? YUT_HOME : -1;
+    piece.status = heaven ? "finished" : "ready";
+  }
+  return heaven ? "heaven" : "hell";
 }
 
 /** The timeout move: the first usable result on the leading piece. */

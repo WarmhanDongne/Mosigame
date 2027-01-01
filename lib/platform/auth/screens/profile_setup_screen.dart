@@ -1,4 +1,3 @@
-import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'dart:async';
 
@@ -10,9 +9,11 @@ import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/widgets/signup_terms_view.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/register_step_two.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/models/nickname_policy.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
+import 'package:project00/platform/auth/widgets/auth_text.dart';
+import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:project00/platform/profile/widgets/profile_character_sheet.dart';
 
@@ -158,60 +159,58 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         if (!didPop) unawaited(_requestBack());
       },
       child: MosiAuthScaffold(
-        showTagline: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            MosiAuthHeader(
-              title: GameLocale.select(
-                ko: '회원가입',
-                en: 'Sign up',
-                zhHans: '注册',
-                zhHant: '註冊',
-              ),
-              onBack: () => unawaited(_requestBack()),
-              steps: widget.passwordFirst ? passwordSignupSteps : signupSteps,
-              stepIndex: _consents == null ? 0 : 3,
-            ),
-            const SizedBox(height: 16),
-            if (_checkingConsent)
-              const SizedBox(height: 120)
-            else if (_consents == null)
-              // Google·Apple 가입은 이메일 단계가 없어 여기서 처음 동의를 받습니다.
-              SignupTermsView(
-                onAgreed: (consents) => unawaited(_agreeToTerms(consents)),
-              )
-            else ...[
-              RegisterStepTwo(
-                nicknameController: _nicknameController,
-                isLoading: isBusy,
-                googlePhotoURL: FirebaseBackend.auth.currentUser?.photoURL,
-                profileImageBytes: null,
-                onPickProfileImage: _pickProfileCharacter,
-                profileCharacterId: _profileCharacterId,
-                onPickProfileCharacter: (_) => _pickProfileCharacter(),
-                onCheckNickname: _completeProfile,
-                onUseAccountPhoto: null,
-              ),
-              if (_errorMessage != null) ...[
-                const SizedBox(height: 12),
-                MosiNotice(message: _errorMessage!),
-              ],
-              const SizedBox(height: 16),
-              MosiButton(
-                label: GameLocale.select(
-                  ko: '가입 완료',
-                  en: 'Finish sign-up',
-                  zhHans: '完成注册',
-                  zhHant: '完成註冊',
+        child: Builder(
+          builder: (context) {
+            final m = LobbyMetrics.of(context);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                MosiAuthHeader(
+                  title: AuthText.createTitle,
+                  onBack: () => unawaited(_requestBack()),
+                  steps: widget.passwordFirst
+                      ? passwordSignupSteps
+                      : signupSteps,
+                  stepIndex: _consents == null ? 0 : 3,
                 ),
-                height: PlatformUiDimensions.buttonHeight54,
-                expand: true,
-                loading: _isSaving,
-                onPressed: isBusy ? null : _completeProfile,
-              ),
-            ],
-          ],
+                SizedBox(height: m.px(12)),
+                if (_checkingConsent)
+                  SizedBox(height: m.px(120))
+                else if (_consents == null)
+                  // Google·Apple 가입은 이메일 단계가 없어 여기서 처음 동의를
+                  // 받습니다.
+                  SignupTermsView(
+                    onAgreed: (consents) => unawaited(_agreeToTerms(consents)),
+                  )
+                else ...<Widget>[
+                  RegisterStepTwo(
+                    nicknameController: _nicknameController,
+                    isLoading: isBusy,
+                    profileCharacterId: _profileCharacterId,
+                    onPickProfileCharacter: _pickProfileCharacter,
+                    onSubmitted: _completeProfile,
+                  ),
+                  if (_errorMessage case final message?) ...<Widget>[
+                    SizedBox(height: m.px(10)),
+                    MosiNotice(message: message),
+                  ],
+                  SizedBox(height: m.px(18)),
+                  PhonePrimaryButton(
+                    key: const Key('profile-setup-complete-button'),
+                    label: GameLocale.select(
+                      ko: '가입 완료',
+                      en: 'Finish sign-up',
+                      zhHans: '完成注册',
+                      zhHant: '完成註冊',
+                    ),
+                    busy: _isSaving,
+                    onPressed: isBusy ? null : _completeProfile,
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );

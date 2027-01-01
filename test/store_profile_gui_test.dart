@@ -51,7 +51,7 @@ void main() {
     );
     await tester.tap(find.text('설정 열기'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('모두 음소거'));
+    await tester.tap(find.text('모두 끄기'));
     await tester.pump();
     expect(sound.masterVolume, 0);
     // 공용 설정판에는 오른쪽 위 X가 없고 '계속하기'로 닫습니다.
@@ -72,10 +72,10 @@ void main() {
     ('russian_roulette', '러시안 룰렛'),
     ('eleven', '일레븐'),
     ('strategy_yut', '전략 윷놀이'),
-    // 이름을 바꿔도 ID로 표지를 찾습니다.
+    // 이름을 바꿔도 같은 창입니다.
     ('eleven', '한밤의 숫자'),
   ]) {
-    testWidgets('$name 설정에 책 커버를 게임 포스터로 표시한다', (tester) async {
+    testWidgets('$name 설정은 표지 없는 공용 창으로 열린다', (tester) async {
       tester.view.physicalSize = const Size(1194, 834);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -93,10 +93,18 @@ void main() {
         ),
       );
 
-      final cover = tester.widget<MosiGameCover>(find.byType(MosiGameCover));
-      expect(cover.gameId, id);
-      expect(cover.width, 170);
-      expect(find.text(MosiGameArt.of(id).koreanName), findsWidgets);
+      expect(find.byType(MosiGameCover), findsNothing);
+      for (final label in [
+        '설정',
+        '소리',
+        '모두 끄기',
+        '함께하는 사람',
+        '다시 시작',
+        '게임 끝내기',
+        '계속하기',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
       expect(tester.takeException(), isNull);
     });
   }

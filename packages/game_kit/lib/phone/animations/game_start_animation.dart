@@ -7,6 +7,7 @@
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/shared/animations/curve_intervals.dart';
 
 // ============================================================
@@ -93,7 +94,7 @@ class _GameStartAnimationState extends State<GameStartAnimation>
               opacity: textOpacity.clamp(0.0, 1.0),
               child: Transform.scale(
                 scale: scale,
-                child: Text(
+                child: MosiText(
                   widget.text,
                   textAlign: TextAlign.center,
                   style: TextStyle(

@@ -1,4 +1,6 @@
+import 'package:game_kit/localization/korean_josa.dart';
 import 'package:game_yut/src/theme.dart';
+import 'package:game_yut/src/view.dart';
 
 /// 윷놀이·전략 윷놀이 화면 문구입니다. 네 언어를 함께 둡니다.
 abstract final class HanokCopy {
@@ -54,19 +56,22 @@ abstract final class HanokCopy {
   static String get throwAgain =>
       yutText('한 번 더 던져요!', 'Throw again!', '再掷一次！', '再擲一次！');
   static String get throwGuide => yutText(
-    '휴대폰을 흔들다가 멈추면 던져져요',
-    'Shake your phone, then stop to throw',
-    '摇动手机，停下就会掷出',
-    '搖動手機，停下就會擲出',
+    '흔들다가 멈추면 던져져요. 3초 넘게 흔들면 낙이에요',
+    'Shake, then stop to throw. Past 3 seconds it is out',
+    '摇动后停下就会掷出。超过3秒算落',
+    '搖動後停下就會擲出。超過3秒算落',
   );
   static String get shakeOrPress =>
       yutText('흔들거나, 눌러서 던지기', 'Shake, or hold to throw', '摇动或长按来掷', '搖動或長按來擲');
-  static String get stopToThrow =>
-      yutText('멈추면 던져져요', 'Stop to throw', '停下就会掷出', '停下就會擲出');
   static String get releaseToThrow =>
       yutText('손을 떼면 던져져요', 'Let go to throw', '松手就会掷出', '鬆手就會擲出');
+  static String get nowShaking => yutText('흔드는 중', 'Shaking', '摇动中', '搖動中');
+  static String get stopInTime =>
+      yutText('3초 안에 멈춰 주세요', 'Stop within 3 seconds', '请在3秒内停下', '請在3秒內停下');
+  static String get throwNow =>
+      yutText('지금 던지세요!', 'Throw now!', '现在掷出！', '現在擲出！');
   static String get fallSoon =>
-      yutText('6초가 넘으면 낙이에요', 'Past 6 seconds it is out', '超过6秒就算落', '超過6秒就算落');
+      yutText('계속 흔들면 낙이에요', 'Keep shaking and it is out', '继续摇就算落', '繼續搖就算落');
   static String get noShake => yutText(
     '흔들기를 쓸 수 없어요. 버튼을 눌러 주세요',
     'Shaking is unavailable. Use the button',
@@ -78,18 +83,11 @@ abstract final class HanokCopy {
       yutText('태블릿을\n봐 주세요!', 'Watch\nthe tablet!', '请看\n平板！', '請看\n平板！');
   static String get outPieces => yutText('나온 말', 'Home', '到家', '到家');
   static String iAm(String name) => yutText(
-    '나는 $name${_hasFinal(name) ? '이에요' : '예요'}',
+    '나는 ${josa(name, '이에요', '예요')}',
     "I'm $name",
     '我是$name',
     '我是$name',
   );
-
-  /// 한글 이름이 받침으로 끝나는지입니다.
-  static bool _hasFinal(String name) {
-    if (name.isEmpty) return false;
-    final code = name.runes.last - 0xAC00;
-    return code >= 0 && code < 11172 && code % 28 != 0;
-  }
 
   static String withMate(String name) =>
       yutText('$name님과 한 팀이에요', 'Teamed up with $name', '和$name一队', '和$name一隊');
@@ -134,6 +132,20 @@ abstract final class HanokCopy {
   static String get goHome => yutText('나가기', 'Home', '到家', '到家');
   static String get capture => yutText('잡기', 'Catch', '吃子', '吃子');
   static String get stack => yutText('업기', 'Stack', '叠子', '疊子');
+  static String fate(YutFate fate) => switch (fate) {
+    YutFate.heaven => yutText(
+      '천국이에요!\n하늘로 올라가요',
+      'Heaven!\nStraight home',
+      '是天堂！\n直接到家',
+      '是天堂！\n直接到家',
+    ),
+    YutFate.hell => yutText(
+      '지옥이에요!\n처음으로 돌아가요',
+      'Hell!\nBack to the start',
+      '是地狱！\n回到起点',
+      '是地獄！\n回到起點',
+    ),
+  };
   static String get noPiece => yutText(
     '이 윷으로 움직일 말이 없어요',
     'No piece can use this throw',

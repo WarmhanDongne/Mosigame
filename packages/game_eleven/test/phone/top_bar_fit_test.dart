@@ -52,7 +52,9 @@ void _expectNotClipped(WidgetTester tester, String reason) {
     greaterThanOrEqualTo(ElevenNoirSpacing.statusTwoLineMinFontSize),
     reason: reason,
   );
-  final paragraph = tester.renderObject<RenderParagraph>(finder);
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: finder, matching: find.byType(RichText)),
+  );
   final box = tester.renderObject<RenderBox>(
     find.ancestor(of: finder, matching: find.byType(LayoutBuilder)).first,
   );
@@ -102,7 +104,7 @@ Future<void> _renderView(WidgetTester tester, PhoneCase fixture) async {
           onSelect: (_) {},
           onSubmit: () {},
           onExit: () {},
-          onRules: () {},
+          rules: (_) => const SizedBox(),
         ),
       ),
     ),

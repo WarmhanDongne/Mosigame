@@ -36,7 +36,7 @@ class _FoldPrompt extends StatelessWidget {
             children: [
               foldButton,
               SizedBox(height: isLandscape ? 8 : 12.h),
-              Text(
+              MosiText(
                 GameLocale.select(
                   ko: 'FOLD를 선택하면 내가 패널티를 진행합니다.\nLIAR 판정에 실패하면 이번 패널티 확률이 증가합니다',
                   en: 'Choose FOLD to take the penalty.\nA failed LIAR call increases the penalty chance.',

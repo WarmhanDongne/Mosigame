@@ -6,3 +6,5 @@ export 'package:game_yut/src/hanok/tablet.dart' show HanokTabletScreen;
 export 'package:game_yut/src/rules.dart' show YutBoard, YutResult;
 export 'package:game_yut/src/service.dart';
 export 'package:game_yut/src/session.dart';
+export 'package:game_yut/src/timing.dart' show YutTiming;
+export 'package:game_yut/src/view.dart' show YutFate;

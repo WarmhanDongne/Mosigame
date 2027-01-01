@@ -1,3 +1,7 @@
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
+import 'package:flutter/foundation.dart';
+import 'package:project00/platform/home/newgui/common/game_start_gate.dart';
+import 'package:project00/platform/home/newgui/tablet/tablet_game_start_gate.dart';
 import 'package:project00/platform/theme/game_visual_scope.dart';
 import 'dart:async';
 
@@ -29,7 +33,6 @@ import 'package:project00/platform/home/tablet/tablet_game_start.dart';
 import 'package:project00/platform/home/tablet/tablet_player_limits.dart';
 import 'package:project00/platform/home/tablet/tablet_seat_signals.dart';
 import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
-import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_seat_skin.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_return_guard.dart';
@@ -98,9 +101,7 @@ class _TabletGameLauncher {
   bool _preparingGame = false;
 
   void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    MosiAlert.show(context, message, kind: MosiAlertKind.failed);
   }
 
   void _showInsufficientPlayers(String fallbackMessage) {
@@ -568,18 +569,17 @@ class _TabletGameLauncher {
       if (await hasPendingTabletGameStart(roomCode)) return;
       if (!layoutContext.mounted || _startedGame) return;
       _cleanup?.invalidate();
-      // 화면을 닫기 전에 미리 잡아 둡니다. pop 뒤에는 이 context로 messenger를
-      // 찾을 수 없어 안내가 사라진 화면과 함께 묻힙니다.
-      final messenger = ScaffoldMessenger.of(layoutContext);
+      // 화면을 닫기 전에 미리 잡아 둡니다. pop 뒤에는 이 context로 알림을
+      // 띄울 수 없어 안내가 사라진 화면과 함께 묻힙니다.
+      final alert = MosiAlert.maybeOf(layoutContext);
       // 낡은 배치를 들고 남지 않도록 화면은 즉시 닫고, 서버 상태 복원은
       // 같은 역방향 책 전환과 겹쳐 처리합니다.
       onTransitionReturning?.call();
       unawaited(_clearSelectionAfterReturn(roomCode));
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(GameFlowCopy.seatingRosterChanged.localized)),
-        );
+      alert?.showMessage(
+        GameFlowCopy.seatingRosterChanged.localized,
+        kind: MosiAlertKind.news,
+      );
       if (!layoutContext.mounted) return;
       // maybePop은 위에 쌓인 다이얼로그만 닫아 자리 배치 화면에 갇힙니다.
       exitGameRoute(layoutContext);
@@ -594,9 +594,9 @@ class _TabletGameLauncher {
       //=======================태블릿 게임 방향 불변 조건==============================
       // 모든 태블릿 게임은 게임별 휴대폰 정책과 관계없이 항상 가로입니다.
       unawaited(AppOrientation.lockTabletGameLandscape());
-      // 자리 배치가 끝나면 게임 표지가 화면을 다 덮고 있습니다. 같은 표지를 게임
-      // 위에 얹은 채 넘어가 걷어 내므로 하나의 연출로 이어집니다.
-      final cover = _gameView(layoutContext);
+      // 자리 배치가 끝나면 시작 화면이 다 덮고 있습니다. 같은 화면을 게임 위에 얹은
+      // 채 넘어가고, 게임이 준비되면 걷어 내므로 하나의 연출로 이어집니다.
+      final skin = _seatSkin(layoutContext, templateGame);
       Widget buildGame(
         BuildContext _,
         Animation<double> _,
@@ -606,16 +606,22 @@ class _TabletGameLauncher {
         child: TabletLobbyReturnGuard(
           listenable: provider,
           isReturnedToLobby: () => isRoomReturnedToLobby(provider),
-          child: templateGame.buildTabletScreen(
-            playerLayout: completedLayout,
-            provider: provider,
+          child: TabletGameStartGate(
+            skin: skin,
+            layout: completedLayout,
             roomCode: roomCode,
+            child: templateGame.buildTabletScreen(
+              playerLayout: completedLayout,
+              provider: provider,
+              roomCode: roomCode,
+            ),
           ),
         ),
       );
       final gameRoute = GameCoverEntryPageRoute<void>(
         pageBuilder: buildGame,
-        cover: (_) => LobbyCoverArtwork(game: cover),
+        cover: (_) =>
+            skin.startLoading(completedLayout, stage: GameStartStage.opening),
       );
       Navigator.of(layoutContext).pushReplacement(gameRoute);
       // 게임 화면의 퇴장 연출까지 끝난 뒤에 게임 데이터를 정리합니다.
@@ -647,10 +653,7 @@ class _TabletGameLauncher {
           TabletSeatSignals(
             signals: provider.watchSeatSignals(roomCode),
             builder: (_, waving) => PlayerLayoutEditor(
-              skin: LobbySeatSkin(
-                game: _gameView(layoutContext),
-                waving: waving,
-              ),
+              skin: _seatSkin(layoutContext, templateGame, waving: waving),
               initialLayout: initialLayout,
               previousLayout: previousLayout,
               slotPositionsBuilder: templateGame.layoutSeatPositionsBuilder,
@@ -668,6 +671,18 @@ class _TabletGameLauncher {
           ),
     );
   }
+
+  /// 자리 배치와 그 뒤의 시작 화면이 함께 쓰는 디자인입니다.
+  LobbySeatSkin _seatSkin(
+    BuildContext context,
+    TemplateGame templateGame, {
+    ValueListenable<Set<String>>? waving,
+  }) => LobbySeatSkin(
+    game: _gameView(context),
+    waving: waving,
+    sidesBuilder: templateGame.layoutSeatPositionsBuilder,
+    people: provider,
+  );
 
   /// 자리 배치 가운데에 놓을 표지입니다.
   LobbyGameView _gameView(BuildContext context) => LobbyGameView(
@@ -693,21 +708,19 @@ class _TabletGameLauncher {
           zhHans: '无法确认大厅状态。',
           zhHant: '無法確認大廳狀態。',
         );
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          action: SnackBarAction(
-            label: GameLocale.select(
-              ko: '다시 시도',
-              en: 'Retry',
-              zhHans: '重试',
-              zhHant: '重試',
-            ),
-            onPressed: () => unawaited(_clearSelectionAfterReturn(roomCode)),
-          ),
+    MosiAlert.show(
+      context,
+      message,
+      kind: MosiAlertKind.failed,
+      action: MosiAlertAction(
+        label: GameLocale.select(
+          ko: '다시 시도',
+          en: 'Retry',
+          zhHans: '重试',
+          zhHant: '重試',
         ),
-      );
+        onPressed: () => unawaited(_clearSelectionAfterReturn(roomCode)),
+      ),
+    );
   }
 }

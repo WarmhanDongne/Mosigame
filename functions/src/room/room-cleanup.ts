@@ -9,6 +9,8 @@ import {applyRoomPresence, SessionRoom} from "./session-contract.js";
 import {CleanupSignal, cleanupDeadline} from "./cleanup-signal.js";
 import {unprojectedLosses} from "./current-presence.js";
 import {RecoveryRoom, registerRecoveryFailure} from "../game-interruption/recovery-state.js";
+import {DATABASE_REGION, FUNCTIONS_REGION} from "../common/regions.js";
+import {MINUTE_MS} from "../common/time.js";
 
 export interface CleanupRoom extends RoomAllocation {
   controllerPresence?: {connected?: boolean; lastSeen?: number}; retainUntil?: number; cleanupAt?: number;
@@ -50,7 +52,7 @@ async function enqueue(code: string, room: CleanupRoom): Promise<void> {
 
 /** Re-read the current allocation: a late event can never enqueue a prior generation. */
 export const syncRoomCleanupQueue = onValueWritten({ref: "/rooms/{roomCode}/cleanupSignal",
-  region: "asia-southeast1", retry: true}, async (event) => {
+  region: DATABASE_REGION, retry: true}, async (event) => {
   const signal = (await getDatabase().ref(`rooms/${event.params.roomCode}/cleanupSignal`).get()).val() as CleanupSignal | null;
   if (!signal) return;
   if (typeof signal.nextCheckAt !== "number") {
@@ -102,7 +104,7 @@ export async function reconcileTerminal(code: string, room: CleanupRoom): Promis
 }
 
 /** Indexed due work and a persistent key scan prevent terminal prefixes from starving live rooms. */
-export const cleanupStaleRealtimeRooms = onSchedule({region: "asia-northeast3",
+export const cleanupStaleRealtimeRooms = onSchedule({region: FUNCTIONS_REGION,
   schedule: "every 5 minutes", timeZone: "Asia/Seoul"}, async () => {
   const database = getDatabase();
   const now = Date.now();
@@ -172,7 +174,7 @@ export const cleanupStaleRealtimeRooms = onSchedule({region: "asia-northeast3",
         return sameCleanupTarget(raw, job) && (raw!.signalRevision ?? 0) === (job.signalRevision ?? 0) &&
           raw!.nextCheckAt === job.nextCheckAt && raw!.failures === job.failures ?
           {...raw, failures: (raw!.failures ?? 0) + 1,
-            nextCheckAt: now + Math.min(30, 2 ** Math.min(raw!.failures ?? 0, 5)) * 60000} : undefined;
+            nextCheckAt: now + Math.min(30, 2 ** Math.min(raw!.failures ?? 0, 5)) * MINUTE_MS} : undefined;
       });
     }
   }

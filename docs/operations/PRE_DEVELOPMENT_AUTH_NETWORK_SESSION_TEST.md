@@ -1493,7 +1493,7 @@ production RTDB 관찰이 필요하면 [Firebase MCP 절차](FIREBASE_MCP.md)의
 
 ## 참조
 
-- [Engineering Contract](../engineering/ENGINEERING_CONTRACT.md)
+- [`AGENTS.md`](../../AGENTS.md)
 - [Architecture Reference](../engineering/ARCHITECTURE.md)
 - [로그인·네트워크·세션 사용자 안내](USER_AUTH_NETWORK_SESSION_GUIDE.md)
 - [Auth/Network/Session 기술 참조](AUTH_NETWORK_SESSION_TECHNICAL_REFERENCE.md)

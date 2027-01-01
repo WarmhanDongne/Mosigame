@@ -130,8 +130,6 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
   /// 초기화 버튼이 꺼졌다 켜지지 않게 합니다.
   bool get isSelectingGame => _gameSelectionPending != null;
   final Set<String> _removingPlayerUids = <String>{};
-  bool get isRemovingAnyPlayer => _removingPlayerUids.isNotEmpty;
-  bool isRemovingPlayer(String uid) => _removingPlayerUids.contains(uid);
   bool get isInRoom => roomCode != null; // 사용자가 Room 안인지 판단하는 기준 변수.
 
   /// 현재 앱이 사용자 입력을 받을 수 있는 foreground 상태입니다.
@@ -173,15 +171,6 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
   /// 사용자에게 보여야 합니다. 휴대폰 자체가 오프라인이면 캐시된 lastSeen도
   /// 함께 늙으므로, 그 값을 태블릿 장애로 표시하면 원인을 거꾸로 안내합니다.
   bool get isServerConnected => _isServerConnected;
-
-  /// 이 기기 참가자의 캐릭터 ID입니다. 연결 끊김 장면에 내 얼굴을 그릴 때 씁니다.
-  String? get currentCharacterId {
-    final uid = _currentUid();
-    for (final player in players) {
-      if (player.uid == uid) return player.characterId;
-    }
-    return _joinedCharacterId;
-  }
 
   /// 퇴장 요청이 진행 중입니다. 나가기 버튼 비활성화와 중복 탭 판정에 씁니다.
   @override
@@ -475,6 +464,9 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
   Stream<String?> watchGameStatus(String code) =>
       _service.watchGameStatus(code.trim().toUpperCase());
 
+  Future<String?> readFinishReason(String code) =>
+      _service.readFinishReason(code.trim().toUpperCase());
+
   Stream<Map<String, int>> watchSeatSignals(String code) =>
       _service.watchSeatSignals(code.trim().toUpperCase());
 
@@ -518,41 +510,6 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
             _handleSubscriptionError(error);
           },
         );
-  }
-
-  void stopRoomPreview() {
-    if (roomCode != null) return;
-    _previewRoomCode = null;
-    playerSubscription?.cancel();
-    _roomPreviewExpiryTimer?.cancel();
-    _roomPreviewExpiryTimer = null;
-    playerSubscription = null;
-    roomPreviewReady = false;
-    players = [];
-    notifyListeners();
-  }
-
-  /// 서버 판정과 같은 시점의 참가자 미리보기를 다시 받아옵니다.
-  ///
-  /// 다른 휴대폰이 거의 동시에 캐릭터를 확정하면 기존 스트림 화면과 참가
-  /// transaction 사이에 짧은 차이가 생길 수 있습니다. 이때 방 검증이 서버의
-  /// projection을 다시 만든 뒤 한 번 읽어 화면과 최종 판정을 맞춥니다.
-  Future<bool> refreshRoomPreview(String rawRoomCode) async {
-    if (roomCode != null) return false;
-    final code = rawRoomCode.trim().toUpperCase();
-    _previewRoomCode = code;
-    try {
-      await _service.validateRoomJoin(code);
-      final value = await _service.getRoomJoinPreview(code);
-      if (roomCode != null) return false;
-      players = value;
-      roomPreviewReady = true;
-      _scheduleRoomPreviewExpiry();
-      notifyListeners();
-      return true;
-    } catch (_) {
-      return false;
-    }
   }
 
   void _scheduleRoomPreviewExpiry() {
@@ -693,7 +650,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
     try {
       await _service
           .heartbeatController(code)
-          .timeout(const Duration(seconds: 8));
+          .timeout(FirebaseBackend.requestTimeout);
       _controllerHeartbeatFailures = 0;
       _controllerHeartbeatRecoveryStarted = false;
     } catch (error) {
@@ -1008,7 +965,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
       await (isController
               ? _service.heartbeatController(code)
               : _service.heartbeatPlayer(code))
-          .timeout(const Duration(seconds: 8));
+          .timeout(FirebaseBackend.requestTimeout);
       valid = true;
     } catch (_) {
       // 아래에서 전체 복구로 넘깁니다.
@@ -1414,11 +1371,13 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
 
     try {
       final identity = await _service.roomIdentity(expectedRoomCode);
-      final games = await _gameService.fetchGroupGames(
-        activeUids,
-        roomCode: expectedRoomCode,
-        roomInstanceId: identity.roomInstanceId,
-      );
+      final games = await _gameService
+          .fetchGroupGames(
+            activeUids,
+            roomCode: expectedRoomCode,
+            roomInstanceId: identity.roomInstanceId,
+          )
+          .timeout(const Duration(seconds: 12));
       if (_isDisposed ||
           _currentUid() != uid ||
           roomCode != expectedRoomCode ||
@@ -1436,8 +1395,9 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
           requestId != _groupGamesRequestId) {
         return;
       }
-      // A bounded failure waits for explicit retry or a changed membership.
-      groupGames = [];
+      // 이미 보이던 목록은 지우지 않습니다. 서버가 한 번 답하지 않았다고 로비가
+      // 비지 않게 하고, 시작할 수 있는지는 서버가 다시 확인합니다.
+      if (roomCode != _groupGamesRoomCode) groupGames = [];
       groupGamesLoadStatus = RoomDataLoadStatus.failure;
       groupGamesError = '게임 목록을 불러오지 못했습니다.';
       notifyListeners();
@@ -1751,7 +1711,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
     try {
       final exists = await _service
           .roomExists(expectedRoomCode)
-          .timeout(const Duration(seconds: 8));
+          .timeout(FirebaseBackend.requestTimeout);
       if (_isDisposed ||
           roomCode != expectedRoomCode ||
           _sessionEpoch != sessionEpoch ||
@@ -1795,7 +1755,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
       final results = await Future.wait<bool>([
         _service.roomExists(expectedRoomCode),
         _service.hasActivePlayerNode(expectedRoomCode),
-      ]).timeout(const Duration(seconds: 8));
+      ]).timeout(FirebaseBackend.requestTimeout);
       final roomStillExists = results[0];
       final playerStillExists = results[1];
       if (checkId != _playerRemovalCheckId ||
@@ -2428,7 +2388,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
           nickname: nickname,
           characterId: characterId,
         )
-        .timeout(const Duration(seconds: 8));
+        .timeout(FirebaseBackend.requestTimeout);
   }
 
   /// 썸네일·설명 같은 화면용 Firestore 정보는 게임 시작 신호와 분리해 불러옵니다.
@@ -2578,32 +2538,6 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
             'reason': lastCommandErrorReason,
           },
         ),
-      );
-    }
-    return result ?? false;
-  }
-
-  Future<bool> updateJoinedPlayerProfile(
-    String nickname, {
-    required String characterId,
-  }) async {
-    final code = roomCode;
-    if (code == null) return false;
-    final result = await _runCommand<bool>(() async {
-      await _service.updateRoomPlayerProfile(
-        code,
-        nickname,
-        characterId: characterId,
-      );
-      return true;
-    });
-    if (result == true) {
-      _joinedNickname = nickname;
-      _joinedCharacterId = characterId;
-      await _persistPlayerSession(
-        roomCode: code,
-        nickname: nickname,
-        characterId: characterId,
       );
     }
     return result ?? false;

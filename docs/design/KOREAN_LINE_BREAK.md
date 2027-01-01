@@ -18,11 +18,13 @@
 - 확인할 때 "마지막 줄에 한두 글자만 남았는지", "단어 중간이 끊겼는지"를 꼭 봅니다.
 
 ## 코드에 적용할 때 (Flutter)
-- 1~2줄짜리 짧은 안내·제목: `MosiBalancedText`(game_kit/mosi_ui) 사용.
-  공백 단위로 균형 있게 나누고, 안 되면 글자 크기를 조금 줄입니다.
-- 여러 줄 본문(약관, 룰북 설명 등): 단어 안 글자 사이에 `⁠`(WORD JOINER)를 넣어
-  Flutter가 단어 중간에서 끊지 못하게 합니다.
-  예: `game_kit/lib/rulebook/game_rule_summary.dart`의 `_keepRuleWordsTogether`.
-  → 공용 헬퍼로 빼서 같은 방식을 쓰는 것을 권장합니다.
+- **화면의 글은 모두 `MosiText`(game_kit/mosi_ui)로 씁니다.** `Text`를 그대로 쓰지 않습니다.
+  - 띄어쓴 곳에서만 줄을 바꿉니다(단어 안 글자 사이에 보이지 않는 이음표 U+2060을 넣습니다).
+  - 다섯 글자 이하의 마지막 단어는 앞 단어와 함께 내려갑니다. "있어요", "요."만 남지 않습니다.
+  - 여러 줄이면 줄 길이를 비슷하게 맞춥니다(2~6줄). 줄 수·글자 크기·차지하는 자리는 그대로입니다.
+  - 찾기·읽어 주기는 원래 글을 쓰고, 자간이 있어도 글의 폭이 달라지지 않습니다.
+  - 띄어쓰지 않는 중국어와 영어는 그대로입니다.
+  - `test/word_wrap_rule_test.dart`가 `Text`를 그대로 쓴 곳을 찾아 실패로 알립니다.
+- 1~2줄짜리 제목처럼 줄 길이까지 맞추고 싶으면 `MosiBalancedText`를 씁니다.
 - 버튼·칩 라벨: `maxLines: 1` + `softWrap: false`, 부족하면 `FittedBox(fit: BoxFit.scaleDown)`.
-- 새 문구를 넣으면 `test/lobby_text_fit_test.dart` 같은 글자 맞춤 테스트로 작은 화면에서도 확인합니다.
+- 새 문구를 넣으면 `packages/game_kit/test/overflow_sweep_test.dart` 같은 넘침 검사로 작은 화면에서도 확인합니다.

@@ -1,0 +1,673 @@
+{
+  "lib/game_assets/game_asset_prepare.dart": {
+    "font-size": 2,
+    "radius": 3
+  },
+  "lib/platform/auth/screens/register_screen.dart": {
+    "duration": 1
+  },
+  "lib/platform/auth/services/onboarding_service.dart": {
+    "duration": 3
+  },
+  "lib/platform/auth/widgets/auth_design.dart": {
+    "radius": 1,
+    "duration": 1
+  },
+  "lib/platform/auth/widgets/auth_stage.dart": {
+    "duration": 1
+  },
+  "lib/platform/auth/widgets/first_launch_guide.dart": {
+    "duration": 1
+  },
+  "lib/platform/home/collection/firebase_lobby_collection_gateway.dart": {
+    "duration": 1
+  },
+  "lib/platform/home/collection/lobby_collection_controller.dart": {
+    "duration": 1
+  },
+  "lib/platform/home/collection/play_settlement_watcher.dart": {
+    "duration": 1
+  },
+  "lib/platform/home/gamelist/provider/game_list_provider.dart": {
+    "duration": 1
+  },
+  "lib/platform/home/home.dart": {
+    "color": 1,
+    "radius": 1
+  },
+  "lib/platform/home/newgui/common/lobby_party.dart": {
+    "radius": 1
+  },
+  "lib/platform/home/newgui/phone/parts/phone_challenge_sheet.dart": {
+    "font-size": 1
+  },
+  "lib/platform/home/newgui/phone/parts/phone_consent_sheet.dart": {
+    "font-size": 1
+  },
+  "lib/platform/home/newgui/phone/parts/phone_lobby_steps.dart": {
+    "duration": 2
+  },
+  "lib/platform/home/newgui/phone/parts/phone_room_steps.dart": {
+    "duration": 1
+  },
+  "lib/platform/home/newgui/phone/parts/phone_store_sheet.dart": {
+    "font-size": 2
+  },
+  "lib/platform/home/newgui/phone/phone_birthday_screen.dart": {
+    "duration": 1
+  },
+  "lib/platform/home/newgui/phone/phone_settle_view.dart": {
+    "duration": 1
+  },
+  "lib/platform/home/newgui/tablet/parts/tablet_game_start_loading.dart": {
+    "font-size": 2
+  },
+  "lib/platform/home/newgui/tablet/parts/tablet_lobby_join_layer.dart": {
+    "font-size": 2
+  },
+  "lib/platform/home/newgui/tablet/parts/tablet_lobby_pay_layer.dart": {
+    "font-size": 6,
+    "duration": 1
+  },
+  "lib/platform/home/newgui/tablet/parts/tablet_lobby_store_layers.dart": {
+    "font-size": 2
+  },
+  "lib/platform/home/newgui/tablet/parts/tablet_lobby_top_bar.dart": {
+    "font-size": 1
+  },
+  "lib/platform/home/newgui/tablet/tablet_lobby_connector.dart": {
+    "duration": 2
+  },
+  "lib/platform/home/newgui/tablet/tablet_lobby_controller.dart": {
+    "duration": 1
+  },
+  "lib/platform/home/newgui/tablet/tablet_lobby_prototype.dart": {
+    "duration": 3
+  },
+  "lib/platform/home/phone/screens/phone_room_waiting.dart": {
+    "radius": 7,
+    "duration": 6
+  },
+  "lib/platform/home/phone/widgets/phone_flow_transition.dart": {
+    "duration": 1
+  },
+  "lib/platform/home/phone/widgets/phone_game_kick_notice.dart": {
+    "color": 1,
+    "radius": 10,
+    "duration": 4
+  },
+  "lib/platform/home/phone/widgets/phone_room_leave_transition.dart": {
+    "radius": 5,
+    "duration": 1
+  },
+  "lib/platform/home/phone/widgets/session_return_prompt.dart": {
+    "color": 1,
+    "radius": 1,
+    "duration": 1
+  },
+  "lib/platform/home/room/providers/room_provider.dart": {
+    "duration": 9
+  },
+  "lib/platform/home/room/services/room_service.dart": {
+    "duration": 3
+  },
+  "lib/platform/home/room/services/room_view_service.dart": {
+    "duration": 1
+  },
+  "lib/platform/home/tablet/book_open_route.dart": {
+    "radius": 3
+  },
+  "lib/platform/home/tablet/screens/tablet_home.dart": {
+    "duration": 2
+  },
+  "lib/platform/home/tablet/tablet_lobby_keeper.dart": {
+    "duration": 5
+  },
+  "lib/platform/home/tablet/widgets/tablet_lobby_return_guard.dart": {
+    "color": 2,
+    "font-size": 1
+  },
+  "lib/platform/notifications/push_notification_host.dart": {
+    "duration": 1
+  },
+  "lib/platform/profile/providers/profile_update_controller.dart": {
+    "duration": 6
+  },
+  "lib/platform/profile/widgets/profile_character_sheet.dart": {
+    "radius": 4
+  },
+  "lib/platform/startup/startup_intro_painter.dart": {
+    "font-size": 1
+  },
+  "lib/platform/startup/startup_splash.dart": {
+    "radius": 1
+  },
+  "lib/platform/widgets/app_startup_surface.dart": {
+    "color": 1
+  },
+  "lib/platform/widgets/platform_components.dart": {
+    "radius": 1
+  },
+  "packages/game_eleven/lib/phone/noir_view.dart": {
+    "radius": 1
+  },
+  "packages/game_eleven/lib/phone/widgets/tile_rack.dart": {
+    "radius": 1
+  },
+  "packages/game_eleven/lib/tablet/widgets/noir_board.dart": {
+    "radius": 5
+  },
+  "packages/game_eleven/lib/tutorial/quick_tutorial.dart": {
+    "color": 4,
+    "radius": 2
+  },
+  "packages/game_eleven/lib/tutorial/tutorial.dart": {
+    "color": 4,
+    "font-size": 1,
+    "radius": 1,
+    "duration": 3
+  },
+  "packages/game_final_call/lib/phone/phone_board.dart": {
+    "color": 2
+  },
+  "packages/game_final_call/lib/phone/screens/game_screen.dart": {
+    "radius": 3,
+    "duration": 5
+  },
+  "packages/game_final_call/lib/phone/src/board_state.dart": {
+    "color": 2,
+    "duration": 1
+  },
+  "packages/game_final_call/lib/phone/widgets/four_card_call_splash.dart": {
+    "color": 1,
+    "duration": 1
+  },
+  "packages/game_final_call/lib/phone/widgets/game_actions.dart": {
+    "color": 6,
+    "font-size": 2,
+    "radius": 2,
+    "duration": 7
+  },
+  "packages/game_final_call/lib/phone/widgets/hand_card_stack.dart": {
+    "color": 2,
+    "font-size": 2,
+    "radius": 3,
+    "duration": 10
+  },
+  "packages/game_final_call/lib/phone/widgets/me_column.dart": {
+    "color": 4,
+    "duration": 3
+  },
+  "packages/game_final_call/lib/phone/widgets/score_bar.dart": {
+    "color": 5,
+    "radius": 2,
+    "duration": 3
+  },
+  "packages/game_final_call/lib/phone/widgets/timeout_alarm.dart": {
+    "duration": 1
+  },
+  "packages/game_final_call/lib/phone/widgets/top_bar.dart": {
+    "color": 2
+  },
+  "packages/game_final_call/lib/shared/widgets/card_view.dart": {
+    "color": 1,
+    "radius": 3,
+    "duration": 1
+  },
+  "packages/game_final_call/lib/shared/widgets/party_pop.dart": {
+    "color": 5,
+    "radius": 1,
+    "duration": 1
+  },
+  "packages/game_final_call/lib/shared/widgets/rule_summary.dart": {
+    "radius": 1
+  },
+  "packages/game_final_call/lib/tablet/show/show_stage.dart": {
+    "color": 16,
+    "radius": 6,
+    "duration": 3
+  },
+  "packages/game_final_call/lib/tablet/src/board_state.dart": {
+    "color": 1,
+    "font-size": 1
+  },
+  "packages/game_final_call/lib/tutorial/quick_tutorial.dart": {
+    "color": 6,
+    "font-size": 1,
+    "radius": 10,
+    "duration": 2
+  },
+  "packages/game_heavy_thirteen/lib/phone/phone_board.dart": {
+    "color": 2,
+    "radius": 1,
+    "duration": 1
+  },
+  "packages/game_heavy_thirteen/lib/phone/widgets/action_button.dart": {
+    "color": 1,
+    "radius": 1,
+    "duration": 1
+  },
+  "packages/game_heavy_thirteen/lib/phone/widgets/pick_view.dart": {
+    "color": 1,
+    "radius": 1,
+    "duration": 2
+  },
+  "packages/game_heavy_thirteen/lib/phone/widgets/place_view.dart": {
+    "color": 1
+  },
+  "packages/game_heavy_thirteen/lib/phone/widgets/porter_cards.dart": {
+    "color": 5,
+    "radius": 2,
+    "duration": 3
+  },
+  "packages/game_heavy_thirteen/lib/phone/widgets/watch_view.dart": {
+    "color": 1,
+    "radius": 1
+  },
+  "packages/game_heavy_thirteen/lib/shared/models/game_state.dart": {
+    "duration": 1
+  },
+  "packages/game_heavy_thirteen/lib/shared/widgets/piece_view.dart": {
+    "color": 1
+  },
+  "packages/game_heavy_thirteen/lib/tablet/src/sea_director.dart": {
+    "duration": 1
+  },
+  "packages/game_heavy_thirteen/lib/tablet/widgets/sea_labels.dart": {
+    "color": 5,
+    "radius": 5,
+    "duration": 5
+  },
+  "packages/game_heavy_thirteen/lib/tablet/widgets/sea_painter.dart": {
+    "color": 7
+  },
+  "packages/game_kit/lib/core/update/shorebird_patch_screen.dart": {
+    "duration": 1
+  },
+  "packages/game_kit/lib/game_flow/game_announcement.dart": {
+    "duration": 4
+  },
+  "packages/game_kit/lib/game_flow/game_flow_config.dart": {
+    "duration": 1
+  },
+  "packages/game_kit/lib/game_flow/phone_game_shell.dart": {
+    "color": 3,
+    "font-size": 1
+  },
+  "packages/game_kit/lib/mosi_ui/mosi_alert.dart": {
+    "duration": 1
+  },
+  "packages/game_kit/lib/mosi_ui/mosi_connection_alert.dart": {
+    "duration": 2
+  },
+  "packages/game_kit/lib/penalty/roulette.dart": {
+    "color": 27,
+    "font-size": 2,
+    "radius": 1,
+    "duration": 2
+  },
+  "packages/game_kit/lib/phone/animations/card_receive_animation.dart": {
+    "color": 6,
+    "font-size": 1,
+    "radius": 1,
+    "duration": 3
+  },
+  "packages/game_kit/lib/phone/animations/game_entry_unroll.dart": {
+    "color": 1
+  },
+  "packages/game_kit/lib/phone/animations/game_start_animation.dart": {
+    "color": 2,
+    "font-size": 1,
+    "duration": 1
+  },
+  "packages/game_kit/lib/phone/widgets/game_action_tour.dart": {
+    "color": 4,
+    "duration": 4
+  },
+  "packages/game_kit/lib/phone/widgets/game_menu.dart": {
+    "radius": 1,
+    "duration": 1
+  },
+  "packages/game_kit/lib/phone/widgets/result_dialog.dart": {
+    "color": 5
+  },
+  "packages/game_kit/lib/phone/widgets/ripple_dialog.dart": {
+    "color": 1
+  },
+  "packages/game_kit/lib/phone/widgets/rotate_hint.dart": {
+    "color": 4,
+    "font-size": 2,
+    "radius": 3,
+    "duration": 1
+  },
+  "packages/game_kit/lib/phone/widgets/show_canvas.dart": {
+    "duration": 1
+  },
+  "packages/game_kit/lib/phone/widgets/show_header.dart": {
+    "color": 3,
+    "radius": 1,
+    "duration": 3
+  },
+  "packages/game_kit/lib/player_layouts/widgets/player_layout_editor.dart": {
+    "color": 2,
+    "font-size": 3,
+    "radius": 6,
+    "duration": 3
+  },
+  "packages/game_kit/lib/recovery/providers/game_session_controller.dart": {
+    "duration": 2
+  },
+  "packages/game_kit/lib/recovery/services/callable_retry_policy.dart": {
+    "duration": 3
+  },
+  "packages/game_kit/lib/recovery/services/game_command_batch.dart": {
+    "duration": 1
+  },
+  "packages/game_kit/lib/recovery/services/game_progress_command.dart": {
+    "duration": 1
+  },
+  "packages/game_kit/lib/recovery/services/room_recovery_batch.dart": {
+    "duration": 5
+  },
+  "packages/game_kit/lib/recovery/widgets/app_network_guard.dart": {
+    "duration": 2
+  },
+  "packages/game_kit/lib/recovery/widgets/connection_notice_host.dart": {
+    "duration": 2
+  },
+  "packages/game_kit/lib/recovery/widgets/game_connection_led.dart": {
+    "color": 7
+  },
+  "packages/game_kit/lib/recovery/widgets/game_interruption_layer.dart": {
+    "color": 4,
+    "radius": 4,
+    "duration": 1
+  },
+  "packages/game_kit/lib/recovery/widgets/game_reconnect_screen.dart": {
+    "color": 1
+  },
+  "packages/game_kit/lib/recovery/widgets/game_recovery_layer.dart": {
+    "duration": 1
+  },
+  "packages/game_kit/lib/rulebook/game_rule_summary.dart": {
+    "color": 1,
+    "font-size": 7,
+    "radius": 3
+  },
+  "packages/game_kit/lib/shared/animations/fade_hold_fade.dart": {
+    "duration": 1
+  },
+  "packages/game_kit/lib/shared/animations/mat_unroll_animation.dart": {
+    "color": 4,
+    "radius": 1
+  },
+  "packages/game_kit/lib/shared/widgets/game_announcement_layer.dart": {
+    "color": 7,
+    "font-size": 2
+  },
+  "packages/game_kit/lib/shared/widgets/game_card_face.dart": {
+    "color": 1
+  },
+  "packages/game_kit/lib/shared/widgets/short_handed_notice.dart": {
+    "color": 5,
+    "font-size": 1,
+    "radius": 1,
+    "duration": 4
+  },
+  "packages/game_kit/lib/shared/widgets/time_up_warning.dart": {
+    "color": 2
+  },
+  "packages/game_kit/lib/sound/game_background_music.dart": {
+    "duration": 1
+  },
+  "packages/game_kit/lib/sound/providers/sound_provider.dart": {
+    "duration": 1
+  },
+  "packages/game_kit/lib/sound/services/sound_service.dart": {
+    "duration": 1
+  },
+  "packages/game_kit/lib/tablet/animations/card_deal_animation.dart": {
+    "color": 1,
+    "duration": 1
+  },
+  "packages/game_kit/lib/tablet/animations/deck_showcase_shuffle_animation.dart": {
+    "color": 1,
+    "font-size": 1
+  },
+  "packages/game_kit/lib/tablet/widgets/game_menu.dart": {
+    "radius": 3,
+    "duration": 1
+  },
+  "packages/game_kit/lib/tablet/widgets/game_settings_dialog.dart": {
+    "font-size": 3,
+    "radius": 4
+  },
+  "packages/game_kit/lib/tablet/widgets/game_setup_back_button.dart": {
+    "radius": 1
+  },
+  "packages/game_kit/lib/tablet/widgets/show_menu.dart": {
+    "color": 4,
+    "radius": 1,
+    "duration": 2
+  },
+  "packages/game_kit/lib/tutorial/game_tutorial.dart": {
+    "color": 32,
+    "font-size": 26,
+    "radius": 19,
+    "duration": 24
+  },
+  "packages/game_kit/lib/tutorial/tutorial_session.dart": {
+    "duration": 1
+  },
+  "packages/game_liars_poker/lib/phone/screens/game_screen.dart": {
+    "color": 4,
+    "font-size": 1,
+    "duration": 5
+  },
+  "packages/game_liars_poker/lib/phone/screens/game_screen/supporting_view.dart": {
+    "color": 2
+  },
+  "packages/game_liars_poker/lib/phone/src/board_state.dart": {
+    "color": 4,
+    "font-size": 1,
+    "duration": 1
+  },
+  "packages/game_liars_poker/lib/phone/widgets/hand_card_stack.dart": {
+    "color": 4,
+    "font-size": 1,
+    "radius": 1,
+    "duration": 5
+  },
+  "packages/game_liars_poker/lib/phone/widgets/my_profile_plate.dart": {
+    "radius": 1
+  },
+  "packages/game_liars_poker/lib/phone/widgets/penalty_status.dart": {
+    "color": 8,
+    "font-size": 2,
+    "radius": 1,
+    "duration": 4
+  },
+  "packages/game_liars_poker/lib/phone/widgets/spectator.dart": {
+    "color": 11,
+    "font-size": 6,
+    "radius": 3
+  },
+  "packages/game_liars_poker/lib/phone/widgets/timeout_notice.dart": {
+    "color": 3,
+    "font-size": 2,
+    "duration": 1
+  },
+  "packages/game_liars_poker/lib/phone/widgets/truth_count_hint.dart": {
+    "font-size": 2,
+    "radius": 1,
+    "duration": 1
+  },
+  "packages/game_liars_poker/lib/phone/widgets/turn_action_switcher.dart": {
+    "color": 2
+  },
+  "packages/game_liars_poker/lib/phone/widgets/turn_timer.dart": {
+    "color": 8,
+    "font-size": 1,
+    "radius": 1,
+    "duration": 3
+  },
+  "packages/game_liars_poker/lib/shared/providers/game_controller.dart": {
+    "duration": 4
+  },
+  "packages/game_liars_poker/lib/shared/widgets/card_face_view.dart": {
+    "color": 3
+  },
+  "packages/game_liars_poker/lib/shared/widgets/pressable_button.dart": {
+    "color": 19
+  },
+  "packages/game_liars_poker/lib/shared/widgets/rule_summary.dart": {
+    "color": 2
+  },
+  "packages/game_liars_poker/lib/shared/widgets/wood_table_background.dart": {
+    "color": 4
+  },
+  "packages/game_liars_poker/lib/tablet/animations/card_play_animation.dart": {
+    "duration": 3
+  },
+  "packages/game_liars_poker/lib/tablet/animations/round_start_reveal.dart": {
+    "color": 11,
+    "font-size": 1,
+    "radius": 1,
+    "duration": 3
+  },
+  "packages/game_liars_poker/lib/tablet/animations/truth_lie_shuffle_animation.dart": {
+    "color": 1
+  },
+  "packages/game_liars_poker/lib/tablet/screens/game_layer.dart": {
+    "duration": 1
+  },
+  "packages/game_liars_poker/lib/tablet/src/board_state.dart": {
+    "color": 6,
+    "font-size": 2,
+    "duration": 1
+  },
+  "packages/game_liars_poker/lib/tablet/widgets/result.dart": {
+    "font-size": 4,
+    "radius": 2
+  },
+  "packages/game_liars_poker/lib/tutorial/liars_quick_tutorial.dart": {
+    "color": 7,
+    "font-size": 3,
+    "radius": 9,
+    "duration": 1
+  },
+  "packages/game_liars_poker/lib/tutorial/liars_tutorial.dart": {
+    "color": 8,
+    "radius": 8,
+    "duration": 27
+  },
+  "packages/game_mafia/lib/phone/phone_board.dart": {
+    "color": 1,
+    "duration": 1
+  },
+  "packages/game_mafia/lib/phone/widgets/board_parts.dart": {
+    "color": 25,
+    "radius": 2,
+    "duration": 2
+  },
+  "packages/game_mafia/lib/phone/widgets/day_view.dart": {
+    "color": 10,
+    "duration": 4
+  },
+  "packages/game_mafia/lib/phone/widgets/night_props.dart": {
+    "color": 30,
+    "radius": 2,
+    "duration": 2
+  },
+  "packages/game_mafia/lib/phone/widgets/night_view.dart": {
+    "color": 4
+  },
+  "packages/game_mafia/lib/phone/widgets/quiz_view.dart": {
+    "color": 13,
+    "radius": 2,
+    "duration": 3
+  },
+  "packages/game_mafia/lib/phone/widgets/result_view.dart": {
+    "color": 10,
+    "radius": 1,
+    "duration": 2
+  },
+  "packages/game_mafia/lib/phone/widgets/role_scene.dart": {
+    "color": 18,
+    "radius": 3
+  },
+  "packages/game_mafia/lib/shared/widgets/rule_summary.dart": {
+    "color": 3
+  },
+  "packages/game_mafia/lib/tablet/src/room_director.dart": {
+    "duration": 1
+  },
+  "packages/game_mafia/lib/tablet/src/room_world.dart": {
+    "color": 2
+  },
+  "packages/game_mafia/lib/tablet/tablet_board.dart": {
+    "color": 1,
+    "duration": 1
+  },
+  "packages/game_mafia/lib/tablet/widgets/room_labels.dart": {
+    "color": 8,
+    "radius": 2,
+    "duration": 4
+  },
+  "packages/game_mafia/lib/tablet/widgets/room_painter.dart": {
+    "color": 16
+  },
+  "packages/game_russian_roulette/lib/src/rule_summary.dart": {
+    "color": 2,
+    "radius": 1
+  },
+  "packages/game_russian_roulette/lib/src/show_phone.dart": {
+    "color": 6,
+    "radius": 3,
+    "duration": 7
+  },
+  "packages/game_russian_roulette/lib/src/show_stage.dart": {
+    "color": 8,
+    "duration": 1
+  },
+  "packages/game_russian_roulette/lib/src/stage.dart": {
+    "color": 4
+  },
+  "packages/game_russian_roulette/lib/src/tablet.dart": {
+    "color": 3,
+    "radius": 1,
+    "duration": 2
+  },
+  "packages/game_russian_roulette/lib/src/tutorial.dart": {
+    "color": 2,
+    "duration": 1
+  },
+  "packages/game_russian_roulette/lib/src/widgets.dart": {
+    "color": 3,
+    "radius": 1
+  },
+  "packages/game_yut/lib/src/hanok/cup.dart": {
+    "duration": 1
+  },
+  "packages/game_yut/lib/src/hanok/parts.dart": {
+    "color": 1,
+    "radius": 1,
+    "duration": 2
+  },
+  "packages/game_yut/lib/src/hanok/phone.dart": {
+    "color": 7,
+    "font-size": 1,
+    "radius": 3,
+    "duration": 2
+  },
+  "packages/game_yut/lib/src/hanok/render.dart": {
+    "color": 1
+  },
+  "packages/game_yut/lib/src/hanok/tablet.dart": {
+    "color": 1,
+    "font-size": 2
+  },
+  "packages/game_yut/lib/src/hanok/yard.dart": {
+    "color": 4
+  }
+}

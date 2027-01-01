@@ -45,14 +45,13 @@
 | UI | Preview | 명령 |
 | --- | --- | --- |
 | 공용 버튼·패널 | [platform_controls_theme_preview.dart](../../lib/preview/platform_controls_theme_preview.dart) | `flutter run -t lib/preview/platform_controls_theme_preview.dart` |
-| 로그인 공용 UI | [platform_auth_theme_preview.dart](../../lib/preview/platform_auth_theme_preview.dart) | `flutter run -t lib/preview/platform_auth_theme_preview.dart` |
+| 로그인·회원가입 | [login_preview.dart](../../lib/preview/login_preview.dart) | `flutter run -t lib/preview/login_preview.dart` |
 | 첫 실행 안내 | [platform_first_launch_theme_preview.dart](../../lib/preview/platform_first_launch_theme_preview.dart) | `flutter run -t lib/preview/platform_first_launch_theme_preview.dart` |
 | 공지·점검 | [platform_announcement_theme_preview.dart](../../lib/preview/platform_announcement_theme_preview.dart) | `flutter run -t lib/preview/platform_announcement_theme_preview.dart` |
 | 상점 | 새 로비 상점(구를 위로 굴려 들어감) · [new_gui_tablet_lobby_preview.dart](../../lib/preview/new_gui_tablet_lobby_preview.dart) | `flutter run -t lib/preview/new_gui_tablet_lobby_preview.dart` |
 | 휴대폰 QR 네모 | [phone_scanner_preview.dart](../../lib/preview/phone_scanner_preview.dart) | `flutter run -t lib/preview/phone_scanner_preview.dart` |
 | 강퇴 안내 | [platform_kick_theme_preview.dart](../../lib/preview/platform_kick_theme_preview.dart) | `flutter run -t lib/preview/platform_kick_theme_preview.dart` |
 | 통계 동의 | [platform_analytics_theme_preview.dart](../../lib/preview/platform_analytics_theme_preview.dart) | `flutter run -t lib/preview/platform_analytics_theme_preview.dart` |
-| 태블릿 방 패널 | [tablet_room_panel_preview.dart](../../lib/preview/tablet_room_panel_preview.dart) | `flutter run -t lib/preview/tablet_room_panel_preview.dart` |
 | 앱 시작 화면 | [app_start_animation_preview.dart](../../lib/preview/app_start_animation_preview.dart) | `flutter run -t lib/preview/app_start_animation_preview.dart` |
 
 ### 최신 후보 검증
@@ -97,8 +96,6 @@
 | UI | 파일 | 실행 |
 | --- | --- | --- |
 | 공용 버튼·라이어스 버튼 | [shared_buttons_preview.dart](../../lib/preview/shared_buttons_preview.dart) | `flutter run -t lib/preview/shared_buttons_preview.dart` |
-| 러시안 룰렛 단계 | [russian_roulette_palette_preview.dart](../../lib/preview/russian_roulette_palette_preview.dart) | `flutter run -t lib/preview/russian_roulette_palette_preview.dart` |
-| 일레븐 보드·타일 | [eleven_palette_preview.dart](../../lib/preview/eleven_palette_preview.dart) | `flutter run -t lib/preview/eleven_palette_preview.dart` |
 | 라이어스 튜토리얼 | [liars_palette_preview.dart](../../lib/preview/liars_palette_preview.dart) | `flutter run -t lib/preview/liars_palette_preview.dart` |
 | 파이널콜 튜토리얼 | [final_call_palette_preview.dart](../../lib/preview/final_call_palette_preview.dart) | `flutter run -t lib/preview/final_call_palette_preview.dart` |
 | 공용 벌칙 룰렛 | [penalty_palette_preview.dart](../../lib/preview/penalty_palette_preview.dart) | `flutter run -t lib/preview/penalty_palette_preview.dart` |

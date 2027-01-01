@@ -1,30 +1,10 @@
-import {requireGameUid, parseGameRoomCode} from "../common/game-callable.js";
 /* eslint-disable valid-jsdoc, max-len, require-jsdoc */
 
-import {CallableRequest, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 
-import {isSafeRecordKey} from "../common/own-entry.js";
 import {assertControllerSession} from "../room/controller-session.js";
 import {FinalCallGameState, FinalCallRoom} from "./types.js";
 
-export const FINAL_CALL_REGION = "asia-northeast3";
-const COMMAND_ID = /^[A-Za-z0-9_-]{1,128}$/;
-
-export function finalCallUid(request: CallableRequest<unknown>): string {
-  return requireGameUid(request.auth?.uid);
-}
-
-export function finalCallRoomCode(value: unknown): string {
-  return parseGameRoomCode(value, "올바른 방 코드가 아닙니다.");
-}
-
-export function finalCallCommandId(value: unknown): string {
-  const id = typeof value === "string" ? value.trim() : "";
-  if (!COMMAND_ID.test(id) || !isSafeRecordKey(id)) {
-    throw new HttpsError("invalid-argument", "올바른 commandId가 필요합니다.");
-  }
-  return id;
-}
 
 export function requireFinalCallGame(
   room: FinalCallRoom,

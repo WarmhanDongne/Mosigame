@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/sound_effects.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
@@ -48,17 +49,36 @@ class _PhoneSettleViewState extends State<PhoneSettleView> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      SoundEffects.play(context, switch (widget.settlement.outcome) {
-        LobbyGameOutcome.win => AppSounds.win,
-        LobbyGameOutcome.lose => AppSounds.lose,
-        LobbyGameOutcome.draw => AppSounds.draw,
-      });
-      if (MediaQuery.disableAnimationsOf(context)) {
-        setState(() => _step = LobbySettleSpec.steps);
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  @override
+  void didUpdateWidget(PhoneSettleView old) {
+    super.didUpdateWidget(old);
+    if (old.settlement.outcome != widget.settlement.outcome) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+    }
+  }
+
+  /// 결과를 알게 된 때부터 숫자를 바꿉니다. 기다리는 동안에는 이전 기록을 둡니다.
+  void _start() {
+    if (!mounted) return;
+    final outcome = widget.settlement.outcome;
+    if (outcome == LobbyGameOutcome.waiting) return;
+    final sound = switch (outcome) {
+      LobbyGameOutcome.win => AppSounds.win,
+      LobbyGameOutcome.lose => AppSounds.lose,
+      LobbyGameOutcome.draw => AppSounds.draw,
+      _ => null,
+    };
+    if (sound != null) SoundEffects.play(context, sound);
+    _timer?.cancel();
+    if (!outcome.decided || MediaQuery.disableAnimationsOf(context)) {
+      // 바뀐 숫자가 없으면 차례로 보여 줄 것도 없습니다.
+      setState(() => _step = LobbySettleSpec.steps);
+      return;
+    }
+    setState(() => _step = 0);
     _timer = Timer(LobbySettleSpec.first, _advance);
   }
 
@@ -73,7 +93,7 @@ class _PhoneSettleViewState extends State<PhoneSettleView> {
           ? AppSounds.statUp
           : ready
           ? AppSounds.unlock
-          : AppSounds.count,
+          : AppSounds.statUp,
     );
     if (_step < LobbySettleSpec.steps) {
       _timer = Timer(LobbySettleSpec.step, _advance);
@@ -183,36 +203,58 @@ class _PhoneSettleViewState extends State<PhoneSettleView> {
           outcome: outcome,
           size: m.px(LobbySettleSpec.character),
         ),
-        Text(
-          switch (outcome) {
-            LobbyGameOutcome.win => GameLocale.select(
-              ko: '이겼어요!',
-              en: 'You won!',
-              zhHans: '你赢了！',
-              zhHant: '你贏了！',
+        // 긴 안내와 번역도 한 줄에 맞춥니다.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: MosiText(
+            switch (outcome) {
+              LobbyGameOutcome.win => GameLocale.select(
+                ko: '이겼어요!',
+                en: 'You won!',
+                zhHans: '你赢了！',
+                zhHant: '你贏了！',
+              ),
+              LobbyGameOutcome.lose => GameLocale.select(
+                ko: '아쉽게 졌어요',
+                en: 'So close!',
+                zhHans: '很遗憾，你输了',
+                zhHant: '很遺憾，你輸了',
+              ),
+              LobbyGameOutcome.draw => GameLocale.select(
+                ko: '비겼어요',
+                en: 'It’s a draw',
+                zhHans: '打平了',
+                zhHant: '打平了',
+              ),
+              LobbyGameOutcome.waiting => GameLocale.select(
+                ko: '기록을 정리하고 있어요',
+                en: 'Saving your result',
+                zhHans: '正在整理记录',
+                zhHant: '正在整理紀錄',
+              ),
+              LobbyGameOutcome.late => GameLocale.select(
+                ko: '기록이 조금 늦어져요',
+                en: 'Your result is on its way',
+                zhHans: '记录稍后更新',
+                zhHant: '紀錄稍後更新',
+              ),
+              LobbyGameOutcome.unranked => GameLocale.select(
+                ko: '기록 없이 끝났어요',
+                en: 'This game was not counted',
+                zhHans: '本局不计入记录',
+                zhHant: '本局不計入紀錄',
+              ),
+            },
+            style: LobbyProtoStyle.text(
+              m.px(size),
+              weight: FontWeight.w900,
+              height: 1.2,
+              locale: locale,
             ),
-            LobbyGameOutcome.lose => GameLocale.select(
-              ko: '아쉽게 졌어요',
-              en: 'So close!',
-              zhHans: '很遗憾，你输了',
-              zhHant: '很遺憾，你輸了',
-            ),
-            LobbyGameOutcome.draw => GameLocale.select(
-              ko: '비겼어요',
-              en: 'It’s a draw',
-              zhHans: '打平了',
-              zhHant: '打平了',
-            ),
-          },
-          style: LobbyProtoStyle.text(
-            m.px(size),
-            weight: FontWeight.w900,
-            height: 1.2,
-            locale: locale,
           ),
         ),
         SizedBox(height: m.px(4)),
-        Text(
+        MosiText(
           widget.settlement.gameName,
           style: LobbyProtoStyle.text(
             m.px(16),
@@ -372,7 +414,7 @@ class _RateCard extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                Text(
+                MosiText(
                   GameLocale.select(
                     ko: '승률',
                     en: 'Win rate',
@@ -409,7 +451,7 @@ class _RateCard extends StatelessWidget {
                           size: m.px(24),
                           color: tone,
                         ),
-                        Text(
+                        MosiText(
                           '${gap.abs()}%p',
                           style: LobbyProtoStyle.text(
                             m.px(17),
@@ -422,7 +464,7 @@ class _RateCard extends StatelessWidget {
                   ),
                 ),
                 SizedBox(width: m.px(12)),
-                Text(
+                MosiText(
                   '${rate.round()}%',
                   style:
                       LobbyProtoStyle.text(
@@ -505,7 +547,7 @@ class _Tile extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          Text(
+          MosiText(
             label,
             maxLines: 1,
             style: LobbyProtoStyle.text(
@@ -524,20 +566,24 @@ class _Tile extends StatelessWidget {
               ),
               child: child,
             ),
-            child: Text(
-              '${shown ? after : before}',
+            child: Padding(
               key: ValueKey<int>(shown ? after : before),
-              style: LobbyProtoStyle.text(
-                m.px(landscape ? 27 : 32),
-                weight: FontWeight.w900,
-                height: 1.2,
+              // 네 자리부터는 카드 끝에 닿지 않게 작게 씁니다.
+              padding: m.insets(left: 8, right: 8),
+              child: MosiFitText(
+                '${shown ? after : before}',
+                style: LobbyProtoStyle.text(
+                  m.px(landscape ? 27 : 32),
+                  weight: FontWeight.w900,
+                  height: 1.2,
+                ),
               ),
             ),
           ),
           SizedBox(
             height: m.px(22),
             child: changed
-                ? Text(
+                ? MosiFitText(
                     '${gap > 0 ? '+' : '-'}${gap.abs()}',
                     style: LobbyProtoStyle.text(
                       m.px(16),
@@ -594,10 +640,9 @@ class _GoalCard extends StatelessWidget {
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: Text(
+                      child: MosiFitText(
                         challenge.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        alignment: Alignment.centerLeft,
                         style: LobbyProtoStyle.text(
                           m.px(17),
                           weight: FontWeight.w900,
@@ -607,7 +652,7 @@ class _GoalCard extends StatelessWidget {
                       ),
                     ),
                     if (!ready)
-                      Text(
+                      MosiText(
                         '$now / ${challenge.goal}',
                         style: LobbyProtoStyle.text(
                           m.px(16),
@@ -617,7 +662,7 @@ class _GoalCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                Text(
+                MosiFitText(
                   ready
                       ? GameLocale.select(
                           ko: '새 캐릭터를 열 수 있어요',
@@ -626,8 +671,7 @@ class _GoalCard extends StatelessWidget {
                           zhHant: '可以解鎖新角色',
                         )
                       : challenge.goalText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  alignment: Alignment.centerLeft,
                   style: LobbyProtoStyle.text(
                     m.px(15),
                     color: ready ? fore : LobbySettleSpec.label,
@@ -658,7 +702,7 @@ class _GoalCard extends StatelessWidget {
                 foregroundColor: LobbyProtoStyle.primary,
                 minimumSize: Size(m.px(84), m.px(48)),
               ),
-              child: Text(
+              child: MosiText(
                 GameLocale.select(
                   ko: '열어 보기',
                   en: 'Open',

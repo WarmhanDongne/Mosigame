@@ -11,6 +11,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:game_kit/tutorial/game_tutorial.dart'
+    show TutorialTabletPainter;
 
 // ============================================================
 
@@ -120,11 +123,11 @@ class _LiarsPokerTruthCountHintState extends State<LiarsPokerTruthCountHint>
                   },
                   child: const CustomPaint(
                     size: Size(200, 142),
-                    painter: _RealTabletPainter(),
+                    painter: TutorialTabletPainter(),
                   ),
                 ),
                 const SizedBox(height: 26),
-                Text(
+                MosiText(
                   title,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -136,7 +139,7 @@ class _LiarsPokerTruthCountHintState extends State<LiarsPokerTruthCountHint>
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text.rich(
+                MosiText.rich(
                   TextSpan(
                     style: const TextStyle(
                       fontSize: 17,
@@ -166,117 +169,4 @@ class _LiarsPokerTruthCountHintState extends State<LiarsPokerTruthCountHint>
       ),
     );
   }
-}
-
-/// 실제 태블릿처럼 금속 몸체·얇은 베젤·카메라·버튼·유리 반사광을 그립니다.
-/// 좌표는 200×142 디자인 기준이며 크기에 맞춰 비율로 늘립니다.
-class _RealTabletPainter extends CustomPainter {
-  const _RealTabletPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 200, size.height / 142);
-
-    final buttonPaint = Paint()..color = const Color(0xFF3A3D42);
-    // 위쪽 볼륨 버튼 2개, 오른쪽 전원 버튼
-    canvas.drawRRect(
-      RRect.fromLTRBR(60, 0, 82, 3, const Radius.circular(1.5)),
-      buttonPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromLTRBR(88, 0, 110, 3, const Radius.circular(1.5)),
-      buttonPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromLTRBR(196, 20, 199, 38, const Radius.circular(1.5)),
-      buttonPaint,
-    );
-
-    // 아래 그림자
-    canvas.drawRRect(
-      RRect.fromLTRBR(1.5, 16.5, 198.5, 151.5, const Radius.circular(15)),
-      Paint()
-        ..color = const Color(0x8C000000)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
-    );
-
-    // 금속 몸체
-    const bodyRect = Rect.fromLTRB(1.5, 2.5, 198.5, 139.5);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(bodyRect, const Radius.circular(15)),
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF5B5F66), Color(0xFF2C2F34), Color(0xFF16181B)],
-          stops: [0, 0.45, 1],
-        ).createShader(bodyRect),
-    );
-    canvas.drawRRect(
-      RRect.fromLTRBR(2.5, 3.5, 197.5, 138.5, const Radius.circular(14)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = const Color(0x8C8A8F97),
-    );
-
-    // 베젤
-    canvas.drawRRect(
-      RRect.fromLTRBR(5, 6, 195, 136, const Radius.circular(12)),
-      Paint()..color = const Color(0xFF07080A),
-    );
-
-    // 꺼진 화면
-    const screenRect = Rect.fromLTRB(11, 11, 189, 131);
-    final screen = RRect.fromRectAndRadius(
-      screenRect,
-      const Radius.circular(7),
-    );
-    canvas.drawRRect(
-      screen,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1C1F26), Color(0xFF0B0C10), Color(0xFF050608)],
-          stops: [0, 0.6, 1],
-        ).createShader(screenRect),
-    );
-
-    // 비스듬한 유리 반사광
-    canvas.save();
-    canvas.clipRRect(screen);
-    final glare = Path()
-      ..moveTo(11, 11)
-      ..lineTo(97, 11)
-      ..lineTo(45, 131)
-      ..lineTo(11, 131)
-      ..close();
-    canvas.drawPath(
-      glare,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0x29FFFFFF), Color(0x00FFFFFF)],
-        ).createShader(const Rect.fromLTRB(11, 11, 97, 131)),
-    );
-    canvas.restore();
-
-    // 카메라
-    canvas.drawCircle(
-      const Offset(100, 8.4),
-      1.7,
-      Paint()..color = const Color(0xFF1E2A3A),
-    );
-    canvas.drawCircle(
-      const Offset(100, 8.4),
-      0.7,
-      Paint()..color = const Color(0xFF4A6A8A),
-    );
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _RealTabletPainter oldDelegate) => false;
 }

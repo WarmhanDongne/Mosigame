@@ -1,8 +1,9 @@
 /* eslint-disable require-jsdoc, valid-jsdoc */
 import {FieldValue, getFirestore} from "firebase-admin/firestore";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {requireUid} from "../common/request-checks.js";
 
-const REGION = "asia-northeast3";
 const COLLECTION = "platformAnnouncements";
 const KINDS = new Set(["notice", "maintenance"]);
 const LOCALES = ["ko", "en", "zh-Hans", "zh-Hant"] as const;
@@ -120,11 +121,9 @@ export function parsePlatformAnnouncementUpdate(
 export const updatePlatformAnnouncement = onCall<
   UpsertPlatformAnnouncementData
 >(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    if (!request.auth?.uid) {
-      throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-    }
+    const uid = requireUid(request.auth?.uid);
     requireOperationsAdmin(request);
     const {kind, active, localized, maintenancePeriod, showStoreButton} =
       parsePlatformAnnouncementUpdate(request.data);
@@ -135,7 +134,7 @@ export const updatePlatformAnnouncement = onCall<
       maintenancePeriod,
       showStoreButton,
       updatedAt: FieldValue.serverTimestamp(),
-      updatedBy: request.auth.uid,
+      updatedBy: uid,
     }, {merge: true});
     return {kind, active, showStoreButton};
   },

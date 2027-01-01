@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/screens/register_screen.dart';
+import 'package:project00/platform/auth/widgets/auth_design.dart';
+import 'package:project00/platform/auth/widgets/auth_text.dart';
 import 'package:project00/platform/auth/widgets/register_step_one.dart';
 import 'package:project00/platform/auth/widgets/register_step_two.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
-import 'package:project00/platform/widgets/platform_components.dart';
 
 //=======================태블릿 회원가입·로그인 동등성 (T-03)==============================
 // 인증 화면에는 기기 분기가 없습니다. home.dart의 DeviceLayout.isTablet만
@@ -53,69 +54,50 @@ void main() {
 
   Widget stepOne({
     required RegisterStep step,
-    required List<TextEditingController> controllers,
-    required FocusNode focusNode,
-  }) {
-    return PlatformAuthShell(
-      maxWidth: 390,
-      child: RegisterStepOne(
-        emailController: controllers[0],
-        customDomainController: controllers[1],
-        customDomainFocusNode: focusNode,
-        passwordController: controllers[2],
-        confirmPasswordController: controllers[3],
-        emailDomain: 'gmail.com',
-        isCustomDomain: false,
-        step: step,
-        action: null,
-        cooldownSeconds: 0,
-        onDomainChanged: (_) {},
-        onSendEmail: () {},
-        onResendEmail: () {},
-        onSetPassword: () {},
-      ),
-    );
-  }
+    required (AuthEmailInput, List<TextEditingController>) inputs,
+  }) => MosiAuthScaffold(
+    child: RegisterStepOne(
+      email: inputs.$1,
+      passwordController: inputs.$2[0],
+      confirmPasswordController: inputs.$2[1],
+      step: step,
+      action: null,
+      onSendEmail: () {},
+      onResendEmail: () {},
+      onSetPassword: () {},
+    ),
+  );
 
-  (List<TextEditingController>, FocusNode) makeControllers() {
-    final controllers = List.generate(4, (_) => TextEditingController());
-    final focusNode = FocusNode();
+  (AuthEmailInput, List<TextEditingController>) makeInputs() {
+    final email = AuthEmailInput()..controller.text = 'msg@gmail.com';
+    final passwords = List.generate(2, (_) => TextEditingController());
     addTearDown(() {
-      for (final controller in controllers) {
+      email.dispose();
+      for (final controller in passwords) {
         controller.dispose();
       }
-      focusNode.dispose();
     });
-    controllers[0].text = 'msg@gmail.com';
-    return (controllers, focusNode);
+    return (email, passwords);
   }
 
   for (final entry in sizes.entries) {
     testWidgets('${entry.key}에서 이메일 입력 단계가 넘치지 않는다', (tester) async {
-      final (controllers, focusNode) = makeControllers();
+      final inputs = makeInputs();
       await pumpAt(
         tester,
         entry.value,
-        stepOne(
-          step: RegisterStep.emailInput,
-          controllers: controllers,
-          focusNode: focusNode,
-        ),
+        stepOne(step: RegisterStep.emailInput, inputs: inputs),
       );
 
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('${entry.key}에서 비밀번호 단계가 넘치지 않는다', (tester) async {
-      final (controllers, focusNode) = makeControllers();
+      final inputs = makeInputs();
       await pumpAt(
         tester,
         entry.value,
-        stepOne(
-          step: RegisterStep.settingPassword,
-          controllers: controllers,
-          focusNode: focusNode,
-        ),
+        stepOne(step: RegisterStep.settingPassword, inputs: inputs),
       );
 
       expect(tester.takeException(), isNull);
@@ -125,41 +107,34 @@ void main() {
   testWidgets('태블릿에서도 비밀번호 정책 안내가 그대로 나온다', (tester) async {
     // 휴대폰과 같은 위젯이므로 항목 수가 같아야 합니다. 하나라도 기기 분기가
     // 생기면 여기서 걸립니다.
-    final (controllers, focusNode) = makeControllers();
+    final inputs = makeInputs();
     await pumpAt(
       tester,
       const Size(1194, 834),
-      stepOne(
-        step: RegisterStep.settingPassword,
-        controllers: controllers,
-        focusNode: focusNode,
-      ),
+      stepOne(step: RegisterStep.settingPassword, inputs: inputs),
     );
 
     await tester.enterText(find.byType(TextField).at(0), 'Abcdef1!');
     await tester.enterText(find.byType(TextField).at(1), 'Abcdef1!');
     await tester.pump();
 
-    expect(find.byIcon(Icons.check_rounded), findsNWidgets(5));
-    expect(find.widgetWithText(MosiButton, '다음'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsNWidgets(4));
+    expect(find.text(AuthText.passwordsMatch), findsOneWidget);
+    expect(find.widgetWithText(PhonePrimaryButton, '다음'), findsOneWidget);
   });
 
   testWidgets('넓은 화면에서도 폼이 가로로 늘어나지 않는다', (tester) async {
     // 입력란이 1366px를 가득 채우면 한 줄이 지나치게 길어 쓰기 어렵습니다.
-    // PlatformAuthShell의 maxWidth가 그것을 막습니다.
-    final (controllers, focusNode) = makeControllers();
+    // MosiAuthScaffold의 카드 폭이 그것을 막습니다.
+    final inputs = makeInputs();
     await pumpAt(
       tester,
       const Size(1366, 1024),
-      stepOne(
-        step: RegisterStep.emailInput,
-        controllers: controllers,
-        focusNode: focusNode,
-      ),
+      stepOne(step: RegisterStep.emailInput, inputs: inputs),
     );
 
     final field = tester.getRect(find.byType(TextField).first);
-    expect(field.width, lessThanOrEqualTo(390));
+    expect(field.width, lessThanOrEqualTo(460));
   });
 
   testWidgets('태블릿 가로에서 프로필 단계가 넘치지 않는다', (tester) async {
@@ -169,35 +144,27 @@ void main() {
     await pumpAt(
       tester,
       const Size(1194, 834),
-      PlatformAuthShell(
-        maxWidth: 390,
+      MosiAuthScaffold(
         child: RegisterStepTwo(
           nicknameController: nickname,
           isLoading: false,
-          googlePhotoURL: null,
-          profileImageBytes: null,
-          onPickProfileImage: () {},
-          onPickProfileCharacter: (_) {},
-          onCheckNickname: () {},
+          onPickProfileCharacter: () {},
+          onSubmitted: () {},
         ),
       ),
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.byIcon(Icons.face_retouching_natural_outlined), findsOneWidget);
+    expect(find.byKey(const Key('register-character-button')), findsOneWidget);
   });
 
   testWidgets('태블릿 가로 + 큰 글자에서도 넘치지 않는다', (tester) async {
     // 세로 공간이 가장 좁은 조합입니다. 넘치면 스크롤로 흡수해야 합니다.
-    final (controllers, focusNode) = makeControllers();
+    final inputs = makeInputs();
     await pumpAt(
       tester,
       const Size(1194, 834),
-      stepOne(
-        step: RegisterStep.settingPassword,
-        controllers: controllers,
-        focusNode: focusNode,
-      ),
+      stepOne(step: RegisterStep.settingPassword, inputs: inputs),
       textScale: 1.3,
     );
 

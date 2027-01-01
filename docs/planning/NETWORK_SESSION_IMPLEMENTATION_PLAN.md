@@ -42,7 +42,7 @@ E/V 번호는 기존 태스크의 하위 실행/검증 번호이며 새 작업 I
 | 공통 | 기준/통합/기기 | 설계/계획/작업 기록, 통합 판정, 실제 기기 확인 | 계약·후보 확인, 측정 후 성능 목표, 별도 반영 계획 검토 |
 
 이 표는 폴더 전체를 자유롭게 수정하는 승인안이 아니다. 각 채팅은 아래 단위의 관련 파일만 바꾼다.
-새 dependency·새 저장/API 방식·범위 밖 수정은 [Engineering Contract](../engineering/ENGINEERING_CONTRACT.md)의 경계를 따른다.
+새 dependency·새 저장/API 방식·범위 밖 수정은 [`AGENTS.md`](../../AGENTS.md)의 경계를 따른다.
 기능 구현/버그 수정 채팅에는 [Mosigame Implement and Validate](../../.agents/skills/mosigame-implement-and-validate/SKILL.md)를 적용한다.
 문서·기준 확정·읽기 전용 리뷰 채팅에는 적용하지 않는다.
 

@@ -6,6 +6,7 @@
 /// 실제 턴 제한시간·승패 규칙은 서버가 결정하며 연출 시간과 구분합니다.
 library;
 
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'dart:async';
@@ -39,6 +40,7 @@ import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/recovery/services/game_progress_command.dart';
 import 'package:game_kit/models/game_room_context.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/shared/animations/one_shot_timeline.dart';
 import 'package:game_kit/shared/animations/progress_sound_cue.dart';
@@ -422,7 +424,17 @@ class _DealingShow extends StatefulWidget {
 class _DealingShowState extends State<_DealingShow> {
   int _played = 0;
   int _lit = -1;
+  int _introCue = 0;
   bool _shuffled = false;
+
+  /// 조명이 다 켜지고, 풍선에 세 번 바람이 들어가고, 떠오르는 순간의 소리입니다.
+  static const _introCues = <(int, String)>[
+    (FinalCallShowTiming.blazeAt, FinalCallSounds.call),
+    (FinalCallShowTiming.inflateAt, AppSounds.whoosh),
+    (FinalCallShowTiming.inflateAt + 700, AppSounds.whoosh),
+    (FinalCallShowTiming.inflateAt + 1400, AppSounds.whoosh),
+    (FinalCallShowTiming.liftAt, FinalCallSounds.start),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -440,7 +452,12 @@ class _DealingShowState extends State<_DealingShow> {
               lit > _lit &&
               lit < widget.cards ~/ 4) {
             _lit = lit;
-            SoundEffects.play(context, AppSounds.drum);
+            SoundEffects.play(context, FinalCallSounds.drum);
+          }
+          while (_introCue < _introCues.length &&
+              ms >= _introCues[_introCue].$1) {
+            SoundEffects.play(context, _introCues[_introCue].$2);
+            _introCue += 1;
           }
           return widget.builder(ms, null);
         }
@@ -453,8 +470,11 @@ class _DealingShowState extends State<_DealingShow> {
         final lead = ProgressSoundCue.lead.inMilliseconds / widget.dealMs;
         while (_played < widget.cards &&
             deal >= _played / widget.cards * .86 + .14 - lead) {
+          SoundEffects.play(
+            context,
+            FinalCallSounds.cards[_played % FinalCallSounds.cards.length],
+          );
           _played += 1;
-          SoundEffects.play(context, AppSounds.dealing);
         }
         return widget.builder(null, deal);
       },

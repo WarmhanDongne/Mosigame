@@ -33,7 +33,10 @@ import {game_liars_poker_start_game} from "./liars-poker/start-game.js";
 import {game_liars_poker_submit_cards} from "./liars-poker/submit-card.js";
 import {game_common_operation_status} from "./room/session-functions.js";
 import * as roulette from "./russian-roulette/callables.js";
+import * as heavyThirteen from "./heavy-thirteen/callables.js";
+import * as mafia from "./mafia/callables.js";
 import * as yut from "./yut/callables.js";
+import {DATABASE_REGION} from "./common/regions.js";
 
 // =========================================================================
 // 게임마다 하나씩 두는 묶음 함수입니다.
@@ -46,7 +49,7 @@ import * as yut from "./yut/callables.js";
 // 실행합니다. 옛 함수는 예전 앱이 계속 부르므로 index.ts에 남겨 둡니다.
 // 새 명령을 만들면 여기와 index.ts 양쪽에 넣습니다.
 // =========================================================================
-export const GAME_COMMAND_REGION = "asia-southeast1";
+export const GAME_COMMAND_REGION = DATABASE_REGION;
 
 type CommandHandler = {run: (request: never) => unknown};
 type Commands = Readonly<Record<string, CommandHandler>>;
@@ -71,6 +74,8 @@ export const GAME_COMMANDS = {
     game_liars_poker_start_game, game_liars_poker_submit_cards,
   },
   game_russian_roulette_command: {...roulette},
+  game_heavy_thirteen_command: {...heavyThirteen},
+  game_mafia_command: {...mafia},
   game_yut_command: {...yut},
 } satisfies Record<string, Commands>;
 
@@ -91,4 +96,6 @@ export const game_eleven_command = grouped(GAME_COMMANDS.game_eleven_command);
 export const game_final_call_command = grouped(GAME_COMMANDS.game_final_call_command);
 export const game_liars_poker_command = grouped(GAME_COMMANDS.game_liars_poker_command);
 export const game_russian_roulette_command = grouped(GAME_COMMANDS.game_russian_roulette_command);
+export const game_heavy_thirteen_command = grouped(GAME_COMMANDS.game_heavy_thirteen_command);
+export const game_mafia_command = grouped(GAME_COMMANDS.game_mafia_command);
 export const game_yut_command = grouped(GAME_COMMANDS.game_yut_command);

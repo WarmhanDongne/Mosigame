@@ -85,6 +85,8 @@ class GameRecoveryLayer extends StatelessWidget {
           ),
         if (playerInterruption)
           GameRequestNotice(
+            paused:
+                interruption?.failureMessage == null && requestMessage == null,
             message:
                 interruption?.failureMessage ??
                 requestMessage ??

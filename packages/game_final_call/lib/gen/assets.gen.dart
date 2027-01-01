@@ -64,29 +64,65 @@ class $AssetsGamesFinalCallSoundsGen {
   String get background =>
       'packages/game_final_call/assets/games/final_call/sounds/background.m4a';
 
-  /// File path: assets/games/final_call/sounds/four_card.mp3
-  String get fourCard =>
-      'packages/game_final_call/assets/games/final_call/sounds/four_card.mp3';
+  /// File path: assets/games/final_call/sounds/balloon.mp3
+  String get balloon =>
+      'packages/game_final_call/assets/games/final_call/sounds/balloon.mp3';
 
-  /// File path: assets/games/final_call/sounds/heartbreak.mp3
-  String get heartbreak =>
-      'packages/game_final_call/assets/games/final_call/sounds/heartbreak.mp3';
+  /// File path: assets/games/final_call/sounds/call.mp3
+  String get call =>
+      'packages/game_final_call/assets/games/final_call/sounds/call.mp3';
 
-  /// File path: assets/games/final_call/sounds/voice_call.m4a
-  String get voiceCall =>
-      'packages/game_final_call/assets/games/final_call/sounds/voice_call.m4a';
+  /// File path: assets/games/final_call/sounds/card0.mp3
+  String get card0 =>
+      'packages/game_final_call/assets/games/final_call/sounds/card0.mp3';
 
-  /// File path: assets/games/final_call/sounds/voice_draw.m4a
-  String get voiceDraw =>
-      'packages/game_final_call/assets/games/final_call/sounds/voice_draw.m4a';
+  /// File path: assets/games/final_call/sounds/card1.mp3
+  String get card1 =>
+      'packages/game_final_call/assets/games/final_call/sounds/card1.mp3';
 
-  /// File path: assets/games/final_call/sounds/voice_win_blue.m4a
-  String get voiceWinBlue =>
-      'packages/game_final_call/assets/games/final_call/sounds/voice_win_blue.m4a';
+  /// File path: assets/games/final_call/sounds/card2.mp3
+  String get card2 =>
+      'packages/game_final_call/assets/games/final_call/sounds/card2.mp3';
 
-  /// File path: assets/games/final_call/sounds/voice_win_red.m4a
-  String get voiceWinRed =>
-      'packages/game_final_call/assets/games/final_call/sounds/voice_win_red.m4a';
+  /// File path: assets/games/final_call/sounds/card3.mp3
+  String get card3 =>
+      'packages/game_final_call/assets/games/final_call/sounds/card3.mp3';
+
+  /// File path: assets/games/final_call/sounds/draw.mp3
+  String get draw =>
+      'packages/game_final_call/assets/games/final_call/sounds/draw.mp3';
+
+  /// File path: assets/games/final_call/sounds/drum.mp3
+  String get drum =>
+      'packages/game_final_call/assets/games/final_call/sounds/drum.mp3';
+
+  /// File path: assets/games/final_call/sounds/fall.mp3
+  String get fall =>
+      'packages/game_final_call/assets/games/final_call/sounds/fall.mp3';
+
+  /// File path: assets/games/final_call/sounds/low.mp3
+  String get low =>
+      'packages/game_final_call/assets/games/final_call/sounds/low.mp3';
+
+  /// File path: assets/games/final_call/sounds/pick.mp3
+  String get pick =>
+      'packages/game_final_call/assets/games/final_call/sounds/pick.mp3';
+
+  /// File path: assets/games/final_call/sounds/score.mp3
+  String get score =>
+      'packages/game_final_call/assets/games/final_call/sounds/score.mp3';
+
+  /// File path: assets/games/final_call/sounds/start.mp3
+  String get start =>
+      'packages/game_final_call/assets/games/final_call/sounds/start.mp3';
+
+  /// File path: assets/games/final_call/sounds/tap.mp3
+  String get tap =>
+      'packages/game_final_call/assets/games/final_call/sounds/tap.mp3';
+
+  /// File path: assets/games/final_call/sounds/turn.mp3
+  String get turn =>
+      'packages/game_final_call/assets/games/final_call/sounds/turn.mp3';
 
   /// File path: assets/games/final_call/sounds/win.mp3
   String get win =>
@@ -96,12 +132,21 @@ class $AssetsGamesFinalCallSoundsGen {
   List<String> get values => [
     aGitkeep,
     background,
-    fourCard,
-    heartbreak,
-    voiceCall,
-    voiceDraw,
-    voiceWinBlue,
-    voiceWinRed,
+    balloon,
+    call,
+    card0,
+    card1,
+    card2,
+    card3,
+    draw,
+    drum,
+    fall,
+    low,
+    pick,
+    score,
+    start,
+    tap,
+    turn,
     win,
   ];
 }

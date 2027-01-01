@@ -3,7 +3,7 @@
 ## 목적과 근거 범위
 
 이 문서는 향후 에이전트가 로그인·네트워크·방 세션을 변경할 때 읽을 tracked context다.
-최종 계약은 [`ENGINEERING_CONTRACT.md`](../engineering/ENGINEERING_CONTRACT.md)와
+최종 계약은 [`AGENTS.md`](../../AGENTS.md)와
 [`ARCHITECTURE.md`](../engineering/ARCHITECTURE.md), 실제 코드·테스트가 정한다. 아래의 수동 자료는
 2026-08-27 실제 기기 관찰 근거일 뿐 API나 상태 계약을 새로 정의하지 않는다.
 

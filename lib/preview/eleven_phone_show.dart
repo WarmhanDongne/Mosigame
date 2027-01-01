@@ -281,7 +281,7 @@ class _PhoneShowPreviewState extends State<_PhoneShowPreview> {
                 onSelect: (value) => setState(() => _selected = value),
                 onSubmit: _submit,
                 onExit: () {},
-                onRules: () {},
+                rules: (_) => const SizedBox(),
               ),
             ),
           ),

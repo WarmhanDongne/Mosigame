@@ -1,20 +1,20 @@
-// [connection_notice_host.dart] 는 서버 연결 알림 띠의 단계(끊김 → 다시 연결 중 → 복구)를 정하는 파일이다.
+// [connection_notice_host.dart] 는 서버 연결 알림의 단계(끊김 → 다시 연결 중 → 복구)를 정하는 파일이다.
 //
 // - [Package] : 게임 공통 기반
-// - [Widget] : 연결 상태 스트림을 듣고 띠 단계를 계산해 화면 아래에 띠를 얹음
+// - [Widget] : 연결 상태 스트림을 듣고 단계를 계산해 화면 위에 알림을 얹음
 //
-// 즉, 로비 띠와 게임 LED 띠가 같은 시간표로 움직이게 하기 위해 필요한 파일이다.
+// 즉, 로비와 게임의 알림이 같은 시간표로 움직이게 하기 위해 필요한 파일이다.
 
 // ========================[ import ]==========================
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:game_kit/mosi_ui/mosi_motion.dart';
+import 'package:game_kit/mosi_ui/mosi_alert_style.dart';
 
 // ============================================================
 
-/// 연결 알림 띠의 단계입니다.
+/// 연결 알림의 단계입니다.
 enum ConnectionNoticePhase {
-  /// 연결이 정상이라 띠가 없습니다.
+  /// 연결이 정상이라 알림이 없습니다.
   hidden,
 
   /// 연결이 끊긴 직후입니다.
@@ -27,7 +27,7 @@ enum ConnectionNoticePhase {
   restored,
 }
 
-/// 띠를 그리는 함수입니다. [step]은 다시 연결 중일 때의 단계(1부터)입니다.
+/// 알림을 그리는 함수입니다. [step]은 다시 연결 중일 때의 단계(1부터)입니다.
 typedef ConnectionNoticeBuilder =
     Widget Function(
       BuildContext context,
@@ -35,12 +35,12 @@ typedef ConnectionNoticeBuilder =
       int step,
     );
 
-/// 서버 연결 상태를 듣고 화면 맨 아래에 알림 띠를 얹습니다.
+/// 서버 연결 상태를 듣고 화면 위에 알림을 얹습니다.
 ///
-/// 1. 연결이 끊기고 [graceDelay] 동안 돌아오지 않으면 '끊김' 띠가 올라옵니다.
-///    잠깐 흔들렸다 바로 돌아오면 띠를 띄우지 않습니다.
-/// 2. [lostHold] 뒤에도 끊겨 있으면 '다시 연결 중' 띠로 바뀝니다.
-/// 3. 연결이 돌아오면 '복구' 띠를 [restoredHold] 동안 보여 준 뒤 내려갑니다.
+/// 1. 연결이 끊기고 [graceDelay] 동안 돌아오지 않으면 '끊김' 알림이 뜹니다.
+///    잠깐 흔들렸다 바로 돌아오면 띄우지 않습니다.
+/// 2. [lostHold] 뒤에도 끊겨 있으면 '다시 연결 중'으로 바뀝니다.
+/// 3. 연결이 돌아오면 '복구'를 [restoredHold] 동안 보여 준 뒤 사라집니다.
 ///
 /// 다시 연결 중의 단계([ConnectionNoticeBuilder]의 `step`)는 앱의 재시도 간격
 /// (1·2·4·8초)을 기준으로 **경과 시간에서 계산한 값**입니다. Firebase SDK가 내부에서
@@ -53,13 +53,13 @@ class ConnectionNoticeHost extends StatefulWidget {
     required this.builder,
     this.graceDelay = const Duration(milliseconds: 1500),
     this.lostHold = const Duration(seconds: 3),
-    this.restoredHold = const Duration(seconds: 1),
+    this.restoredHold = MosiAlertStyle.hold,
     this.maxSteps = 5,
   });
 
   final Widget child;
 
-  /// 서버 연결 여부입니다(`.info/connected`). null이면 띠를 그리지 않습니다.
+  /// 서버 연결 여부입니다(`.info/connected`). null이면 알리지 않습니다.
   final Stream<bool>? connectionChanges;
   final ConnectionNoticeBuilder builder;
   final Duration graceDelay;
@@ -89,14 +89,11 @@ class _ConnectionNoticeHostState extends State<ConnectionNoticeHost> {
   Timer? _stepTimer;
   ConnectionNoticePhase _phase = ConnectionNoticePhase.hidden;
 
-  /// 내려가는 동안 마지막 띠 모양을 유지하려고 기억합니다.
-  ConnectionNoticePhase _lastVisible = ConnectionNoticePhase.lost;
-
   /// 다시 연결 중이 된 뒤 지난 시간입니다. 0.5초마다 더합니다.
   Duration _reconnectingFor = Duration.zero;
   int _step = 1;
 
-  /// 이번 끊김에서 띠를 실제로 보여 줬는지입니다. 안 보여 줬으면 복구 띠도 없습니다.
+  /// 이번 끊김에서 알림을 실제로 보여 줬는지입니다. 안 보여 줬으면 복구 알림도 없습니다.
   bool _shownThisOutage = false;
 
   @override
@@ -144,7 +141,7 @@ class _ConnectionNoticeHostState extends State<ConnectionNoticeHost> {
       });
       return;
     }
-    // 이미 띠가 떠 있으면 단계를 처음으로 되돌리지 않습니다.
+    // 이미 알림이 떠 있으면 단계를 처음으로 되돌리지 않습니다.
     if (_phase == ConnectionNoticePhase.lost ||
         _phase == ConnectionNoticePhase.reconnecting) {
       _scheduleReconnecting();
@@ -188,10 +185,7 @@ class _ConnectionNoticeHostState extends State<ConnectionNoticeHost> {
 
   void _setPhase(ConnectionNoticePhase phase) {
     if (_phase == phase) return;
-    setState(() {
-      _phase = phase;
-      if (phase != ConnectionNoticePhase.hidden) _lastVisible = phase;
-    });
+    setState(() => _phase = phase);
   }
 
   @override
@@ -204,36 +198,11 @@ class _ConnectionNoticeHostState extends State<ConnectionNoticeHost> {
 
   @override
   Widget build(BuildContext context) {
-    final visible = _phase != ConnectionNoticePhase.hidden;
     return Stack(
       children: [
         widget.child,
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: IgnorePointer(
-            child: AnimatedSlide(
-              offset: visible ? Offset.zero : const Offset(0, 1.1),
-              duration: MosiMotion.appear,
-              curve: visible ? Curves.easeOutBack : Curves.easeInCubic,
-              child: AnimatedOpacity(
-                opacity: visible ? 1 : 0,
-                duration: MosiMotion.appear,
-                // 띠는 Scaffold 바깥에 얹힐 수 있어 Material을 깔아 글자 기본
-                // 스타일(밑줄 없음)을 받게 합니다.
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: widget.builder(
-                    context,
-                    visible ? _phase : _lastVisible,
-                    _step,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        if (_phase != ConnectionNoticePhase.hidden)
+          Positioned.fill(child: widget.builder(context, _phase, _step)),
       ],
     );
   }

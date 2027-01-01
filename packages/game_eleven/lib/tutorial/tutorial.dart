@@ -22,6 +22,7 @@ import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/widgets/noir_stage.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 
 part 'quick_tutorial.dart';
@@ -166,8 +167,9 @@ TextSpan _rich(String text, TextStyle base, {Color? boldColor}) {
   );
 }
 
+const _textShade = Color(0xCC000000);
 const _textShadow = [
-  Shadow(color: Color(0xCC000000), offset: Offset(0, 2), blurRadius: 10),
+  Shadow(color: _textShade, offset: Offset(0, 2), blurRadius: 10),
 ];
 
 TextStyle _captionStyle(double size, {FontWeight weight = FontWeight.w700}) =>
@@ -271,7 +273,7 @@ class _TabletCaption extends StatelessWidget {
             width: 800 / _preview,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Text.rich(
+              child: MosiText.rich(
                 _rich(text, _captionStyle(size / _preview)),
                 textAlign: TextAlign.center,
               ),
@@ -285,23 +287,39 @@ class _TabletCaption extends StatelessWidget {
 
 /// 연습 중 태블릿 위쪽 안내 문구(딤 없음)입니다.
 class _TabletBanner extends StatelessWidget {
-  const _TabletBanner({required this.text});
+  const _TabletBanner({required this.text, required this.area});
+
+  /// 뽑기 장면에서 위쪽 카드 왼쪽의 빈 곳입니다.
+  static const drawArea = Rect.fromLTWH(30, 40, 470, 190);
+
+  /// 제출 장면에서 두 사람의 타일 줄 사이입니다.
+  static const submitArea = Rect.fromLTWH(60, 382, 1074, 70);
 
   final String text;
 
+  /// 보드의 글자와 카드를 가리지 않는 빈 곳입니다.
+  final Rect area;
+
   @override
-  Widget build(BuildContext context) => Positioned(
-    left: 0,
-    right: 0,
-    top: 84 / _preview,
+  Widget build(BuildContext context) => Positioned.fromRect(
+    rect: area,
     child: TutorialAppear(
       key: ValueKey(text),
       child: Center(
-        child: SizedBox(
-          width: 820 / _preview,
-          child: Text.rich(
-            _rich(text, _captionStyle(26 / _preview)),
-            textAlign: TextAlign.center,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Container(
+            constraints: BoxConstraints(maxWidth: area.width),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+            // 밝은 쪽 바탕에서도 글이 보이게 어두운 판을 깝니다.
+            decoration: BoxDecoration(
+              color: _ink,
+              borderRadius: BorderRadius.circular(ElevenNoirRadius.caption),
+            ),
+            child: MosiText.rich(
+              _rich(text, _captionStyle(26 / _preview)),
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
       ),
@@ -521,10 +539,7 @@ class _ArrowPainter extends CustomPainter {
         (to - dir * 22 - normal * 15).dy,
       )
       ..close();
-    for (final (color, extra) in [
-      (const Color(0xCC000000), 4.0),
-      (_cream, 0.0),
-    ]) {
+    for (final (color, extra) in [(_textShade, 4.0), (_cream, 0.0)]) {
       canvas.drawLine(
         from,
         to - dir * 18,
@@ -586,7 +601,7 @@ class _PhoneText extends StatelessWidget {
       top: top,
       width: width,
       child: IgnorePointer(
-        child: Text.rich(
+        child: MosiText.rich(
           TextSpan(
             children: [
               _rich(text, base, boldColor: const Color(0xFFFF8F87)),
@@ -611,12 +626,11 @@ class _PhoneChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Positioned(
-    right: 20,
-    bottom: 20,
+    // 타일 줄 아래의 빈 곳입니다. 오른쪽은 제출 단추를 가립니다.
+    left: 40,
+    bottom: 6,
     child: Container(
-      constraints: const BoxConstraints(minHeight: 68),
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: BoxDecoration(
         color: const Color(0xE0141414),
         borderRadius: BorderRadius.circular(20),
@@ -627,12 +641,12 @@ class _PhoneChip extends StatelessWidget {
           width: 3,
         ),
       ),
-      child: Text(
+      child: MosiText(
         text,
         maxLines: 1,
         softWrap: false,
         style: ElevenNoirText.body(
-          26,
+          22,
           weight: FontWeight.w900,
           color: MosiColorTheme.of(
             context,

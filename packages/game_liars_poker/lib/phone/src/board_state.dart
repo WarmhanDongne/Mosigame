@@ -288,7 +288,7 @@ class _LiarsPokerPhoneGameState extends ConsumerState<LiarsPokerPhoneGame> {
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(
+            child: MosiText(
               (_initializationError ?? GameFlowCopy.gameOpenFailed).localized,
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white, fontSize: 17),

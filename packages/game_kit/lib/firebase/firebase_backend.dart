@@ -8,12 +8,19 @@ import 'package:flutter/foundation.dart';
 /// One Firebase app for platform and game code. Local credentials/caches live in
 /// a named demo app; server mode retains the existing default app.
 abstract final class FirebaseBackend {
-  // develop의 기본 실행과 스토어 후보는 운영 Firebase를 사용합니다.
-  // TEST 검증은 MOSIGAME_BACKEND=test를 명시합니다.
+  // 서버를 적지 않은 개발 실행은 TEST Firebase에 연결합니다. 출시용(release) 빌드는
+  // 서버를 꼭 적어야 합니다. Android(build.gradle.kts)와 iOS
+  // (tool/select_ios_firebase_config.sh)도 같은 기본값과 규칙을 씁니다.
   static const mode = String.fromEnvironment(
     'MOSIGAME_BACKEND',
-    defaultValue: 'server',
+    defaultValue: 'test',
   );
+
+  /// 서버 응답을 기다리는 기본 한도입니다. 넘으면 실패로 보고 다시 시도하게 합니다.
+  static const requestTimeout = Duration(seconds: 8);
+
+  /// 빌드할 때 서버를 직접 적었는지입니다.
+  static const isExplicit = bool.hasEnvironment('MOSIGAME_BACKEND');
   static const isLocal = mode == 'local';
   static const isTest = mode == 'test';
   static const projectId = 'demo-mosigame-e13';
@@ -33,10 +40,13 @@ abstract final class FirebaseBackend {
       ? '10.0.2.2'
       : '127.0.0.1';
 
-  /// Reject a typo or a local release/profile build before initializing any SDK.
+  /// Reject a typo, a local release/profile build, or a release build that never
+  /// named its backend before initializing any SDK.
   static void validate({
     String backend = mode,
+    bool explicit = isExplicit,
     bool debug = kDebugMode,
+    bool release = kReleaseMode,
     String emulatorHost = configuredHost,
   }) {
     if (backend != 'server' && backend != 'test' && backend != 'local') {
@@ -44,6 +54,11 @@ abstract final class FirebaseBackend {
     }
     if (backend == 'local' && !debug) {
       throw StateError('The local Firebase backend requires a debug build.');
+    }
+    if (release && !explicit) {
+      throw StateError(
+        'A release build must set --dart-define=MOSIGAME_BACKEND=server or test.',
+      );
     }
     if (emulatorHost.isNotEmpty &&
         !RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9.\-]*$').hasMatch(emulatorHost)) {

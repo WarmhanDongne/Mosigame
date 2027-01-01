@@ -3,32 +3,20 @@ import {getAuth} from "firebase-admin/auth";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 
 import {
+  BASIC_CHARACTER_IDS,
   COLLECTIBLE_CHARACTER_IDS,
   ownsCharacter,
 } from "../common/collectible-characters.js";
 import {claimNickname, nicknameKey} from "./nickname-index.js";
 import {isValidNickname} from "./onboarding-types.js";
-
-const REGION = "asia-northeast3";
-const PROFILE_CHARACTER_IDS = new Set([
-  "cat", "bear", "bee", "kindbear", "hedgehog", "elephant", "shark", "owl",
-]);
-
-/**
- * Returns the authenticated UID or rejects an anonymous request.
- * @param {{uid: string}|undefined} auth Callable authentication context.
- * @return {string} Authenticated UID.
- */
-function requireUid(auth: {uid: string} | undefined): string {
-  if (!auth) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  return auth.uid;
-}
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {requireUid} from "../common/request-checks.js";
 
 /** Saves the app profile and atomically claims the global nickname. */
 export const updateUserProfile = onCall(
-  {region: REGION, invoker: "public"},
+  {region: FUNCTIONS_REGION, invoker: "public"},
   async (request) => {
-    const uid = requireUid(request.auth);
+    const uid = requireUid(request.auth?.uid);
     const nickname = typeof request.data?.nickname === "string" ?
       request.data.nickname.trim() : "";
     const nicknameChanged = request.data?.nicknameChanged !== false;
@@ -40,7 +28,7 @@ export const updateUserProfile = onCall(
       );
     }
     const collectible = COLLECTIBLE_CHARACTER_IDS.has(characterId);
-    if (!collectible && !PROFILE_CHARACTER_IDS.has(characterId)) {
+    if (!collectible && !BASIC_CHARACTER_IDS.has(characterId)) {
       throw new HttpsError("invalid-argument", "프로필 이미지를 확인해주세요.");
     }
 

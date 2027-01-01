@@ -15,6 +15,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/startup/startup_boot.dart';
 import 'package:project00/platform/startup/startup_intro_painter.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
@@ -33,10 +34,6 @@ const _clockSeconds = 1000;
 const _burstStart = 1.8;
 const _burstGap = 0.9;
 const _burstLife = 2.2;
-
-/// 시즌 테마별 바탕색입니다. 기본은 앱의 보라입니다.
-const _christmasBackdrop = Color(0xFF0F4D36);
-const _newYearBackdrop = Color(0xFF0E0A3D);
 
 //=======================시작 화면==============================
 /// 태블릿에 둘러앉은 휴대폰 네 대가 로고 막대로 맞물리는 시작 화면입니다.
@@ -237,11 +234,11 @@ class _StartupSplashState extends State<StartupSplash>
     'christmas' =>
       theme.enabled
           ? Color.lerp(theme.primary, theme.text, .35)!
-          : _christmasBackdrop,
+          : StartupIntroSpec.christmasBackdrop,
     'new-year' =>
       theme.enabled
           ? Color.lerp(theme.primary, theme.text, .35)!
-          : _newYearBackdrop,
+          : StartupIntroSpec.newYearBackdrop,
     _ => theme.enabled ? theme.primary : _iconViolet,
   };
 
@@ -357,7 +354,7 @@ class _StartupSplashState extends State<StartupSplash>
   Widget _introBlock(Size size, Color keyColor) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(
+      MosiText(
         _text(
           ko: '태블릿 하나로, 다 같이 한 판',
           en: 'One tablet, everyone plays',
@@ -377,7 +374,7 @@ class _StartupSplashState extends State<StartupSplash>
       AnimatedOpacity(
         opacity: _waitingShown ? 1 : 0,
         duration: MosiMotion.fade,
-        child: Text(
+        child: MosiText(
           _text(
             ko: '서버에 연결하는 중…',
             en: 'Connecting to the server…',

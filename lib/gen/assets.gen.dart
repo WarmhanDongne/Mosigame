@@ -20,6 +20,9 @@ class $AssetsImagesGen {
   /// Directory path: assets/images/button
   $AssetsImagesButtonGen get button => const $AssetsImagesButtonGen();
 
+  /// Directory path: assets/images/guide
+  $AssetsImagesGuideGen get guide => const $AssetsImagesGuideGen();
+
   /// Directory path: assets/images/logo
   $AssetsImagesLogoGen get logo => const $AssetsImagesLogoGen();
 
@@ -52,14 +55,17 @@ class $AssetsL10nGen {
 class $AssetsSoundsGen {
   const $AssetsSoundsGen();
 
+  /// File path: assets/sounds/birthday.mp3
+  String get birthday => 'assets/sounds/birthday.mp3';
+
   /// File path: assets/sounds/fireworks_new_year.mp3
   String get fireworksNewYear => 'assets/sounds/fireworks_new_year.mp3';
 
+  /// File path: assets/sounds/lobby.m4a
+  String get lobby => 'assets/sounds/lobby.m4a';
+
   /// File path: assets/sounds/lobby_christmas.m4a
   String get lobbyChristmas => 'assets/sounds/lobby_christmas.m4a';
-
-  /// File path: assets/sounds/lobby_mosigame.m4a
-  String get lobbyMosigame => 'assets/sounds/lobby_mosigame.m4a';
 
   /// File path: assets/sounds/lobby_new_year.m4a
   String get lobbyNewYear => 'assets/sounds/lobby_new_year.m4a';
@@ -72,9 +78,10 @@ class $AssetsSoundsGen {
 
   /// List of all assets
   List<String> get values => [
+    birthday,
     fireworksNewYear,
+    lobby,
     lobbyChristmas,
-    lobbyMosigame,
     lobbyNewYear,
     store,
     storeChristmas,
@@ -90,6 +97,64 @@ class $AssetsImagesButtonGen {
 
   /// List of all assets
   List<SvgGenImage> get values => [googleGLogo];
+}
+
+class $AssetsImagesGuideGen {
+  const $AssetsImagesGuideGen();
+
+  /// File path: assets/images/guide/first_guide_1.webp
+  AssetGenImage get firstGuide1 =>
+      const AssetGenImage('assets/images/guide/first_guide_1.webp');
+
+  /// File path: assets/images/guide/first_guide_2.webp
+  AssetGenImage get firstGuide2 =>
+      const AssetGenImage('assets/images/guide/first_guide_2.webp');
+
+  /// File path: assets/images/guide/first_guide_3.webp
+  AssetGenImage get firstGuide3 =>
+      const AssetGenImage('assets/images/guide/first_guide_3.webp');
+
+  /// File path: assets/images/guide/first_guide_4.webp
+  AssetGenImage get firstGuide4 =>
+      const AssetGenImage('assets/images/guide/first_guide_4.webp');
+
+  /// File path: assets/images/guide/phone_guide_1.webp
+  AssetGenImage get phoneGuide1 =>
+      const AssetGenImage('assets/images/guide/phone_guide_1.webp');
+
+  /// File path: assets/images/guide/phone_guide_2.webp
+  AssetGenImage get phoneGuide2 =>
+      const AssetGenImage('assets/images/guide/phone_guide_2.webp');
+
+  /// File path: assets/images/guide/phone_guide_3.webp
+  AssetGenImage get phoneGuide3 =>
+      const AssetGenImage('assets/images/guide/phone_guide_3.webp');
+
+  /// File path: assets/images/guide/room_return.webp
+  AssetGenImage get roomReturn =>
+      const AssetGenImage('assets/images/guide/room_return.webp');
+
+  /// File path: assets/images/guide/room_return_chip.webp
+  AssetGenImage get roomReturnChip =>
+      const AssetGenImage('assets/images/guide/room_return_chip.webp');
+
+  /// File path: assets/images/guide/room_return_puzzle.webp
+  AssetGenImage get roomReturnPuzzle =>
+      const AssetGenImage('assets/images/guide/room_return_puzzle.webp');
+
+  /// List of all assets
+  List<AssetGenImage> get values => [
+    firstGuide1,
+    firstGuide2,
+    firstGuide3,
+    firstGuide4,
+    phoneGuide1,
+    phoneGuide2,
+    phoneGuide3,
+    roomReturn,
+    roomReturnChip,
+    roomReturnPuzzle,
+  ];
 }
 
 class $AssetsImagesLogoGen {
@@ -218,6 +283,30 @@ class $AssetsImagesSeasonalGen {
   AssetGenImage get halloweenStoreOn =>
       const AssetGenImage('assets/images/seasonal/halloween_store_on.jpg');
 
+  /// File path: assets/images/seasonal/lobby_ornament_bat.svg
+  SvgGenImage get lobbyOrnamentBat =>
+      const SvgGenImage('assets/images/seasonal/lobby_ornament_bat.svg');
+
+  /// File path: assets/images/seasonal/lobby_ornament_christmas.svg
+  SvgGenImage get lobbyOrnamentChristmas =>
+      const SvgGenImage('assets/images/seasonal/lobby_ornament_christmas.svg');
+
+  /// File path: assets/images/seasonal/lobby_ornament_chuseok.svg
+  SvgGenImage get lobbyOrnamentChuseok =>
+      const SvgGenImage('assets/images/seasonal/lobby_ornament_chuseok.svg');
+
+  /// File path: assets/images/seasonal/lobby_ornament_halloween.svg
+  SvgGenImage get lobbyOrnamentHalloween =>
+      const SvgGenImage('assets/images/seasonal/lobby_ornament_halloween.svg');
+
+  /// File path: assets/images/seasonal/lobby_ornament_seollal.svg
+  SvgGenImage get lobbyOrnamentSeollal =>
+      const SvgGenImage('assets/images/seasonal/lobby_ornament_seollal.svg');
+
+  /// File path: assets/images/seasonal/lobby_ornament_spring.svg
+  SvgGenImage get lobbyOrnamentSpring =>
+      const SvgGenImage('assets/images/seasonal/lobby_ornament_spring.svg');
+
   /// File path: assets/images/seasonal/newyear_city_fireworks.jpg
   AssetGenImage get newyearCityFireworks =>
       const AssetGenImage('assets/images/seasonal/newyear_city_fireworks.jpg');
@@ -259,6 +348,12 @@ class $AssetsImagesSeasonalGen {
     halloweenLobbyBg90db0594,
     halloweenNoticeIcon,
     halloweenStoreOn,
+    lobbyOrnamentBat,
+    lobbyOrnamentChristmas,
+    lobbyOrnamentChuseok,
+    lobbyOrnamentHalloween,
+    lobbyOrnamentSeollal,
+    lobbyOrnamentSpring,
     newyearCityFireworks,
     newyearLobbyBg75f66003,
     newyearNoticeIcon,

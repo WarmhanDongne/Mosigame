@@ -56,7 +56,7 @@ const sessionTestSuite = TestSuiteDefinition(
     'test/room_restore_to_waiting_test.dart',
     'test/session_return_prompt_test.dart',
     'test/phone_home_startup_recovery_test.dart',
-    'packages/game_kit/test/mosi_ui/mosi_connection_band_test.dart',
+    'packages/game_kit/test/mosi_ui/mosi_connection_alert_test.dart',
   ],
   functionsTests: <String>[
     'functions/test/controller-presence-timer.test.mjs',
@@ -89,12 +89,11 @@ const authTestSuite = TestSuiteDefinition(
     'test/auth/password_reset_test.dart',
     'test/auth/guest_login_test.dart',
     'test/auth/google_login_button_test.dart',
+    'test/auth/login_screen_test.dart',
     'test/auth/onboarding_parity_test.dart',
     'test/auth/register_loading_test.dart',
     'test/auth/signup_terms_test.dart',
     'test/auth/tablet_auth_parity_test.dart',
-    'test/platform_auth_shell_test.dart',
-    'test/social_login_button_test.dart',
   ],
   functionsTests: <String>[
     'functions/test/auth-delete-account.test.mjs',

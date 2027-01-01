@@ -22,6 +22,7 @@ import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/widgets/card_view.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -112,7 +113,7 @@ Widget _chip(
     border: Border.all(color: _ink, width: 3),
     boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 3))],
   ),
-  child: Text(
+  child: MosiText(
     text,
     style: finalCallPopText(size, color: color, mosiTheme: mosiTheme),
   ),
@@ -261,7 +262,7 @@ class FinalCallTutorial extends GameTutorial {
   );
 
   @override
-  Widget buildAutoEndSlogan(BuildContext context) => Text.rich(
+  Widget buildAutoEndSlogan(BuildContext context) => MosiText.rich(
     TextSpan(
       children: [
         TextSpan(
@@ -371,7 +372,7 @@ class _LookAtTablet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              MosiText(
                 title,
                 style: finalCallPopText(
                   36,
@@ -618,7 +619,7 @@ class _FcTablet extends StatelessWidget {
             border: Border.all(color: _ink, width: 4),
             boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 5))],
           ),
-          child: Text(
+          child: MosiText(
             text,
             style: finalCallPopText(24, color: _white, mosiTheme: mosiTheme),
           ),
@@ -712,7 +713,7 @@ class _FcTablet extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              Text(
+              MosiText(
                 'FINAL CALL',
                 style: _jua(
                   50,
@@ -878,7 +879,7 @@ class _FcTablet extends StatelessWidget {
                     5.1,
                     null,
                     _whiteBox(
-                      Text.rich(
+                      MosiText.rich(
                         TextSpan(
                           children: [
                             const TextSpan(text: '10 vs 14 → '),
@@ -965,7 +966,7 @@ class _FcTablet extends StatelessWidget {
                 card,
                 // 점선 테두리(카드 아래 8)가 이름을 가로지르지 않도록 띄웁니다.
                 const SizedBox(height: 14),
-                Text(
+                MosiText(
                   label,
                   style: finalCallPopText(
                     15,
@@ -1020,7 +1021,7 @@ class _FcTablet extends StatelessWidget {
         _fx(
           opacity: callO,
           scale: callS,
-          child: Text('CALL!', style: _jua(44, _red, mosiTheme: mosiTheme)),
+          child: MosiText('CALL!', style: _jua(44, _red, mosiTheme: mosiTheme)),
         ),
       ),
     ];
@@ -1066,7 +1067,7 @@ class _FcTablet extends StatelessWidget {
           children: [
             _back(80),
             const SizedBox(height: 4),
-            Text(
+            MosiText(
               _t('덱', 'Deck', '牌堆', '牌堆'),
               style: finalCallPopText(14, color: _sub, mosiTheme: mosiTheme),
             ),
@@ -1087,7 +1088,7 @@ class _FcTablet extends StatelessWidget {
         -34,
         SizedBox(
           width: 80,
-          child: Text(
+          child: MosiText(
             _t('공개 카드', 'Open card', '明牌', '明牌'),
             textAlign: TextAlign.center,
             style: finalCallPopText(14, color: _sub, mosiTheme: mosiTheme),
@@ -1115,7 +1116,7 @@ class _FcTablet extends StatelessWidget {
           opacity: boxO,
           scale: boxS,
           child: _whiteBox(
-            Text.rich(
+            MosiText.rich(
               TextSpan(
                 children: [
                   const TextSpan(text: '14 → '),
@@ -1168,7 +1169,7 @@ class _FcTablet extends StatelessWidget {
         child: _fx(
           opacity: o,
           scale: s,
-          child: Text(
+          child: MosiText(
             'CALL!',
             style: _jua(64, _red, stroke: 2.5, mosiTheme: mosiTheme),
           ),
@@ -1324,7 +1325,7 @@ class _FcTablet extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: _ink, width: 2),
                           ),
-                          child: Text(
+                          child: MosiText(
                             'CALL',
                             style: finalCallPopText(
                               12,
@@ -1338,7 +1339,7 @@ class _FcTablet extends StatelessWidget {
                       opacity: scoreO,
                       scale: scoreS * beat,
                       child: _whiteBox(
-                        Text(
+                        MosiText(
                           '$score',
                           style: finalCallPopText(
                             30,
@@ -1362,7 +1363,7 @@ class _FcTablet extends StatelessWidget {
                             borderRadius: BorderRadius.circular(99),
                             border: Border.all(color: _ink, width: 3),
                           ),
-                          child: Text(
+                          child: MosiText(
                             '♥ −1',
                             style: finalCallPopText(
                               16,
@@ -1448,7 +1449,7 @@ class _FcTablet extends StatelessWidget {
             _fx(
               opacity: titleO,
               scale: titleS,
-              child: Text(
+              child: MosiText(
                 'FOUR CARD!',
                 style: _jua(38, _gold, mosiTheme: mosiTheme),
               ),
@@ -1523,7 +1524,7 @@ class _FcTablet extends StatelessWidget {
             _fx(
               opacity: titleO,
               scale: titleS,
-              child: Text(
+              child: MosiText(
                 _t('포카드 CALL!', 'Four-card CALL!', '四条 CALL！', '四條 CALL！'),
                 style: _jua(40, _red, mosiTheme: mosiTheme),
               ),
@@ -1556,7 +1557,10 @@ class _FcTablet extends StatelessWidget {
             child: _fx(
               opacity: callO,
               scale: callS,
-              child: Text('CALL!', style: _jua(34, _red, mosiTheme: mosiTheme)),
+              child: MosiText(
+                'CALL!',
+                style: _jua(34, _red, mosiTheme: mosiTheme),
+              ),
             ),
           ),
         ),
@@ -1607,7 +1611,7 @@ class _FcTablet extends StatelessWidget {
               opacity: boxO,
               scale: boxS,
               child: _whiteBox(
-                Text(
+                MosiText(
                   _t(
                     '7 × 4 = 28점',
                     '7 × 4 = 28 pts',
@@ -1659,7 +1663,7 @@ class _FcTablet extends StatelessWidget {
               children: [
                 face('whale', .4),
                 const SizedBox(width: 10),
-                Text(
+                MosiText(
                   '+',
                   style: finalCallPopText(
                     30,
@@ -1675,7 +1679,7 @@ class _FcTablet extends StatelessWidget {
             _fx(
               opacity: textO,
               offset: Offset(0, textDy),
-              child: Text(
+              child: MosiText(
                 _t(
                   '수박 하트 0개\n→ 파랑 팀 둘 다 탈락',
                   '수박 has 0 hearts\n→ the blue team is out',
@@ -1711,12 +1715,12 @@ class _FcTablet extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              MosiText(
                 _t('빨강 팀 승리!', 'Red team wins!', '红队获胜！', '紅隊獲勝！'),
                 style: _jua(50, _red, mosiTheme: mosiTheme),
               ),
               const SizedBox(height: 4),
-              Text(
+              MosiText(
                 _t(
                   '마지막까지 남은 팀이 이겨요',
                   'The last team standing wins',
@@ -2312,11 +2316,11 @@ class _FcPhone extends StatelessWidget {
   }) => Column(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      Text(
+      MosiText(
         _t('내 점수', 'Your score', '我的分数', '我的分數'),
         style: finalCallPopText(16, color: _muted, mosiTheme: mosiTheme),
       ),
-      Text(
+      MosiText(
         '${_score(step)}',
         style: finalCallPopText(
           72,
@@ -2326,7 +2330,7 @@ class _FcPhone extends StatelessWidget {
           mosiTheme: mosiTheme,
         ),
       ),
-      Text(
+      MosiText(
         '택배',
         style: finalCallPopText(16, color: _ink, mosiTheme: mosiTheme),
       ),
@@ -2346,7 +2350,7 @@ class _FcPhone extends StatelessWidget {
         : 1.0;
     return Column(
       children: [
-        Text(
+        MosiText(
           _t('어디서 가져올까요?', 'Where from?', '从哪里拿？', '從哪裡拿？'),
           style: finalCallPopText(15, color: _muted, mosiTheme: mosiTheme),
         ),
@@ -2385,7 +2389,7 @@ class _FcPhone extends StatelessWidget {
               border: Border.all(color: _ink, width: 4),
               boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 5))],
             ),
-            child: Text(
+            child: MosiText(
               'CALL',
               style: finalCallPopText(
                 28,
@@ -2413,7 +2417,7 @@ class _FcPhone extends StatelessWidget {
         width: 3,
       ),
     ),
-    child: Text(
+    child: MosiText(
       label,
       textAlign: TextAlign.center,
       style: finalCallPopText(
@@ -2459,7 +2463,7 @@ class _FcPhone extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
+            MosiText(
               name,
               style: finalCallPopText(16, color: _lilac, mosiTheme: mosiTheme),
             ),

@@ -134,9 +134,7 @@ class _LiarsPokerTabletGameState extends ConsumerState<LiarsPokerTabletGame>
   /// 오류 원문은 컨트롤러가 개발용 기록에 남깁니다.
   void _showGameError(String message) {
     if (!mounted || message.isEmpty) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    MosiAlert.show(context, message, kind: MosiAlertKind.failed);
   }
 
   // ---------------------------------------------------------------------------
@@ -546,7 +544,7 @@ class _LiarsPokerTabletGameState extends ConsumerState<LiarsPokerTabletGame>
       return Scaffold(
         backgroundColor: Colors.black,
         body: Center(
-          child: Text(
+          child: MosiText(
             (_initializationError ?? GameFlowCopy.gameOpenFailed).localized,
             style: const TextStyle(color: Colors.white, fontSize: 17),
           ),

@@ -14,12 +14,16 @@ class LobbyStartCover extends StatelessWidget {
     super.key,
     required this.game,
     required this.progress,
+    this.waiting,
   });
 
   final LobbyGameView game;
 
   /// 0이면 가운데 표지, 1이면 전체 화면입니다.
   final Animation<double> progress;
+
+  /// 다 커진 뒤 게임이 열릴 때까지 위에 얹는 기다리는 모습입니다.
+  final Widget? waiting;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +76,15 @@ class LobbyStartCover extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (waiting case final waiting?)
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: LobbyCoverSpec.waitingIn.transform(
+                          progress.value,
+                        ),
+                        child: waiting,
+                      ),
+                    ),
                 ],
               );
             },

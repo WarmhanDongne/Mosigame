@@ -91,9 +91,14 @@ void main() {
     tester,
   ) async {
     final game = await _openGame(tester);
-    _board(tester).onSettings();
+    await tester.tap(find.text('메뉴'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('설정'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('게임 종료'));
+    await tester.tap(find.text('게임 끝내기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('끝내기'));
     await tester.pump();
     expect(game.endCalls, 1);
     await tester.pumpAndSettle();

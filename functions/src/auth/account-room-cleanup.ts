@@ -3,9 +3,11 @@ import {getDatabase} from "firebase-admin/database";
 import {operationFingerprint} from "../room/session-contract.js";
 import {CleanupRoom, reconcileTerminal, sameCleanupTarget} from "../room/room-cleanup.js";
 import {runPrimedTransaction} from "../room/room-transaction.js";
+import {MINUTE_MS} from "../common/time.js";
+import {isRoomCode} from "../common/request-checks.js";
 
 // Match closeRoom's retention; retries must not extend an already closed room.
-const CLOSED_ROOM_RETENTION_MS = 60 * 1000;
+const CLOSED_ROOM_RETENTION_MS = MINUTE_MS;
 
 /** Close only the captured owned allocation, then reconcile its matching records. */
 export async function closeAccountHostedRoom(uid: string, now: number): Promise<string | null> {
@@ -14,7 +16,7 @@ export async function closeAccountHostedRoom(uid: string, now: number): Promise<
   const mapping = (await mappingRef.get()).val();
   const legacy = typeof mapping === "string";
   const code = legacy ? mapping : mapping?.roomCode;
-  if (typeof code !== "string" || !/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(code)) return null;
+  if (!isRoomCode(code)) return null;
   const roomRef = database.ref(`rooms/${code}`);
   const observed = (await roomRef.get()).val() as CleanupRoom | null;
   if (!observed || typeof observed.roomInstanceId !== "string" || !Number.isSafeInteger(observed.allocationGeneration)) return null;

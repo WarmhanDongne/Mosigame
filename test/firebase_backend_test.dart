@@ -94,6 +94,11 @@ void main() {
     expect(FirebaseBackend.app.options.projectId, 'project0000-ec01e');
   });
 
+  test('서버를 적지 않은 실행은 TEST에 연결한다', () {
+    if (FirebaseBackend.isExplicit) return;
+    expect(FirebaseBackend.mode, 'test');
+  });
+
   test('invalid modes and non-debug local builds fail closed', () {
     expect(
       () => FirebaseBackend.validate(backend: 'locla'),
@@ -115,6 +120,27 @@ void main() {
       () => FirebaseBackend.validate(backend: 'test', debug: false),
       returnsNormally,
     );
+    expect(
+      () => FirebaseBackend.validate(
+        backend: 'test',
+        explicit: false,
+        debug: false,
+        release: true,
+      ),
+      throwsStateError,
+      reason: '출시용 빌드는 서버를 직접 적어야 합니다.',
+    );
+    for (final backend in ['server', 'test']) {
+      expect(
+        () => FirebaseBackend.validate(
+          backend: backend,
+          explicit: true,
+          debug: false,
+          release: true,
+        ),
+        returnsNormally,
+      );
+    }
     for (final host in [
       'http://localhost',
       'localhost:9000',

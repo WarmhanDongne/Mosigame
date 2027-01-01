@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'authenticated_callable.dart';
 import 'package:game_kit/firebase/firebase_backend.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -24,18 +26,55 @@ class OnboardingService {
   final FirebaseFunctions _functions;
   final EmailLinkConfig _emailLinkConfig;
 
+  /// 기기에 남은 게스트 인증이 서버에는 없을 때의 오류 코드입니다.
+  static const staleGuestCode = 'stale-guest';
+
+  static const _guestTimeout = Duration(seconds: 20);
+
   Future<void> completeGuest(SignupConsents consents) async {
     try {
       await _callAuthenticated('completeGuestOnboarding', {
         'consents': consents.toJson(),
-      });
+      }).timeout(_guestTimeout);
+    } on TimeoutException {
+      throw const AuthServiceException(
+        'deadline-exceeded',
+        '서버가 답하지 않습니다. 인터넷 연결을 확인하고 다시 시도해주세요.',
+      );
+    } on FirebaseAuthException catch (error) {
+      throw _guestFailure(error.code, accountGone: _isAccountGone(error));
     } on FirebaseFunctionsException catch (error) {
-      throw AuthServiceException(
+      final suspicious =
+          error.code == 'internal' || error.code == 'unauthenticated';
+      throw _guestFailure(
         error.code,
-        '게스트 이용 준비를 완료하지 못했습니다. 다시 시도해주세요.',
+        accountGone: suspicious && await _currentAccountGone(),
       );
     }
   }
+
+  AuthServiceException _guestFailure(
+    String code, {
+    required bool accountGone,
+  }) => accountGone
+      ? const AuthServiceException(staleGuestCode, '게스트 인증이 만료되었습니다.')
+      : AuthServiceException(code, '게스트 이용 준비를 완료하지 못했습니다. 다시 시도해주세요. ($code)');
+
+  Future<bool> _currentAccountGone() async {
+    try {
+      await _auth.currentUser?.reload();
+      return false;
+    } on FirebaseAuthException catch (error) {
+      return _isAccountGone(error);
+    }
+  }
+
+  static bool _isAccountGone(FirebaseAuthException error) => const {
+    'user-not-found',
+    'user-token-expired',
+    'invalid-user-token',
+    'user-disabled',
+  }.contains(error.code);
 
   Stream<UserOnboarding?> watch(String uid) async* {
     final reference = _firestore.collection('userOnboarding').doc(uid);

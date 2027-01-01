@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_brand.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
+import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_challenge_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_enter_button.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_my_games_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_scanner_view.dart';
 import 'package:project00/platform/theme/lobby_enter_button_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
@@ -57,7 +60,7 @@ class PhoneBootStep extends StatelessWidget {
           SizedBox(height: m.px(28)),
           const PhoneLoadingDots(size: 9),
           SizedBox(height: m.px(12)),
-          Text(
+          MosiText(
             PhoneLobbyText.boot,
             style: LobbyProtoStyle.text(
               m.px(15),
@@ -128,251 +131,6 @@ class _PhoneLoadingDotsState extends State<PhoneLoadingDots>
   }
 }
 
-/// 약관 동의 화면입니다.
-class PhoneTermsStep extends StatelessWidget {
-  const PhoneTermsStep({
-    super.key,
-    required this.agreements,
-    required this.onToggle,
-    required this.onToggleAll,
-    required this.onContinue,
-  });
-
-  /// 나이·이용약관·개인정보 순서입니다.
-  final List<bool> agreements;
-  final void Function(int index, bool value) onToggle;
-  final ValueChanged<bool> onToggleAll;
-  final VoidCallback onContinue;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = LobbyMetrics.of(context);
-    final locale = Localizations.maybeLocaleOf(context);
-    final all = agreements.every((value) => value);
-    final left = agreements.where((value) => !value).length;
-    final titles = <String>[
-      PhoneLobbyText.age14,
-      PhoneLobbyText.tos,
-      PhoneLobbyText.priv,
-    ];
-    final subs = <String>[
-      PhoneLobbyText.age14Sub,
-      PhoneLobbyText.tosSub,
-      PhoneLobbyText.privSub,
-    ];
-    return PhoneStepBody(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            PhoneLobbyText.guestTitle,
-            style: LobbyProtoStyle.text(
-              m.px(28),
-              weight: FontWeight.w900,
-              letterSpacing: m.px(-.6),
-              locale: locale,
-            ),
-          ),
-          SizedBox(height: m.px(8)),
-          Text(
-            PhoneLobbyText.guestDesc,
-            style: LobbyProtoStyle.text(
-              m.px(14),
-              height: 1.6,
-              color: LobbyProtoStyle.textMuted,
-              locale: locale,
-            ),
-          ),
-          SizedBox(height: m.px(20)),
-          Container(
-            padding: EdgeInsets.fromLTRB(m.px(16), m.px(6), m.px(16), m.px(10)),
-            decoration: BoxDecoration(
-              color: LobbyProtoStyle.surfaceA(.94),
-              borderRadius: BorderRadius.circular(m.px(26)),
-              border: Border.all(color: LobbyProtoStyle.border),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: LobbyProtoStyle.primaryA(.12),
-                  blurRadius: m.px(34),
-                  offset: Offset(0, m.px(14)),
-                ),
-              ],
-            ),
-            child: Column(
-              children: <Widget>[
-                _CheckRow(
-                  checked: all,
-                  size: 24,
-                  minHeight: 58,
-                  onChanged: () => onToggleAll(!all),
-                  child: Text(
-                    PhoneLobbyText.agreeAll,
-                    style: LobbyProtoStyle.text(
-                      m.px(17),
-                      weight: FontWeight.w900,
-                      locale: locale,
-                    ),
-                  ),
-                ),
-                Container(height: 1, color: LobbyProtoStyle.inkA(.08)),
-                for (var i = 0; i < agreements.length; i++)
-                  _CheckRow(
-                    checked: agreements[i],
-                    size: 22,
-                    minHeight: 58,
-                    alignTop: true,
-                    onChanged: () => onToggle(i, !agreements[i]),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: m.px(7),
-                                vertical: m.px(2),
-                              ),
-                              decoration: BoxDecoration(
-                                color: LobbyProtoStyle.primarySoft,
-                                borderRadius: BorderRadius.circular(m.px(6)),
-                              ),
-                              child: Text(
-                                PhoneLobbyText.req,
-                                style: LobbyProtoStyle.text(
-                                  m.px(12),
-                                  color: LobbyProtoStyle.primary,
-                                  locale: locale,
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: m.px(6)),
-                            Flexible(
-                              child: Text(
-                                titles[i],
-                                style: LobbyProtoStyle.text(
-                                  m.px(15),
-                                  weight: FontWeight.w700,
-                                  locale: locale,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: m.px(3)),
-                        Text(
-                          subs[i],
-                          style: LobbyProtoStyle.text(
-                            m.px(13),
-                            color: LobbyProtoStyle.textSubtle,
-                            locale: locale,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          SizedBox(
-            height: m.px(20),
-            child: Center(
-              child: Text(
-                left == 0 ? '' : PhoneLobbyText.termsLeft(left),
-                style: LobbyProtoStyle.text(
-                  m.px(13),
-                  color: LobbyProtoStyle.textSubtle,
-                  locale: locale,
-                ),
-              ),
-            ),
-          ),
-          SizedBox(height: m.px(10)),
-          PhonePrimaryButton(
-            key: const ValueKey('phone-terms-continue'),
-            label: PhoneLobbyText.agreeGo,
-            onPressed: left == 0 ? onContinue : null,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CheckRow extends StatelessWidget {
-  const _CheckRow({
-    required this.checked,
-    required this.onChanged,
-    required this.child,
-    required this.size,
-    required this.minHeight,
-    this.alignTop = false,
-  });
-
-  final bool checked;
-  final VoidCallback onChanged;
-  final Widget child;
-  final double size;
-  final double minHeight;
-  final bool alignTop;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = LobbyMetrics.of(context);
-    return MosiPressable(
-      onPressed: onChanged,
-      builder: (context, pressed) => Container(
-        constraints: BoxConstraints(minHeight: m.px(minHeight)),
-        padding: EdgeInsets.symmetric(vertical: m.px(12)),
-        child: Row(
-          crossAxisAlignment: alignTop
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.center,
-          children: <Widget>[
-            LobbyCheckBox(checked: checked, size: size),
-            SizedBox(width: m.px(12)),
-            Expanded(child: child),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 네모 체크 표시입니다.
-class LobbyCheckBox extends StatelessWidget {
-  const LobbyCheckBox({super.key, required this.checked, this.size = 22});
-
-  final bool checked;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = LobbyMetrics.of(context);
-    return Container(
-      width: m.px(size),
-      height: m.px(size),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: checked ? LobbyProtoStyle.primary : LobbyProtoStyle.surface,
-        borderRadius: BorderRadius.circular(m.px(6)),
-        border: Border.all(
-          color: checked ? LobbyProtoStyle.primary : LobbyProtoStyle.inkA(.25),
-          width: m.px(2),
-        ),
-      ),
-      child: checked
-          ? Icon(
-              Icons.check_rounded,
-              size: m.px(size * .72),
-              color: LobbyProtoStyle.surface,
-            )
-          : null,
-    );
-  }
-}
-
 /// 휴대폰의 큰 보라 버튼입니다.
 class PhonePrimaryButton extends StatelessWidget {
   const PhonePrimaryButton({
@@ -382,6 +140,7 @@ class PhonePrimaryButton extends StatelessWidget {
     this.height = 58,
     this.radius = 18,
     this.fontSize = 17,
+    this.busy = false,
   });
 
   final String label;
@@ -390,10 +149,14 @@ class PhonePrimaryButton extends StatelessWidget {
   final double radius;
   final double fontSize;
 
+  /// 답을 기다리는 중인지입니다. 색을 유지한 채 도는 표시를 붙이고 누름을 막습니다.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) {
     final m = LobbyMetrics.of(context);
-    final enabled = onPressed != null;
+    final onPressed = busy ? null : this.onPressed;
+    final enabled = busy || onPressed != null;
     return MosiPressable(
       onPressed: onPressed,
       haptic: true,
@@ -414,16 +177,49 @@ class PhonePrimaryButton extends StatelessWidget {
                 ? LobbyProtoStyle.primaryShadow(m.scale)
                 : const <BoxShadow>[],
           ),
-          child: Text(
-            label,
-            style: LobbyProtoStyle.text(
-              m.px(fontSize),
-              weight: FontWeight.w700,
-              color: LobbyProtoStyle.surface,
-              locale: Localizations.maybeLocaleOf(context),
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (busy) ...<Widget>[
+                LobbyBusyMark(size: 18, color: LobbyProtoStyle.surface),
+                SizedBox(width: m.px(10)),
+              ],
+              Flexible(
+                child: MosiText(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: LobbyProtoStyle.text(
+                    m.px(fontSize),
+                    weight: FontWeight.w700,
+                    color: LobbyProtoStyle.surface,
+                    locale: Localizations.maybeLocaleOf(context),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 버튼 안에서 답을 기다릴 때 도는 동그라미입니다.
+class LobbyBusyMark extends StatelessWidget {
+  const LobbyBusyMark({super.key, required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return SizedBox.square(
+      dimension: m.px(size),
+      child: CircularProgressIndicator(
+        strokeWidth: m.px(2.5),
+        color: color,
+        backgroundColor: color.withValues(alpha: .3),
       ),
     );
   }
@@ -439,6 +235,8 @@ class PhoneScanStep extends StatelessWidget {
     this.messageIsError = false,
     this.collection,
     this.onChallenges,
+    this.myGames = const <LobbyGameView>[],
+    this.onMyGames,
   });
 
   final VoidCallback onEnterCode;
@@ -453,6 +251,10 @@ class PhoneScanStep extends StatelessWidget {
   /// 있으면 방 코드 버튼 위에 도전과제 카드를 보여 줍니다.
   final LobbyCollection? collection;
   final VoidCallback? onChallenges;
+
+  /// 있으면 도전과제 카드 위에 '내 게임' 카드를 보여 줍니다.
+  final List<LobbyGameView> myGames;
+  final VoidCallback? onMyGames;
 
   @override
   Widget build(BuildContext context) {
@@ -507,7 +309,7 @@ class PhoneScanStep extends StatelessWidget {
               liveRegion: message != null,
               child: MosiShake(
                 trigger: message,
-                child: Text(
+                child: MosiText(
                   message ?? PhoneLobbyText.homeHint,
                   textAlign: TextAlign.center,
                   style: LobbyProtoStyle.text(
@@ -523,6 +325,14 @@ class PhoneScanStep extends StatelessWidget {
             ),
           ),
           const Spacer(),
+          if (onMyGames case final onMyGames?) ...<Widget>[
+            PhoneMyGamesCard(
+              key: const ValueKey('phone-lobby-my-games'),
+              games: myGames,
+              onPressed: onMyGames,
+            ),
+            SizedBox(height: m.px(10)),
+          ],
           if (collection != null && onChallenges != null) ...<Widget>[
             PhoneChallengeCard(
               key: const ValueKey('phone-lobby-challenge-card'),
@@ -552,7 +362,7 @@ class PhoneScanStep extends StatelessWidget {
                     color: LobbyProtoStyle.ink,
                   ),
                   SizedBox(width: m.px(8)),
-                  Text(
+                  MosiText(
                     PhoneLobbyText.orCode,
                     style: LobbyProtoStyle.text(
                       m.px(17),
@@ -641,7 +451,7 @@ class PhoneCodeStep extends StatelessWidget {
                     color: LobbyProtoStyle.ink,
                   ),
                   SizedBox(width: m.px(4)),
-                  Text(
+                  MosiText(
                     PhoneLobbyText.byQR,
                     style: LobbyProtoStyle.text(m.px(15), locale: locale),
                   ),
@@ -650,7 +460,7 @@ class PhoneCodeStep extends StatelessWidget {
             ),
           ),
           SizedBox(height: m.px(22)),
-          Text(
+          MosiText(
             PhoneLobbyText.codeTitle,
             style: LobbyProtoStyle.text(
               m.px(28),
@@ -660,7 +470,7 @@ class PhoneCodeStep extends StatelessWidget {
             ),
           ),
           SizedBox(height: m.px(8)),
-          Text(
+          MosiText(
             PhoneLobbyText.codeSub,
             style: LobbyProtoStyle.text(
               m.px(15),
@@ -694,7 +504,7 @@ class PhoneCodeStep extends StatelessWidget {
           if (message != null)
             Semantics(
               liveRegion: true,
-              child: Text(
+              child: MosiText(
                 message,
                 style: LobbyProtoStyle.text(
                   m.px(LobbyEnterButtonSpec.messageFont),
@@ -755,7 +565,7 @@ class _CodeBox extends StatelessWidget {
         ],
       ),
       child: filled
-          ? Text(
+          ? MosiText(
               character,
               style: LobbyProtoStyle.text(m.px(30), weight: FontWeight.w900),
             )

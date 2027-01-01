@@ -9,6 +9,7 @@ import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/phone/widgets/show_header.dart';
 
 /// 나와 같은 팀인 짝꿍입니다.
@@ -70,7 +71,7 @@ class FinalCallMeColumn extends StatelessWidget {
 
   Widget _name(String text, double size) => FittedBox(
     fit: BoxFit.scaleDown,
-    child: Text(
+    child: MosiText(
       text,
       maxLines: 1,
       style: finalCallPopText(size, color: Colors.white, height: 1.3),
@@ -181,7 +182,7 @@ class FinalCallPhoneDealing extends StatelessWidget {
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
+                    child: MosiText(
                       player.nickname,
                       maxLines: 1,
                       style: finalCallPopText(20, color: FinalCallColors.ink),
@@ -195,7 +196,7 @@ class FinalCallPhoneDealing extends StatelessWidget {
       const SizedBox(height: 14),
       Opacity(
         opacity: .6,
-        child: Text(
+        child: MosiText(
           GameLocale.select(
             ko: '우리 팀',
             en: 'Our team',
@@ -222,12 +223,12 @@ class FinalCallPhoneDealing extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          MosiText(
             FinalCallCopy.roundCaption(controller.round),
             style: finalCallPopText(40, color: Colors.white, height: 1.2),
           ),
           const SizedBox(height: 8),
-          Text(
+          MosiText(
             GameLocale.select(
               ko: '카드를 나누고 있어요',
               en: 'Dealing cards',

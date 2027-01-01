@@ -48,7 +48,7 @@
 - 일지에는 의미 있는 조사·수정·실패·판단·검증만 남긴다. 검증은 명령, status, exit code,
   확인 범위와 필요 시 기기·빌드를 적고 credential·token·불필요한 사용자 데이터는 넣지 않는다.
 - 현재 구현 설명을 일지로 대체하지 않는다. 구조·동작을 바꾸면 기존 기술 문서도
-  갱신한다. 승인·검증은 [Engineering Contract](../engineering/ENGINEERING_CONTRACT.md)와
+  갱신한다. 승인·검증은 [`AGENTS.md`](../../AGENTS.md)와
   [Project CLI](../engineering/PROJECT_CLI.md)를 따른다. 기록된 과거 승인을 새 작업에 재사용하지 않는다.
 
 ## 출시 판정 기준

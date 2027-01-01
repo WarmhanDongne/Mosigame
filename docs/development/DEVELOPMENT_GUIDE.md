@@ -56,10 +56,10 @@ license 동의, Firebase 로그인과 secret 입력은 사람이 처리합니다
 ### TEST 프로젝트
 
 `hajun` 또는 `jinsung` 개발자 브랜치에서 직접 작업하며 `TEST` 실기기 검증의 기본
-모드입니다. 개발자 브랜치에서는 `MOSIGAME_BACKEND`를 생략해도 TEST가 선택됩니다.
+모드입니다. `MOSIGAME_BACKEND`를 생략해도 TEST가 선택됩니다.
 
 ```bash
-flutter run --dart-define=MOSIGAME_BACKEND=test
+flutter run
 ```
 
 ### 로컬 Emulator Suite
@@ -79,7 +79,8 @@ TEST 실기기 검증에서는 운영 모드를 사용하지 않습니다.
 flutter run --dart-define=MOSIGAME_BACKEND=server
 ```
 
-운영 모드는 승인된 운영 확인에서만 사용합니다.
+운영 모드는 승인된 운영 확인에서만 사용합니다. release 빌드는 `MOSIGAME_BACKEND`를
+생략하면 멈춥니다.
 
 ## UI Preview 실행
 
@@ -90,9 +91,9 @@ UI를 추가하거나 변경한 작업은 저장소 루트의 `lib/preview/`에 
 저장소 루트에서 UI별 명령을 각각 실행합니다.
 
 ```bash
-flutter run -t lib/preview/tablet_room_panel.dart
-flutter run -t lib/preview/player_layout_editor.dart
-flutter run -t lib/preview/game_settings_dialog.dart
+flutter run -t lib/preview/new_gui_tablet_lobby_preview.dart
+flutter run -t lib/preview/player_layout_editor_preview.dart
+flutter run -t lib/preview/game_settings_dialog_preview.dart
 ```
 
 위 이름은 형식 예시입니다. 완료 보고에는 실제 생성한 모든 Preview 파일을 다음처럼 클릭

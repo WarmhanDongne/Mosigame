@@ -15,7 +15,8 @@ Firebase에서 분리해 준비하는 현재 절차입니다. 실제 Functions·
 Android는 Gradle이 `dart-defines`의 backend를 읽어 앱 시작 전 Firebase 기본 앱 리소스를
 선택합니다. iOS는 Xcode의 `Select Firebase Configuration` 단계가 같은 값을 읽어 최종 앱
 번들의 `GoogleService-Info.plist`를 선택합니다. FCM 토큰과 Dart의 Auth·Functions가 서로
-다른 프로젝트를 향하지 않도록 두 선택은 반드시 같아야 합니다.
+다른 프로젝트를 향하지 않도록 두 선택은 반드시 같아야 합니다. 값을 생략하면 모두 TEST를
+고르고, release 빌드는 멈춥니다.
 
 ```bash
 flutter run --dart-define=MOSIGAME_BACKEND=test

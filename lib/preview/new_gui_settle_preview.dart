@@ -27,13 +27,16 @@ class _SettlePreviewState extends State<SettlePreview> {
   @override
   Widget build(BuildContext context) {
     final win = _outcome == LobbyGameOutcome.win;
-    final after = LobbyPlayRecord(
+    const before = LobbyPlayRecord(plays: 11, wins: 5);
+    final changed = LobbyPlayRecord(
       plays: 12,
       wins: win ? 6 : 5,
       bestStreak: _ready ? 3 : 2,
       friends: 17,
       gamesWon: 3,
     );
+    // 기다리는 중이거나 기록하지 않는 판은 숫자가 그대로입니다.
+    final after = _outcome.decided ? changed : before;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       home: Scaffold(
@@ -46,10 +49,14 @@ class _SettlePreviewState extends State<SettlePreview> {
                 settlement: LobbySettlement(
                   gameName: '파이널콜',
                   outcome: _outcome,
-                  before: const LobbyPlayRecord(plays: 11, wins: 5),
+                  before: before,
                   after: after,
                   streakBefore: 2,
-                  streakAfter: win ? 3 : 0,
+                  streakAfter: win
+                      ? 3
+                      : _outcome.decided
+                      ? 0
+                      : 2,
                 ),
                 collection: LobbyCollection(
                   record: after,

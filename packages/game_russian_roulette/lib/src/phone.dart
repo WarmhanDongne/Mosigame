@@ -5,7 +5,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/models/game_room_context.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/phone/animations/game_entry_unroll.dart';
 import 'package:game_kit/phone/widgets/exit_modal.dart';
 import 'package:game_kit/recovery/widgets/game_recovery_layer.dart';
@@ -13,7 +12,6 @@ import 'package:game_russian_roulette/src/service.dart';
 import 'package:game_russian_roulette/src/session.dart';
 import 'package:game_russian_roulette/src/show_phone.dart';
 import 'package:game_russian_roulette/src/show_tokens.dart';
-import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';
 import 'package:game_russian_roulette/src/view.dart';
 
@@ -125,23 +123,8 @@ class _RussianRoulettePhoneScreenState
     if (_leaving) return;
     final leave = await SharedPhoneExitModal.show(
       context,
-      origin: origin,
-      doorImage: const Icon(Icons.door_front_door_outlined, size: 92),
       characterId: characterId,
-      imageHeight: 130,
-      maxWidth: 340,
-      surfaceColor: MosiColorTheme.of(
-        context,
-      ).pick(MosiColorRole.surface, RouletteColors.paper),
-      primaryColor: MosiColorTheme.of(
-        context,
-      ).pick(MosiColorRole.primary, RouletteColors.red),
-      titleColor: MosiColorTheme.of(
-        context,
-      ).pick(MosiColorRole.text, RouletteColors.ink),
-      descriptionColor: MosiColorTheme.of(
-        context,
-      ).pick(MosiColorRole.textMuted, RouletteColors.muted),
+      roomCode: widget.roomCode,
     );
     if (leave != true || !mounted) return;
     setState(() => _leaving = true);

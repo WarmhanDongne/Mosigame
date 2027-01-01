@@ -167,11 +167,6 @@ const _commonUiCopy = <String, (String, String, String)>{
     '无法下载游戏文件。',
     '無法下載遊戲檔案。',
   ),
-  '기존 방을 종료하지 못했어요. 다시 시도해 주세요.': (
-    'Could not close the previous room. Try again.',
-    '无法关闭之前的房间，请重试。',
-    '無法關閉先前的房間，請重試。',
-  ),
   '이전 게임을 확인하지 못했어요.': (
     'Could not check the previous game.',
     '无法确认之前的游戏。',

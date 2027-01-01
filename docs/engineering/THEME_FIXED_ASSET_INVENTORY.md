@@ -2,7 +2,7 @@
 
 확인: 2026-12-09 / #341 / jinsung. 2026-12-26에 없어진 파일을 목록에서 지웠습니다. 파일 존재 목록이며 실제 번들 포함·화면 사용 여부를 뜻하지 않습니다. 과거 버전 game-assets도 포함합니다.
 
-2026-12-11 범위 변경: 색상 통일은 게임 패키지 밖의 플랫폼 UI에 적용합니다. 아래 게임 에셋 목록은 존재/보존 근거이며 추가 변환 작업 목록이 아닙니다. 외부 Google 로고 색상은 `lib/platform/theme/platform_paints.dart`의 `PlatformBrandColors`에서 앱 팔레트와 분리합니다.
+2026-12-11 범위 변경: 색상 통일은 게임 패키지 밖의 플랫폼 UI에 적용합니다. 아래 게임 에셋 목록은 존재/보존 근거이며 추가 변환 작업 목록이 아닙니다. 외부 Google 로고는 `assets/images/button/google_g_logo.svg` 원본 색을 그대로 씁니다.
 
 ## 분류 원칙
 
@@ -119,8 +119,6 @@
 | `lib/platform/home/phone/screens/phone_room_waiting.dart` | 5 |
 | `lib/platform/home/phone/widgets/phone_game_kick_notice.dart` | 16 |
 | `lib/platform/home/phone/widgets/phone_room_leave_transition.dart` | 2 |
-| `lib/platform/home/tablet/widgets/tablet_book_carousel.dart` | 1 |
-| `lib/platform/home/tablet/widgets/tablet_room_panel.dart` | 5 |
 | `lib/platform/startup/startup_splash.dart` | 3 |
 | `lib/platform/theme/platform_theme.dart` | 28 |
 | `packages/game_eleven/lib/game_theme.dart` | 7 |
@@ -135,8 +133,7 @@
 | `packages/game_kit/lib/core/diagnostics/dev_error_overlay.dart` | 11 |
 | `packages/game_kit/lib/core/theme/game_shadow_colors.dart` | 5 |
 | `packages/game_kit/lib/core/update/cracked_logo.dart` | 1 |
-| `packages/game_kit/lib/mosi_ui/mosi_connection.dart` | 7 |
-| `packages/game_kit/lib/mosi_ui/mosi_connection_band.dart` | 2 |
+| `packages/game_kit/lib/mosi_ui/mosi_alert_style.dart` | 2 |
 | `packages/game_kit/lib/mosi_ui/mosi_design.dart` | 119 |
 | `packages/game_kit/lib/mosi_ui/mosi_game_art.dart` | 259 |
 | `packages/game_kit/lib/mosi_ui/mosi_game_art_yut_covers.dart` | 772 |
@@ -149,7 +146,6 @@
 | `packages/game_kit/lib/phone/widgets/result_dialog.dart` | 1 |
 | `packages/game_kit/lib/phone/widgets/ripple_dialog.dart` | 1 |
 | `packages/game_kit/lib/phone/widgets/rotate_hint.dart` | 1 |
-| `packages/game_kit/lib/phone/widgets/rulebook_dialog.dart` | 1 |
 | `packages/game_kit/lib/player_layouts/widgets/player_layout_editor.dart` | 3 |
 | `packages/game_kit/lib/recovery/widgets/game_connection_led.dart` | 7 |
 | `packages/game_kit/lib/recovery/widgets/game_interruption_layer.dart` | 8 |
@@ -160,7 +156,6 @@
 | `packages/game_kit/lib/shared/widgets/time_up_warning.dart` | 3 |
 | `packages/game_kit/lib/tablet/animations/card_deal_animation.dart` | 3 |
 | `packages/game_kit/lib/tablet/animations/deck_showcase_shuffle_animation.dart` | 2 |
-| `packages/game_kit/lib/tablet/widgets/game_rulebook_dialog.dart` | 3 |
 | `packages/game_kit/lib/tablet/widgets/game_settings_dialog.dart` | 17 |
 | `packages/game_kit/lib/tutorial/game_tutorial.dart` | 33 |
 | `packages/game_kit/lib/widgets/game_exit_route.dart` | 10 |
@@ -186,7 +181,6 @@
 | `packages/game_liars_poker/lib/tutorial/liars_tutorial.dart` | 18 |
 | `packages/game_russian_roulette/lib/game_russian_roulette.dart` | 1 |
 | `packages/game_russian_roulette/lib/src/phone.dart` | 17 |
-| `packages/game_russian_roulette/lib/src/preview.dart` | 6 |
 | `packages/game_russian_roulette/lib/src/rule_summary.dart` | 5 |
 | `packages/game_russian_roulette/lib/src/stage.dart` | 3 |
 | `packages/game_russian_roulette/lib/src/tablet.dart` | 1 |

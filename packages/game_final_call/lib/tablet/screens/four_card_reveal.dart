@@ -65,9 +65,8 @@ FinalCallShowModel finalCallFourCardModel({
           : Curves.easeOutCubic.transform(
               at(_fourCardOpenStart, _fourCardOpenMs),
             ),
-      score: flips.isNotEmpty && flips.last >= 1
-          ? result.scores[player.uid] ?? calculateFinalCallScore(cards)
-          : null,
+      // 네 장이 모두 같은 숫자인 것이 전부라 총점은 띄우지 않고 카드만 빛냅니다.
+      shine: flips.isNotEmpty && flips.last >= 1,
       called: player.uid == result.callerUid,
       lost: lost && elapsed >= _fourCardHeartStart,
       popping: lost ? heart : 0,
@@ -165,14 +164,14 @@ class _FourCardRevealTableState extends State<_FourCardRevealTable> {
       if (elapsed >= _fourCardFadeOutStart) _beginEnding();
       _fourCardCue.maybePlay(
         context,
-        FinalCallSounds.fourCard,
+        FinalCallSounds.call,
         value: elapsed,
         threshold: 0,
       );
       if (widget.result.lifeLosses.values.any((loss) => loss > 0)) {
         _heartbreakCue.maybePlay(
           context,
-          FinalCallSounds.heartbreak,
+          FinalCallSounds.balloon,
           value: elapsed,
           threshold:
               _fourCardHeartStart +

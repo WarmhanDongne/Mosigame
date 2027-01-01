@@ -41,17 +41,18 @@ void main() {
               onSelect: (_) {},
               onSubmit: () {},
               onExit: () {},
-              onRules: () {},
+              rules: (_) => const SizedBox(),
             ),
           ),
         ),
       );
       expect(find.text(expected), findsOneWidget);
-      final texts = tester
-          .widgetList<Text>(find.byType(Text))
-          .map((t) => t.data ?? '')
-          .where(_hangul.hasMatch)
+      final shown = tester
+          .widgetList<Text>(find.bySubtype<Text>())
+          .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '')
           .toList();
+      expect(shown, contains(expected));
+      final texts = shown.where(_hangul.hasMatch).toList();
       expect(texts, isEmpty, reason: '한국어가 남은 문구: $texts');
     });
   }
@@ -90,7 +91,7 @@ void main() {
               onSelect: (_) {},
               onSubmit: () {},
               onExit: () {},
-              onRules: () {},
+              rules: (_) => const SizedBox(),
             ),
           ),
         ),

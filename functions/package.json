@@ -20,6 +20,8 @@
     "catalog:rebuild": "node scripts/rebuild-game-catalog.mjs --apply --confirm-project=ban-pick-simulator",
     "catalog:yut:dry-run": "node scripts/seed-yut-catalog.mjs",
     "catalog:yut:seed": "node scripts/seed-yut-catalog.mjs --apply --confirm-project=ban-pick-simulator",
+    "catalog:new-games:dry-run": "node scripts/new-games-catalog.mjs",
+    "catalog:new-games:seed": "node scripts/new-games-catalog.mjs --apply --confirm-project=ban-pick-simulator",
     "catalog:russian-roulette:dry-run": "node scripts/register-russian-roulette.mjs --project=ban-pick-simulator",
     "deploy": "node scripts/deploy-functions.mjs",
     "deploy:test": "node scripts/deploy-functions.mjs",

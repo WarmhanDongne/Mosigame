@@ -117,10 +117,6 @@ class GameInterruption {
       purpose == 'initialReadiness' && causes.isEmpty && playerUid.isEmpty;
   final bool extended, awaitingDecision;
 
-  int get voteCount => voterUids.length;
-  bool canVote(String uid) => canContinue && eligibleVoterUids.contains(uid);
-  bool hasVoted(String uid) => voterUids.contains(uid);
-
   //=======================값 동등성==============================
   // Riverpod 의 Notifier 는 `previous != next` 일 때만 알림을 보냅니다.
   // == 가 없으면 copyWith 가 만든 새 객체는 내용이 같아도 늘 다른 것으로

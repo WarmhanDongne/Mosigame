@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/shared/animations/progress_sound_cue.dart';
 import 'package:game_liars_poker/game_copy.dart';
@@ -162,7 +163,7 @@ class _PhonePenaltyStatusState extends State<PhonePenaltyStatus>
                       const SizedBox(height: 12),
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 240),
-                        child: Text(
+                        child: MosiFitText(
                           widget.player?.nickname ??
                               GameLocale.select(
                                 ko: '플레이어',
@@ -170,9 +171,6 @@ class _PhonePenaltyStatusState extends State<PhonePenaltyStatus>
                                 zhHans: '玩家',
                                 zhHant: '玩家',
                               ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 21,
@@ -205,7 +203,7 @@ class _PhonePenaltyStatusState extends State<PhonePenaltyStatus>
         ),
         child: FadeHoldFade(
           duration: const Duration(milliseconds: 2500),
-          child: Text(
+          child: MosiText(
             LiarsPokerCopy.penaltyTitle,
             style: _PenaltyTextStyle.title,
           ),
@@ -359,9 +357,12 @@ class _ResultInkMark extends StatelessWidget {
         children: [
           Transform.translate(
             offset: Offset(1.2, 0.8),
-            child: Text(label, style: _stampTextStyle(color.withAlpha(102))),
+            child: MosiText(
+              label,
+              style: _stampTextStyle(color.withAlpha(102)),
+            ),
           ),
-          Text(label, style: _stampTextStyle(color)),
+          MosiText(label, style: _stampTextStyle(color)),
         ],
       ),
     );

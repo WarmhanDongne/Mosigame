@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
 import 'package:project00/platform/widgets/platform_confirm_dialog.dart';
 
@@ -236,7 +237,7 @@ class _LeavingRoomView extends StatelessWidget {
                   const SizedBox(height: 22),
                   const _LeavingDots(),
                   const SizedBox(height: 24),
-                  Text(
+                  MosiText(
                     title ??
                         GameLocale.select(
                           ko: '그룹에서 나가는 중이에요',
@@ -254,7 +255,7 @@ class _LeavingRoomView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  MosiText(
                     subtitle ??
                         GameLocale.select(
                           ko: '잠시만 기다려 주세요',
@@ -510,7 +511,7 @@ class _LeaveFailurePanel extends StatelessWidget {
                           color: red,
                           shape: BoxShape.circle,
                         ),
-                        child: Text(
+                        child: MosiText(
                           '!',
                           style: TextStyle(
                             color: white,
@@ -525,7 +526,7 @@ class _LeaveFailurePanel extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            MosiText(
                               GameLocale.select(
                                 ko: '그룹에서 나가지 못했어요',
                                 en: 'Could not leave the room',
@@ -540,7 +541,7 @@ class _LeaveFailurePanel extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 3),
-                            Text(
+                            MosiText(
                               errorMessage ??
                                   GameLocale.select(
                                     ko: '연결을 확인하고 다시 시도해 주세요',

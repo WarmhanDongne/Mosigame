@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_kit/mosi_ui/mosi_connection_band.dart';
+import 'package:game_kit/mosi_ui/mosi_connection_alert.dart';
 import 'package:project00/platform/home/phone/widgets/controller_reconnect_guard.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
@@ -46,7 +46,9 @@ void main() {
       );
 
       expect(find.text('태블릿 연결을 기다리는 중…'), findsOneWidget);
-      expect(find.byType(MosiConnectionBand), findsOneWidget);
+      expect(find.byType(MosiConnectionAlert), findsOneWidget);
+      // 잠시 뒤 그림만 남아 게임을 계속 누를 수 있습니다.
+      await tester.pump(const Duration(seconds: 4));
       await tester.tap(find.text('게임 입력'));
       expect(gameTaps, 1);
 

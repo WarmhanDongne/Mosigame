@@ -6,12 +6,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/platform/auth/legal/signup_terms.dart';
 import 'package:project00/platform/auth/screens/register_screen.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
+import 'package:project00/platform/auth/widgets/auth_design.dart';
 import 'package:project00/platform/auth/widgets/signup_terms_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Widget _host(Widget child) => MaterialApp(
-  home: Scaffold(body: SingleChildScrollView(child: child)),
-);
+Widget _host(Widget child) => MaterialApp(home: MosiAuthScaffold(child: child));
+
+const _continue = ValueKey('phone-consent-all');
+
+Future<void> _agree(WidgetTester tester) async {
+  await tester.tap(find.byKey(_continue));
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
 
 void _phone(WidgetTester tester) {
   tester.view.physicalSize = const Size(390, 900);
@@ -22,61 +30,36 @@ void _phone(WidgetTester tester) {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('필수 세 항목에 모두 동의해야 계속할 수 있고 마케팅은 선택이다', (tester) async {
+  testWidgets('버튼 하나로 필수 세 항목에 모두 동의한다', (tester) async {
     _phone(tester);
     SignupConsents? agreed;
     await tester.pumpWidget(
       _host(SignupTermsView(onAgreed: (consents) => agreed = consents)),
     );
-    expect(find.text('필수 항목 3개에 동의해 주세요'), findsOneWidget);
-    expect(find.text('동의하고 계속하기'), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('terms-age14')));
-    await tester.tap(find.byKey(const ValueKey('terms-terms')));
-    await tester.pump();
-    expect(find.text('필수 항목 1개에 동의해 주세요'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('terms-privacy')));
-    await tester.pump();
-
-    await tester.tap(find.text('동의하고 계속하기'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const ValueKey('phone-consent-2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-consent-3')), findsNothing);
+    await _agree(tester);
     expect(agreed?.requiredAgreed, isTrue);
-    expect(find.byKey(const ValueKey('terms-marketing')), findsNothing);
   });
 
-  testWidgets('전체 동의는 필수 항목을 한 번에 켜고 다시 누르면 모두 끈다', (tester) async {
-    _phone(tester);
-    SignupConsents? agreed;
-    await tester.pumpWidget(
-      _host(SignupTermsView(onAgreed: (consents) => agreed = consents)),
-    );
-    await tester.tap(find.byKey(const ValueKey('terms-all')));
-    await tester.pump();
-    await tester.tap(find.text('동의하고 계속하기'));
-    expect(agreed?.requiredAgreed, isTrue);
-
-    await tester.tap(find.byKey(const ValueKey('terms-all')));
-    await tester.pump();
-    expect(find.text('필수 항목 3개에 동의해 주세요'), findsOneWidget);
-  });
-
-  testWidgets('전문 보기에서 확인하고 동의하면 그 항목이 켜진다', (tester) async {
+  testWidgets('이용약관과 개인정보 전문을 열고 닫을 수 있다', (tester) async {
     _phone(tester);
     await tester.pumpWidget(_host(SignupTermsView(onAgreed: (_) {})));
-    await tester.tap(find.byTooltip('이용약관 동의 전문 보기'));
-    await tester.pumpAndSettle();
-    expect(find.text('모시겜 이용약관'), findsOneWidget);
-    expect(find.text('검토 전 초안'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('legal-document-agree')));
-    await tester.pumpAndSettle();
-    expect(find.text('필수 항목 2개에 동의해 주세요'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('개인정보 수집·이용 동의 전문 보기'));
-    await tester.pumpAndSettle();
-    expect(find.text('모시겜 개인정보 처리방침'), findsOneWidget);
-    expect(find.text('검토 전 초안'), findsNothing);
-    await tester.tap(find.byTooltip('닫기'));
-    await tester.pumpAndSettle();
-    expect(find.text('필수 항목 2개에 동의해 주세요'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
+    for (final (index, title) in <(int, String)>[
+      (1, '모시겜 이용약관'),
+      (2, '모시겜 개인정보 처리방침'),
+    ]) {
+      await tester.tap(find.byKey(ValueKey('phone-consent-$index')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text(title), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('legal-document-close')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text(title), findsNothing);
+    }
   });
 
   test('기기 보관 동의는 지금 약관 버전에 필수 항목까지 동의한 것만 쓴다', () async {
@@ -113,16 +96,11 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    expect(find.text('모시겜을 시작하기 전에\n약관을 확인해 주세요'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('terms-all')));
     await tester.pump();
-    await tester.ensureVisible(find.byKey(const ValueKey('terms-continue')));
-    await tester.tap(find.byKey(const ValueKey('terms-continue')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('모시겜을 시작하기 전에\n약관을 확인해 주세요'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(_continue), findsOneWidget);
+    await _agree(tester);
+    expect(find.byType(SignupTermsView), findsNothing);
     expect((await store.read())?.requiredAgreed, isTrue);
     expect(tester.takeException(), isNull);
   });
@@ -141,8 +119,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    expect(find.text('모시겜을 시작하기 전에\n약관을 확인해 주세요'), findsNothing);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(SignupTermsView), findsNothing);
   });
 

@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -43,7 +44,7 @@ class ElevenNoirDashedBox extends StatelessWidget {
       child: Center(
         child:
             child ??
-            Text(
+            MosiText(
               label ?? '',
               textAlign: TextAlign.center,
               maxLines: 1,

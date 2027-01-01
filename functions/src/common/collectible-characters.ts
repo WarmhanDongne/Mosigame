@@ -1,4 +1,9 @@
-import {DocumentData, getFirestore} from "firebase-admin/firestore";
+import {DocumentData} from "firebase-admin/firestore";
+
+// 누구나 처음부터 프로필로 고를 수 있는 캐릭터입니다.
+export const BASIC_CHARACTER_IDS = new Set([
+  "cat", "bear", "bee", "kindbear", "hedgehog", "elephant", "shark", "owl",
+]);
 
 // 도전과제로 풀거나 상점에서 산 사람만 쓸 수 있는 캐릭터입니다. 보유 목록은
 // `users/{uid}`의 `unlockedCharacters`·`ownedCharacters`이며 서버만 씁니다.
@@ -22,16 +27,14 @@ export function ownsCharacter(
 }
 
 /**
- * 이 사용자가 지금 쓸 수 있는 캐릭터인지 확인합니다. 누구나 쓰는 캐릭터는
- * Firestore를 읽지 않습니다.
- * @param {string} uid 확인할 사용자
+ * 이 사용자가 지금 쓸 수 있는 캐릭터인지 확인합니다.
+ * @param {DocumentData} user 저장된 사용자 문서
  * @param {string} characterId 고른 캐릭터
- * @return {Promise<boolean>} 쓸 수 있으면 true
+ * @return {boolean} 쓸 수 있으면 true
  */
-export async function canUseCharacter(
-  uid: string, characterId: string,
-): Promise<boolean> {
-  if (!COLLECTIBLE_CHARACTER_IDS.has(characterId)) return true;
-  const user = await getFirestore().collection("users").doc(uid).get();
-  return ownsCharacter(user.data() ?? {}, characterId);
+export function canUseCharacter(
+  user: DocumentData, characterId: string,
+): boolean {
+  return !COLLECTIBLE_CHARACTER_IDS.has(characterId) ||
+    ownsCharacter(user, characterId);
 }

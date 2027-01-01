@@ -34,8 +34,8 @@ void main() {
             leaving: leaving,
             closing: closing,
             onPick: onPick ?? (_) {},
-            onRules: () {},
-            onSettings: () {},
+            rules: (_) => const SizedBox(),
+            settings: (_) => const SizedBox(),
             onRestart: onRestart ?? () {},
             onHome: onHome ?? () {},
           ),
@@ -154,7 +154,7 @@ void main() {
           .widget<Text>(
             find.descendant(
               of: find.byKey(const ValueKey('eleven-rem-1-black')),
-              matching: find.byType(Text),
+              matching: find.bySubtype<Text>(),
             ),
           )
           .data!,
@@ -204,7 +204,7 @@ void main() {
         .widget<Text>(
           find.descendant(
             of: find.byKey(ValueKey('eleven-rem-$seat-$color')),
-            matching: find.byType(Text),
+            matching: find.bySubtype<Text>(),
           ),
         )
         .data!;

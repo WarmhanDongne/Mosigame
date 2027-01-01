@@ -5,6 +5,8 @@ import {logger} from "firebase-functions";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {catalogDocumentId, getGameCatalog, runtimeGameId} from "../room/game-catalog.js";
 import {devicesForUids, removeInvalidPushToken} from "./push-devices.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {requireUid} from "../common/request-checks.js";
 
 // 출시 알림 신청은 `gameReleaseNotices/{gameId}__{uid}` 한 문서입니다. 서버만 읽고
 // 쓰며, 알림을 보낸 신청은 지웁니다.
@@ -31,9 +33,8 @@ export function openedGameIds(changes: {id: string; enabled: boolean; expected: 
 }
 
 /** 공개 준비 중인 게임의 출시 알림을 신청하거나 거둡니다. */
-export const setGameReleaseNotice = onCall({region: "asia-northeast3"}, async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+export const setGameReleaseNotice = onCall({region: FUNCTIONS_REGION}, async (request) => {
+  const uid = requireUid(request.auth?.uid);
   const rawId = request.data?.gameId;
   if (typeof rawId !== "string" || !/^[a-z0-9_-]{1,64}$/.test(rawId) || typeof request.data?.enabled !== "boolean") {
     throw new HttpsError("invalid-argument", "게임을 확인해주세요.");

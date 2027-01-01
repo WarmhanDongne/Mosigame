@@ -1,19 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:project00/generated/l10n/app_localizations.dart';
+import 'package:project00/platform/home/collection/lobby_progress.dart';
+import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere.dart';
 import 'package:project00/platform/home/newgui/common/lobby_start_state.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_enter_button.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_my_games_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/phone_lobby_prototype.dart';
-import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_guide_layers.dart';
+import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
+import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_language_panel.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_controller.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_store_layers.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_prototype.dart';
+import 'package:project00/platform/sound/lobby_music.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _app(Widget child) => MaterialApp(
   locale: const Locale('ko'),
@@ -143,8 +151,8 @@ void main() {
       );
       addTearDown(controller.dispose);
       controller.select(3);
-      controller.dragStart(0);
-      controller.dragUpdate(73);
+      controller.dragStart(Offset.zero);
+      controller.dragUpdate(const Offset(73, 0));
       controller.dragEnd();
       final before = controller.motion;
 
@@ -177,13 +185,6 @@ void main() {
       controller.openLang();
       expect(controller.phase, TabletLobbyPhase.lang);
       controller.closeLang();
-      expect(controller.phase, TabletLobbyPhase.lobby);
-
-      controller.openHow();
-      expect(controller.phase, TabletLobbyPhase.how);
-      controller.goHow(3);
-      expect(controller.howStep, 3);
-      controller.closeHow();
       expect(controller.phase, TabletLobbyPhase.lobby);
     });
 
@@ -335,6 +336,88 @@ void main() {
       );
       expect(find.byKey(button), findsNothing);
     });
+  });
+
+  testWidgets('이용 설명은 첫 실행 안내를 다시 보여 주고 로비로 돌아온다', (tester) async {
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(1194, 834),
+            disableAnimations: true,
+          ),
+          child: TabletLobbyPrototype(
+            games: _games,
+            players: const <LobbyPlayerView>[],
+            roomCode: 'K7M2Q',
+            selectedGameId: 'final_call',
+            startFromBoot: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('lobby-menu-privacy')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('lobby-menu-how')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(FirstLaunchGuide), findsOneWidget);
+    tester.widget<FirstLaunchGuide>(find.byType(FirstLaunchGuide)).onFinished();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(FirstLaunchGuide), findsNothing);
+    expect(find.byKey(const ValueKey('lobby-menu-how')), findsOneWidget);
+  });
+
+  testWidgets('이용 설명을 보고 돌아올 때까지 로비 음악이 끊기지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sound = _MusicLog();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SoundProvider>.value(
+        value: sound,
+        child: _app(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(1194, 834),
+              disableAnimations: true,
+            ),
+            child: LobbyMusic(
+              track: LobbyTracks.lobby,
+              child: TabletLobbyPrototype(
+                games: _games,
+                players: const <LobbyPlayerView>[],
+                roomCode: 'K7M2Q',
+                selectedGameId: 'final_call',
+                startFromBoot: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(sound.calls, ['play ${LobbyTracks.lobby}']);
+
+    await tester.tap(find.byKey(const ValueKey('lobby-menu-how')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(FirstLaunchGuide), findsOneWidget);
+    expect(sound.calls, ['play ${LobbyTracks.lobby}']);
+
+    tester.widget<FirstLaunchGuide>(find.byType(FirstLaunchGuide)).onFinished();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.byType(FirstLaunchGuide), findsNothing);
+    expect(sound.calls, ['play ${LobbyTracks.lobby}']);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('태블릿 언어판은 스크롤 없이 네 언어를 모두 보여 준다', (tester) async {
@@ -568,6 +651,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('내 게임은 읽기 전에 회색 캐릭터를, 읽은 뒤에 표지를 보여 준다', (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const placeholder = ValueKey('phone-my-games-placeholder');
+    final card = find.byType(PhoneMyGamesCard);
+    final covers = find.descendant(
+      of: card,
+      matching: find.byType(LobbyGameCover),
+    );
+    Future<void> show(List<LobbyGameView> games) async {
+      await tester.pumpWidget(
+        _app(
+          PhoneLobbyPrototype(
+            step: PhoneLobbyStep.home,
+            players: const <LobbyPlayerView>[],
+            myGames: games,
+            onOpenMyGames: () {},
+            collection: const LobbyCollection(),
+            onOpenChallenges: () {},
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await show(const <LobbyGameView>[]);
+    expect(find.byKey(placeholder), findsOneWidget);
+    expect(covers, findsNothing);
+    expect(find.bySemanticsLabel('내 게임'), findsOneWidget);
+
+    // 바로 아래 도전과제 카드와 그림·제목 줄이 맞습니다.
+    expect(
+      tester.getTopLeft(find.text('내 게임')).dx,
+      tester.getTopLeft(find.text(LobbyChallengeText.title)).dx,
+    );
+
+    await show(_games);
+    expect(find.byKey(placeholder), findsNothing);
+    expect(covers, findsNWidgets(_games.length));
+    expect(tester.takeException(), isNull);
+  });
+
   group('시작 버튼 인원 상태', () {
     test('0명은 기다림, 최소 미만은 부족, 범위 안은 시작, 넘치면 초과다', () {
       LobbyStartState at(int count) => LobbyStartState.evaluate(
@@ -677,4 +803,32 @@ void main() {
     expect(started.single.id, 'russian_roulette');
     expect(tester.takeException(), isNull);
   });
+}
+
+/// 배경음악을 틀고 멈춘 순서만 적어 둡니다.
+class _MusicLog extends SoundProvider {
+  _MusicLog() : super(preferences: _NoPreferences());
+
+  final calls = <String>[];
+
+  @override
+  Future<void> playBgm(String assetPath) async => calls.add('play $assetPath');
+
+  @override
+  Future<void> stopBgm() async => calls.add('stop');
+
+  @override
+  Future<void> stopBgmIfCurrent(String assetPath) async =>
+      calls.add('stop $assetPath');
+
+  @override
+  Future<void> playEffect(String assetPath) async {}
+
+  @override
+  Future<void> stopSustainedEffect() async {}
+}
+
+class _NoPreferences implements SharedPreferencesAsync {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

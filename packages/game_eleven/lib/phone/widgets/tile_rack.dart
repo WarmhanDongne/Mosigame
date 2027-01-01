@@ -343,7 +343,10 @@ class ElevenHandTilePainter extends CustomPainter {
       width: tile.width - 1,
       height: tile.height,
     );
-    final back = RRect.fromRectAndRadius(box, const Radius.circular(10.5));
+    final back = RRect.fromRectAndRadius(
+      box,
+      const Radius.circular(ElevenRoomLayout.tileBackRadius),
+    );
     canvas
       ..save()
       ..translate(size.width / 2 + bend, size.height / 2)
@@ -396,7 +399,7 @@ class ElevenHandTilePainter extends CustomPainter {
         box.width - 2.4,
         73.6,
       ),
-      const Radius.circular(8.5),
+      const Radius.circular(ElevenRoomLayout.tileFaceRadius),
     );
     canvas.drawRRect(
       front,
@@ -436,7 +439,10 @@ class ElevenHandTilePainter extends CustomPainter {
     if (round != null) {
       final badge = Rect.fromLTWH(box.right - 20, box.top - 6, 22, 22);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(badge, const Radius.circular(8)),
+        RRect.fromRectAndRadius(
+          badge,
+          const Radius.circular(ElevenRoomLayout.tileOrderRadius),
+        ),
         Paint()..color = ElevenRoomColors.barHot,
       );
       ElevenInk.text(

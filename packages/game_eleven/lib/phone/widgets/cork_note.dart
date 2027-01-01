@@ -10,6 +10,7 @@ import 'package:game_eleven/phone/widgets/tile_rack.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -66,7 +67,7 @@ class ElevenCorkNote extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Semantics(
                         liveRegion: true,
-                        child: Text(
+                        child: MosiText(
                           message,
                           maxLines: 1,
                           style: ElevenNoirText.status(

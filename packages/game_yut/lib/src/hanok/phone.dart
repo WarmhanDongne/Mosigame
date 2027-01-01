@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:game_kit/phone/widgets/game_menu.dart';
+import 'package:game_yut/src/hanok/rule_summary.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,10 +12,12 @@ import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/phone/widgets/exit_modal.dart';
 import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
 import 'package:game_kit/shared/widgets/short_handed_notice.dart';
+import 'package:game_yut/src/hanok/board_art.dart';
 import 'package:game_yut/src/hanok/copy.dart';
 import 'package:game_yut/src/hanok/cup.dart';
 import 'package:game_yut/src/hanok/motion.dart';
@@ -61,6 +65,12 @@ class _HanokPhoneScreenState extends ConsumerState<HanokPhoneScreen> {
   bool _reportedReady = false;
   bool _exitOpen = false;
 
+  late final _look = YutLook.of(widget.gameId);
+
+  /// 천국·지옥에 닿은 말의 장면을 태블릿이 보여 주는 동안입니다.
+  int _seenMove = 0;
+  int _fateUntil = 0;
+
   String get _uid => ref.read(yutUidProvider);
   YutSessionArgs get _args =>
       YutSessionArgs(roomCode: widget.roomCode, uid: _uid, watchPrivate: true);
@@ -100,6 +110,11 @@ class _HanokPhoneScreenState extends ConsumerState<HanokPhoneScreen> {
       _hide(YutTiming.reveal);
       _resultUntil = _later(YutTiming.reveal + HanokMotion.phoneResult);
     }
+    final move = game.lastMove, moved = move?.createdAt ?? 0;
+    if (!first && moved > _seenMove && move?.fate != null) {
+      _fateUntil = _later(YutTiming.fateReveal);
+    }
+    _seenMove = moved;
     _seenStart = game.startedAt;
     _seenRoll = roll;
     _seenFall = game.fallenAt;
@@ -127,19 +142,8 @@ class _HanokPhoneScreenState extends ConsumerState<HanokPhoneScreen> {
     );
     final leave = await SharedPhoneExitModal.show(
       context,
-      origin: origin,
-      doorImage: const Icon(
-        Icons.door_front_door_outlined,
-        size: 96,
-        color: HanokColors.button,
-      ),
       characterId: game.player(_uid)?.characterId,
-      imageHeight: 130,
-      maxWidth: 340,
-      surfaceColor: HanokColors.paper,
-      primaryColor: HanokColors.button,
-      titleColor: HanokColors.ink,
-      descriptionColor: HanokColors.muted,
+      roomCode: widget.roomCode,
     );
     if (leave == true && mounted && await widget.onExitRoom() && mounted) {
       Navigator.of(context).pop(true);
@@ -189,9 +193,10 @@ class _HanokPhoneScreenState extends ConsumerState<HanokPhoneScreen> {
     }
     final mine = game.turnUid == _uid;
     return Scaffold(
-      backgroundColor: intro ? HanokColors.phoneNight : HanokColors.hanji,
-      body: CustomPaint(
-        painter: intro ? null : const _HanjiLines(),
+      backgroundColor: intro ? HanokColors.phoneNight : _look.back,
+      body: _Ground(
+        look: _look,
+        night: intro,
         child: SafeArea(
           bottom: false,
           child: Column(
@@ -266,6 +271,18 @@ class _HanokPhoneScreenState extends ConsumerState<HanokPhoneScreen> {
       return (
         'roll-${game.lastRoll!.createdAt}',
         _RollResult(game: game, me: me),
+      );
+    }
+    final move = game.lastMove;
+    if (move?.fate case final fate?
+        when DateTime.now().millisecondsSinceEpoch < _fateUntil) {
+      final keeper = game.pieceKeeper(
+        move!.owner,
+        move.pieceIds.firstOrNull ?? 0,
+      );
+      return (
+        'fate-${move.createdAt}',
+        _FaceNote(player: keeper, text: HanokCopy.fate(fate)),
       );
     }
     if (game.finished) return ('result', _PhoneResult(game: game, me: me));
@@ -351,25 +368,24 @@ class _HanokPhoneScreenState extends ConsumerState<HanokPhoneScreen> {
   }
 }
 
-class _HanjiLines extends CustomPainter {
-  const _HanjiLines();
+/// 화면 바탕입니다. 게임마다 다른 그림과 색을 이 아래 화면에 알려 줍니다.
+class _Ground extends StatelessWidget {
+  const _Ground({required this.look, required this.night, required this.child});
+  final YutLook look;
+  final bool night;
+  final Widget child;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = HanokColors.hanjiLine
-      ..strokeWidth = 5;
-    final step = size.width / 6;
-    for (var x = step; x < size.width - 1; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (var y = step * 1.9; y < size.height; y += step * 1.9) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_HanjiLines old) => false;
+  Widget build(BuildContext context) => YutLookScope(
+    look: look,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        if (!night) YutPhoneGround(look: look),
+        child,
+      ],
+    ),
+  );
 }
 
 /// 내 얼굴과 닉네임, 나온 말, 남은 시간, 나가기입니다. 모든 장면에서 자리를 지킵니다.
@@ -391,12 +407,9 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final me = this.me;
     final front = night ? HanokColors.cream : HanokColors.ink;
+    Widget rules(BuildContext _) => HanokPhoneRules(gameId: game.gameId);
     final style = ShowPhoneHeaderStyle(
       foreground: front,
-      exitTile: night
-          ? HanokColors.cream.withValues(alpha: .16)
-          : HanokColors.pale,
-      exitIcon: night ? HanokColors.cream : HanokColors.button,
       ring: HanokColors.green,
     );
     return Padding(
@@ -404,7 +417,7 @@ class _Header extends StatelessWidget {
       child: me == null
           ? Align(
               alignment: Alignment.centerRight,
-              child: ShowPhoneExitButton(style: style, onExit: onExit),
+              child: PhoneGameMenu(rules: rules, onExit: onExit),
             )
           : ShowPhoneHeader(
               characterId: me.characterId,
@@ -419,6 +432,7 @@ class _Header extends StatelessWidget {
               showTimer: timed,
               expiresAt: game.deadlineAt,
               warnsTimeUp: timed,
+              rules: rules,
               onExit: onExit,
             ),
     );
@@ -441,7 +455,7 @@ class _Goals extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        MosiText(
           HanokCopy.outPieces,
           style: HanokText.body(14, color: color, weight: FontWeight.w600),
         ),
@@ -508,7 +522,7 @@ class _Intro extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Flexible(
-                child: Text(
+                child: MosiText(
                   HanokCopy.withMate(mate.nickname),
                   style: HanokText.body(20, color: HanokColors.cream),
                 ),
@@ -541,7 +555,7 @@ class _RollResult extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  MosiText(
                     name,
                     style: HanokText.brush(name.length > 1 ? 120 : 170),
                   ),
@@ -574,7 +588,7 @@ class _RollResult extends StatelessWidget {
             SizedBox(
               height: 96,
               child: Center(
-                child: Text(
+                child: MosiText(
                   HanokCopy.steps(roll.result.steps),
                   style: HanokText.body(28),
                 ),
@@ -603,7 +617,7 @@ class _RollResult extends StatelessWidget {
             ),
             child: Column(
               children: [
-                Text(
+                MosiText(
                   team == ours ? HanokCopy.ourTeam : HanokCopy.theirTeam,
                   style: HanokText.body(19, color: Colors.white),
                 ),
@@ -689,7 +703,13 @@ class _Sheet extends StatelessWidget {
 
 /// 할 일을 알리는 가운데 제목입니다. [face]가 있으면 차례인 사람 얼굴을 붙입니다.
 class _Title extends StatelessWidget {
-  const _Title({required this.title, this.body, this.face});
+  const _Title({
+    required this.title,
+    this.body,
+    this.face,
+    this.color = HanokColors.ink,
+  });
+  final Color color;
   final String title;
   final String? body;
   final YutPlayerView? face;
@@ -713,7 +733,11 @@ class _Title extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
               ],
-              Text(title, maxLines: 1, style: HanokText.brush(38, height: 1.3)),
+              MosiText(
+                title,
+                maxLines: 1,
+                style: HanokText.brush(38, height: 1.3, color: color),
+              ),
             ],
           ),
         ),
@@ -722,7 +746,7 @@ class _Title extends StatelessWidget {
           MosiBalancedText(
             body!,
             textAlign: TextAlign.center,
-            style: HanokText.body(17),
+            style: HanokText.body(17, color: color),
           ),
         ],
       ],
@@ -764,7 +788,7 @@ class _Pool extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  MosiText(
                     YutCopy.result(chip.result),
                     style: HanokText.brush(
                       25,
@@ -775,7 +799,7 @@ class _Pool extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 7),
-                  Text(
+                  MosiText(
                     YutCopy.steps(chip.result),
                     style: HanokText.body(
                       14,
@@ -1011,39 +1035,32 @@ class _ThrowStageState extends State<_ThrowStage> with WidgetsBindingObserver {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Title(
-          title: again ? HanokCopy.throwAgain : HanokCopy.myTurn,
-          body: HanokCopy.throwGuide,
-        ),
+        if (started == null)
+          _Title(
+            title: again ? HanokCopy.throwAgain : HanokCopy.myTurn,
+            body: HanokCopy.throwGuide,
+          )
+        else
+          HanokShakeCount(
+            startedAt:
+                started.millisecondsSinceEpoch + ServerClock.offsetMillis,
+            builder: (context, seconds) => seconds > 1
+                ? _Title(
+                    title: HanokCopy.nowShaking,
+                    body: HanokCopy.stopInTime,
+                  )
+                : _Title(
+                    title: HanokCopy.throwNow,
+                    body: HanokCopy.fallSoon,
+                    color: HanokColors.warning,
+                  ),
+          ),
         if (again)
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
             child: _Pool(pool: widget.game.pool),
           ),
-        Expanded(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              YutCup(model: _cup),
-              if (started != null)
-                IgnorePointer(
-                  child: HanokShakeCount(
-                    startedAt:
-                        started.millisecondsSinceEpoch +
-                        ServerClock.offsetMillis,
-                    builder: (context, seconds) => _Countdown(
-                      seconds: seconds,
-                      hint: seconds == 0
-                          ? HanokCopy.fallSoon
-                          : _pressing
-                          ? HanokCopy.releaseToThrow
-                          : HanokCopy.stopToThrow,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        Expanded(child: YutCup(model: _cup)),
         _Sheet(
           children: [
             const HanokResultChart(strategy: false),
@@ -1069,45 +1086,6 @@ class _ThrowStageState extends State<_ThrowStage> with WidgetsBindingObserver {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _Countdown extends StatelessWidget {
-  const _Countdown({required this.seconds, required this.hint});
-  final int seconds;
-  final String hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final late = seconds == 0;
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              late ? HanokCopy.fallWarning : '$seconds',
-              maxLines: 1,
-              softWrap: false,
-              style: HanokText.brush(
-                late ? 58 : 76,
-                height: 1.05,
-                color: late ? HanokColors.warning : HanokColors.ink,
-                shadows: HanokText.outline(3),
-              ),
-            ),
-            HanokPill(
-              hint,
-              fontSize: 16,
-              color: late ? HanokColors.cream : HanokColors.ink,
-              background: late ? HanokColors.warning : HanokColors.paper,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -1162,7 +1140,7 @@ class _HoldButton extends StatelessWidget {
               ),
           ],
         ),
-        child: Text(
+        child: MosiText(
           pressing ? HanokCopy.releaseToThrow : HanokCopy.shakeOrPress,
           maxLines: 1,
           softWrap: false,
@@ -1253,7 +1231,7 @@ class _PickSideState extends State<_PickSide> {
                   child: YutChoiceStick(
                     flat: !_front,
                     sent: done,
-                    cap: HanokTeam.stick(me),
+                    team: me.team,
                   ),
                 ),
               ),
@@ -1266,11 +1244,14 @@ class _PickSideState extends State<_PickSide> {
             width: 280,
             margin: const EdgeInsets.only(bottom: 20),
             padding: const EdgeInsets.all(5),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: HanokColors.paper,
               borderRadius: HanokShape.pill,
               boxShadow: [
-                BoxShadow(color: HanokColors.cardShade, offset: Offset(0, 5)),
+                BoxShadow(
+                  color: YutLookScope.of(context).paperShade,
+                  offset: const Offset(0, 5),
+                ),
               ],
             ),
             child: Row(
@@ -1429,7 +1410,7 @@ class _SideButton extends StatelessWidget {
           children: [
             HanokStickIcon(flat: !front, width: 9, outline: true),
             const SizedBox(width: 11),
-            Text(
+            MosiText(
               front ? HanokCopy.frontSide : HanokCopy.backSide,
               style: HanokText.body(
                 20,
@@ -1512,13 +1493,13 @@ class _MoveStageState extends State<_MoveStage> {
             child: Row(
               children: [
                 if (single) ...[
-                  Text(
+                  MosiText(
                     YutCopy.result(_selectedChip.result),
                     style: HanokText.brush(62, height: 1.16),
                   ),
                   const SizedBox(width: 14),
                 ],
-                Text(
+                MosiText(
                   single ? HanokCopy.whichPiece : HanokCopy.useWhich,
                   style: HanokText.body(23),
                 ),
@@ -1547,13 +1528,13 @@ class _MoveStageState extends State<_MoveStage> {
               child: AspectRatio(
                 aspectRatio: 1,
                 child: DecoratedBox(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: HanokColors.paper,
                     borderRadius: HanokShape.card,
                     boxShadow: [
                       BoxShadow(
-                        color: HanokColors.cardShade,
-                        offset: Offset(0, 4),
+                        color: YutLookScope.of(context).paperShade,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
@@ -1621,8 +1602,12 @@ class _MoveStageState extends State<_MoveStage> {
   }
 }
 
-String? _optionTag(YutMoveOption option) => option.goesHome
+String? _optionTag(YutMoveOption option, YutLook look) => option.goesHome
     ? HanokCopy.goHome
+    : look == YutLook.pond && option.end == YutBoard.heaven
+    ? YutCopy.heaven
+    : look == YutLook.pond && option.end == YutBoard.hell
+    ? YutCopy.hell
     : option.captures
     ? HanokCopy.capture
     : option.stacks
@@ -1645,7 +1630,8 @@ class _PlainOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tag = _optionTag(option), style = HanokChoice.of(number - 1);
+    final tag = _optionTag(option, YutLookScope.of(context)),
+        style = HanokChoice.of(number - 1);
     final label = tag != null
         ? (option.goesHome ? tag : '$tag!')
         : option.from < 0
@@ -1668,9 +1654,9 @@ class _PlainOption extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             if (!pressed)
-              const BoxShadow(
-                color: HanokColors.cardShade,
-                offset: Offset(0, HanokShape.buttonDepth),
+              BoxShadow(
+                color: YutLookScope.of(context).paperShade,
+                offset: const Offset(0, HanokShape.buttonDepth),
               ),
           ],
         ),
@@ -1682,7 +1668,7 @@ class _PlainOption extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(label, style: HanokText.body(20)),
+                child: MosiText(label, style: HanokText.body(20)),
               ),
             ),
           ],
@@ -1711,7 +1697,8 @@ class _OptionButton extends StatelessWidget {
         : option.count > 1
         ? HanokCopy.carried(option.count)
         : HanokCopy.boardPiece;
-    final tag = _optionTag(option), style = HanokChoice.of(number - 1);
+    final tag = _optionTag(option, YutLookScope.of(context)),
+        style = HanokChoice.of(number - 1);
     return MosiPressable(
       onPressed: onTap,
       semanticLabel: tag == null ? '$number, $label' : '$number, $label, $tag',
@@ -1765,9 +1752,12 @@ class _OptionButton extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: HanokText.body(18, color: style.ink)),
+                    MosiText(
+                      label,
+                      style: HanokText.body(18, color: style.ink),
+                    ),
                     if (tag != null)
-                      Text(
+                      MosiText(
                         option.goesHome ? tag : '$tag!',
                         style: HanokText.body(21, color: style.ink),
                       ),
@@ -1808,7 +1798,7 @@ class _Number extends StatelessWidget {
           ? Border.all(color: HanokColors.paper, width: border)
           : null,
     ),
-    child: Text(
+    child: MosiText(
       '$number',
       style: HanokText.body(size * .6, color: ink, height: 1),
     ),
@@ -1938,7 +1928,9 @@ class _MiniBoardState extends State<_MiniBoard>
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(
-              child: CustomPaint(painter: _MiniPainter(widget.options)),
+              child: CustomPaint(
+                painter: _MiniPainter(widget.options, YutLookScope.of(context)),
+              ),
             ),
             ...foes,
             if (crowded)
@@ -2016,7 +2008,7 @@ class _MiniBoardState extends State<_MiniBoard>
     String? Function(String owner, int id) faceOf,
   ) {
     final style = HanokChoice.of(index), at = _place(k, option.end);
-    final tag = _optionTag(option);
+    final tag = _optionTag(option, YutLookScope.of(context));
     String? foe;
     if (option.captures) {
       widget.game.pieces.forEach((other, list) {
@@ -2073,7 +2065,7 @@ class _MiniBoardState extends State<_MiniBoard>
                 ),
                 child: Center(
                   widthFactor: 1,
-                  child: Text(
+                  child: MosiText(
                     tag,
                     maxLines: 1,
                     style: HanokText.body(15 * k, color: style.ink, height: 1),
@@ -2106,15 +2098,16 @@ class _MiniBoardState extends State<_MiniBoard>
 }
 
 class _MiniPainter extends CustomPainter {
-  const _MiniPainter(this.options);
+  const _MiniPainter(this.options, this.look);
   final List<YutMoveOption> options;
+  final YutLook look;
 
   @override
   void paint(Canvas canvas, Size size) {
     final k = size.shortestSide / _MiniBoardState._design;
     Offset at(int node) => _MiniBoardState._place(k, node);
     final road = Paint()
-      ..color = HanokColors.boardLine
+      ..color = look.boardLine
       ..strokeWidth = 8 * k
       ..strokeCap = StrokeCap.round;
     for (final (a, b) in const [
@@ -2128,11 +2121,36 @@ class _MiniPainter extends CustomPainter {
       canvas.drawLine(at(a), at(b), road);
     }
     for (var n = 0; n < 29; n++) {
+      final fate = look == YutLook.pond
+          ? YutFate.values.where((fate) => fate.node == n).firstOrNull
+          : null;
       canvas.drawCircle(
         at(n),
-        (YardMap.big.contains(n) ? 14 : 8) * k,
-        Paint()..color = n == 0 ? HanokColors.ink : HanokColors.boardDot,
+        (fate != null
+                ? 19
+                : YardMap.big.contains(n)
+                ? 14
+                : 8) *
+            k,
+        Paint()
+          ..color = n == 0
+              ? HanokColors.ink
+              : switch (fate) {
+                  YutFate.heaven => HanokColors.blue,
+                  YutFate.hell => HanokColors.red,
+                  null => look.boardDot,
+                },
       );
+      if (fate != null) {
+        YutBoardLabels.paint(
+          canvas,
+          at(n),
+          fate == YutFate.heaven ? YutCopy.heaven : YutCopy.hell,
+          Colors.white,
+          14 * k,
+          32 * k,
+        );
+      }
     }
     for (final (i, option) in options.indexed) {
       final points = _MiniBoardState._points(k, option);
@@ -2173,7 +2191,8 @@ class _MiniPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MiniPainter old) => old.options != options;
+  bool shouldRepaint(_MiniPainter old) =>
+      old.options != options || old.look != look;
 }
 
 class _WatchTablet extends StatelessWidget {
@@ -2191,7 +2210,7 @@ class _WatchTablet extends StatelessWidget {
             height: 106,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: HanokColors.sand,
+              color: YutLookScope.of(context).back,
               borderRadius: HanokShape.option,
               border: Border.all(color: HanokColors.ink, width: 6),
             ),
@@ -2207,7 +2226,7 @@ class _WatchTablet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Text(
+          MosiText(
             HanokCopy.watchTablet,
             textAlign: TextAlign.center,
             style: HanokText.body(32),
@@ -2227,20 +2246,10 @@ class _Waiting extends StatelessWidget {
   Widget build(BuildContext context) {
     final turn = game.player(game.turnUid);
     final name = turn?.nickname ?? '';
-    return _Centered(
+    return _FaceNote(
+      player: turn,
+      text: game.moving ? HanokCopy.moving(name) : HanokCopy.throwing(name),
       children: [
-        ShowPhoneFace(
-          characterId: turn?.characterId,
-          size: 200,
-          ring: HanokTeam.color(turn?.team),
-          ringWidth: 8,
-        ),
-        const SizedBox(height: 22),
-        MosiBalancedText(
-          game.moving ? HanokCopy.moving(name) : HanokCopy.throwing(name),
-          textAlign: TextAlign.center,
-          style: HanokText.body(30),
-        ),
         if (game.pool.isNotEmpty) ...[
           const SizedBox(height: 18),
           _Pool(pool: game.pool),
@@ -2248,6 +2257,37 @@ class _Waiting extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 지금 움직이는 사람의 큰 얼굴과 한마디입니다.
+class _FaceNote extends StatelessWidget {
+  const _FaceNote({
+    required this.player,
+    required this.text,
+    this.children = const [],
+  });
+  final YutPlayerView? player;
+  final String text;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => _Centered(
+    children: [
+      ShowPhoneFace(
+        characterId: player?.characterId,
+        size: 200,
+        ring: HanokTeam.color(player?.team),
+        ringWidth: 8,
+      ),
+      const SizedBox(height: 22),
+      MosiBalancedText(
+        text,
+        textAlign: TextAlign.center,
+        style: HanokText.body(30),
+      ),
+      ...children,
+    ],
+  );
 }
 
 /// 내 말은 모두 들어왔고 나머지 사람의 경기를 지켜보는 동안입니다.

@@ -64,6 +64,13 @@ class _NewGuiSeatPreviewState extends State<_NewGuiSeatPreview> {
       playTime: 30,
     ),
     LobbyGameView(id: 'eleven', name: '일레븐', players: '2', playTime: 10),
+    LobbyGameView(
+      id: 'heavy_thirteen',
+      name: '무거운 13',
+      players: '4–7',
+      playTime: 20,
+    ),
+    LobbyGameView(id: 'mafia', name: '마피아', players: '5–8', playTime: 20),
   ];
 
   LobbyGameView _game = _games.first;

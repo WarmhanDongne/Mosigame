@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_float_painter.dart';
@@ -62,7 +65,7 @@ class LobbySeatTopBar extends StatelessWidget {
                   radius: 999,
                   padding: LobbySeatSpec.hintPadding * m.scale,
                   shadow: const <BoxShadow>[],
-                  child: Text(
+                  child: MosiText(
                     hint,
                     maxLines: 1,
                     style: LobbyProtoStyle.text(
@@ -88,7 +91,7 @@ class LobbySeatTopBar extends StatelessWidget {
                       color: LobbyProtoStyle.ink,
                     ),
                     SizedBox(width: m.px(6)),
-                    Text(
+                    MosiText(
                       TabletLobbyText.waitRoom,
                       style: LobbyProtoStyle.text(m.px(15), locale: locale),
                     ),
@@ -206,7 +209,7 @@ class _ModeChip extends StatelessWidget {
           children: <Widget>[
             Icon(icon, size: m.px(18), color: foreground),
             SizedBox(width: m.px(8)),
-            Text(
+            MosiText(
               label,
               style: LobbyProtoStyle.text(
                 m.px(15),
@@ -234,6 +237,7 @@ class LobbySeatCard extends StatelessWidget {
     this.scale = 1,
     this.selected = false,
     this.dragging = false,
+    this.calling = false,
     this.teamDot,
   });
 
@@ -243,6 +247,9 @@ class LobbySeatCard extends StatelessWidget {
   final double scale;
   final bool selected;
   final bool dragging;
+
+  /// 휴대폰에서 '내 자리 보기'를 눌렀는지입니다. 멀리서도 보이게 크게 뜁니다.
+  final bool calling;
 
   /// 팀 게임에서 팀을 알려 주는 점 색입니다.
   final Color? teamDot;
@@ -254,10 +261,14 @@ class LobbySeatCard extends StatelessWidget {
     // 사람이 많아 캐릭터가 작아져도 이름은 멀리서 읽히는 크기로 둡니다.
     final nameScale = math.max(scale, LobbySeatSpec.nameMinScale);
     double tag(double value) => m.px(value * nameScale);
-    final active = selected || dragging;
+    final active = selected || dragging || calling;
     final dot = teamDot;
     return AnimatedScale(
-      scale: active ? LobbySeatSpec.selectedScale : 1,
+      scale: calling
+          ? LobbySeatSpec.callScale
+          : active
+          ? LobbySeatSpec.selectedScale
+          : 1,
       duration: LobbySeatSpec.state,
       curve: Curves.easeOutCubic,
       child: SizedBox(
@@ -269,7 +280,11 @@ class LobbySeatCard extends StatelessWidget {
           children: <Widget>[
             Positioned.fill(
               child: ExcludeSemantics(
-                child: LobbySeatCharacter(player: player, lifted: active),
+                child: LobbySeatCharacter(
+                  player: player,
+                  lifted: active,
+                  calling: calling,
+                ),
               ),
             ),
             Positioned(
@@ -321,7 +336,7 @@ class LobbySeatCard extends StatelessWidget {
                           LobbySeatTeamDot(color: dot),
                           SizedBox(width: tag(7)),
                         ],
-                        Text(
+                        MosiText(
                           player.name,
                           maxLines: 1,
                           style: LobbyProtoStyle.text(
@@ -349,12 +364,16 @@ class LobbySeatCharacter extends StatefulWidget {
     super.key,
     required this.player,
     this.lifted = false,
+    this.calling = false,
   });
 
   final LobbyPlayerView player;
 
   /// 들어 올린 동안 두 팔을 듭니다.
   final bool lifted;
+
+  /// 부르는 동안 제자리에서 통통 뜁니다.
+  final bool calling;
 
   @override
   State<LobbySeatCharacter> createState() => _LobbySeatCharacterState();
@@ -364,9 +383,17 @@ class _LobbySeatCharacterState extends State<LobbySeatCharacter>
     with SingleTickerProviderStateMixin {
   final LobbyFloatImages _images = LobbyFloatImages();
   final ValueNotifier<double> _clock = ValueNotifier<double>(0);
-  late final Ticker _ticker = createTicker(
-    (elapsed) => _clock.value = elapsed.inMicroseconds / 1e6,
-  );
+  late final Ticker _ticker = createTicker((elapsed) {
+    final now = elapsed.inMicroseconds / 1e6;
+    if (widget.calling && _hops(now) != _hops(_clock.value)) {
+      SoundEffects.play(context, AppSounds.step);
+    }
+    _clock.value = now;
+  });
+
+  /// 지금까지 발이 땅에 닿은 횟수입니다. 뛰는 높이(사인)가 0이 될 때마다 늘어납니다.
+  static int _hops(double now) => now * LobbySeatSpec.hopSpeed ~/ math.pi;
+
   double _lift = 0;
   double _last = 0;
 
@@ -443,12 +470,15 @@ class _SeatCharacterPainter extends CustomPainter {
           ..color = LobbyProtoStyle.primaryA(.2 * (1 - lift * .4))
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
       );
+    final hop = state.widget.calling && state._ticker.isActive
+        ? math.sin(now * LobbySeatSpec.hopSpeed).abs() * LobbySeatSpec.hop
+        : 0.0;
     final image = state._images.imageOf(player);
     if (image != null) {
       final bob = math.sin(now * 1.6 + seed * 6) * LobbySeatSpec.bob;
       final center = Offset(
         LobbySeatSpec.card.width / 2,
-        LobbySeatSpec.characterCenter + bob - lift * LobbySeatSpec.lift,
+        LobbySeatSpec.characterCenter + bob - lift * LobbySeatSpec.lift - hop,
       );
       final paint = Paint()..filterQuality = FilterQuality.medium;
       if (player.floatAsset == null) {

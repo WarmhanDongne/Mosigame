@@ -16,8 +16,10 @@ import {
   parseSignupConsents,
   resolveLegacyStatus,
 } from "./onboarding-types.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {requireUid} from "../common/request-checks.js";
+import {BASIC_CHARACTER_IDS} from "../common/collectible-characters.js";
 
-const REGION = "asia-northeast3";
 
 type ProfileData = {
   nickname?: unknown;
@@ -25,22 +27,6 @@ type ProfileData = {
   profileCharacterId?: unknown;
   consents?: unknown;
 };
-
-const PROFILE_CHARACTER_IDS = new Set([
-  "cat", "bear", "bee", "kindbear", "hedgehog", "elephant", "shark", "owl",
-]);
-
-/**
- * Requires an authenticated callable request.
- * @param {{uid: string}|undefined} auth Callable authentication context.
- * @return {string} Authenticated UID.
- */
-function requireUid(auth: {uid: string} | undefined): string {
-  if (!auth) {
-    throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  }
-  return auth.uid;
-}
 
 /**
  * Parses an optional public HTTP(S) profile image URL.
@@ -79,9 +65,9 @@ function incompleteFields(uid: string, provider: OnboardingProvider) {
 
 /** Starts email-link onboarding or password-first email verification. */
 export const beginOnboarding = onCall(
-  {region: REGION, invoker: "public"},
+  {region: FUNCTIONS_REGION, invoker: "public"},
   async (request) => {
-    const uid = requireUid(request.auth);
+    const uid = requireUid(request.auth?.uid);
     const authUser = await getAuth().getUser(uid);
     const passwordFirst = request.data?.provider === "legacyPassword";
     if (passwordFirst && !authUser.providerData.some(
@@ -118,9 +104,9 @@ export const beginOnboarding = onCall(
 
 /** Marks password setup complete and opens the profile step. */
 export const advanceOnboarding = onCall(
-  {region: REGION, invoker: "public"},
+  {region: FUNCTIONS_REGION, invoker: "public"},
   async (request) => {
-    const uid = requireUid(request.auth);
+    const uid = requireUid(request.auth?.uid);
     const ref = getFirestore().collection("userOnboarding").doc(uid);
     const status = await getFirestore().runTransaction(async (transaction) => {
       const snapshot = await transaction.get(ref);
@@ -149,9 +135,9 @@ export const advanceOnboarding = onCall(
 
 /** Saves the profile and completes onboarding atomically. */
 export const completeOnboardingProfile = onCall<ProfileData>(
-  {region: REGION, invoker: "public"},
+  {region: FUNCTIONS_REGION, invoker: "public"},
   async (request) => {
-    const uid = requireUid(request.auth);
+    const uid = requireUid(request.auth?.uid);
     const rawNickname = request.data?.nickname;
     if (!isValidNickname(rawNickname)) {
       throw new HttpsError(
@@ -163,7 +149,7 @@ export const completeOnboardingProfile = onCall<ProfileData>(
     const profileImageUrl = optionalProfileUrl(request.data?.profileImageUrl);
     const profileCharacterId =
       typeof request.data?.profileCharacterId === "string" &&
-        PROFILE_CHARACTER_IDS.has(request.data.profileCharacterId) ?
+        BASIC_CHARACTER_IDS.has(request.data.profileCharacterId) ?
         request.data.profileCharacterId : "cat";
     // 처음 가입을 마칠 때는 약관 동의(필수 세 가지·지금 버전)가 있어야 합니다.
     // 동의 기록은 서버 시각으로 남깁니다.
@@ -253,9 +239,9 @@ export const completeOnboardingProfile = onCall<ProfileData>(
 
 /** Backfills an onboarding document for accounts created by the old flow. */
 export const recoverLegacyOnboarding = onCall(
-  {region: REGION, invoker: "public"},
+  {region: FUNCTIONS_REGION, invoker: "public"},
   async (request) => {
-    const uid = requireUid(request.auth);
+    const uid = requireUid(request.auth?.uid);
     const db = getFirestore();
     const onboardingRef = db.collection("userOnboarding").doc(uid);
     const existing = await onboardingRef.get();

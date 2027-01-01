@@ -63,8 +63,7 @@ test("앱에서 고를 수 있는 캐릭터는 모두 방에 들어갈 수 있�
 });
 
 test("기본 캐릭터는 첫 프로필과 프로필 수정에서 똑같이 저장된다", () => {
-  assert.deepEqual(serverIds("functions/src/auth/onboarding.ts", "PROFILE_CHARACTER_IDS"), app.base);
-  assert.deepEqual(serverIds("functions/src/auth/update-user-profile.ts", "PROFILE_CHARACTER_IDS"), app.base);
+  assert.deepEqual(serverIds("functions/src/common/collectible-characters.ts", "BASIC_CHARACTER_IDS"), app.base);
 });
 
 test("보유 확인이 필요한 캐릭터는 앱의 도전과제·상점 목록과 같다", () => {

@@ -1,0 +1,25 @@
+name: game_mafia
+description: 모시게임 마피아 게임 패키지입니다.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+environment:
+  sdk: ^3.12.2
+dependencies:
+  flutter:
+    sdk: flutter
+  game_kit: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  assets:
+    - assets/games/mafia/images/
+    - assets/games/mafia/roles/
+    - assets/games/mafia/sounds/
+  fonts:
+    # 정해진 문구에 쓰는 글자만 남긴 East Sea Dokdo입니다(SIL OFL 1.1).
+    - family: EastSeaDokdo
+      fonts:
+        - asset: assets/games/mafia/fonts/EastSeaDokdo-Subset.ttf

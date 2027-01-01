@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
@@ -143,7 +144,7 @@ class PhoneWaitStep extends StatelessWidget {
                   children: <Widget>[
                     const PhoneLoadingDots(size: 8),
                     SizedBox(width: m.px(8)),
-                    Text(
+                    MosiText(
                       PhoneLobbyText.nowView,
                       style: LobbyProtoStyle.text(
                         m.px(13),
@@ -156,39 +157,58 @@ class PhoneWaitStep extends StatelessWidget {
                 ),
               ),
               SizedBox(height: m.px(10)),
-              Text(
-                game?.name ?? emptyTitle ?? PhoneLobbyText.waitTitle,
-                textAlign: TextAlign.center,
-                style: game == null
-                    ? LobbyProtoStyle.text(
-                        m.px(22),
-                        weight: FontWeight.w900,
-                        letterSpacing: m.px(-.4),
-                        locale: locale,
-                      )
-                    : LobbyProtoStyle.title(m.px(38), locale: locale),
-              ),
-              SizedBox(height: m.px(6)),
-              Text(
-                game == null
-                    ? emptySubtitle ?? PhoneLobbyText.waitSub
-                    : '${PhoneLobbyText.players(game.players)} · '
-                          '${PhoneLobbyText.minutes(game.playTime)} · '
-                          '${PhoneLobbyText.waitMeta}',
-                textAlign: TextAlign.center,
-                style: LobbyProtoStyle.text(
-                  m.px(15),
-                  color: LobbyProtoStyle.textMuted,
-                  locale: locale,
+              if (game != null) ...<Widget>[
+                // 이름은 길어도 한 줄에 맞춰 줄입니다. 높이가 같아 게임이 바뀌어도
+                // 아래 줄이 움직이지 않습니다.
+                SizedBox(
+                  height: m.px(44),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: MosiText(
+                      game.name,
+                      maxLines: 1,
+                      style: LobbyProtoStyle.title(m.px(40), locale: locale),
+                    ),
+                  ),
                 ),
-              ),
+                SizedBox(height: m.px(10)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: LobbyGameMeta(
+                    players: PhoneLobbyText.players(game.players),
+                    minutes: PhoneLobbyText.minutes(game.playTime),
+                    size: 18,
+                  ),
+                ),
+              ] else ...<Widget>[
+                MosiText(
+                  emptyTitle ?? PhoneLobbyText.waitTitle,
+                  textAlign: TextAlign.center,
+                  style: LobbyProtoStyle.text(
+                    m.px(22),
+                    weight: FontWeight.w900,
+                    letterSpacing: m.px(-.4),
+                    locale: locale,
+                  ),
+                ),
+                SizedBox(height: m.px(6)),
+                MosiText(
+                  emptySubtitle ?? PhoneLobbyText.waitSub,
+                  textAlign: TextAlign.center,
+                  style: LobbyProtoStyle.text(
+                    m.px(15),
+                    color: LobbyProtoStyle.textMuted,
+                    locale: locale,
+                  ),
+                ),
+              ],
               if (game == null && onRetry != null) ...<Widget>[
                 SizedBox(height: m.px(14)),
                 LobbyPillButton(
                   onPressed: onRetry,
                   height: 44,
                   horizontalPadding: 18,
-                  child: Text(
+                  child: MosiText(
                     retryLabel ?? '',
                     style: LobbyProtoStyle.text(
                       m.px(14),
@@ -403,7 +423,7 @@ class PhoneParticipantCard extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Text(
+              MosiText(
                 PhoneLobbyText.joinedCount(players.length),
                 style: LobbyProtoStyle.text(
                   m.px(15),
@@ -412,7 +432,7 @@ class PhoneParticipantCard extends StatelessWidget {
                 ),
               ),
               if (roomCode.isNotEmpty)
-                Text(
+                MosiText(
                   roomCode,
                   key: const ValueKey('phone-room-code'),
                   style: LobbyProtoStyle.text(
@@ -426,7 +446,7 @@ class PhoneParticipantCard extends StatelessWidget {
           ),
           SizedBox(height: m.px(12)),
           SizedBox(
-            height: m.px(72),
+            height: m.px(76),
             child: ListView.separated(
               key: const Key('waiting-players-scroll'),
               scrollDirection: Axis.horizontal,
@@ -434,9 +454,13 @@ class PhoneParticipantCard extends StatelessWidget {
               separatorBuilder: (_, _) => SizedBox(width: m.px(6)),
               itemBuilder: (context, index) {
                 final player = players[index];
-                return SizedBox(
+                return Container(
                   key: ValueKey<String>('waiting-player-${player.id}'),
-                  width: m.px(66),
+                  // 옆으로 넘기는 목록이라 긴 닉네임은 칸을 넓힙니다.
+                  constraints: BoxConstraints(
+                    minWidth: m.px(66),
+                    maxWidth: m.px(120),
+                  ),
                   child: Column(
                     children: <Widget>[
                       LobbyAvatar(
@@ -445,12 +469,10 @@ class PhoneParticipantCard extends StatelessWidget {
                         showAwayBadge: true,
                       ),
                       SizedBox(height: m.px(6)),
-                      Text(
+                      MosiFitText(
                         player.isMe
                             ? '${player.name}${PhoneLobbyText.meTag}'
                             : player.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: LobbyProtoStyle.text(
                           m.px(13),
                           weight: player.isMe
@@ -608,7 +630,7 @@ class PhoneSeatStep extends StatelessWidget {
   List<Widget> _words(BuildContext context, LobbyMetrics m) {
     final locale = Localizations.maybeLocaleOf(context);
     return <Widget>[
-      Text(
+      MosiText(
         PhoneLobbyText.soon,
         textAlign: TextAlign.center,
         style: LobbyProtoStyle.text(
@@ -619,7 +641,7 @@ class PhoneSeatStep extends StatelessWidget {
         ),
       ),
       SizedBox(height: m.px(8)),
-      Text(
+      MosiText(
         starting ? PhoneLobbyText.startTitle : PhoneLobbyText.seatTitle,
         textAlign: TextAlign.center,
         style: LobbyProtoStyle.text(
@@ -631,7 +653,7 @@ class PhoneSeatStep extends StatelessWidget {
         ),
       ),
       SizedBox(height: m.px(8)),
-      Text(
+      MosiText(
         PhoneLobbyText.seatSub,
         textAlign: TextAlign.center,
         style: LobbyProtoStyle.text(
@@ -680,7 +702,7 @@ class _SeatNote extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           Flexible(
-            child: Text(
+            child: MosiText(
               label,
               textAlign: TextAlign.center,
               style: LobbyProtoStyle.text(

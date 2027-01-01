@@ -5,8 +5,12 @@ import 'package:game_kit/recovery/models/game_interruption.dart';
 import 'package:game_kit/recovery/widgets/game_request_notice.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 enum GameInterruptionPresentation { player, tabletController }
+
+/// 끊김 안내의 보조 글자색입니다.
+const _noticeText = Color(0xFFD9D3FF);
 
 /// 실제 복구 중단은 원인이 해소된 준비 barrier까지 기존 안내로 표시합니다.
 class GameInterruptionLayer extends StatefulWidget {
@@ -116,6 +120,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
     if (!controller) {
       // 휴대폰의 기존 상단바·퇴장 모달을 유지하며 오류 안내만 재사용합니다.
       return GameRequestNotice(
+        paused: widget.failureMessage == null,
         message:
             widget.failureMessage ??
             GameLocale.select(
@@ -158,7 +163,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
             zhHans: '不会自动移除玩家或结束游戏。',
             zhHant: '不會自動移除玩家或結束遊戲。',
           ),
-          const Color(0xFFD9D3FF),
+          _noticeText,
         ),
       if (showPlayerActions && !current.canContinue)
         (
@@ -168,7 +173,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
             zhHans: '移除该玩家后，剩余人数无法继续游戏。',
             zhHant: '移除該玩家後，剩餘人數無法繼續遊戲。',
           ),
-          const Color(0xFFD9D3FF),
+          _noticeText,
         ),
       if (_failed || widget.failureMessage != null)
         (
@@ -260,7 +265,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
                                 width: 2.5,
                               ),
                             ),
-                            child: Text(
+                            child: MosiText(
                               GameLocale.select(
                                 ko: '일시정지',
                                 en: 'Paused',
@@ -276,7 +281,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(
+                          MosiText(
                             GameLocale.select(
                               ko: '게임을 잠시 멈췄어요',
                               en: 'Game paused',
@@ -306,10 +311,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
                                     zhHant: '正在等待連線與畫面準備。',
                                   ),
                             maxLines: 3,
-                            style: MosiFonts.sans(
-                              size: 15,
-                              color: const Color(0xFFD9D3FF),
-                            ),
+                            style: MosiFonts.sans(size: 15, color: _noticeText),
                           ),
                           if (decisions.isNotEmpty) ...[
                             const SizedBox(height: 12),
@@ -338,7 +340,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
                           if (_confirmEnd)
                             Padding(
                               padding: const EdgeInsets.only(top: 8),
-                              child: Text(
+                              child: MosiText(
                                 GameLocale.select(
                                   ko: '게임을 종료할까요?',
                                   en: 'End the game?',
@@ -413,7 +415,7 @@ class _DecisionChip extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
+        MosiText(
           GameLocale.select(
             ko: '$name · 결정 필요',
             en: '$name · needs a decision',
@@ -481,7 +483,7 @@ class _DecisionButton extends StatelessWidget {
               ),
               textStyle: MosiFonts.sans(size: 17, weight: FontWeight.w700),
             ),
-            child: Text(label),
+            child: MosiText(label),
           ),
         ),
       ),
@@ -515,7 +517,7 @@ class _CountdownRing extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              MosiText(
                 '$seconds',
                 style: MosiFonts.grotesk(
                   size: 34,
@@ -523,12 +525,12 @@ class _CountdownRing extends StatelessWidget {
                   height: 1,
                 ),
               ),
-              Text(
+              MosiText(
                 GameLocale.select(ko: '초', en: 'sec', zhHans: '秒', zhHant: '秒'),
                 style: MosiFonts.sans(
                   size: 12,
                   weight: FontWeight.w700,
-                  color: const Color(0xFFD9D3FF),
+                  color: _noticeText,
                 ),
               ),
             ],

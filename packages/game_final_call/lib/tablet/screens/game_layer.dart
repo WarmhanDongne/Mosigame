@@ -222,7 +222,7 @@ class _RevealedTableState extends State<_RevealedTable> {
       if (_plan.hasLoss) {
         _heartbreakCue.maybePlay(
           context,
-          FinalCallSounds.heartbreak,
+          FinalCallSounds.balloon,
           value: elapsed,
           threshold:
               _plan.heartStart +
@@ -256,11 +256,11 @@ class _RevealCue {
     }
     if (scores > _scores) {
       _scores = scores;
-      SoundEffects.play(context, AppSounds.score);
+      SoundEffects.play(context, FinalCallSounds.score);
     }
     if (!_low && plan.hasLoss && elapsed >= plan.heartStart) {
       _low = true;
-      SoundEffects.play(context, AppSounds.low);
+      SoundEffects.play(context, FinalCallSounds.low);
     }
   }
 }

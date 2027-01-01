@@ -2,8 +2,11 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
@@ -13,6 +16,7 @@ import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/theme/lobby_collection_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 고른 게임을 누가 결제할지 정하고 그 사람 휴대폰으로 요청을 보내는 화면입니다.
 ///
@@ -47,7 +51,7 @@ class TabletLobbyPayLayer extends StatefulWidget {
 
   /// 닫힐 때 표지가 제자리로 돌아오는 시간입니다.
   static const Duration closeDuration = Duration(milliseconds: 650);
-  static const Duration _fade = Duration(milliseconds: 450);
+  static const Duration _fade = LobbyMotion.move;
   static const Cubic _curve = Cubic(.65, 0, .35, 1);
 
   @override
@@ -119,6 +123,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
     if (_drawing || people.isEmpty) return;
     final winner = _random.nextInt(people.length);
     if (people.length == 1 || MediaQuery.disableAnimationsOf(context)) {
+      SoundEffects.play(context, AppSounds.picked);
       setState(() {
         _payerId = people[winner].id;
         _drawn = true;
@@ -141,6 +146,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
       }
       final player = current[(start + step) % current.length];
       final last = step == steps.length - 1;
+      SoundEffects.play(context, last ? AppSounds.picked : AppSounds.spin);
       setState(() {
         _hotId = last ? null : player.id;
         if (last) {
@@ -165,6 +171,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
   void _send() {
     final payer = _payer;
     if (payer == null || _drawing) return;
+    SoundEffects.play(context, AppSounds.send);
     setState(() {
       _status = LobbyPayRequestStatus.sent;
       _notice = '';
@@ -181,9 +188,13 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
   void _onStatus(LobbyPlayerView payer, LobbyPayRequestStatus status) {
     if (!mounted) return;
     if (status.waiting || status == LobbyPayRequestStatus.done) {
+      if (status == LobbyPayRequestStatus.done && _status != status) {
+        SoundEffects.play(context, AppSounds.buy);
+      }
       setState(() => _status = status);
       return;
     }
+    SoundEffects.play(context, AppSounds.declined);
     _backToPicking(
       status == LobbyPayRequestStatus.declined
           ? LobbyPayerText.declined(payer.name)
@@ -315,7 +326,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
+        MosiText(
           LobbyPayerText.question,
           style: LobbyProtoStyle.text(
             m.px(32),
@@ -325,7 +336,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
           ),
         ),
         SizedBox(height: m.px(6)),
-        Text(
+        MosiText(
           LobbyPayerText.subtitle,
           style: LobbyProtoStyle.text(
             m.px(17),
@@ -362,7 +373,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
           constraints: BoxConstraints(minHeight: m.px(30)),
           child: Semantics(
             liveRegion: true,
-            child: Text(
+            child: MosiText(
               message,
               textAlign: TextAlign.center,
               style: LobbyProtoStyle.text(
@@ -452,7 +463,7 @@ class _Order extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(
+        MosiText(
           TabletLobbyText.payTitle,
           style: LobbyProtoStyle.text(
             m.px(15),
@@ -461,7 +472,10 @@ class _Order extends StatelessWidget {
           ),
         ),
         SizedBox(height: m.px(2)),
-        Text(game.name, style: LobbyProtoStyle.title(m.px(40), locale: locale)),
+        MosiText(
+          game.name,
+          style: LobbyProtoStyle.title(m.px(40), locale: locale),
+        ),
         if (price != null) ...<Widget>[
           SizedBox(height: m.px(22)),
           LobbyGlassPanel(
@@ -475,7 +489,7 @@ class _Order extends StatelessWidget {
               textBaseline: TextBaseline.alphabetic,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                Text(
+                MosiText(
                   TabletLobbyText.payTotal,
                   style: LobbyProtoStyle.text(
                     m.px(16),
@@ -483,7 +497,7 @@ class _Order extends StatelessWidget {
                     locale: locale,
                   ),
                 ),
-                Text(
+                MosiText(
                   price,
                   style: LobbyProtoStyle.text(
                     m.px(28),
@@ -497,7 +511,7 @@ class _Order extends StatelessWidget {
           ),
         ],
         SizedBox(height: m.px(14)),
-        Text(
+        MosiText(
           TabletLobbyText.payOwn,
           style: LobbyProtoStyle.text(
             m.px(14),
@@ -555,10 +569,8 @@ class _PayerChoice extends StatelessWidget {
                 ),
               ),
               SizedBox(height: m.px(18 * scale)),
-              Text(
+              MosiFitText(
                 player.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: LobbyProtoStyle.text(
                   m.px(LobbyCollectionSpec.payerFont * scale),
                   weight: selected ? FontWeight.w900 : FontWeight.w500,
@@ -568,7 +580,7 @@ class _PayerChoice extends StatelessWidget {
               SizedBox(
                 height: m.px(20),
                 child: player.offline
-                    ? Text(
+                    ? MosiFitText(
                         LobbyPayerText.offline,
                         style: LobbyProtoStyle.text(
                           m.px(14),
@@ -646,7 +658,7 @@ class _Sent extends StatelessWidget {
               SizedBox(height: m.px(34)),
               Semantics(
                 liveRegion: true,
-                child: Text(
+                child: MosiText(
                   LobbyPayerText.sentTo(payer.name),
                   textAlign: TextAlign.center,
                   style: LobbyProtoStyle.text(
@@ -658,7 +670,7 @@ class _Sent extends StatelessWidget {
                 ),
               ),
               SizedBox(height: m.px(8)),
-              Text(
+              MosiText(
                 LobbyPayerText.sentSub,
                 style: LobbyProtoStyle.text(
                   m.px(17),
@@ -686,7 +698,7 @@ class _Sent extends StatelessWidget {
                           ),
                         ),
                         SizedBox(width: m.px(8)),
-                        Text(
+                        MosiText(
                           label,
                           style: LobbyProtoStyle.text(
                             m.px(16),
@@ -774,7 +786,7 @@ class _Done extends StatelessWidget {
                 ),
               ),
               SizedBox(height: m.px(24)),
-              Text(
+              MosiText(
                 TabletLobbyText.payDone,
                 style: LobbyProtoStyle.text(
                   m.px(30),
@@ -784,7 +796,7 @@ class _Done extends StatelessWidget {
                 ),
               ),
               SizedBox(height: m.px(10)),
-              Text(
+              MosiText(
                 TabletLobbyText.payDoneSub,
                 textAlign: TextAlign.center,
                 style: LobbyProtoStyle.text(
@@ -796,7 +808,7 @@ class _Done extends StatelessWidget {
               ),
               if (name != null) ...<Widget>[
                 SizedBox(height: m.px(8)),
-                Text(
+                MosiText(
                   LobbyPayerText.paidBy(name),
                   style: LobbyProtoStyle.text(
                     m.px(15),

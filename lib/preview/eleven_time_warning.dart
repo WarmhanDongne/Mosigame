@@ -198,8 +198,8 @@ class _TabletStage extends StatelessWidget {
         child: ElevenTabletBoardView(
           game: _tabletGame(deadline),
           onPick: (_) {},
-          onRules: () {},
-          onSettings: () {},
+          rules: (_) => const SizedBox(),
+          settings: (_) => const SizedBox(),
           onRestart: () {},
           onHome: () {},
         ),

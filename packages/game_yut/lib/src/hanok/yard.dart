@@ -4,15 +4,17 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:game_kit/characters/character_mood.dart';
 import 'package:game_kit/characters/character_top_art.dart';
+import 'package:game_yut/src/hanok/board_art.dart';
 import 'package:game_yut/src/hanok/motion.dart';
 import 'package:game_yut/src/hanok/render.dart';
 import 'package:game_yut/src/hanok/stage.dart';
 import 'package:game_yut/src/hanok/theme.dart';
-import 'package:game_yut/src/theme.dart';
+import 'package:game_yut/src/rules.dart';
 import 'package:game_yut/src/view.dart';
 
-/// 태블릿 가운데 놓이는 한옥 마당 윷판입니다. [stage]의 장면을 그대로 그립니다.
+/// 태블릿 가운데 놓이는 윷판입니다(연못 또는 나무). [stage]의 장면을 그대로 그립니다.
 class YutYard extends StatefulWidget {
   const YutYard({super.key, required this.stage, required this.game});
   final YardStage stage;
@@ -27,7 +29,7 @@ class _YutYardState extends State<YutYard> with SingleTickerProviderStateMixin {
   static const _idleStep = 1 / 20;
   Duration _last = Duration.zero;
   bool _idle = false;
-  YardGround? _ground;
+  YardArt? _art;
   List<StickSkin> _skins = const [];
   String _paintedFor = '';
 
@@ -86,57 +88,39 @@ class _YutYardState extends State<YutYard> with SingleTickerProviderStateMixin {
     if (_idle && !widget.stage.idles) _ticker.stop();
   }
 
-  /// 앉은 사람이 바뀔 때만 마당과 윷 그림을 다시 만듭니다.
+  /// 앉은 사람이 바뀔 때만 판과 윷 그림을 다시 읽습니다.
   Future<void> _paintAssets() async {
-    final game = widget.game;
+    final game = widget.game, look = widget.stage.look;
     if (!game.loaded || game.players.isEmpty) return;
-    YutStartLabel.text = YutCopy.start;
     final seats = game.seated;
     final key =
-        '${game.gameId}:${YutCopy.start}:'
-        '${seats.map((p) => '${p.uid}/${p.seatIndex}/${p.team}').join(',')}';
+        '${game.gameId}:${seats.map((p) => '${p.uid}/${p.team}').join(',')}';
     if (key == _paintedFor) return;
     _paintedFor = key;
     CharacterTopArt.instance.preload([for (final p in seats) p.characterId]);
-    // 빈 변은 가장 가까운 사람 색이 이어받아, 화면 끝까지 모두 누군가의 자리입니다.
-    final spots = YardMap.spotsFor(seats.length, corners: widget.stage.corners);
-    Color half(int side, int half) => HanokTeam.color(
-      seats.elementAtOrNull(YardMap.seatOfHalf(spots, side, half))?.team,
-    );
-    final ground = await YardGround.paint(
-      bands: [
-        for (var side = 0; side < 4; side++) (half(side, 0), half(side, 1)),
-      ],
-    );
+    final art = await YardArt.load(look, corners: widget.stage.corners);
     final skins = <StickSkin>[
       for (var i = 0; i < 4; i++)
-        if (game.strategy)
-          await StickSkin.paint(
-            cap: i < seats.length
-                ? HanokTeam.stick(seats[i])
-                : HanokColors.stickRed,
-          )
-        else
-          await StickSkin.paint(
-            cap: HanokColors.stickRed,
-            trim: HanokColors.stickGreen,
-            backDo: i == 0,
-          ),
+        await StickSkin.load(
+          look,
+          team: seats.elementAtOrNull(i)?.team,
+          backDo: i == 0,
+        ),
     ];
     if (!mounted) {
-      ground.dispose();
+      art.dispose();
       for (final skin in skins) {
         skin.dispose();
       }
       return;
     }
-    final oldGround = _ground, oldSkins = _skins;
+    final oldArt = _art, oldSkins = _skins;
     setState(() {
-      _ground = ground;
+      _art = art;
       _skins = skins;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      oldGround?.dispose();
+      oldArt?.dispose();
       for (final skin in oldSkins) {
         skin.dispose();
       }
@@ -147,7 +131,7 @@ class _YutYardState extends State<YutYard> with SingleTickerProviderStateMixin {
   void dispose() {
     widget.stage.removeListener(_wake);
     _ticker.dispose();
-    _ground?.dispose();
+    _art?.dispose();
     for (final skin in _skins) {
       skin.dispose();
     }
@@ -158,7 +142,7 @@ class _YutYardState extends State<YutYard> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => RepaintBoundary(
     child: CustomPaint(
       size: Size.infinite,
-      painter: _YardPainter(widget.stage, _ground, _skins),
+      painter: _YardPainter(widget.stage, _art, _skins),
     ),
   );
 }
@@ -188,7 +172,8 @@ class _PiecePainter extends CustomPainter {
       ..save()
       ..clipRect(Offset.zero & size);
     _jolt(canvas, stage, size);
-    _paintPieces(canvas, YardCamera.board(size, null, 0), stage, stage.shown!);
+    final camera = YardCamera.board(size, null, 0, far: stage.look.far);
+    _paintPieces(canvas, camera, stage, stage.shown!);
     canvas.restore();
   }
 
@@ -207,99 +192,476 @@ void _jolt(Canvas canvas, YardStage stage, Size size) {
 }
 
 class _YardPainter extends CustomPainter {
-  _YardPainter(this.stage, this.ground, this.skins)
+  _YardPainter(this.stage, this.art, this.skins)
     : super(repaint: Listenable.merge([stage, CharacterTopArt.instance]));
   final YardStage stage;
-  final YardGround? ground;
+  final YardArt? art;
   final List<StickSkin> skins;
 
   static final _sun = const V3(-5, 15, -4.5).unit;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = HanokColors.sand);
-    final game = stage.shown, ground = this.ground;
-    if (game == null || ground == null || size.isEmpty) return;
+    canvas.drawRect(Offset.zero & size, Paint()..color = stage.look.back);
+    final game = stage.shown, art = this.art;
+    if (game == null || art == null || size.isEmpty) return;
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
     _jolt(canvas, stage, size);
     final motion = stage.motion, t = stage.throwTime;
-    final camera = YardCamera.board(size, motion, t);
-    ground.draw(canvas, camera);
-    _bands(canvas, camera);
+    final camera = YardCamera.board(size, motion, t, far: stage.look.far);
+    final fate = stage.fate;
+    if (fate != null) _focus(canvas, size, camera, fate);
+    _onFloor(canvas, camera, () {
+      if (stage.opening case final opening? when art.water != null) {
+        _rise(canvas, art, opening);
+      } else {
+        _image(canvas, art.board, _whole);
+        _labels(canvas, (_) => 1);
+      }
+      if (stage.look == YutLook.wood) _trays(canvas, art, game);
+      _turnGlow(canvas, game);
+      if (fate != null && !fate.heaven) _trap(canvas, fate);
+    });
     if (motion != null) _dim(canvas, size, motion, t);
     _choices(canvas, camera, game);
     if (!stage.piecesOnTop) _paintPieces(canvas, camera, stage, game);
+    if (fate != null) _paintFate(canvas, camera, fate, game);
     if (stage.celebrating) _celebrate(canvas, size, camera, game);
-    if (motion != null) _throw(canvas, camera, motion, t, game);
-    if (stage.opening case final opening?) {
+    if (motion != null) {
+      if (art.lotus case final lotus?) _bloom(canvas, camera, lotus, t);
+      _throw(canvas, camera, motion, t, game);
+    }
+    if (stage.opening case final opening? when art.water == null) {
       _night(canvas, size, camera, opening);
     }
     canvas.restore();
   }
 
-  /// 차례가 아닌 자리는 어두워지고, 차례인 자리에는 금색 띠가 뻗습니다.
-  void _bands(Canvas canvas, YardCamera camera) {
-    if (stage.calm <= 0 || stage.spots.isEmpty) return;
+  static const _whole = Rect.fromLTRB(
+    -YardArt.halfX,
+    -YardArt.halfZ,
+    YardArt.halfX,
+    YardArt.halfZ,
+  );
+
+  /// 판 좌표 그대로 바닥에 그립니다.
+  static void _onFloor(Canvas canvas, YardCamera camera, VoidCallback draw) {
     canvas
       ..save()
       ..transform(camera.floor(1, 0, 0));
-    for (var side = 0; side < 4; side++) {
-      for (var half = 0; half < 2; half++) {
-        final seat = YardMap.seatOfHalf(stage.spots, side, half);
-        final dim = stage.calm * (1 - stage.glow[seat]) * .58;
-        if (dim <= 0) continue;
-        canvas.drawPath(
-          YardGround.bandPath(side, half),
-          Paint()..color = HanokColors.bandShade.withValues(alpha: dim),
-        );
-      }
-    }
-    for (final (seat, spot) in stage.spots.indexed) {
-      final v = stage.glow[seat];
-      if (v <= .02) continue;
-      final path = _turnLine(spot, v);
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = .13;
-      canvas
-        ..drawPath(
-          path.shift(const Offset(0, .035)),
-          paint..color = HanokColors.turnShade,
-        )
-        ..drawPath(path, paint..color = HanokColors.turn);
-    }
+    draw();
     canvas.restore();
   }
 
-  /// 자리 한가운데에서 양쪽으로 뻗는 선입니다.
-  static Path _turnLine(int spot, double v) {
-    const x = YardMap.edgeX, z = YardMap.edgeZ;
-    final path = Path();
-    if (spot.isEven) {
-      switch (spot ~/ 2) {
-        case 0 || 2:
-          final at = spot == 0 ? x : -x, d = (z - .8) * v;
-          path
-            ..moveTo(at, -d)
-            ..lineTo(at, d);
-        default:
-          final at = spot == 2 ? z : -z, d = (x - .8) * v;
-          path
-            ..moveTo(-d, at)
-            ..lineTo(d, at);
+  static void _image(
+    Canvas canvas,
+    ui.Image image,
+    Rect to, {
+    double opacity = 1,
+  }) {
+    if (opacity <= 0) return;
+    canvas.drawImageRect(
+      image,
+      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+      to,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..color = Colors.black.withValues(alpha: math.min(1, opacity)),
+    );
+  }
+
+  /// 칸에 쓰는 글자입니다. [show]는 칸 번호마다 보이는 정도(0~1)입니다.
+  void _labels(Canvas canvas, double Function(int node) show) {
+    for (final (node, text, color, size) in YutBoardLabels.of(stage.look)) {
+      final opacity = show(node);
+      if (opacity < 1) continue;
+      final (x, z) = YardMap.node(node);
+      YutBoardLabels.paint(
+        canvas,
+        Offset(x, z),
+        text,
+        color,
+        size,
+        YardMap.big.contains(node) ? .86 : .66,
+      );
+    }
+  }
+
+  /// 연못에서 칸이 하나씩 물 위로 솟고, 다리와 정자가 이어집니다.
+  void _rise(Canvas canvas, YardArt art, YardOpening opening) {
+    final t = opening.rise;
+    _image(canvas, art.water!, _whole);
+    double up(double at) => clamp01((t - at) / .75);
+    // 칸마다 받침 기둥까지 담는 조각입니다. 기둥은 왼쪽 아래로 뻗어 있습니다.
+    Path piece((double, double) at, double radius, double depth) {
+      final (x, z) = at;
+      final (dx, dz) = YardCamera.lean;
+      final path = Path();
+      for (var k = 0; k <= 4; k++) {
+        path.addOval(
+          Rect.fromCircle(
+            center: Offset(x - dx * depth * k / 4, z + dz * depth * k / 4),
+            radius: radius,
+          ),
+        );
       }
       return path;
     }
-    final cx = spot == 1 || spot == 7 ? x : -x;
-    final cz = spot == 1 || spot == 3 ? z : -z;
-    return path
-      ..moveTo(cx - cx.sign * 4.2 * v, cz)
-      ..lineTo(cx, cz)
-      ..lineTo(cx, cz - cz.sign * 2.6 * v);
+
+    final parts = <(Path, (double, double), double)>[
+      for (var n = 0; n < YutBoard.nodeCount; n++)
+        (
+          piece(
+            YardMap.node(n),
+            n == YutBoard.center
+                ? 1.3
+                : YardMap.big.contains(n)
+                ? .8
+                : .47,
+            1.7,
+          ),
+          YardMap.node(n),
+          YardOpening.nodeAt(n),
+        ),
+      for (final (seat, spot) in stage.spots.indexed)
+        (
+          piece(YardMap.waiting(spot, 0, 1), 1.16, 1.4),
+          YardMap.waiting(spot, 0, 1),
+          YardOpening.homeAt(seat),
+        ),
+    ];
+    final bridges = smooth((t - YardOpening.bridgesAt) / 1.6);
+    if (bridges > 0) {
+      canvas.save();
+      if (bridges < 1) {
+        for (final (path, _, at) in parts) {
+          if (up(at) < 1) {
+            canvas.clipPath(
+              Path.combine(
+                PathOperation.difference,
+                Path()..addRect(_whole),
+                path,
+              ),
+            );
+          }
+        }
+      }
+      _image(canvas, art.board, _whole, opacity: bridges);
+      canvas.restore();
+    }
+    for (final (path, at, start) in parts) {
+      final u = up(start);
+      if (u <= 0) continue;
+      // 끝에서 살짝 더 솟았다가 제자리에 앉습니다.
+      final b = u - 1, back = 1 + 2.2 * b * b * b + 1.2 * b * b;
+      final depth = 2.2 * (1 - back);
+      final (dx, dz) = YardCamera.lean;
+      canvas
+        ..save()
+        ..translate(-dx * depth, dz * depth)
+        ..clipPath(path);
+      _image(canvas, art.board, _whole, opacity: smooth(u * 2.2));
+      canvas.restore();
+      final ring = clamp01((t - start - .05) / 1.25);
+      if (ring > 0 && ring < 1) {
+        canvas.drawCircle(
+          Offset(at.$1 - dx * .6, at.$2 + dz * .6),
+          .45 + (1 - math.pow(1 - ring, 3)) * .95,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .07
+            ..color = HanokColors.ripple.withValues(alpha: .75 * (1 - ring)),
+        );
+      }
+    }
+    _labels(canvas, (node) => up(YardOpening.nodeAt(node)));
+  }
+
+  /// 나무 윷판에서 말이 기다리는 홈입니다.
+  void _trays(Canvas canvas, YardArt art, YutGameView game) {
+    for (final player in game.seated) {
+      final spot = stage.spotOf(player.uid);
+      final (x, z) = YardMap.waiting(spot, 0, 1);
+      final image = art.trayOf(player.team);
+      canvas
+        ..save()
+        ..translate(x, z);
+      if (spot == 2 || spot == 6) canvas.rotate(math.pi / 2);
+      _image(
+        canvas,
+        image,
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: image.width / YardArt.scale,
+          height: image.height / YardArt.scale,
+        ),
+      );
+      canvas.restore();
+    }
+  }
+
+  /// 차례인 자리의 불빛입니다. 나무 윷판은 홈에 따뜻한 불이 켜지고, 연못은 디딤돌
+  /// 아래 물이 팀 색으로 빛납니다.
+  void _turnGlow(Canvas canvas, YutGameView game) {
+    for (final (seat, spot) in stage.spots.indexed) {
+      final v = stage.glow[seat];
+      if (v <= .02) continue;
+      final (x, z) = YardMap.waiting(spot, 0, 1);
+      final pond = stage.look == YutLook.pond;
+      final color = pond
+          ? HanokTeam.glow(game.seated.elementAtOrNull(seat)?.team)
+          : HanokColors.trayLight;
+      final pulse = v * (.86 + .14 * math.sin(stage.clock * 3));
+      canvas
+        ..save()
+        ..translate(x, z);
+      if (spot == 2 || spot == 6) canvas.rotate(math.pi / 2);
+      if (pond) {
+        // 돌 위는 밝히지 않고 둘레의 물만 빛납니다.
+        canvas.clipPath(
+          Path()
+            ..fillType = PathFillType.evenOdd
+            ..addRect(const Rect.fromLTRB(-4, -4, 4, 4))
+            ..addOval(
+              Rect.fromCenter(center: Offset.zero, width: .98, height: 2.12),
+            ),
+        );
+      }
+      canvas.scale(.62, 1);
+      const reach = 1.95;
+      canvas
+        ..drawCircle(
+          Offset.zero,
+          reach,
+          Paint()
+            ..blendMode = BlendMode.plus
+            ..shader = ui.Gradient.radial(
+              Offset.zero,
+              reach,
+              [
+                color.withValues(alpha: (pond ? .95 : .55) * pulse),
+                color.withValues(alpha: (pond ? .5 : .28) * pulse),
+                color.withValues(alpha: 0),
+              ],
+              const [0, .55, 1],
+            ),
+        )
+        ..restore();
+    }
+  }
+
+  /// 던질 때 물속에서 연꽃이 피어 윷을 받습니다.
+  void _bloom(Canvas canvas, YardCamera camera, ui.Image lotus, double t) {
+    final open = smooth((t - .25) / .9);
+    final v = open * (1 - smooth(stage.clearing));
+    if (v <= 0) return;
+    const left = 725 / YardArt.scale - YardArt.halfX;
+    const top = 628 / YardArt.scale - YardArt.halfZ;
+    const width = 968 / YardArt.scale, height = 566 / YardArt.scale;
+    final b = open - 1, pop = 1 + 1.9 * b * b * b + .9 * b * b;
+    _onFloor(canvas, camera, () {
+      canvas
+        ..scale(math.max(.01, pop * (1 - .4 * smooth(stage.clearing))))
+        ..rotate((1 - open) * -.7);
+      _image(
+        canvas,
+        lotus,
+        const Rect.fromLTWH(left, top, width, height),
+        opacity: v * 1.4,
+      );
+    });
+  }
+
+  /// 천국·지옥 장면에서 그 칸으로 다가갑니다. 판 그림 밖이 보이지 않게 멈춥니다.
+  void _focus(Canvas canvas, Size size, YardCamera camera, YardFate fate) {
+    final k = fate.focus;
+    if (k <= 0) return;
+    final (x, z) = fate.at;
+    final unit = camera.scaleAt(const V3(0, 0, 0));
+    final zoom = 1 / mix(1, 1 / fate.zoom, k);
+    double within(double at, double half, double edge) {
+      final room = math.max(0.0, edge * unit - half / zoom);
+      return at.clamp(-room, room);
+    }
+
+    final center = size.center(Offset.zero);
+    final at = camera.project(V3(x, fate.heaven ? .9 : 0, z)) - center;
+    canvas
+      ..translate(center.dx, center.dy)
+      ..scale(zoom)
+      ..translate(
+        -within(at.dx * k, center.dx, YardArt.halfX),
+        -within(at.dy * k, center.dy, YardArt.halfZ),
+      )
+      ..translate(-center.dx, -center.dy);
+  }
+
+  static const _holeRadius = .5;
+
+  /// 지옥 칸의 발판이 열리고 불길이 올라옵니다.
+  void _trap(Canvas canvas, YardFate fate) {
+    final open = fate.open;
+    if (open <= 0) return;
+    final (x, z) = fate.at;
+    const radius = _holeRadius;
+    canvas
+      ..save()
+      ..translate(x, z);
+    final hole = Rect.fromCircle(center: Offset.zero, radius: radius);
+    canvas
+      ..drawCircle(
+        Offset.zero,
+        radius * 2.6,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.radial(Offset.zero, radius * 2.6, [
+            HanokColors.fire.withValues(alpha: .55 * fate.fire),
+            HanokColors.fire.withValues(alpha: 0),
+          ]),
+      )
+      ..save()
+      ..clipPath(Path()..addOval(hole))
+      ..drawRect(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: radius * 2 * open,
+          height: radius * 2,
+        ),
+        Paint()
+          ..shader = ui.Gradient.radial(
+            Offset.zero,
+            radius,
+            [
+              Color.lerp(HanokColors.pit, HanokColors.fireCore, fate.fire)!,
+              Color.lerp(HanokColors.pit, HanokColors.fire, fate.fire * .7)!,
+              HanokColors.pit,
+            ],
+            const [0, .5, 1],
+          ),
+      )
+      ..restore()
+      ..restore();
+  }
+
+  void _paintFate(
+    Canvas canvas,
+    YardCamera camera,
+    YardFate fate,
+    YutGameView game,
+  ) {
+    if (fate.heaven) _beam(canvas, camera, fate);
+    for (final (i, piece) in fate.pieces.indexed) {
+      final keeper = game.pieceKeeper(piece.owner, piece.id);
+      final pose = fate.pose(i);
+      if (pose.scale <= 0) continue;
+      // 바닥 아래로 내려간 뒤에는 열린 발판 안에서만 보입니다.
+      final fallen = pose.position.y < -.2;
+      if (fallen) {
+        final (x, z) = fate.at;
+        final hole = camera.project(V3(x, 0, z));
+        canvas
+          ..save()
+          ..clipPath(
+            Path()..addOval(
+              Rect.fromCircle(
+                center: hole,
+                radius: _holeRadius * camera.scaleAt(V3(x, 0, z)),
+              ),
+            ),
+          );
+      }
+      paintPiece(
+        canvas,
+        camera,
+        pose.position,
+        characterId: keeper?.characterId ?? '',
+        color: HanokTeam.color(game.teamOfOwner(piece.owner)),
+        up: YardCamera.upright + pose.tilt,
+        scale: pose.scale,
+        mood: stage.moodOf(piece),
+      );
+      if (fallen) canvas.restore();
+    }
+    if (!fate.heaven) _flames(canvas, camera, fate);
+  }
+
+  /// 하늘에서 천국 칸으로 내려오는 빛기둥과 반짝임입니다.
+  void _beam(Canvas canvas, YardCamera camera, YardFate fate) {
+    final v = fate.open;
+    if (v <= 0) return;
+    final (x, z) = fate.at;
+    final foot = camera.project(V3(x, 0, z));
+    final top = camera.project(V3(x, 9, z));
+    final unit = camera.scaleAt(V3(x, 0, z));
+    final along = top - foot, length = along.distance;
+    final across = Offset(-along.dy, along.dx) / length;
+    for (final (width, alpha) in const [(.78, .16), (.5, .2), (.24, .24)]) {
+      final w = across * width * unit;
+      canvas.drawPath(
+        Path()
+          ..moveTo(foot.dx - w.dx, foot.dy - w.dy)
+          ..lineTo(foot.dx + w.dx, foot.dy + w.dy)
+          ..lineTo(top.dx + w.dx * 1.9, top.dy + w.dy * 1.9)
+          ..lineTo(top.dx - w.dx * 1.9, top.dy - w.dy * 1.9)
+          ..close(),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.linear(foot, top, [
+            HanokColors.beam.withValues(alpha: alpha * v),
+            HanokColors.beam.withValues(alpha: alpha * v * .25),
+          ]),
+      );
+    }
+    canvas.drawCircle(
+      foot,
+      1.1 * unit,
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = ui.Gradient.radial(foot, 1.1 * unit, [
+          HanokColors.beam.withValues(alpha: .55 * v),
+          HanokColors.beam.withValues(alpha: 0),
+        ]),
+    );
+    final random = math.Random(21);
+    for (var i = 0; i < 26; i++) {
+      final p = random.nextDouble(), off = random.nextDouble() * 2 - 1;
+      final q = (p + fate.time * (.25 + random.nextDouble() * .2)) % 1;
+      final at = foot + along * (q * .7) + across * (off * .62 * unit);
+      canvas.drawCircle(
+        at,
+        unit * (.025 + random.nextDouble() * .035),
+        Paint()
+          ..color = Colors.white.withValues(
+            alpha: v * math.sin(q * math.pi) * .9,
+          ),
+      );
+    }
+  }
+
+  void _flames(Canvas canvas, YardCamera camera, YardFate fate) {
+    final v = fate.fire;
+    if (v <= 0) return;
+    final (x, z) = fate.at;
+    final random = math.Random(9);
+    for (var i = 0; i < 22; i++) {
+      final a = random.nextDouble() * math.pi * 2, r = random.nextDouble() * .4;
+      final p = random.nextDouble(), size = .1 + random.nextDouble() * .14;
+      final q = (p + fate.time * (1.1 + random.nextDouble() * .7)) % 1;
+      final at = V3(x + math.cos(a) * r, q * 1.7, z + math.sin(a) * r);
+      canvas.drawCircle(
+        camera.project(at),
+        size * (1 - q * .8) * camera.scaleAt(at),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..color = Color.lerp(
+            HanokColors.fireCore,
+            HanokColors.fire,
+            q,
+          )!.withValues(alpha: v * (1 - q) * .75),
+      );
+    }
   }
 
   /// 윷이 떠 있는 동안 마당을 살짝 어둡게 해 윷에 눈이 가게 합니다.
@@ -398,8 +760,11 @@ class _YardPainter extends CustomPainter {
         V3(x, 0, .2),
         characterId: player.characterId,
         color: HanokTeam.color(player.team),
+        // 판 위의 말과 달리 결과 글자와 나란히 똑바로 섭니다.
+        up: YardCamera.straight,
         jump: still ? 0 : 4 * f * (1 - f) * .8,
         scale: pop * YardPieceSpec.winScale,
+        mood: CharacterMood.happy,
       );
     }
     final random = math.Random(77);
@@ -506,6 +871,8 @@ class _YardPainter extends CustomPainter {
   ) {
     if (skins.length < 4) return;
     final out = stage.clearing;
+    // 연못에서는 연꽃 위에 떨어집니다.
+    final lift = V3(0, art?.lotus == null ? 0 : .27, 0);
     final poses = <(int, StickPose)>[];
     for (var i = 0; i < 4; i++) {
       var pose = motion.pose(i, t);
@@ -522,7 +889,10 @@ class _YardPainter extends CustomPainter {
           pose.height,
         );
       }
-      poses.add((i, pose));
+      poses.add((
+        i,
+        StickPose(pose.position + lift, pose.rotation, pose.height),
+      ));
     }
     _dust(canvas, camera, motion, t);
     const floor = V3(0, 0, 0), up = V3(0, 1, 0);
@@ -599,7 +969,10 @@ class _YardPainter extends CustomPainter {
     );
   }
 
-  /// 윷이 닿을 때마다 이는 흙먼지입니다.
+  Color get _dustColor =>
+      stage.look == YutLook.pond ? HanokColors.petal : HanokColors.dust;
+
+  /// 윷이 닿을 때마다 이는 먼지입니다. 연못에서는 꽃잎이 튑니다.
   void _dust(Canvas canvas, YardCamera camera, YutThrow motion, double t) {
     final random = math.Random(motion.seed + 5);
     const life = 1.0;
@@ -624,7 +997,7 @@ class _YardPainter extends CustomPainter {
           camera.project(p),
           .16 * scale * (1 - u * .4) * camera.scaleAt(p),
           Paint()
-            ..color = HanokColors.dust.withValues(
+            ..color = _dustColor.withValues(
               alpha: .55 * (1 - u) * math.min(1, u * 20),
             ),
         );
@@ -634,8 +1007,11 @@ class _YardPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_YardPainter old) =>
-      old.ground != ground || old.skins != skins || old.stage != stage;
+      old.art != art || old.skins != skins || old.stage != stage;
 }
+
+/// 보는 쪽(왼쪽 아래)에 얼마나 가까운지입니다. 가까운 말을 나중에 그립니다.
+double _front(V3 p) => p.z * YardCamera.lean.$2 - p.x * YardCamera.lean.$1;
 
 /// 판 위와 대기석의 말을 그립니다.
 void _paintPieces(
@@ -665,13 +1041,14 @@ void _paintPieces(
       [
         for (final piece in stage.pieces.values)
           if (!piece.hidden && !piece.gone)
-            if (!winners.contains(game.pieceKeeper(piece.owner, piece.id)?.uid))
+            if (!(stage.fate?.pieces.contains(piece) ?? false) &&
+                !winners.contains(game.pieceKeeper(piece.owner, piece.id)?.uid))
               piece,
       ]..sort((a, b) {
         final height = a.position.y.compareTo(b.position.y);
         return (a.position.y - b.position.y).abs() > .1
             ? height
-            : a.position.z.compareTo(b.position.z);
+            : _front(a.position).compareTo(_front(b.position));
       });
   double scaleOf(YardPiece piece) => piece.leaveAt < 0
       ? piece.size
@@ -694,11 +1071,11 @@ void _paintPieces(
       piece.position + V3(0, lift, 0),
       characterId: keeper?.characterId ?? '',
       color: HanokTeam.color(game.teamOfOwner(piece.owner)),
-      up: YardStage.upOf(stage.spotOf(keeper?.uid)),
       jump: piece.jump(stage.clock),
       scale: scaleOf(piece),
       breath: stage.idles ? .02 * math.sin(stage.clock * 2.4 + phase) : 0,
       blink: stage.idles && (stage.clock + phase) % 3.7 < .13,
+      mood: stage.moodOf(piece),
     );
   }
 }

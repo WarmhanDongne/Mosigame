@@ -1,5 +1,4 @@
 import 'package:game_kit/services/game_command_service.dart';
-import 'package:game_kit/services/game_query_service.dart';
 
 class RussianRouletteCommandService extends GameCommandService {
   Future<Map<String, dynamic>> startGame(
@@ -44,15 +43,8 @@ class RussianRouletteCommandService extends GameCommandService {
   );
 }
 
-class RussianRouletteQueryService extends GameQueryService {}
-
 class RussianRouletteService {
-  RussianRouletteService({
-    RussianRouletteCommandService? command,
-    RussianRouletteQueryService? query,
-  }) : command = command ?? RussianRouletteCommandService(),
-       query = query ?? RussianRouletteQueryService();
-
+  RussianRouletteService({RussianRouletteCommandService? command})
+    : command = command ?? RussianRouletteCommandService();
   final RussianRouletteCommandService command;
-  final RussianRouletteQueryService query;
 }

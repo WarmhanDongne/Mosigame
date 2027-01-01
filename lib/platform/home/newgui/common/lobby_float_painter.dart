@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/characters/character_mood.dart';
 import 'package:project00/platform/home/newgui/common/lobby_float_field.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/theme/lobby_float_tokens.dart';
@@ -11,18 +12,26 @@ import 'package:project00/platform/theme/lobby_float_tokens.dart';
 /// 방에 있는 캐릭터만 읽고, 더 이상 쓰지 않는 그림은 바로 놓아 메모리를 아낍니다.
 /// 한 장이 펼치면 8MB쯤 되므로 앱의 그림 보관함에도 남기지 않습니다.
 class LobbyFloatImages extends ChangeNotifier {
-  final Map<String, _FloatImage> _images = <String, _FloatImage>{};
+  final Map<String?, _FloatImage> _images = <String?, _FloatImage>{};
 
   static String _assetOf(LobbyPlayerView player) =>
       player.floatAsset ?? player.characterAsset;
 
   ui.Image? imageOf(LobbyPlayerView player) => _images[_assetOf(player)]?.image;
 
+  /// 표정과 고깔모자가 든 그림입니다. 아직이면 평소 그림을 씁니다.
+  ui.Image? moodsOf(LobbyPlayerView player) => _images[player.moodAsset]?.image;
+
   void sync(
     Iterable<LobbyPlayerView> players,
     ImageConfiguration configuration,
   ) {
-    final wanted = players.map(_assetOf).toSet();
+    final wanted = <String>{
+      for (final player in players) ...<String>[
+        _assetOf(player),
+        ?player.moodAsset,
+      ],
+    };
     _images.removeWhere((asset, image) {
       if (wanted.contains(asset)) return false;
       image.dispose();
@@ -117,10 +126,29 @@ class LobbyFloatPainter extends CustomPainter {
         ..translate(pose.center.dx * scale, pose.center.dy * scale)
         ..rotate(pose.rotation)
         ..scale(pose.scaleX * scale, pose.scaleY * scale);
+      final moods = images.moodsOf(floater.player);
+      final mood = pose.mood;
+      if (pose.shake != Offset.zero) {
+        canvas.translate(
+          pose.shake.dx * LobbyFloatSpec.cell,
+          pose.shake.dy * LobbyFloatSpec.cell,
+        );
+      }
       if (floater.player.floatAsset == null) {
         _paintFace(canvas, image, paint);
+      } else if (mood != null && moods != null) {
+        _paintMood(canvas, moods, paint, mood.index);
       } else {
         _paintCell(canvas, image, paint, pose);
+      }
+      if (floater.player.birthday && moods != null) {
+        _paintMood(
+          canvas,
+          moods,
+          paint,
+          CharacterMoodSheet.hatCell,
+          lift: CharacterMoodSheet.hatLift,
+        );
       }
       canvas.restore();
     }
@@ -139,6 +167,32 @@ class LobbyFloatPainter extends CustomPainter {
       Rect.fromLTWH(pose.column * width, pose.row * height, width, height),
       Rect.fromCenter(
         center: Offset.zero,
+        width: LobbyFloatSpec.cell,
+        height: LobbyFloatSpec.cell,
+      ),
+      paint,
+    );
+  }
+
+  void _paintMood(
+    Canvas canvas,
+    ui.Image image,
+    Paint paint,
+    int cell, {
+    double lift = 0,
+  }) {
+    final width = image.width / CharacterMoodSheet.columns;
+    final height = image.height / CharacterMoodSheet.rows;
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(
+        cell % CharacterMoodSheet.columns * width,
+        cell ~/ CharacterMoodSheet.columns * height,
+        width,
+        height,
+      ),
+      Rect.fromCenter(
+        center: Offset(0, -lift * LobbyFloatSpec.cell),
         width: LobbyFloatSpec.cell,
         height: LobbyFloatSpec.cell,
       ),

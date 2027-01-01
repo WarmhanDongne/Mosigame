@@ -1,11 +1,12 @@
 /* eslint-disable require-jsdoc, valid-jsdoc, max-len */
 import {HttpsError} from "firebase-functions/v2/https";
 import {assertRoomTarget, SessionRoom} from "../room/session-contract.js";
-import {TURN_DURATION_MS, LAST_CARD_CHALLENGE_DURATION_MS} from "../liars-poker/common/types.js";
-import {FINAL_CALL_TURN_MS} from "../final-call/types.js";
-import {YUT_TURN_MS} from "../yut/game.js";
-import {RUSSIAN_ROULETTE_TURN_MS, russianRouletteFirstTurnMs} from "../russian-roulette/game.js";
-import {ELEVEN_TURN_MS} from "../eleven/rules.js";
+import {turnLimitMs} from "./turn-limits.js";
+import {GAME_INTERRUPTION_VOTE_MS, PLAYER_HEARTBEAT_STALE_MS} from "./state.js";
+import {SECOND_MS} from "../common/time.js";
+
+/** "조금 더 기다리기"를 누르면 늘어나는 시간입니다. */
+const RECOVERY_EXTENSION_MS = 30 * SECOND_MS;
 
 export interface GameContext {
   gameInstanceId: string;
@@ -139,22 +140,9 @@ export function beginRecoveryPause(
   const deadline = game.public.turnDeadlineAt;
   // The last heartbeat may precede the current turn. Preserve time from the
   // turn's earliest possible start, so recovery cannot extend its full duration.
-  const turnLimit = game.public.gameType === "liars_poker" ?
-    (game.public.phase === "playing" ? TURN_DURATION_MS :
-      game.public.phase === "lastCardChallenge" ? LAST_CARD_CHALLENGE_DURATION_MS : undefined) :
-    game.public.gameType === "final_call" ? FINAL_CALL_TURN_MS :
-      ["yut", "strategy_yut"].includes(String(game.public.gameType)) ? YUT_TURN_MS : undefined;
-  // 러시안 룰렛 첫 턴은 준비가 끝난 뒤 시작 연출이 먼저 나오므로, 처음 준비
-  // 대기에서만 연출 길이만큼 더 보관해 재개 뒤 연출이 끝나야 30초가 흐릅니다.
-  const rouletteFirstTurn = purpose === "initialReadiness" && game.public.round === 1 &&
-    game.public.phase === "selecting";
-  const rouletteAlive = Object.values(game.public.players ?? {})
-    .filter((player) => player.status === "alive").length;
-  const resolvedTurnLimit = game.public.gameType === "russian_roulette" ?
-    (rouletteFirstTurn ? russianRouletteFirstTurnMs(rouletteAlive) : RUSSIAN_ROULETTE_TURN_MS) :
-    game.public.gameType === "eleven" ? ELEVEN_TURN_MS : turnLimit;
-  if (resolvedTurnLimit !== undefined && typeof deadline === "number" && Number.isFinite(deadline)) {
-    timerReferenceAt = Math.max(timerReferenceAt, deadline - resolvedTurnLimit);
+  const turnLimit = turnLimitMs(game.public, purpose === "initialReadiness");
+  if (turnLimit !== undefined && typeof deadline === "number" && Number.isFinite(deadline)) {
+    timerReferenceAt = Math.max(timerReferenceAt, deadline - turnLimit);
   }
   game.server.recovery = {
     startedAt: now,
@@ -195,7 +183,7 @@ export function registerRecoveryFailure(
     recovery.causes[key] = {
       uid, role, reason, incidentId: `${recovery.pauseId}-${role}-${uid}-${now}`,
       startedAt: now, extended: false, awaitingDecision: false,
-      ...(role === "player" ? {deadlineAt: now + 60000} : {}),
+      ...(role === "player" ? {deadlineAt: now + GAME_INTERRUPTION_VOTE_MS} : {}),
     };
     touch(game, now);
   }
@@ -224,7 +212,7 @@ export function reportStaleController(
       (room.controllerPresence?.connected === false || room.controllerConnected === false))) {
     return {status: "alreadyDisconnected"};
   }
-  if (now - (observedLastSeen as number) <= 20000) return {status: "notStale"};
+  if (now - (observedLastSeen as number) <= PLAYER_HEARTBEAT_STALE_MS) return {status: "notStale"};
   connection.connected = false;
   room.controllerConnected = false;
   room.controllerPresence = {connected: false, lastSeen: observedLastSeen as number};
@@ -276,19 +264,10 @@ export function assertRecoveryConnection(room: RecoveryRoom, input: {
   }
 }
 
-/** Legacy input retained while the forced-disconnect watchdog is phased out. */
+/** 예전에 저장된 준비 재연결 표식의 형태입니다. */
 export interface PreparationReconnectTarget {
   uid: string; role: "player" | "controller"; membershipId?: string;
   connectionId: string; connectionSeq: number;
-}
-
-export function requestPreparationReconnect(room: RecoveryRoom, input: PreparationReconnectTarget): boolean {
-  // Screen readiness is not proof of transport failure. The former startup
-  // watchdog used this helper to set a healthy connection false, which could
-  // strand released clients when their automatic reconnect also failed.
-  void room;
-  void input;
-  return false;
 }
 
 /** Failed reports deliberately do not require current public/private data. */
@@ -390,7 +369,7 @@ export function extendRecoveryCause(room: RecoveryRoom, targetUid: string, incid
     return {status: "notAllowed", deadlineAt: cause.deadlineAt};
   }
   cause.extended = true;
-  cause.deadlineAt = now + 30000;
+  cause.deadlineAt = now + RECOVERY_EXTENSION_MS;
   cause.awaitingDecision = false;
   touch(room.game!, now);
   return {status: "extended", deadlineAt: cause.deadlineAt};

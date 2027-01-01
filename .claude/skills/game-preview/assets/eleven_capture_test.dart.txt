@@ -82,7 +82,7 @@ void main() {
   Widget board(String phase, ElevenTabletScreen screen, {int? ms, ElevenResultTimeline line = ElevenResultTimeline.round}) => _host(ElevenTabletBoardView(
     key: ValueKey('$phase$ms'), game: _tablet(phase), screen: screen, animate: false,
     resultClock: ms == null ? null : AlwaysStoppedAnimation(ms / ElevenV2ResultTimeline.total(line).inMilliseconds),
-    resultTimeline: line, onPick: (_) {}, onRules: () {}, onSettings: () {}, onRestart: () {}, onHome: () {},
+    resultTimeline: line, onPick: (_) {}, rules: (_) => const SizedBox(), settings: (_) => const SizedBox(), onRestart: () {}, onHome: () {},
   ));
   testWidgets('tablet', (tester) async {
     _size(tester, const Size(1194, 834));
@@ -121,7 +121,7 @@ void main() {
     ]) {
       await tester.pumpWidget(_host(ColoredBox(color: ElevenNoirColors.table, child: ElevenPhoneNoirView(
         game: c.game, uid: c.uid, screen: c.screen, stage: c.stage, selected: c.selected, submitting: false,
-        onSelect: (_) {}, onSubmit: () {}, onExit: () {}, onRules: () {}))));
+        onSelect: (_) {}, onSubmit: () {}, onExit: () {}, rules: (_) => const SizedBox()))));
       await _save(tester, n, 1.5);
     }
   });

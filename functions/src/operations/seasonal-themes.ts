@@ -2,6 +2,9 @@
 import {FieldValue, getFirestore} from "firebase-admin/firestore";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {requireOperationsAdmin} from "./announcements.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {DAY_MS, KST_OFFSET_MS} from "../common/time.js";
+import {requireUid} from "../common/request-checks.js";
 
 const IDS = [
   "christmas", "halloween", "new-year", "seollal", "chuseok", "spring",
@@ -12,8 +15,6 @@ type Id = typeof IDS[number];
 type Override = {year: number; startDate: string; endDate: string};
 type Entry = {enabled: boolean; override: Override | null};
 type Themes = Record<Id, Entry>;
-const KST = 9 * 60 * 60 * 1000;
-const DAY = 24 * 60 * 60 * 1000;
 
 function day(value: unknown): number {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -26,7 +27,7 @@ function day(value: unknown): number {
       parsed.getUTCDate() !== date) {
     throw new HttpsError("invalid-argument", "존재하지 않는 날짜입니다.");
   }
-  return utc - KST;
+  return utc - KST_OFFSET_MS;
 }
 
 /**
@@ -51,8 +52,8 @@ const FIXED: Record<string, [number, number]> = {
 function defaultWindow(id: Id, year: number): [number, number] | null {
   const date = FIXED[id] ?? LUNAR[id]?.[year];
   if (!date) return null;
-  const center = Date.UTC(year, date[0] - 1, date[1]) - KST;
-  return [center - 3 * DAY, center + 4 * DAY];
+  const center = Date.UTC(year, date[0] - 1, date[1]) - KST_OFFSET_MS;
+  return [center - 3 * DAY_MS, center + 4 * DAY_MS];
 }
 
 function windowFor(
@@ -60,7 +61,7 @@ function windowFor(
 ): [number, number] | null {
   const override = entry.override;
   return override?.year === year ?
-    [day(override.startDate), day(override.endDate) + DAY] :
+    [day(override.startDate), day(override.endDate) + DAY_MS] :
     defaultWindow(id, year);
 }
 
@@ -88,7 +89,7 @@ export function parseSeasonalThemes(value: unknown): Themes {
       }
       const start = day(fields.startDate);
       const end = day(fields.endDate);
-      if (end < start || end - start > 30 * DAY) {
+      if (end < start || end - start > 30 * DAY_MS) {
         throw new HttpsError("invalid-argument", "기간은 1~31일로 설정해주세요.");
       }
       override = {year: fields.year as number,
@@ -115,11 +116,9 @@ export function parseSeasonalThemes(value: unknown): Themes {
   return themes;
 }
 
-export const updateSeasonalThemes = onCall({region: "asia-northeast3"},
+export const updateSeasonalThemes = onCall({region: FUNCTIONS_REGION},
   async (request) => {
-    if (!request.auth?.uid) {
-      throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-    }
+    requireUid(request.auth?.uid);
     requireOperationsAdmin(request);
     const project = process.env.GCLOUD_PROJECT ??
       process.env.GOOGLE_CLOUD_PROJECT;

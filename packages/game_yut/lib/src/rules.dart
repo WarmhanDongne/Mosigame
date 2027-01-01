@@ -11,6 +11,10 @@ abstract final class YutBoard {
   static const center = 22;
   static const home = 29;
   static const nodeCount = 29;
+
+  /// 전략 윷놀이의 천국·지옥 칸입니다(서버 `YUT_HEAVEN_NODE`·`YUT_HELL_NODE`).
+  static const heaven = 13;
+  static const hell = 28;
   static const corners = {0, 5, 10, 15, 22};
 
   /// 판 그림 안에서 각 칸의 중심입니다. [lo]·[hi]는 바깥 모서리 칸의 위치이고

@@ -54,7 +54,7 @@ class _TemplatePhoneGameState extends State<TemplatePhoneGame> {
 
       result: const SizedBox.shrink(),
       content: Center(
-        child: Text(
+        child: MosiText(
           'TODO: 휴대폰 진행 화면 (${widget.roomCode})',
           style: const TextStyle(color: Colors.white),
         ),

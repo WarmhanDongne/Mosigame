@@ -137,22 +137,6 @@ abstract final class ElevenScreenCopy {
   static String get pillLose =>
       GameLocale.select(ko: '패배', en: 'Defeat', zhHans: '失败', zhHant: '失敗');
 
-  /// 메뉴 버튼 aria: “게임 규칙 열기”.
-  static String get menuRules => GameLocale.select(
-    ko: '게임 규칙 열기',
-    en: 'Open game rules',
-    zhHans: '打开游戏规则',
-    zhHant: '打開遊戲規則',
-  );
-
-  /// 메뉴 버튼 aria: “게임 설정 열기”.
-  static String get menuSettings => GameLocale.select(
-    ko: '게임 설정 열기',
-    en: 'Open game settings',
-    zhHans: '打开游戏设置',
-    zhHant: '打開遊戲設定',
-  );
-
   // --- 전적판 (T04–T09) ------------------------------------------------------
 
   // --- 중앙 종료 문구 ----------------------------------------------------------
@@ -678,8 +662,6 @@ abstract final class ElevenScreenCopy {
   );
 
   // --- 규칙(룰북) -----------------------------------------------------------
-  /// 규칙 창 제목. 게임 이름을 쓴다.
-  static String get rulebookTitle => ElevenCopy.title;
 
   /// 규칙 본문(game_kit 룰북 형식: `# 항목` + 본문). 계약 2절 규칙 요약을 옮겼고 2026-11-25 하준이
   /// 이대로 확정했다(뽑는 순서·조기 종료 경계·차례별 시간은 추가하지 않기로 함). 숫자 판정 예시는 넣지 않는다.

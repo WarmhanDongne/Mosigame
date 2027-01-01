@@ -22,7 +22,7 @@ class TabletSeatSignals extends StatefulWidget {
   builder;
 
   /// 캐릭터가 손을 들고 있는 시간입니다.
-  static const Duration wave = Duration(milliseconds: 1800);
+  static const Duration wave = Duration(seconds: 3);
 
   @override
   State<TabletSeatSignals> createState() => _TabletSeatSignalsState();

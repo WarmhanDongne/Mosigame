@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/ui.dart' as eleven;
-import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/mosi_ui/mosi_game_modal.dart';
 import 'package:project00/games/game_registry.dart';
@@ -87,39 +86,5 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('preview shows the judged sum and score after reveal', (
-    tester,
-  ) async {
-    final previous = GameLocale.current;
-    GameLocale.current = const Locale('ko');
-    addTearDown(() => GameLocale.current = previous);
-
-    Future<void> frame(int ms) => tester.pumpWidget(
-      MaterialApp(
-        home: Center(
-          child: SizedBox.fromSize(
-            size: eleven.elevenPreviewSize,
-            child: eleven.ElevenPreviewFrame(ms: ms),
-          ),
-        ),
-      ),
-    );
-
-    // 1R 결과: 8 + 3 = 11 → 10 이상이므로 작은 수(B) 승.
-    await frame(3000);
-    expect(find.text('3 + 8 = 11'), findsOneWidget);
-    expect(find.text('합이 10 이상이면 작은 수 승'), findsOneWidget);
-
-    // 2R 결과: 1 + 6 = 7 → 10 미만이므로 큰 수(A) 승.
-    await frame(4500 + 3000);
-    expect(find.text('1 + 6 = 7'), findsOneWidget);
-    expect(find.text('합이 10 미만이면 큰 수 승'), findsOneWidget);
-
-    // 3R 결과: 9 + 11 = 20 → 11 승.
-    await frame(9000 + 3000);
-    expect(find.text('9 + 11 = 20'), findsOneWidget);
-    expect(find.text('9와 11이면 11이 이겨요'), findsOneWidget);
   });
 }

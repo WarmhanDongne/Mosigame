@@ -200,4 +200,4 @@ guard adds Windows invocation safety without changing it.
 
 The detailed CLI implementation is in [`bin/mosigame.dart`](../../bin/mosigame.dart) and
 [`tool/mosigame_cli/`](../../tool/mosigame_cli/). The common completion rules remain in
-[`ENGINEERING_CONTRACT.md`](ENGINEERING_CONTRACT.md).
+[`AGENTS.md`](../../AGENTS.md).

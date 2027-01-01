@@ -14,6 +14,7 @@ import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/theme/lobby_scanner_tokens.dart';
 import 'package:project00/preview/phone_scanner_preview.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/fake_camera.dart';
 import 'support/firebase_test_bootstrap.dart';
 
 const _again = ValueKey('phone-scan-again');
@@ -27,7 +28,7 @@ void main() {
   setUpAll(initializeFirebaseAppsForTest);
   setUp(() => SharedPreferences.setMockInitialValues(const {}));
 
-  late _FakeCamera camera;
+  late FakeCamera camera;
   late _JoinProvider provider;
   late PhoneScanMemory memory;
 
@@ -44,7 +45,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final original = MobileScannerPlatform.instance;
-    camera = _FakeCamera();
+    camera = FakeCamera();
     MobileScannerPlatform.instance = camera;
     provider = _JoinProvider();
     memory = PhoneScanMemory();
@@ -284,56 +285,6 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(LobbyScannerSpec.rescanGap);
   });
-}
-
-class _FakeCamera extends MobileScannerPlatform {
-  int starts = 0;
-  bool running = false;
-  bool disposed = false;
-  bool denied = false;
-  Completer<void>? startGate;
-  final captures = StreamController<BarcodeCapture?>.broadcast();
-
-  void show(String code) => captures.add(
-    BarcodeCapture(barcodes: <Barcode>[Barcode(rawValue: code)]),
-  );
-
-  @override
-  Stream<BarcodeCapture?> get barcodesStream => captures.stream;
-  @override
-  Stream<TorchState> get torchStateStream => const Stream.empty();
-  @override
-  Stream<double> get zoomScaleStateStream => const Stream.empty();
-  @override
-  Widget buildCameraView() => const SizedBox.expand();
-  @override
-  Future<MobileScannerViewAttributes> start(StartOptions options) async {
-    starts++;
-    await startGate?.future;
-    if (denied) {
-      throw const MobileScannerException(
-        errorCode: MobileScannerErrorCode.permissionDenied,
-      );
-    }
-    running = true;
-    return const MobileScannerViewAttributes(
-      cameraDirection: CameraFacing.back,
-      currentTorchMode: TorchState.off,
-      size: Size(300, 300),
-    );
-  }
-
-  @override
-  Future<void> stop() async => running = false;
-
-  @override
-  Future<void> dispose() async {
-    running = false;
-    disposed = true;
-  }
-
-  @override
-  Future<void> updateScanWindow(Rect? window) async {}
 }
 
 class _JoinProvider extends RoomProvider {

@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:project00/platform/analytics/widgets/analytics_consent_ui.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/theme/lobby_modal_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 익명 사용 통계 동의를 바꾸고 개인정보처리방침을 여는 칸입니다.
 ///
@@ -88,7 +90,7 @@ class _LobbyPrivacySectionState extends State<LobbyPrivacySection> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Text(
+                          MosiText(
                             PhoneAccountText.stats,
                             style: LobbyProtoStyle.text(
                               m.px(LobbySheetSpec.rowTitle),
@@ -97,7 +99,7 @@ class _LobbyPrivacySectionState extends State<LobbyPrivacySection> {
                             ),
                           ),
                           SizedBox(height: m.px(3)),
-                          Text(
+                          MosiText(
                             switch (on) {
                               null => '',
                               true => PhoneAccountText.statsOn,
@@ -150,7 +152,7 @@ class LobbyRowButton extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Expanded(
-              child: Text(
+              child: MosiText(
                 label,
                 style: LobbyProtoStyle.text(
                   m.px(LobbySheetSpec.bodyText),
@@ -181,7 +183,7 @@ class LobbySwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = LobbyMetrics.of(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final duration = reduce ? Duration.zero : const Duration(milliseconds: 250);
+    final duration = reduce ? Duration.zero : LobbyMotion.swap;
     final width = m.px(LobbySheetSpec.switchWidth);
     final height = m.px(LobbySheetSpec.switchHeight);
     final knob = height - m.px(6);

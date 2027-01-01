@@ -2,7 +2,7 @@
 //
 // 뼈대는 game_kit의 [PhoneGameRuleSummary](휴대폰 가로 720×351)가 그리고, 이 파일은
 // 크기별 그림(실제 ELEVEN 타일)과 문구만 만듭니다. 태블릿은 [TabletGameRuleSummary]
-// (1040×680)로 같은 내용을 씁니다(tablet_board.dart의 showElevenTabletRules).
+// (1040×680)로 같은 내용을 씁니다(공용 메뉴의 규칙에서 엽니다).
 // 태블릿의 '게임 설명 다시 보기'는 로비 '게임 설명 전체 보기'와 같은 1분 요약을
 // 방 전체가 함께 보도록 엽니다.
 
@@ -16,6 +16,7 @@ import 'package:game_kit/rulebook/game_rule_summary.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_eleven/shared/widgets/noir_tile.dart';
 import 'package:game_eleven/tutorial/tutorial.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -281,7 +282,7 @@ class _SumRows extends StatelessWidget {
               : ElevenTileState.guideLose,
         ),
         SizedBox(width: tileHeight * .34),
-        Text(
+        MosiText(
           text,
           maxLines: 1,
           style: MosiFonts.sans(
@@ -360,7 +361,7 @@ class _MustKnowNote extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text.rich(
+              child: MosiText.rich(
                 TextSpan(
                   children: [
                     TextSpan(
@@ -406,7 +407,7 @@ class _MustKnowNote extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        MosiText(
           _t('꼭 알아야 할 규칙', 'Good to know', '必须知道的规则', '必須知道的規則'),
           maxLines: 1,
           style: scope.title(size: tablet ? 21 : scope.titleSize),
@@ -465,7 +466,7 @@ class _TimerBadge extends StatelessWidget {
           color: palette.line,
           border: Border.all(color: palette.accent, width: 2),
         ),
-        child: Text(
+        child: MosiText(
           '60',
           style: MosiFonts.sans(
             size: size * .4,

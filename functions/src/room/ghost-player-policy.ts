@@ -5,7 +5,8 @@
  */
 import {currentPresence} from "./current-presence.js";
 import type {SessionRoom} from "./session-contract.js";
-export const GHOST_PLAYER_GRACE_MS = 5 * 60 * 1000;
+import {MINUTE_MS} from "../common/time.js";
+export const GHOST_PLAYER_GRACE_MS = 5 * MINUTE_MS;
 
 type GhostPlayer = {
   isConnected?: unknown;

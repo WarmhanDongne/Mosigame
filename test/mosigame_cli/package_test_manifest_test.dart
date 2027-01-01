@@ -14,10 +14,12 @@ void main() {
       'game_yut',
       'game_russian_roulette',
       'game_eleven',
+      'game_heavy_thirteen',
+      'game_mafia',
     ]);
     expect(
       packageTestTargets.map((target) => target.stepId).toSet(),
-      hasLength(6),
+      hasLength(8),
     );
     final workspace = File('pubspec.yaml').readAsStringSync();
     final workspacePackages =

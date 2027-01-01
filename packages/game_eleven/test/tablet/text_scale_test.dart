@@ -23,8 +23,8 @@ void main() {
               body: ElevenTabletBoardView(
                 game: tabletFixture(screen),
                 onPick: (_) {},
-                onRules: () {},
-                onSettings: () {},
+                rules: (_) => const SizedBox(),
+                settings: (_) => const SizedBox(),
                 onRestart: () {},
                 onHome: () {},
               ),

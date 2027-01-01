@@ -1,14 +1,16 @@
 import 'dart:async';
 
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
+import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/platform/home/collection/lobby_collection_gateway.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
+import 'package:project00/platform/home/room/services/room_view_service.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere.dart';
-import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_privacy_dialog.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_prototype.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
@@ -34,7 +36,11 @@ class NewGuiTabletLobby extends StatelessWidget {
     this.openStoreRequests,
     this.seating,
     this.collectionGateway = const DisabledLobbyCollectionGateway(),
+    this.onViewGame,
   });
+
+  /// 태블릿이 보고 있는 게임이 바뀔 때마다 휴대폰에 알립니다.
+  final ValueChanged<RoomGameView>? onViewGame;
 
   final GameProvider gameProvider;
   final RoomProvider roomProvider;
@@ -98,18 +104,18 @@ class NewGuiTabletLobby extends StatelessWidget {
           startFromBoot: startFromBoot,
           openStoreRequests: openStoreRequests,
           seating: seating,
+          onViewGame: onViewGame,
           onSelectGame: (view) {
-            final game = _find(_actionGames, view.id);
+            // 고르기는 목록을 다시 읽는 중에도 됩니다. 시작할 때 서버가 다시
+            // 확인합니다.
+            final game = _find(_lobbyGames(), view.id);
             if (game == null) return;
             onSelect(game);
             if (roomProvider.roomCode != null) {
               unawaited(roomProvider.selectGame(game.id));
             }
           },
-          onStartGame: (view) {
-            final game = _find(_actionGames, view.id);
-            if (game != null) onStart(game);
-          },
+          onStartGame: (view) => unawaited(_start(view.id)),
           onOpenTutorial: onOpenTutorial == null
               ? null
               : (view) {
@@ -121,9 +127,8 @@ class NewGuiTabletLobby extends StatelessWidget {
             payerUid: payer.id,
           ),
           onCreateRoom: () => unawaited(roomProvider.createRoom()),
-          onPrivacy: () => unawaited(showTabletLobbyPrivacy(context)),
           onRemovePlayer: (player) =>
-              unawaited(roomProvider.removePlayer(player.id)),
+              unawaited(_remove(MosiAlert.maybeOf(context), player)),
           onLanguage: (option) => unawaited(
             settings?.save(option.language, settings.region) ??
                 Future<bool>.value(false),
@@ -133,6 +138,15 @@ class NewGuiTabletLobby extends StatelessWidget {
     );
   }
 
+  /// 내보내지 못했으면 알립니다. 알리지 않으면 눌러도 아무 일이 없는 것처럼
+  /// 보입니다.
+  Future<void> _remove(MosiAlert? alert, LobbyPlayerView player) async {
+    if (await roomProvider.removePlayer(player.id)) return;
+    final message = roomProvider.errorMessage;
+    if (message == null) return;
+    alert?.showMessage(message.localized, kind: MosiAlertKind.failed);
+  }
+
   /// 방이 있으면 참가자들이 가진 게임을, 없으면 누구나 하는 게임을 보여 줍니다.
   List<GameInfo> _lobbyGames() {
     final source = roomProvider.roomCode != null
@@ -140,6 +154,20 @@ class NewGuiTabletLobby extends StatelessWidget {
         : gameProvider.games;
     final seen = <String>{};
     return source.where((game) => seen.add(game.id)).toList(growable: false);
+  }
+
+  /// 사람이 막 들어와 목록을 다시 읽는 중이면 끝날 때까지 기다렸다가 시작합니다.
+  Future<void> _start(String id) async {
+    final room = roomProvider.roomCode;
+    final started = DateTime.now();
+    while (roomProvider.groupGamesLoadStatus == RoomDataLoadStatus.loading &&
+        roomProvider.roomCode == room &&
+        DateTime.now().difference(started) < const Duration(seconds: 12)) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (roomProvider.roomCode != room) return;
+    final game = _find(_actionGames, id);
+    if (game != null) onStart(game);
   }
 
   List<GameInfo> get _actionGames => roomProvider.roomCode == null
@@ -194,6 +222,8 @@ class NewGuiTabletLobby extends StatelessWidget {
       name: player.nickname,
       characterAsset: character.assetPath,
       floatAsset: character.floatAssetPath,
+      moodAsset: character.moodAssetPath,
+      birthday: player.birthday,
       offline: !player.isConnected,
       left: !player.isActive,
     );

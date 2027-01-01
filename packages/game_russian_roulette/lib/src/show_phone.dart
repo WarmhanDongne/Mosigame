@@ -7,12 +7,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:game_russian_roulette/src/rule_summary.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/characters/character_top_art.dart';
 import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/game_flow/game_flow_copy.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_russian_roulette/src/action_art.dart';
 import 'package:game_russian_roulette/src/show_tokens.dart';
@@ -20,6 +22,7 @@ import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';
 import 'package:game_russian_roulette/src/view.dart';
 import 'package:game_russian_roulette/src/widgets.dart';
+import 'package:game_kit/core/theme/game_shadow_colors.dart';
 
 String rouletteShowActionName(RouletteAction action) => switch (action) {
   RouletteAction.spin => rouletteText('돌리기', 'Spin', '转动', '轉動'),
@@ -486,8 +489,6 @@ class _RouletteShowPhoneState extends State<RouletteShowPhone> {
                     nickname: me?.nickname ?? '',
                     style: const ShowPhoneHeaderStyle(
                       foreground: RouletteShowColors.cream,
-                      exitTile: RouletteShowColors.cream,
-                      exitIcon: RouletteShowColors.red,
                     ),
                     showTimer:
                         game.phase == 'selecting' &&
@@ -497,6 +498,8 @@ class _RouletteShowPhoneState extends State<RouletteShowPhone> {
                     expiresAt: game.deadlineAt == 0 ? null : game.deadlineAt,
                     totalSeconds: RussianRouletteTiming.turn.inSeconds,
                     warnsTimeUp: choosing,
+                    rules: (_) =>
+                        RussianRoulettePhoneRuleSummary(uid: widget.meUid),
                     onExit: widget.onExit,
                   ),
                 ),
@@ -505,7 +508,7 @@ class _RouletteShowPhoneState extends State<RouletteShowPhone> {
                     left: 22,
                     right: 22,
                     bottom: inset.bottom + 40,
-                    child: Text(
+                    child: MosiText(
                       GameFlowCopy.resultButtonsOnTablet,
                       textAlign: TextAlign.center,
                       style: RouletteType.body(
@@ -567,7 +570,7 @@ class _RouletteShowPhoneState extends State<RouletteShowPhone> {
             children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(
+                child: MosiText(
                   aimed
                       ? rouletteText(
                           '총구가 나를 향해요',
@@ -611,7 +614,7 @@ class _RouletteShowPhoneState extends State<RouletteShowPhone> {
                 height: 24,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
+                  child: MosiText(
                     picked != null
                         ? _actionHint(picked)
                         : me.shieldLocked
@@ -646,7 +649,7 @@ class _RouletteShowPhoneState extends State<RouletteShowPhone> {
                         : RouletteShowColors.buttonOff,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Text(
+                  child: MosiText(
                     picked == null
                         ? rouletteText(
                             '하나를 골라 주세요',
@@ -1018,7 +1021,7 @@ class _ActionTile extends StatelessWidget {
                 const SizedBox(height: 8),
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
+                  child: MosiText(
                     rouletteShowActionName(action),
                     maxLines: 1,
                     style: RouletteType.body(
@@ -1063,7 +1066,7 @@ class _CueBody extends StatelessWidget {
           border: Border.all(width: 4, color: look.edge),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x4D000000),
+              color: GameShadowColors.medium,
               blurRadius: 30,
               offset: Offset(0, 14),
             ),
@@ -1101,7 +1104,7 @@ class _CueBody extends StatelessWidget {
               liveRegion: true,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(
+                child: MosiText(
                   cue.title,
                   maxLines: 1,
                   style: RouletteType.display(
@@ -1113,7 +1116,7 @@ class _CueBody extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            Text(
+            MosiText(
               cue.sub,
               textAlign: TextAlign.center,
               style: RouletteType.body(

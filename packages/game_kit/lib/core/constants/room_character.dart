@@ -57,8 +57,16 @@ class RoomCharacter {
         '${art}_${win ? 'win' : 'lose'}.webp';
   }
 
-  /// 게임판을 위에서 내려다볼 때 쓰는 그림입니다. 한 장에 네 칸(서 있음, 눈 감음,
-  /// 묶임, 묶인 채 눈 감음)이 있습니다. 없는 캐릭터는 null이라 [assetPath]로 그립니다.
+  /// 앞모습 표정 그림입니다(한 장에 5×3칸, 마지막 칸은 생일 고깔). 칸 순서는
+  /// `CharacterMood`와 같습니다. 없는 캐릭터는 null이라 표정 없이 그립니다.
+  String? get moodAssetPath {
+    final art = _artById[id] ?? id;
+    if (!_floatArts.contains(art)) return null;
+    return 'packages/game_kit/assets/images/character_mood/$art.webp';
+  }
+
+  /// 게임판을 위에서 내려다볼 때 쓰는 그림입니다. 한 장에 6×4칸(서 있는 모습과
+  /// 묶인 모습의 표정)이 있습니다. 없는 캐릭터는 null이라 [assetPath]로 그립니다.
   String? get topAssetPath {
     final art = _artById[id] ?? id;
     if (!_floatArts.contains(art)) return null;

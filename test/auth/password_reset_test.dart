@@ -5,10 +5,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/generated/l10n/app_localizations.dart';
 import 'package:project00/platform/auth/screens/login_screen.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
+import 'package:project00/platform/auth/services/onboarding_service.dart';
+import 'package:project00/platform/auth/widgets/auth_text.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
 
 void main() {
   test('재설정 메일은 Firebase Auth를 사용하고 계정 존재 여부를 노출하지 않는다', () async {
@@ -39,21 +42,15 @@ void main() {
     );
   });
 
-  for (final (locale, forgot, title) in [
-    (const Locale('ko'), '비밀번호를 잊으셨나요?', '비밀번호 재설정'),
-    (const Locale('en'), 'Forgot your password?', 'Reset password'),
-    (
-      const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
-      '忘记密码？',
-      '重置密码',
-    ),
-    (
-      const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-      '忘記密碼？',
-      '重設密碼',
-    ),
+  for (final (locale, forgot) in [
+    (const Locale('ko'), '비밀번호 찾기'),
+    (const Locale('en'), 'Forgot password'),
+    (const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'), '找回密码'),
+    (const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'), '找回密碼'),
   ]) {
     testWidgets('$locale 로그인 카드에서 재설정 요소로 교체된다', (tester) async {
+      GameLocale.current = locale;
+      addTearDown(() => GameLocale.current = const Locale('ko'));
       final service = _ResetService();
       await _pumpLogin(tester, service: service, locale: locale);
 
@@ -62,7 +59,7 @@ void main() {
       await _finishAuthTransition(tester);
 
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(find.bySemanticsLabel(title), findsOneWidget);
+      expect(find.byKey(const Key('login-password-field')), findsNothing);
       expect(
         find.byKey(const Key('send-password-reset-button')),
         findsOneWidget,
@@ -113,6 +110,8 @@ void main() {
         find.byKey(const Key('email-local-field')),
         'member',
       );
+      await tester.tap(find.text('@gmail.com'));
+      await tester.pump();
       await tester.tap(find.byKey(const Key('forgot-password-button')));
       await _finishAuthTransition(tester);
 
@@ -121,15 +120,22 @@ void main() {
       await tester.pump();
       await tester.tap(send, warnIfMissed: false);
       expect(service.emails, ['member@gmail.com']);
-      expect(tester.widget<MosiButton>(send).onPressed, isNull);
+      expect(tester.widget<PhonePrimaryButton>(send).onPressed, isNull);
 
       service.completeCurrent();
       await tester.pump();
       await _finishAuthTransition(tester);
-      expect(find.text('메일을 보냈습니다'), findsOneWidget);
+      expect(find.text('메일을 보냈어요'), findsOneWidget);
       expect(find.text('member@gmail.com'), findsOneWidget);
 
-      await tester.tap(send);
+      // 보낸 직후에는 30초를 기다린 뒤 다시 보냅니다.
+      final resend = find.byKey(const Key('resend-password-reset-button'));
+      await tester.tap(resend, warnIfMissed: false);
+      expect(service.emails, hasLength(1));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.tap(resend);
       await tester.pump();
       expect(service.emails, ['member@gmail.com', 'member@gmail.com']);
       service.completeCurrent();
@@ -137,11 +143,11 @@ void main() {
 
       await tester.tap(find.byKey(const Key('back-to-login-button')));
       await _finishAuthTransition(tester);
-      expect(find.text('로그인'), findsNWidgets(2));
+      expect(find.byKey(const Key('login-submit-button')), findsOneWidget);
       final emailField = tester.widget<TextField>(
         find.byKey(const Key('email-local-field')),
       );
-      expect(emailField.controller?.text, 'member');
+      expect(emailField.controller?.text, 'member@gmail.com');
       expect(tester.takeException(), isNull);
     });
   }
@@ -155,12 +161,12 @@ void main() {
     final send = find.byKey(const Key('send-password-reset-button'));
     await tester.tap(send);
     await tester.pump();
-    expect(find.text('이메일 형식이 올바르지 않습니다.'), findsOneWidget);
+    expect(find.text(AuthText.emailIncomplete), findsOneWidget);
     expect(service.emails, isEmpty);
 
     await tester.enterText(
       find.byKey(const Key('email-local-field')),
-      'member',
+      'member@gmail.com',
     );
     service.nextError = const AuthServiceException(
       'too-many-requests',
@@ -168,7 +174,7 @@ void main() {
     );
     await tester.tap(send);
     await tester.pump();
-    expect(find.bySemanticsLabel('요청이 많습니다. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.text('요청이 많습니다. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
     expect(find.text('raw firebase message'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -193,10 +199,12 @@ Future<void> _pumpLogin(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: LoginScreen(authService: service),
+      home: LoginScreen(authService: service, onboardingService: _Onboarding()),
     ),
   );
   await tester.pump();
+  await tester.tap(find.byKey(const Key('login-email-button')));
+  await _finishAuthTransition(tester);
 }
 
 class _ResetService extends FirebaseAuthService {
@@ -218,6 +226,11 @@ class _ResetService extends FirebaseAuthService {
   }
 
   void completeCurrent() => _pending!.complete();
+}
+
+class _Onboarding implements OnboardingService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _ResetAuth implements FirebaseAuth {

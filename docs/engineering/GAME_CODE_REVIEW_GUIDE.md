@@ -138,7 +138,7 @@ lib/game_assets/firebase_game_asset_source.dart
 
 ### 0단계 — 저장소 계약
 
-1. [`ENGINEERING_CONTRACT.md`](ENGINEERING_CONTRACT.md)
+1. [`AGENTS.md`](../../AGENTS.md)
 2. [`ARCHITECTURE.md`](ARCHITECTURE.md)
 3. [`PACKAGE_MIGRATION.md`](PACKAGE_MIGRATION.md)
 4. [`tool/check_package_boundaries.py`](../../tool/check_package_boundaries.py)
@@ -164,10 +164,10 @@ Shorebird 코드 패치와 에셋 다운로드의 차이.
 3. [`phone_game_flow_config.dart`](../../packages/game_kit/lib/game_flow/phone_game_flow_config.dart)
 4. [`phone_game_shell.dart`](../../packages/game_kit/lib/game_flow/phone_game_shell.dart)
 5. [`game_announcement.dart`](../../packages/game_kit/lib/game_flow/game_announcement.dart)
-6. [`game_interruption.dart`](../../packages/game_kit/lib/game_flow/game_interruption.dart)
+6. [`game_interruption.dart`](../../packages/game_kit/lib/recovery/models/game_interruption.dart)
 7. [`game_finish.dart`](../../packages/game_kit/lib/game_flow/game_finish.dart)
 8. [`game_flow_auto_complete.dart`](../../packages/game_kit/lib/game_flow/game_flow_auto_complete.dart)
-9. [`leave_failure_notice.dart`](../../packages/game_kit/lib/game_flow/leave_failure_notice.dart)
+9. [`leave_failure_notice.dart`](../../packages/game_kit/lib/errors/widgets/leave_failure_notice.dart)
 
 확인할 것: 서버의 `status`, 게임별 `phase`, 공통 `GameScreenPhase`, 태블릿의 로컬 연출
 단계를 같은 값처럼 섞지 않았는지. 연출 완료 명령이 중복 호출되지 않는지도 본다.
@@ -176,8 +176,8 @@ Shorebird 코드 패치와 에셋 다운로드의 차이.
 
 1. [`game_query_service.dart`](../../packages/game_kit/lib/services/game_query_service.dart)
 2. [`game_command_service.dart`](../../packages/game_kit/lib/services/game_command_service.dart)
-3. [`callable_retry_policy.dart`](../../packages/game_kit/lib/services/callable_retry_policy.dart)
-4. [`game_interruption_command_service.dart`](../../packages/game_kit/lib/services/game_interruption_command_service.dart)
+3. [`callable_retry_policy.dart`](../../packages/game_kit/lib/recovery/services/callable_retry_policy.dart)
+4. [`game_interruption_command_service.dart`](../../packages/game_kit/lib/recovery/services/game_interruption_command_service.dart)
 5. [`realtime_database_service.dart`](../../packages/game_kit/lib/firebase/services/realtime_database_service.dart)
 6. [`realtime_connection_monitor.dart`](../../packages/game_kit/lib/core/network/realtime_connection_monitor.dart)
 7. [`server_clock.dart`](../../packages/game_kit/lib/core/time/server_clock.dart)
@@ -265,9 +265,9 @@ Shorebird 코드 패치와 에셋 다운로드의 차이.
 
 ### 7단계 — 공통 중단·재접속
 
-1. [`game_interruption.dart`](../../packages/game_kit/lib/game_flow/game_interruption.dart)
-2. [`game_interruption_command_service.dart`](../../packages/game_kit/lib/services/game_interruption_command_service.dart)
-3. [`game_interruption_layer.dart`](../../packages/game_kit/lib/widgets/game_interruption_layer.dart)
+1. [`game_interruption.dart`](../../packages/game_kit/lib/recovery/models/game_interruption.dart)
+2. [`game_interruption_command_service.dart`](../../packages/game_kit/lib/recovery/services/game_interruption_command_service.dart)
+3. [`game_interruption_layer.dart`](../../packages/game_kit/lib/recovery/widgets/game_interruption_layer.dart)
 4. [`game_reconnect_screen.dart`](../../packages/game_kit/lib/widgets/game_reconnect_screen.dart)
 5. [`critical_network_guard.dart`](../../packages/game_kit/lib/widgets/critical_network_guard.dart)
 6. `functions/src/game-interruption/types.ts`
@@ -307,7 +307,7 @@ callable 이름의 전체 맥락이 중요하므로 1~7단계에서 계약을 �
 | --- | --- | --- |
 | 라이어스포커 | `packages/game_liars_poker/lib/shared/services/command_service.dart` | `functions/src/index.ts` → `functions/src/liars-poker/` |
 | 파이널콜 | `packages/game_final_call/lib/shared/services/command_service.dart` | `functions/src/index.ts` → `functions/src/final-call/` |
-| 공통 중단 | `packages/game_kit/lib/services/game_interruption_command_service.dart` | `functions/src/index.ts` → `functions/src/game-interruption/` |
+| 공통 중단 | `packages/game_kit/lib/recovery/services/game_interruption_command_service.dart` | `functions/src/index.ts` → `functions/src/game-interruption/` |
 
 다음 네 가지를 한 묶음으로 검토한다.
 

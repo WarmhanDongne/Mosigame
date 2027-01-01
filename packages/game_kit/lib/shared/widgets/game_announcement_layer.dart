@@ -12,6 +12,8 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/shared/animations/fade_hold_fade.dart';
 import 'package:game_kit/phone/animations/game_start_animation.dart';
 import 'package:game_kit/game_flow/game_announcement.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:game_kit/core/theme/game_shadow_colors.dart';
 
 // ============================================================
 
@@ -30,7 +32,7 @@ class GameAnnouncementStyle {
     this.letterSpacing = 3,
     this.textAlign = TextAlign.center,
     this.shadows = const [Shadow(color: Colors.black87, blurRadius: 14)],
-    this.scrimColor = const Color(0x66000000),
+    this.scrimColor = GameShadowColors.strong,
     this.beginScale = 1,
     this.endScale = 1,
   });
@@ -143,7 +145,7 @@ class GameAnnouncementLayer extends StatelessWidget {
           key: ValueKey(current.id),
           duration: duration,
           onCompleted: () => onCompleted?.call(current),
-          child: Text(
+          child: MosiText(
             localizedText,
             textAlign: style.textAlign,
             style: textStyle,
@@ -166,13 +168,13 @@ class GameAnnouncementLayer extends StatelessWidget {
         beginScale: style.beginScale,
         endScale: style.endScale,
         onCompleted: () => onCompleted?.call(current),
-        child: Text(
+        child: MosiText(
           localizedText,
           textAlign: style.textAlign,
           style: textStyle,
         ),
       ),
-      GameAnnouncementKind.persistent => Text(
+      GameAnnouncementKind.persistent => MosiText(
         localizedText,
         key: ValueKey(current.id),
         textAlign: style.textAlign,

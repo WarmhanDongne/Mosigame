@@ -44,6 +44,8 @@ export function resolveRoomPlayerRange(
   if (gameId === "yut") return {minPlayers: 2, maxPlayers: 4};
   if (gameId === "russian_roulette") return {minPlayers: 2, maxPlayers: 8};
   if (gameId === "eleven") return {minPlayers: 2, maxPlayers: 2};
+  if (gameId === "heavy_thirteen") return {minPlayers: 4, maxPlayers: 7};
+  if (gameId === "mafia") return {minPlayers: 5, maxPlayers: 8};
   return {
     minPlayers: typeof catalogMin === "number" && catalogMin > 0 ?
       catalogMin : 2,

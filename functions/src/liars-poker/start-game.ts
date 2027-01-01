@@ -19,13 +19,7 @@ import {
   PublicGamePlayer,
   RealtimeRoom,
 } from "./common/types.js";
-import {
-  assertController,
-  assertRoomExists,
-  parseRoomCode,
-  REGION,
-  requireUid,
-} from "./common/validator.js";
+import {assertController, assertRoomExists} from "./common/validator.js";
 import {CARDS_PER_PLAYER} from "./restart-round.js";
 import {
   assertStartGameSnapshot,
@@ -36,6 +30,8 @@ import {
   assertRoomCanRestart,
   compactSeatIndexes,
 } from "../common/restart-players.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
 type StartGameData = {
   roomCode?: unknown;
@@ -48,9 +44,9 @@ type StartGameData = {
  */
 export const game_liars_poker_start_game =
   onCall<StartGameData>(
-    {region: REGION},
+    {region: FUNCTIONS_REGION},
     async (request) => {
-      const uid = requireUid(request);
+      const uid = requireUid(request.auth?.uid);
       const restart = request.data?.restart === true;
 
       const roomCode = parseRoomCode(

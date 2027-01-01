@@ -28,12 +28,17 @@ TEST 실기기 검증과 스토어 배포까지 끝나야 합니다.
 | `strategy_yut` | `game_yut` | 공개 예정 |
 | `russian_roulette` | `game_russian_roulette` | 공개 예정 |
 | `eleven` | `game_eleven` | 공개 계획 미정 |
+| `heavy_thirteen` | `game_heavy_thirteen` | 2026-12-30 추가. 누구나 하는 무료 게임. TEST 배포·등록 완료, 운영 전 |
+| `mafia` | `game_mafia` | 2026-12-30 새 디자인으로 다시 추가. 누구나 하는 무료 게임. TEST 배포·등록 완료, 운영 전 |
 
 보류 게임도 registry·Functions·테스트에 존재할 수 있습니다. 보류는 코드를 삭제한다는 뜻이
 아니며 운영 `enabled`를 임의로 바꾸면 안 됩니다.
 
-마피아(`mafia`)와 텍사스 홀덤(`holdem`)은 2026-12-26 사용자 결정으로 서비스에서 뺐습니다. 앱 패키지,
-서버 함수, 그림·소리, 테스트를 모두 지웠고 TEST와 운영 Firebase에서도 삭제했습니다. 다시 넣을 계획이 없습니다. 과거 코드는 git의 `b405a419`에 있습니다.
+텍사스 홀덤(`holdem`)은 2026-12-26 사용자 결정으로 서비스에서 뺐습니다. 앱 패키지, 서버 함수, 그림·소리,
+테스트를 모두 지웠고 TEST와 운영 Firebase에서도 삭제했습니다. 다시 넣을 계획이 없습니다. 과거 코드는 git의 `b405a419`에 있습니다.
+
+마피아(`mafia`)도 같은 날 함께 지웠지만, 2026-12-30 사용자 결정으로 새 디자인과 새 규칙으로 처음부터 다시 만들었습니다.
+예전 코드는 쓰지 않으며, 예전 밤 음악만 배경음악으로 이어 씁니다.
 
 전략 윷놀이 에디션(`strategy_yut_edition`)도 같은 날 사용자 결정으로 앱·서버 코드, 그림, 테스트, 윷놀이 3종 묶음 상품
 원본에서 지웠습니다. TEST 함수에는 2026-12-28에 반영했고, TEST의 게임 목록·묶음 상품 문서와 운영 Firebase에는 아직
@@ -41,7 +46,7 @@ TEST 실기기 검증과 스토어 배포까지 끝나야 합니다.
 
 ## workspace 패키지
 
-현재 workspace는 7개입니다.
+현재 workspace는 9개입니다.
 
 ```text
 game_kit
@@ -51,6 +56,8 @@ game_final_call
 game_yut
 game_russian_roulette
 game_eleven
+game_heavy_thirteen
+game_mafia
 ```
 
 `game_template`은 복사용이며 앱 dependency가 아닙니다. 나머지 게임 패키지는 앱 바이너리에
@@ -85,10 +92,11 @@ ElevenGame
 
 | 모드 | 용도 | 선택 방법 |
 | --- | --- | --- |
-| `server` | 운영 Firebase | 기본값. 개발 검증에서는 생략 사용 금지 |
-| `test` | TEST Firebase 실기기·통합 검증 | `--dart-define=MOSIGAME_BACKEND=test` |
+| `test` | TEST Firebase 실기기·통합 검증 | 기본값. release 빌드에서는 `--dart-define=MOSIGAME_BACKEND=test` |
+| `server` | 운영 Firebase | `--dart-define=MOSIGAME_BACKEND=server` |
 | `local` | 로컬 Emulator Suite | `--dart-define=MOSIGAME_BACKEND=local` |
 
+release 빌드에서 모드를 생략하면 Android·iOS 빌드가 멈춥니다.
 Firebase CLI 기본 프로젝트는 TEST이고 운영은 `mosigame-production`을 명시해야 합니다.
 운영 접근·배포·migration·카탈로그 활성화는 각각 사용자 승인이 필요합니다.
 

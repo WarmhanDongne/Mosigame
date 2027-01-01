@@ -3,13 +3,23 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/characters/character_mood.dart';
 import 'package:game_kit/characters/character_top_art.dart';
+import 'package:game_yut/src/hanok/board_art.dart';
 import 'package:game_yut/src/hanok/motion.dart';
 import 'package:game_yut/src/hanok/theme.dart';
 
 /// 마당 좌표를 화면 좌표로 옮기는 원근 카메라입니다.
 class YardCamera {
-  YardCamera._(this.size, this.eye, this._r, this._u, this.forward, this._f);
+  YardCamera._(
+    this.size,
+    this.eye,
+    this._r,
+    this._u,
+    this.forward,
+    this._f, [
+    this._shift = Offset.zero,
+  ]);
 
   factory YardCamera.look({
     required Size size,
@@ -30,24 +40,55 @@ class YardCamera {
     );
   }
 
-  /// 태블릿 판을 똑바로 내려다보는 카메라입니다. 던지는 동안에도 움직이지 않고,
-  /// 윷이 하늘로 떠올라 가까워졌다가 떨어집니다. 떨어질 때 살짝 흔들립니다.
-  factory YardCamera.board(Size size, YutThrow? motion, double t) {
-    // 시안은 1180×820입니다. 더 좁은 화면에서도 좌우 팀 띠가 잘리지 않게 물러납니다.
+  /// 태블릿 판을 왼쪽 아래에서 비스듬히 보는 카메라입니다.
+  ///
+  /// 바닥은 똑바로 내려다본 것처럼 화면에 꽉 차고, 높이가 있는 것만 오른쪽 위로
+  /// 섭니다. 평소에는 멀리서 당겨 봐서 어느 자리든 같은 각도로 보이고, 던질 때는
+  /// 가까이서 봐서 윷이 크게 솟습니다. 떨어질 때 살짝 흔들립니다.
+  factory YardCamera.board(
+    Size size,
+    YutThrow? motion,
+    double t, {
+    double far = 1.065,
+  }) {
+    // 시안은 1180×820입니다. 더 좁은 화면에서도 좌우 자리가 잘리지 않게 물러나고,
+    // 아주 넓은 화면에서는 판 그림 바깥이 드러나지 않게 다가갑니다.
     const design = 1180 / 820;
     final aspect = size.width / math.max(1, size.height);
-    final far = 1.065 * math.max(1, design / aspect);
+    final tan = math.tan(20 * math.pi / 180);
+    final distance = math.min(
+      _height * far * math.max(1, design / aspect),
+      YardArt.halfX / (aspect * tan),
+    );
     final (sx, sz) = motion?.shakeAt(t) ?? (0.0, 0.0);
-    return YardCamera.look(
-      size: size,
-      eye: V3(sx, _height * far, sz + .0001),
-      target: V3(sx, 0, sz),
-      up: const V3(0, 0, -1),
-      fov: 40 * math.pi / 180,
+    final near = motion == null
+        ? 0.0
+        : smooth(t / .3) * (1 - smooth((t - motion.settle) / .5));
+    final height = distance * (1 + (_farView - 1) * (1 - near));
+    final unit = size.height / 2 / tan / distance;
+    final (leanX, leanZ) = lean;
+    return YardCamera._(
+      size,
+      V3(sx - leanX * height, height, sz + leanZ * height),
+      const V3(1, 0, 0),
+      const V3(0, 0, -1),
+      const V3(0, -1, 0),
+      unit * height,
+      Offset(-leanX, leanZ) * height * unit,
     );
   }
 
   static const _height = 13.74;
+
+  /// 왼쪽·아래로 기운 정도입니다. 판 그림([YardArt])도 같은 값으로 뽑았습니다.
+  static const lean = (.5, .52);
+  static const _farView = 3.0;
+
+  /// 판 위에 선 것이 화면에서 서 있는 방향(라디안)입니다.
+  static final double upright = math.atan2(-lean.$2, lean.$1);
+
+  /// 화면에서 똑바로 위입니다. 결과 장면의 주인공이 섭니다.
+  static const double straight = -math.pi / 2;
 
   /// 휴대폰 속 윷을 마주 보는 카메라입니다.
   factory YardCamera.phone(Size size, {double distance = 13.2, double y = 0}) =>
@@ -63,14 +104,17 @@ class YardCamera {
   final V3 eye, _r, _u, forward;
   final double _f;
 
+  /// 비스듬히 볼 때 바닥이 제자리에 있도록 화면을 옮기는 만큼입니다.
+  final Offset _shift;
+
   double depth(V3 p) => (p - eye).dot(forward);
   double scaleAt(V3 p) => _f / math.max(.1, depth(p));
 
   Offset project(V3 p) {
     final d = p - eye, w = math.max(.1, d.dot(forward));
     return Offset(
-      size.width / 2 + d.dot(_r) / w * _f,
-      size.height / 2 - d.dot(_u) / w * _f,
+      size.width / 2 + _shift.dx + d.dot(_r) / w * _f,
+      size.height / 2 + _shift.dy - d.dot(_u) / w * _f,
     );
   }
 
@@ -86,7 +130,7 @@ class YardCamera {
     double y = 0,
   ]) {
     final base = V3(-originX, y, -originZ) - eye;
-    final cx = size.width / 2, cy = size.height / 2;
+    final cx = size.width / 2 + _shift.dx, cy = size.height / 2 + _shift.dy;
     List<double> row(double Function(V3) f) => [
       f(V3(1 / scale, 0, 0)),
       f(V3(0, 0, 1 / scale)),
@@ -153,116 +197,6 @@ class _Mesh {
 
   static final shell = _Mesh.build(34, 14, StickShape.shell);
   static final flat = _Mesh.build(34, 4, StickShape.flat);
-}
-
-/// 윷에 입힌 그림입니다. 둥근 면(× 세 개)과 평평한 면(바느질 선)을 코드로 그립니다.
-class StickSkin {
-  StickSkin._(this._shell, this._flat);
-
-  static Future<StickSkin> paint({
-    required Color cap,
-    Color? trim,
-    bool backDo = false,
-  }) async {
-    Future<ui.Image> image(
-      double w,
-      double h,
-      void Function(Canvas canvas, Size size) draw,
-    ) {
-      final recorder = ui.PictureRecorder();
-      draw(Canvas(recorder), Size(w, h));
-      return recorder.endRecording().toImage(w.toInt(), h.toInt());
-    }
-
-    void bands(Canvas canvas, Size size, Color line) {
-      final w = size.width, h = size.height, paint = Paint();
-      void bar(double from, double to, Color color) {
-        paint.color = color;
-        canvas.drawRect(Rect.fromLTRB(w * from, 0, w * to, h), paint);
-        canvas.drawRect(
-          Rect.fromLTRB(w * (1 - to), 0, w * (1 - from), h),
-          paint,
-        );
-      }
-
-      bar(0, .15, cap);
-      bar(.088, .112, HanokColors.cream);
-      bar(.118, .142, trim ?? cap);
-      bar(.15, .162, line);
-    }
-
-    final shell = await image(512, 256, (canvas, size) {
-      canvas.drawColor(HanokColors.stickRound, BlendMode.src);
-      bands(canvas, size, HanokColors.cream);
-      final paint = Paint()
-        ..color = HanokColors.cream
-        ..strokeWidth = 13
-        ..strokeCap = StrokeCap.round;
-      for (final u in const [.31, .5, .69]) {
-        final c = Offset(u * size.width, size.height / 2);
-        canvas.drawLine(
-          c - const Offset(24, 39),
-          c + const Offset(24, 39),
-          paint,
-        );
-        canvas.drawLine(
-          c - const Offset(-24, 39),
-          c + const Offset(-24, 39),
-          paint,
-        );
-      }
-    });
-    final flat = await image(512, 128, (canvas, size) {
-      canvas.drawColor(HanokColors.stickFlat, BlendMode.src);
-      final stitch = Paint()
-        ..color = HanokColors.stickStitch
-        ..strokeWidth = 2.6
-        ..strokeCap = StrokeCap.round;
-      final box = Rect.fromLTRB(
-        size.width * .19,
-        size.height * .18,
-        size.width * .81,
-        size.height * .82,
-      );
-      void dashes(Offset a, Offset b) {
-        final length = (b - a).distance, step = (b - a) / length;
-        for (var d = 0.0; d < length; d += 15.5) {
-          canvas.drawLine(
-            a + step * d,
-            a + step * math.min(length, d + 8.5),
-            stitch,
-          );
-        }
-      }
-
-      dashes(box.topLeft, box.topRight);
-      dashes(box.bottomLeft, box.bottomRight);
-      dashes(box.topLeft, box.bottomLeft);
-      dashes(box.topRight, box.bottomRight);
-      bands(canvas, size, HanokColors.stickRound);
-      if (backDo) {
-        canvas
-          ..translate(size.width / 2, size.height / 2)
-          ..scale(1, .77)
-          ..drawCircle(Offset.zero, 35, Paint()..color = HanokColors.backDo);
-        final arrow = Paint()
-          ..color = HanokColors.cream
-          ..strokeWidth = 8
-          ..strokeCap = StrokeCap.round;
-        canvas.drawLine(const Offset(18, 0), const Offset(-17, 0), arrow);
-        canvas.drawLine(const Offset(-3, -14), const Offset(-18, 0), arrow);
-        canvas.drawLine(const Offset(-3, 14), const Offset(-18, 0), arrow);
-      }
-    });
-    return StickSkin._(shell, flat);
-  }
-
-  final ui.Image _shell, _flat;
-
-  void dispose() {
-    _shell.dispose();
-    _flat.dispose();
-  }
 }
 
 /// 윷 하나를 입체로 그립니다. 빛 계산도 화면마다 똑같이 여기서 합니다.
@@ -345,8 +279,8 @@ void paintStick(
     }
   }
 
-  surface(_Mesh.shell, skin._shell, gloss: true);
-  surface(_Mesh.flat, skin._flat, gloss: false);
+  surface(_Mesh.shell, skin.shell, gloss: true);
+  surface(_Mesh.flat, skin.flat, gloss: false);
 }
 
 final _identity = Matrix4.identity().storage;
@@ -405,307 +339,6 @@ Path _hull(List<Offset> points) {
   return Path()..addPolygon([...half(sorted), ...half(sorted.reversed)], true);
 }
 
-/// 움직이지 않는 마당 그림입니다. 가운데는 또렷하게, 화면 밖 띠는 가볍게 두 장으로 나눕니다.
-class YardGround {
-  YardGround._(this._core, this._wide);
-
-  static const _coreX = 7.8, _coreZ = 6.4, _wideX = 17.0, _wideZ = 14.0;
-  static const _coreScale = 140.0, _wideScale = 40.0;
-
-  final ui.Image _core, _wide;
-
-  void dispose() {
-    _core.dispose();
-    _wide.dispose();
-  }
-
-  /// [bands]는 변마다 (앞쪽 절반, 뒤쪽 절반) 색입니다.
-  static Future<YardGround> paint({required List<(Color, Color)> bands}) async {
-    Future<ui.Image> render(double x, double z, double scale) {
-      final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder)
-        ..scale(scale)
-        ..translate(x, z);
-      _paintYard(canvas, bands);
-      return recorder.endRecording().toImage(
-        (x * 2 * scale).round(),
-        (z * 2 * scale).round(),
-      );
-    }
-
-    final wide = await render(_wideX, _wideZ, _wideScale);
-    final core = await render(_coreX, _coreZ, _coreScale);
-    return YardGround._(core, wide);
-  }
-
-  void draw(Canvas canvas, YardCamera camera, {double blur = 0}) {
-    void image(ui.Image image, double scale, double x, double z) {
-      canvas
-        ..save()
-        ..transform(camera.floor(scale, x, z))
-        ..drawImage(
-          image,
-          Offset.zero,
-          Paint()..filterQuality = FilterQuality.medium,
-        )
-        ..restore();
-    }
-
-    image(_wide, _wideScale, _wideX, _wideZ);
-    if (blur < 1) image(_core, _coreScale, _coreX, _coreZ);
-  }
-
-  static void _paintYard(Canvas canvas, List<(Color, Color)> bands) {
-    final random = math.Random(11);
-    double r() => random.nextDouble();
-    const yard = Rect.fromLTRB(
-      -YardMap.edgeX,
-      -YardMap.edgeZ,
-      YardMap.edgeX,
-      YardMap.edgeZ,
-    );
-    canvas
-      ..drawRect(yard.inflate(.3), Paint()..color = HanokColors.sand)
-      ..drawRect(
-        yard,
-        Paint()
-          ..shader = ui.Gradient.radial(Offset.zero, 7, [
-            HanokColors.sandLight,
-            HanokColors.sandLight.withValues(alpha: 0),
-          ]),
-      );
-    // 빗자루 자국과 모래알
-    final broom = Paint()..style = PaintingStyle.stroke;
-    for (var i = 0; i < 1100; i++) {
-      final radius = 1 + r() * 7.6;
-      broom
-        ..color = r() < .5 ? HanokColors.broomLight : HanokColors.broomDark
-        ..strokeWidth = .012 + r() * .02;
-      canvas.drawArc(
-        Rect.fromCenter(
-          center: Offset.zero,
-          width: radius * 2.5,
-          height: radius * 1.8,
-        ),
-        r() * math.pi * 2,
-        .05 + r() * .22,
-        false,
-        broom,
-      );
-    }
-    final grain = Paint();
-    for (var i = 0; i < 2600; i++) {
-      grain.color = r() < .5 ? HanokColors.grainLight : HanokColors.grainDark;
-      canvas.drawCircle(
-        Offset((r() - .5) * 14, (r() - .5) * 9.4),
-        .008 + r() * .018,
-        grain,
-      );
-    }
-    Offset at(int node) {
-      final (x, z) = YardMap.node(node);
-      return Offset(x, z);
-    }
-
-    // 전돌을 깐 길
-    for (final (a, b) in const [
-      (0, 5),
-      (5, 10),
-      (10, 15),
-      (15, 0),
-      (5, 15),
-      (10, 0),
-    ]) {
-      final from = at(a),
-          to = at(b),
-          count = ((to - from).distance / .36).round();
-      for (var i = 0; i < count; i++) {
-        final c = Offset.lerp(from, to, (i + .5) / count)!;
-        canvas
-          ..save()
-          ..translate(c.dx, c.dy)
-          ..rotate((to - from).direction)
-          ..drawRect(
-            const Rect.fromLTWH(-.155, -.1, .33, .25),
-            Paint()..color = HanokColors.brickShade,
-          )
-          ..drawRect(
-            const Rect.fromLTWH(-.165, -.125, .32, .24),
-            Paint()..color = HanokColors.bricks[random.nextInt(3)],
-          )
-          ..restore();
-      }
-    }
-    for (var n = 0; n < 29; n++) {
-      _paintNode(canvas, n, at(n));
-    }
-    _paintBands(canvas, bands);
-  }
-
-  static void _paintNode(Canvas canvas, int n, Offset c) {
-    final big = YardMap.big.contains(n), radius = big ? .56 : .31;
-    void disc(double r, Color color, [Offset shift = Offset.zero]) =>
-        canvas.drawCircle(c + shift, r, Paint()..color = color);
-    void ring(double r, Color color, double width) => canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width,
-    );
-    disc(radius, HanokColors.stoneShade, const Offset(.03, .07));
-    if (!big) {
-      disc(radius, HanokColors.stone);
-      ring(radius - .045, HanokColors.stoneLine, .03);
-      return;
-    }
-    if (n == 0) {
-      disc(radius, HanokColors.start);
-      ring(radius - .07, HanokColors.gold, .04);
-      final text = TextPainter(
-        text: TextSpan(
-          text: YutStartLabel.text,
-          style: HanokText.body(38, color: HanokColors.cream, height: 1),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final fit = .0100 * math.min(1, 80 / text.width);
-      canvas
-        ..save()
-        ..translate(c.dx, c.dy)
-        ..scale(fit);
-      text.paint(canvas, Offset(-text.width / 2, -text.height / 2));
-      canvas.restore();
-      return;
-    }
-    disc(radius, HanokColors.tile);
-    ring(radius - .04, HanokColors.tileLine, .04);
-    for (var i = 0; i < 18; i++) {
-      disc(
-        .031,
-        HanokColors.tileDot,
-        Offset.fromDirection(i / 18 * math.pi * 2, radius - .117),
-      );
-    }
-    if (n == 15) {
-      for (var i = 0; i < 8; i++) {
-        canvas
-          ..save()
-          ..translate(c.dx, c.dy)
-          ..rotate(i / 8 * math.pi * 2)
-          ..drawPath(
-            Path()
-              ..moveTo(.08, 0)
-              ..quadraticBezierTo(.2, -.117, .34, 0)
-              ..quadraticBezierTo(.2, .117, .08, 0),
-            Paint()..color = HanokColors.tileDot,
-          )
-          ..restore();
-      }
-      disc(.07, HanokColors.gold);
-      return;
-    }
-    // 지름길 방향 화살표
-    final (x, z) = YardMap.node(
-      n == 5
-          ? 20
-          : n == 10
-          ? 25
-          : 27,
-    );
-    final arrow = Paint()
-      ..color = HanokColors.cream
-      ..strokeWidth = .1
-      ..strokeCap = StrokeCap.round;
-    canvas
-      ..save()
-      ..translate(c.dx, c.dy)
-      ..rotate((Offset(x, z) - c).direction)
-      ..drawLine(const Offset(-.265, 0), const Offset(.25, 0), arrow)
-      ..drawLine(const Offset(.047, -.21), const Offset(.265, 0), arrow)
-      ..drawLine(const Offset(.047, .21), const Offset(.265, 0), arrow)
-      ..restore();
-  }
-
-  /// 변 하나의 띠를 마당 끝에서 화면 밖까지 잇습니다. [half]는 0 앞쪽, 1 뒤쪽, null 전체입니다.
-  static Path bandPath(int side, [int? half]) {
-    const out = 10.0;
-    final a = side.isOdd ? YardMap.edgeX : YardMap.edgeZ;
-    final d = side.isOdd ? YardMap.edgeZ : YardMap.edgeX;
-    // 변을 바라보는 방향에서 왼쪽 끝부터 오른쪽 끝까지입니다.
-    final near = half == 1 ? 0.0 : -a, far = half == 0 ? 0.0 : a;
-    final nearOut = half == 1 ? 0.0 : -a - out;
-    final farOut = half == 0 ? 0.0 : a + out;
-    final points = [
-      Offset(near, d),
-      Offset(far, d),
-      Offset(farOut, d + out),
-      Offset(nearOut, d + out),
-    ];
-    // 아래(1)를 기준으로 그려 네 변에 돌려 씁니다.
-    Offset turn(Offset p) => switch (side) {
-      1 => p,
-      0 => Offset(p.dy, -p.dx),
-      3 => -p,
-      _ => Offset(-p.dy, p.dx),
-    };
-    return Path()..addPolygon(points.map(turn).toList(), true);
-  }
-
-  static void _paintBands(Canvas canvas, List<(Color, Color)> bands) {
-    // 마당 안쪽으로 드리운 띠 그늘
-    canvas.drawRect(
-      const Rect.fromLTRB(
-        -YardMap.edgeX,
-        -YardMap.edgeZ,
-        YardMap.edgeX,
-        YardMap.edgeZ,
-      ),
-      Paint()
-        ..color = HanokColors.shade.withValues(alpha: .35)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .22
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, .08),
-    );
-    for (var side = 0; side < 4; side++) {
-      final (first, second) = bands[side];
-      for (var half = 0; half < 2; half++) {
-        final path = bandPath(side, half);
-        canvas
-          ..drawPath(path, Paint()..color = half == 0 ? first : second)
-          ..save()
-          ..clipPath(path);
-        final lattice = Paint()..color = HanokColors.latticeShade;
-        for (var k = -44; k <= 44; k++) {
-          final width = k.isEven ? .046 : .033;
-          canvas
-            ..drawRect(Rect.fromLTWH(k * .425, -18, width, 36), lattice)
-            ..drawRect(Rect.fromLTWH(-18, k * .425, 36, width), lattice);
-        }
-        canvas.restore();
-      }
-    }
-    canvas.drawRect(
-      const Rect.fromLTRB(
-        -YardMap.edgeX,
-        -YardMap.edgeZ,
-        YardMap.edgeX,
-        YardMap.edgeZ,
-      ),
-      Paint()
-        ..color = HanokColors.cream
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .07,
-    );
-  }
-}
-
-/// 출발 칸 글자입니다. 언어가 바뀌면 마당 그림을 다시 그립니다.
-abstract final class YutStartLabel {
-  static String text = '출발';
-}
-
 /// 캐릭터 말입니다. 색 받침 위에 캐릭터가 서 있습니다.
 ///
 /// [jump]는 제자리에서 뛴 높이(0~1), [scale]은 1이 판 위의 크기입니다. [up]은 화면에서
@@ -716,13 +349,15 @@ void paintPiece(
   V3 position, {
   required String characterId,
   required Color color,
-  double up = -math.pi / 2,
+  double? up,
   double jump = 0,
   double scale = 1,
   double breath = 0,
   bool blink = false,
+  CharacterMood? mood,
 }) {
   if (scale <= 0) return;
+  final head = up ?? YardCamera.upright;
   final squash = camera.floorSquash;
   void disc(double y, double radius, Color c, {double? stroke}) {
     final p = position + V3(0, y, 0);
@@ -749,12 +384,17 @@ void paintPiece(
   }
   disc(.085, .41, color);
   disc(.088, .345, HanokColors.cream, stroke: .032);
+  // 높이는 화면에서 [YardCamera.upright] 쪽으로 보이므로, 다른 쪽으로 선 말은 그만큼
+  // 바닥에서 옮겨 머리 방향으로 뛰게 합니다.
+  final (leanX, leanZ) = YardCamera.lean;
+  final rise = jump * .5,
+      reach = rise * math.sqrt(leanX * leanX + leanZ * leanZ);
   final foot =
       position +
       V3(
-        -math.cos(up) * .3 * scale,
-        .1 + jump * .5,
-        -math.sin(up) * .3 * scale,
+        -math.cos(head) * .3 * scale + math.cos(head) * reach - leanX * rise,
+        .1 + rise,
+        -math.sin(head) * .3 * scale + math.sin(head) * reach + leanZ * rise,
       );
   final unit = camera.scaleAt(foot);
   if (jump > 0) {
@@ -773,10 +413,11 @@ void paintPiece(
     characterId: characterId,
     foot: camera.project(foot),
     unit: unit * YardPieceSpec.artScale,
-    up: up,
+    up: head,
     scale: scale,
     stretch: breath,
     blink: blink,
+    mood: mood,
   );
 }
 

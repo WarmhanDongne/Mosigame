@@ -1,24 +1,29 @@
-// [game_settings_dialog.dart] 는 태블릿 게임의 공통 설정 다이얼로그를 구성하는 파일이다.
+// [game_settings_dialog.dart] 는 태블릿 게임의 공통 설정 창을 구성하는 파일이다.
 //
-// - [Package] : 게임 공통 기반
-// - [Widget] : 게임 화면에서 반복 사용하는 공통 UI를 구성함
+// - [Package] : 게임 공통 기반(모든 게임)
+// - [Widget] : 소리, 함께하는 사람, 다시 시작·게임 끝내기를 한 화면에 둔 흰 판
 //
-// 즉, 같은 표시와 조작 방식을 여러 화면에서 재사용하기 위해 필요한 파일이다.
+// 색과 버튼은 [GameMenuStyle]을 씁니다. 게임마다 모양을 바꾸지 않습니다.
 
 // ========================[ import ]==========================
 import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:flutter/material.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/mosi_ui/mosi_game_art.dart';
-import 'package:game_kit/mosi_ui/mosi_game_modal.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/models/game_room_context.dart';
+import 'package:game_kit/mosi_ui/game_menu_style.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:game_kit/sound/providers/sound_provider.dart';
+import 'package:game_kit/tablet/widgets/game_menu.dart';
 import 'package:provider/provider.dart';
 
 // ============================================================
 
-/// 모든 태블릿 게임이 재사용하는 설정 화면입니다(시안: 게임 · 현재 방 정보 · 소리).
+/// 모든 태블릿 게임이 재사용하는 설정 화면입니다.
 class TabletGameSettingsDialog extends StatelessWidget {
   const TabletGameSettingsDialog({
     super.key,
@@ -27,243 +32,391 @@ class TabletGameSettingsDialog extends StatelessWidget {
     this.onEndGame,
   });
 
+  /// 시안(1194×834) 안에서 판이 차지하는 크기입니다.
+  static const design = Size(900, 630);
+
   final GameRoomContext provider;
   final VoidCallback? onRestartGame;
   final VoidCallback? onEndGame;
 
-  void _closeAndRun(BuildContext context, VoidCallback? action) {
-    if (action == null) return;
-    Navigator.of(context).pop();
-    action();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final theme = MosiGameModalTheme.forGame(
-      provider.selectedGame?.id,
-    ).resolve(context);
-    final code = provider.roomCode ?? '';
-    return MosiGameModalFrame(
-      theme: theme,
-      semanticLabel: '설정'.localized,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Text(
-                '설정'.localized,
-                style: MosiFonts.sans(
-                  size: 38,
-                  weight: FontWeight.w700,
-                  color: theme.onSurface,
-                  letterSpacing: -1.5,
+    final screen = MediaQuery.sizeOf(context);
+    final scale = math.min(
+      GameMenuStyle.tabletScale(screen),
+      math.min(
+        (screen.width - 32) / design.width,
+        (screen.height - 32) / design.height,
+      ),
+    );
+    return Center(
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label: GameMenuCopy.settings,
+        child: SizedBox.fromSize(
+          size: design * scale,
+          child: FittedBox(
+            child: SizedBox.fromSize(
+              size: design,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(38, 34, 38, 32),
+                  decoration: BoxDecoration(
+                    color: GameMenuStyle.surface,
+                    borderRadius: BorderRadius.circular(36),
+                    boxShadow: GameMenuStyle.raised(1.6),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _header(),
+                      const SizedBox(height: 24),
+                      Expanded(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Expanded(child: _SoundSettings()),
+                            const SizedBox(width: 40),
+                            Expanded(child: _RoomInfo(provider: provider)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _Actions(onRestart: onRestartGame, onEnd: onEndGame),
+                    ],
+                  ),
                 ),
               ),
-              if (code.isNotEmpty) ...[
-                const SizedBox(width: 20),
-                MosiDashedBorder(
-                  color: MosiColors.ink,
-                  radius: 12,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
-                    decoration: BoxDecoration(
-                      color: MosiColors.cream,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          GameLocale.select(
-                            ko: '방 코드',
-                            en: 'Room code',
-                            zhHans: '房间码',
-                            zhHant: '房間碼',
-                          ),
-                          style: MosiFonts.sans(
-                            size: 13,
-                            weight: FontWeight.w700,
-                            color: MosiColors.muted,
-                          ),
-                        ),
-                        for (final (i, char) in code.split('').indexed) ...[
-                          const SizedBox(width: 8),
-                          if (theme.tileCodeChips)
-                            _TileCodeChip(char: char, dark: i.isEven)
-                          else
-                            Container(
-                              width: 34,
-                              height: 40,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: MosiColors.white,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: MosiColors.ink,
-                                  width: 2,
-                                ),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: MosiColors.ink,
-                                    offset: Offset(2, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Text(
-                                char,
-                                style: MosiFonts.grotesk(
-                                  size: 20,
-                                  color: MosiColors.navy,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ],
-                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header() {
+    final code = provider.roomCode ?? '';
+    return Row(
+      children: [
+        Expanded(
+          child: MosiText(
+            GameMenuCopy.settings,
+            style: GameMenuStyle.text(
+              32,
+              weight: FontWeight.w900,
+              height: 1.3,
+              letterSpacing: -.8,
+            ),
+          ),
+        ),
+        if (code.isNotEmpty)
+          Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            decoration: BoxDecoration(
+              color: GameMenuStyle.panel,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Row(
+              children: [
+                MosiText(
+                  GameMenuCopy.roomCode,
+                  style: GameMenuStyle.text(15, color: GameMenuStyle.muted),
+                ),
+                const SizedBox(width: 8),
+                MosiText(
+                  code,
+                  style: GameMenuStyle.text(
+                    18,
+                    weight: FontWeight.w900,
+                    letterSpacing: 2.5,
                   ),
                 ),
               ],
-              // 닫기는 아래 '계속하기'와 판 바깥 누르기로 합니다. 오른쪽 위 X는
-              // 두지 않습니다.
-              const Spacer(),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(width: 230, child: _GameInfo(provider: provider)),
-                const SizedBox(width: 20),
-                Expanded(flex: 115, child: _RoomInfo(provider: provider)),
-                const SizedBox(width: 20),
-                Expanded(flex: 100, child: _SoundSettings(theme: theme)),
-              ],
             ),
           ),
-          const SizedBox(height: 22),
-          Row(
-            children: [
-              MosiButton(
-                label: '게임 재시작'.localized,
-                leading: const Icon(Icons.refresh_rounded),
-                background: theme.secondaryButton,
-                foreground: theme.secondaryButtonFg,
-                height: 60,
-                fontSize: 18,
-                radius: 12,
-                onPressed: onRestartGame == null
-                    ? null
-                    : () => _closeAndRun(context, onRestartGame),
-              ),
-              const SizedBox(width: 12),
-              MosiButton(
-                label: '게임 종료'.localized,
-                leading: const Icon(Icons.stop_rounded),
-                background: MosiColors.red,
-                foreground: MosiColors.white,
-                height: 60,
-                fontSize: 18,
-                radius: 12,
-                onPressed: onEndGame == null
-                    ? null
-                    : () => _closeAndRun(context, onEndGame),
-              ),
-              const Spacer(),
-              SizedBox(
-                width: 220,
-                child: MosiButton(
-                  label: '계속하기'.localized,
-                  background: theme.accent,
-                  foreground: theme.accentFg,
-                  height: 60,
-                  fontSize: 20,
-                  radius: 12,
-                  expand: true,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-class _GameInfo extends StatelessWidget {
-  const _GameInfo({required this.provider});
+/// 칸 제목 줄입니다.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.trailing});
 
-  final GameRoomContext provider;
+  final String title;
+  final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) {
-    final game = provider.selectedGame;
-    final players = provider.players.where((p) => p.isPlayer).length;
-    final gameId = game?.id ?? '';
-    return MosiCreamPanel(
-      theme: MosiGameModalTheme.forGame(gameId),
-      child: Column(
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              GameLocale.select(
-                ko: '게임',
-                en: 'Game',
-                zhHans: '游戏',
-                zhHant: '遊戲',
-              ),
-              style: MosiFonts.sans(
-                size: 14,
-                weight: FontWeight.w700,
-                color: MosiColors.muted,
-              ),
-            ),
+  Widget build(BuildContext context) => SizedBox(
+    height: 44,
+    child: Row(
+      children: [
+        Expanded(
+          child: MosiText(
+            title,
+            style: GameMenuStyle.text(18, weight: FontWeight.w900),
           ),
-          const SizedBox(height: 12),
-          MosiGameCover(
-            gameId: gameId,
-            width: 170,
-            fallbackName: game?.name,
-            fallbackImageUrl: game?.imageUrl,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            MosiGameArt.isKnown(gameId)
-                ? MosiGameArt.of(gameId).koreanName
-                : game?.name ??
-                      GameLocale.select(
-                        ko: '게임 정보 불러오는 중',
-                        en: 'Loading game details',
-                        zhHans: '正在加载游戏信息',
-                        zhHant: '正在載入遊戲資訊',
-                      ),
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: MosiFonts.sans(
-              size: 20,
-              weight: FontWeight.w700,
-              color: MosiColors.navy,
-            ),
-          ),
-          const SizedBox(height: 12),
-          MosiPill(
-            label: GameLocale.select(
-              ko: '$players명',
-              en: '$players players',
-              zhHans: '$players 人',
-              zhHant: '$players 人',
-            ),
-            background: MosiColors.white,
-            borderColor: MosiColors.ink,
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          ),
-        ],
+        ),
+        ?trailing,
+      ],
+    ),
+  );
+}
+
+/// 다시 시작·게임 끝내기는 한 번 더 물어본 뒤에 실행합니다.
+class _Actions extends StatefulWidget {
+  const _Actions({required this.onRestart, required this.onEnd});
+
+  final VoidCallback? onRestart;
+  final VoidCallback? onEnd;
+
+  @override
+  State<_Actions> createState() => _ActionsState();
+}
+
+class _ActionsState extends State<_Actions> {
+  /// 확인을 기다리는 동작입니다.
+  GameMenuGlyph? _asking;
+
+  static String get _restart => GameLocale.select(
+    ko: '다시 시작',
+    en: 'Restart',
+    zhHans: '重新开始',
+    zhHant: '重新開始',
+  );
+
+  static String get _end => GameLocale.select(
+    ko: '게임 끝내기',
+    en: 'End game',
+    zhHans: '结束游戏',
+    zhHant: '結束遊戲',
+  );
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 64,
+    child: AnimatedSwitcher(
+      duration: MosiMotion.of(context, MosiMotion.fade),
+      child: switch (_asking) {
+        null => _buttons(),
+        final glyph => _confirm(glyph),
+      },
+    ),
+  );
+
+  Widget _buttons() => Row(
+    key: const ValueKey('settings-actions'),
+    children: [
+      _RoundAction(
+        glyph: GameMenuGlyph.restart,
+        label: _restart,
+        soft: GameMenuStyle.primarySoft,
+        color: GameMenuStyle.primary,
+        onPressed: widget.onRestart == null
+            ? null
+            : () => setState(() => _asking = GameMenuGlyph.restart),
       ),
+      const SizedBox(width: 12),
+      _RoundAction(
+        glyph: GameMenuGlyph.stop,
+        label: _end,
+        soft: GameMenuStyle.dangerSoft,
+        color: GameMenuStyle.danger,
+        onPressed: widget.onEnd == null
+            ? null
+            : () => setState(() => _asking = GameMenuGlyph.stop),
+      ),
+      const Spacer(),
+      SizedBox(
+        width: 250,
+        child: GameMenuButton(
+          label: GameMenuCopy.resume,
+          height: 64,
+          radius: 32,
+          fontSize: 18,
+          shadow: true,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+    ],
+  );
+
+  Widget _confirm(GameMenuGlyph glyph) {
+    final ends = glyph == GameMenuGlyph.stop;
+    final color = ends ? GameMenuStyle.danger : GameMenuStyle.primary;
+    final action = ends ? widget.onEnd : widget.onRestart;
+    return Row(
+      key: ValueKey('settings-confirm-$glyph'),
+      children: [
+        _GlyphCircle(
+          glyph: glyph,
+          soft: ends ? GameMenuStyle.dangerSoft : GameMenuStyle.primarySoft,
+          color: color,
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                MosiText(
+                  ends
+                      ? GameLocale.select(
+                          ko: '게임을 끝낼까요?',
+                          en: 'End the game?',
+                          zhHans: '要结束游戏吗？',
+                          zhHant: '要結束遊戲嗎？',
+                        )
+                      : GameLocale.select(
+                          ko: '처음부터 다시 할까요?',
+                          en: 'Start over?',
+                          zhHans: '要从头开始吗？',
+                          zhHant: '要從頭開始嗎？',
+                        ),
+                  maxLines: 1,
+                  style: GameMenuStyle.text(19, weight: FontWeight.w900),
+                ),
+                MosiText(
+                  ends
+                      ? GameLocale.select(
+                          ko: '모두 함께 로비로 돌아가요',
+                          en: 'Everyone returns to the lobby',
+                          zhHans: '所有人一起返回大厅',
+                          zhHant: '所有人一起返回大廳',
+                        )
+                      : GameLocale.select(
+                          ko: '지금 하던 판은 사라져요',
+                          en: 'The current game will be lost',
+                          zhHans: '当前这局将不会保留',
+                          zhHant: '目前這局將不會保留',
+                        ),
+                  maxLines: 1,
+                  style: GameMenuStyle.text(15, color: GameMenuStyle.muted),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 100,
+          child: GameMenuButton(
+            label: GameLocale.select(
+              ko: '취소',
+              en: 'Cancel',
+              zhHans: '取消',
+              zhHant: '取消',
+            ),
+            height: 64,
+            radius: 32,
+            background: GameMenuStyle.surface,
+            foreground: GameMenuStyle.muted,
+            onPressed: () => setState(() => _asking = null),
+          ),
+        ),
+        SizedBox(
+          width: 180,
+          child: GameMenuButton(
+            label: ends
+                ? GameLocale.select(
+                    ko: '끝내기',
+                    en: 'End',
+                    zhHans: '结束',
+                    zhHant: '結束',
+                  )
+                : _restart,
+            height: 64,
+            radius: 32,
+            fontSize: 18,
+            background: color,
+            onPressed: action == null
+                ? null
+                : () {
+                    Navigator.of(context).pop();
+                    action();
+                  },
+          ),
+        ),
+      ],
     );
   }
+}
+
+class _GlyphCircle extends StatelessWidget {
+  const _GlyphCircle({
+    required this.glyph,
+    required this.soft,
+    required this.color,
+  });
+
+  final GameMenuGlyph glyph;
+  final Color soft;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 48,
+    height: 48,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(shape: BoxShape.circle, color: soft),
+    child: GameMenuIcon(glyph, color: color),
+  );
+}
+
+/// 동그란 그림이 붙은 알약 모양 버튼입니다.
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({
+    required this.glyph,
+    required this.label,
+    required this.soft,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final GameMenuGlyph glyph;
+  final String label;
+  final Color soft;
+  final Color color;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => MosiPressable(
+    semanticLabel: label,
+    onPressed: onPressed,
+    builder: (_, pressed) => AnimatedScale(
+      scale: pressed ? .96 : 1,
+      duration: MosiMotion.press,
+      child: Opacity(
+        opacity: onPressed == null ? .45 : 1,
+        child: Container(
+          height: 64,
+          padding: const EdgeInsets.fromLTRB(8, 0, 24, 0),
+          decoration: BoxDecoration(
+            color: GameMenuStyle.surface,
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: GameMenuStyle.line, width: 2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _GlyphCircle(glyph: glyph, soft: soft, color: color),
+              const SizedBox(width: 12),
+              MosiText(
+                label,
+                style: GameMenuStyle.text(17, weight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _RoomInfo extends StatefulWidget {
@@ -275,13 +428,12 @@ class _RoomInfo extends StatefulWidget {
   State<_RoomInfo> createState() => _RoomInfoState();
 }
 
-/// 강퇴는 두 번 눌러 확정하고, 처리 중 표시 → 줄이 접히며 사라짐 → 아래
+/// 내보내기는 두 번 눌러 확정하고, 처리 중 표시 → 줄이 접히며 사라짐 → 아래
 /// 안내 순서로 보여 줍니다. 서버 목록이 먼저 갱신돼도 사라지는 줄은 마지막
 /// 모습을 잠깐 유지해 갑자기 튀지 않게 합니다.
 class _RoomInfoState extends State<_RoomInfo> {
   static const _confirmWindow = Duration(seconds: 3);
   static const _collapseDuration = Duration(milliseconds: 320);
-  static const _noticeDuration = Duration(milliseconds: 2600);
 
   /// 한 번 눌러 확인을 기다리는 사람입니다.
   String? _confirmUid;
@@ -299,14 +451,9 @@ class _RoomInfoState extends State<_RoomInfo> {
   /// 마지막으로 본 순서입니다. 목록에서 빠진 줄을 원래 자리에 접기 위해 씁니다.
   List<GameRoomPlayer> _lastPlayers = const [];
 
-  String? _notice;
-  bool _noticeIsError = false;
-  Timer? _noticeTimer;
-
   @override
   void dispose() {
     _confirmTimer?.cancel();
-    _noticeTimer?.cancel();
     super.dispose();
   }
 
@@ -365,16 +512,11 @@ class _RoomInfoState extends State<_RoomInfo> {
     });
   }
 
-  void _showNotice(String text, {bool error = false}) {
-    _noticeTimer?.cancel();
-    setState(() {
-      _notice = text;
-      _noticeIsError = error;
-    });
-    _noticeTimer = Timer(_noticeDuration, () {
-      if (mounted) setState(() => _notice = null);
-    });
-  }
+  void _showNotice(String text, {bool error = false}) => MosiAlert.show(
+    context,
+    text,
+    kind: error ? MosiAlertKind.failed : MosiAlertKind.done,
+  );
 
   /// 서버 목록에 접히는 중인 줄을 원래 자리로 끼워 넣은 표시용 목록입니다.
   List<GameRoomPlayer> _displayPlayers(List<GameRoomPlayer> live) {
@@ -404,145 +546,59 @@ class _RoomInfoState extends State<_RoomInfo> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.provider,
-      builder: (context, _) {
-        final live = widget.provider.players;
-        final players = _displayPlayers(live);
-        _lastPlayers = players;
-        final counted = [
-          for (final player in live)
-            if (!_leaving.containsKey(player.uid) &&
-                !_gone.contains(player.uid))
-              player,
-        ];
-        final online = counted.where((player) => player.isConnected).length;
-        return MosiCreamPanel(
-          theme: MosiGameModalTheme.forGame(widget.provider.selectedGame?.id),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      GameLocale.select(
-                        ko: '현재 방 정보 · 플레이어',
-                        en: 'Current room · Players',
-                        zhHans: '当前房间 · 玩家',
-                        zhHant: '目前房間 · 玩家',
-                      ),
-                      style: MosiFonts.sans(
-                        size: 14,
-                        weight: FontWeight.w700,
-                        color: MosiColors.muted,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    GameLocale.select(
-                      ko: '$online / ${counted.length} 연결',
-                      en: '$online / ${counted.length} connected',
-                      zhHans: '$online / ${counted.length} 已连接',
-                      zhHant: '$online / ${counted.length} 已連線',
-                    ),
-                    style: MosiFonts.grotesk(size: 14, color: MosiColors.navy),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: ListView(
-                  children: [
-                    for (final player in players)
-                      _GamePlayerRow(
-                        key: ValueKey('settings-player-${player.uid}'),
-                        player: player,
-                        confirming: _confirmUid == player.uid,
-                        pending: _pendingUids.contains(player.uid),
-                        leaving: _leaving.containsKey(player.uid),
-                        collapseDuration: _collapseDuration,
-                        onRemove: () => _tapRemove(player),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              AnimatedSwitcher(
-                duration: MosiMotion.fade,
-                child: _notice == null
-                    ? Text(
-                        GameLocale.select(
-                          ko: '연결이 끊긴 사람은 30초 동안 자리를 지켜 둬요.',
-                          en: 'A disconnected player keeps their seat for 30 seconds.',
-                          zhHans: '断线玩家的座位会保留 30 秒。',
-                          zhHant: '斷線玩家的座位會保留 30 秒。',
-                        ),
-                        key: const ValueKey('settings-room-hint'),
-                        style: MosiFonts.sans(
-                          size: 12,
-                          color: MosiColors.muted,
-                        ),
-                      )
-                    : _RemoveNotice(
-                        key: ValueKey('settings-notice-$_notice'),
-                        text: _notice!,
-                        error: _noticeIsError,
-                      ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// 강퇴 결과를 패널 아래에 잠깐 보여 주는 한 줄 안내입니다.
-class _RemoveNotice extends StatelessWidget {
-  const _RemoveNotice({super.key, required this.text, required this.error});
-
-  final String text;
-  final bool error;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = error ? const Color(0xFFA82E40) : const Color(0xFF23722F);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: error ? const Color(0xFFFDE3E6) : const Color(0xFFE4F5E2),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: MosiColors.ink, width: 2),
-      ),
-      child: Row(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.provider,
+    builder: (context, _) {
+      final live = widget.provider.players;
+      final players = _displayPlayers(live);
+      _lastPlayers = players;
+      final count = live
+          .where((p) => !_leaving.containsKey(p.uid) && !_gone.contains(p.uid))
+          .length;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            error ? Icons.error_outline_rounded : Icons.check_circle_rounded,
-            size: 18,
-            color: color,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: MosiFonts.sans(
-                size: 13,
-                weight: FontWeight.w700,
-                color: color,
+          _SectionTitle(
+            GameLocale.select(
+              ko: '함께하는 사람',
+              en: 'Players',
+              zhHans: '一起玩的人',
+              zhHant: '一起玩的人',
+            ),
+            trailing: MosiText(
+              GameLocale.select(
+                ko: '$count명',
+                en: '$count',
+                zhHans: '$count 人',
+                zhHant: '$count 人',
               ),
+              style: GameMenuStyle.text(15, color: GameMenuStyle.muted),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(top: 6),
+              children: [
+                for (final player in players)
+                  _GamePlayerRow(
+                    key: ValueKey('settings-player-${player.uid}'),
+                    player: player,
+                    confirming: _confirmUid == player.uid,
+                    pending: _pendingUids.contains(player.uid),
+                    leaving: _leaving.containsKey(player.uid),
+                    collapseDuration: _collapseDuration,
+                    onRemove: () => _tapRemove(player),
+                  ),
+              ],
             ),
           ),
         ],
-      ),
-    );
-  }
+      );
+    },
+  );
 }
 
-/// 설정 패널의 플레이어 한 줄입니다. 내보내면 옆으로 밀리며 접힙니다.
+/// 설정 창의 참가자 한 줄입니다. 내보내면 접히며 사라집니다.
 class _GamePlayerRow extends StatelessWidget {
   const _GamePlayerRow({
     super.key,
@@ -564,110 +620,85 @@ class _GamePlayerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final connected = player.isConnected;
-    final row = Container(
-      constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: confirming ? const Color(0xFFFFF1F3) : MosiColors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: confirming ? MosiColors.red : MosiColors.ink,
-          width: 2,
-        ),
-      ),
-      child: Row(
-        children: [
-          MosiFace(characterId: player.characterId, size: 36),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              player.nickname,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: MosiFonts.sans(
-                size: 16,
-                weight: FontWeight.w700,
-                color: MosiColors.navy,
-              ),
-            ),
-          ),
-          if (!confirming) ...[
-            _ConnectionPill(connected: connected),
-            const SizedBox(width: 8),
-          ],
-          _RemoveButton(
-            nickname: player.nickname,
-            confirming: confirming,
-            pending: pending,
-            onTap: onRemove,
-          ),
-        ],
-      ),
-    );
     return AnimatedSize(
       duration: collapseDuration,
       curve: Curves.easeInCubic,
       alignment: Alignment.topCenter,
       child: leaving
           ? const SizedBox(width: double.infinity)
-          : Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 180),
-                opacity: pending ? .55 : (connected ? 1 : .8),
-                child: row,
+          : AnimatedOpacity(
+              duration: MosiMotion.state,
+              opacity: pending ? .55 : 1,
+              child: SizedBox(
+                height: 66,
+                child: Row(
+                  children: [
+                    Opacity(
+                      opacity: connected ? 1 : .45,
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: GameMenuStyle.primarySoft,
+                        ),
+                        child: MosiFace(
+                          characterId: player.characterId,
+                          size: 42,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          MosiFitText(
+                            player.nickname,
+                            style: GameMenuStyle.text(
+                              17,
+                              weight: FontWeight.w700,
+                            ),
+                            alignment: Alignment.centerLeft,
+                          ),
+                          MosiFitText(
+                            connected
+                                ? '연결됨'.localized
+                                : GameLocale.select(
+                                    ko: '연결이 끊겼어요. 자리를 맡아 둘게요',
+                                    en: 'Disconnected. Seat is saved',
+                                    zhHans: '连接已断开，座位会保留',
+                                    zhHant: '連線已中斷，座位會保留',
+                                  ),
+                            style: GameMenuStyle.text(
+                              14,
+                              color: connected
+                                  ? GameMenuStyle.muted
+                                  : GameMenuStyle.dangerText,
+                            ),
+                            alignment: Alignment.centerLeft,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _RemoveButton(
+                      nickname: player.nickname,
+                      confirming: confirming,
+                      pending: pending,
+                      onTap: onRemove,
+                    ),
+                  ],
+                ),
               ),
             ),
     );
   }
 }
 
-class _ConnectionPill extends StatelessWidget {
-  const _ConnectionPill({required this.connected});
-
-  final bool connected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: connected ? '연결됨'.localized : '연결 끊김'.localized,
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: connected ? const Color(0xFFE4F5E2) : const Color(0xFFFDE3E6),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: connected ? const Color(0xFF3BAA4E) : MosiColors.red,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              connected ? '연결됨'.localized : '연결 끊김'.localized,
-              style: MosiFonts.sans(
-                size: 12,
-                weight: FontWeight.w700,
-                color: connected
-                    ? const Color(0xFF23722F)
-                    : const Color(0xFFA82E40),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 첫 탭은 "내보내기?" 확인으로 바뀌고, 두 번째 탭에 실제로 내보냅니다.
+/// 첫 번째는 '내보낼까요?'로 바뀌고, 두 번째에 실제로 내보냅니다.
 class _RemoveButton extends StatelessWidget {
   const _RemoveButton({
     required this.nickname,
@@ -682,163 +713,137 @@ class _RemoveButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final Widget label;
-    if (pending) {
-      label = const SizedBox(
-        key: ValueKey('pending'),
-        height: 18,
-        child: Center(
-          child: MosiLoadingDots(color: Color(0xFFA82E40), size: 5),
-        ),
-      );
-    } else {
-      label = Text(
-        confirming
-            ? GameLocale.select(
-                ko: '내보내기',
-                en: 'Remove?',
-                zhHans: '确认移除',
-                zhHant: '確認移除',
-              )
-            : '강퇴'.localized,
-        key: ValueKey(confirming),
-        maxLines: 1,
-        style: MosiFonts.sans(
-          size: confirming ? 13 : 12,
-          weight: FontWeight.w700,
-          color: confirming ? MosiColors.white : const Color(0xFFA82E40),
-        ),
-      );
-    }
-    return Tooltip(
-      message: '강퇴'.localized,
-      child: Semantics(
-        button: true,
-        label: confirming
-            ? GameLocale.select(
-                ko: '$nickname 내보내기 확인',
-                en: 'Confirm removing $nickname',
-                zhHans: '确认移除 $nickname',
-                zhHant: '確認移除 $nickname',
-              )
-            : GameLocale.select(
-                ko: '$nickname 강퇴',
-                en: 'Remove $nickname',
-                zhHans: '移除 $nickname',
-                zhHant: '移除 $nickname',
-              ),
-        excludeSemantics: true,
-        child: GestureDetector(
-          onTap: pending ? null : onTap,
-          child: AnimatedContainer(
-            duration: MosiMotion.state,
-            curve: MosiMotion.curve,
-            width: confirming ? 92 : 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: confirming ? MosiColors.red : MosiColors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: MosiColors.ink, width: 2),
-              boxShadow: pending
-                  ? null
-                  : const [
-                      BoxShadow(color: MosiColors.ink, offset: Offset(3, 3)),
-                    ],
-            ),
-            child: AnimatedSwitcher(duration: MosiMotion.fade, child: label),
+  Widget build(BuildContext context) => MosiPressable(
+    semanticLabel: confirming
+        ? GameLocale.select(
+            ko: '$nickname 내보내기 확인',
+            en: 'Confirm removing $nickname',
+            zhHans: '确认移除 $nickname',
+            zhHant: '確認移除 $nickname',
+          )
+        : GameLocale.select(
+            ko: '$nickname 내보내기',
+            en: 'Remove $nickname',
+            zhHans: '移除 $nickname',
+            zhHant: '移除 $nickname',
           ),
-        ),
+    onPressed: pending ? null : onTap,
+    builder: (_, pressed) => AnimatedContainer(
+      duration: MosiMotion.state,
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: confirming
+            ? GameMenuStyle.danger
+            : pressed
+            ? GameMenuStyle.panel
+            : GameMenuStyle.surface,
+        borderRadius: BorderRadius.circular(14),
       ),
-    );
-  }
+      child: pending
+          ? const MosiLoadingDots(color: GameMenuStyle.danger, size: 5)
+          : MosiText(
+              confirming
+                  ? GameLocale.select(
+                      ko: '내보낼까요?',
+                      en: 'Remove?',
+                      zhHans: '确认移除？',
+                      zhHant: '確認移除？',
+                    )
+                  : GameLocale.select(
+                      ko: '내보내기',
+                      en: 'Remove',
+                      zhHans: '移除',
+                      zhHant: '移除',
+                    ),
+              maxLines: 1,
+              style: GameMenuStyle.text(
+                15,
+                weight: FontWeight.w700,
+                color: confirming ? GameMenuStyle.surface : GameMenuStyle.muted,
+              ),
+            ),
+    ),
+  );
 }
 
-class _SoundSettings extends StatefulWidget {
-  const _SoundSettings({required this.theme});
-
-  final MosiGameModalTheme theme;
-
-  @override
-  State<_SoundSettings> createState() => _SoundSettingsState();
-}
-
-// 모달을 닫아도 같은 사운드 인스턴스의 복원값을 유지합니다.
+// 창을 닫아도 같은 사운드 인스턴스의 복원값을 유지합니다.
 // weak key이므로 provider가 사라지면 복원값도 정리됩니다.
 final _volumeBeforeMute = Expando<double>('settings mute volume');
 
-class _SoundSettingsState extends State<_SoundSettings> {
+class _SoundSettings extends StatelessWidget {
+  const _SoundSettings();
+
+  void _toggleMute(SoundProvider sound) {
+    if (sound.masterVolume == 0) {
+      sound.setMasterVolume(_volumeBeforeMute[sound] ?? 50);
+      return;
+    }
+    _volumeBeforeMute[sound] = sound.masterVolume;
+    sound.setMasterVolume(0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final sound = context.watch<SoundProvider>();
     final muted = sound.masterVolume == 0;
-    return MosiCreamPanel(
-      theme: widget.theme,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionTitle(
+          GameLocale.select(ko: '소리', en: 'Sound', zhHans: '声音', zhHant: '聲音'),
+          trailing: SizedBox(
+            height: 44,
+            child: GameMenuButton(
+              label: muted
+                  ? '소리 다시 켜기'.localized
+                  : GameLocale.select(
+                      ko: '모두 끄기',
+                      en: 'Mute all',
+                      zhHans: '全部静音',
+                      zhHant: '全部靜音',
+                    ),
+              height: 44,
+              radius: 14,
+              fontSize: 15,
+              padding: 2,
+              background: GameMenuStyle.surface,
+              foreground: GameMenuStyle.primaryDeep,
+              onPressed: () => _toggleMute(sound),
+            ),
+          ),
+        ),
+        for (final (title, value, onChanged) in [
+          ('전체'.localized, sound.masterVolume, sound.setMasterVolume),
+          (
             GameLocale.select(
-              ko: '소리',
-              en: 'Sound',
-              zhHans: '声音',
-              zhHant: '聲音',
+              ko: '효과음',
+              en: 'Effects',
+              zhHans: '音效',
+              zhHant: '音效',
             ),
-            style: MosiFonts.sans(
-              size: 14,
-              weight: FontWeight.w700,
-              color: MosiColors.muted,
+            sound.effectVolume,
+            sound.setEffectVolume,
+          ),
+          (
+            GameLocale.select(
+              ko: '배경음악',
+              en: 'Music',
+              zhHans: '背景音乐',
+              zhHant: '背景音樂',
             ),
+            sound.bgmVolume,
+            sound.setBgmVolume,
           ),
-          const SizedBox(height: 14),
+        ])
           _SoundSlider(
-            title: '전체'.localized,
-            icon: Icons.volume_up_rounded,
-            iconBackground: widget.theme.soundIcons[0],
-            value: sound.masterVolume,
-            onChanged: sound.setMasterVolume,
-            accent: widget.theme.deep,
+            title: title,
+            value: value,
+            onChanged: onChanged,
+            dim: muted,
           ),
-          _SoundSlider(
-            title: '효과'.localized,
-            icon: Icons.auto_awesome_rounded,
-            iconBackground: widget.theme.soundIcons[1],
-            value: sound.effectVolume,
-            onChanged: sound.setEffectVolume,
-            accent: widget.theme.deep,
-          ),
-          _SoundSlider(
-            title: '배경'.localized,
-            icon: Icons.music_note_rounded,
-            iconBackground: widget.theme.soundIcons[2],
-            value: sound.bgmVolume,
-            onChanged: sound.setBgmVolume,
-            accent: widget.theme.deep,
-          ),
-          const Spacer(),
-          MosiButton(
-            label: muted ? '소리 다시 켜기'.localized : '모두 음소거'.localized,
-            leading: Icon(
-              muted ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-            ),
-            background: muted ? const Color(0xFFFDE3E6) : MosiColors.white,
-            borderWidth: 2,
-            height: 48,
-            fontSize: 15,
-            radius: 10,
-            expand: true,
-            onPressed: () {
-              if (muted) {
-                sound.setMasterVolume(_volumeBeforeMute[sound] ?? 50);
-              } else {
-                _volumeBeforeMute[sound] = sound.masterVolume;
-                sound.setMasterVolume(0);
-              }
-            },
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -846,148 +851,102 @@ class _SoundSettingsState extends State<_SoundSettings> {
 class _SoundSlider extends StatelessWidget {
   const _SoundSlider({
     required this.title,
-    required this.icon,
-    required this.iconBackground,
     required this.value,
     required this.onChanged,
-    required this.accent,
+    required this.dim,
   });
 
   final String title;
-  final IconData icon;
-  final Color iconBackground;
   final double value;
   final ValueChanged<double> onChanged;
-  final Color accent;
+
+  /// 전체 소리를 꺼 두면 손잡이를 흐리게 그립니다.
+  final bool dim;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: iconBackground,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: MosiColors.ink, width: 2),
-                ),
-                child: Icon(icon, size: 18, color: MosiColors.ink),
-              ),
-              const SizedBox(width: 10),
-              Text(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 14),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: MosiText(
                 title,
-                style: MosiFonts.sans(
-                  size: 17,
-                  weight: FontWeight.w700,
-                  color: MosiColors.navy,
+                style: GameMenuStyle.text(17, weight: FontWeight.w700),
+              ),
+            ),
+            MosiText(
+              value.round() == 0
+                  ? GameLocale.select(
+                      ko: '꺼짐',
+                      en: 'Off',
+                      zhHans: '关闭',
+                      zhHant: '關閉',
+                    )
+                  : '${value.round()}%',
+              style: GameMenuStyle.text(
+                17,
+                weight: FontWeight.w700,
+                color: GameMenuStyle.muted,
+              ),
+            ),
+          ],
+        ),
+        Opacity(
+          opacity: dim ? .5 : 1,
+          child: SizedBox(
+            height: 44,
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 10,
+                activeTrackColor: GameMenuStyle.primary,
+                inactiveTrackColor: GameMenuStyle.track,
+                thumbColor: GameMenuStyle.surface,
+                overlayColor: GameMenuStyle.primary.withValues(alpha: .12),
+                thumbShape: const RoundSliderThumbShape(
+                  enabledThumbRadius: 14,
+                  elevation: 3,
+                  pressedElevation: 5,
+                ),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 22),
+                trackShape: const _FullWidthTrack(),
+              ),
+              child: Semantics(
+                label: title,
+                child: Slider(
+                  value: value.clamp(0, 100),
+                  max: 100,
+                  onChanged: onChanged,
                 ),
               ),
-              const Spacer(),
-              Text(
-                '${value.round()}%',
-                style: MosiFonts.grotesk(size: 17, color: MosiColors.navy),
-              ),
-            ],
-          ),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              activeTrackColor: accent,
-              inactiveTrackColor: const Color(0x330E0A3D),
-              thumbColor: MosiColors.white,
-              overlayColor: accent.withValues(alpha: 0.12),
-              trackHeight: 6,
-              thumbShape: const _BorderedThumb(),
-            ),
-            child: Slider(
-              value: value,
-              min: 0,
-              max: 100,
-              divisions: 100,
-              label: '$title ${value.round()}',
-              semanticFormatterCallback: (v) => GameLocale.select(
-                ko: '$title 소리 ${v.round()}',
-                en: '$title volume ${v.round()}',
-                zhHans: '$title 音量 ${v.round()}',
-                zhHant: '$title 音量 ${v.round()}',
-              ),
-              onChanged: onChanged,
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BorderedThumb extends SliderComponentShape {
-  const _BorderedThumb();
-
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(24, 24);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    canvas.drawCircle(center, 11, Paint()..color = MosiColors.white);
-    canvas.drawCircle(
-      center,
-      11,
-      Paint()
-        ..color = MosiColors.ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
-    );
-  }
-}
-
-/// ELEVEN 방 코드 글자: 흑·백 타일을 번갈아 놓고 스텐실 숫자 글꼴로 씁니다.
-class _TileCodeChip extends StatelessWidget {
-  const _TileCodeChip({required this.char, required this.dark});
-
-  final String char;
-  final bool dark;
-
-  static const _ink = Color(0xFF141414);
-  static const _cream = Color(0xFFF7F0E4);
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 34,
-    height: 40,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: dark ? const Color(0xFF1B1B1B) : _cream,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: dark ? _cream : _ink, width: 2),
-      boxShadow: const [BoxShadow(color: _ink, offset: Offset(0, 3))],
-    ),
-    child: Text(
-      char,
-      style: TextStyle(
-        fontFamily: 'StardosStencil',
-        fontWeight: FontWeight.w700,
-        fontSize: 22,
-        height: 1,
-        color: dark ? _cream : _ink,
-      ),
+        ),
+      ],
     ),
   );
+}
+
+/// 양끝이 글자 줄과 나란한 손잡이 길입니다.
+class _FullWidthTrack extends RoundedRectSliderTrackShape {
+  const _FullWidthTrack();
+
+  @override
+  Rect getPreferredRect({
+    required RenderBox parentBox,
+    Offset offset = Offset.zero,
+    required SliderThemeData sliderTheme,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+  }) {
+    const inset = 6.0;
+    final height = sliderTheme.trackHeight!;
+    return Rect.fromLTWH(
+      offset.dx + inset,
+      offset.dy + (parentBox.size.height - height) / 2,
+      parentBox.size.width - inset * 2,
+      height,
+    );
+  }
 }

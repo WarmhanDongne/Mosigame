@@ -5,6 +5,7 @@
 //
 // 즉, 플레이어가 현재 단계와 가능한 행동을 확인하고 입력하기 위해 필요한 파일이다.
 
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:game_final_call/phone/phone_board.dart';
 import 'dart:async';
 import 'package:game_kit/game_feedback.dart';
@@ -26,6 +27,7 @@ import 'package:game_final_call/phone/widgets/timeout_alarm.dart';
 import 'package:game_kit/phone/animations/control_entry_animation.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -256,15 +258,7 @@ class _FinalCallPhoneGameScreenState extends State<FinalCallPhoneGameScreen>
   }
 
   void _showActionError(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    MosiAlert.show(context, message, kind: MosiAlertKind.failed);
   }
 
   @override
@@ -559,7 +553,7 @@ class _FinalCallActionSeal extends StatelessWidget {
         width: 150,
         height: 86,
         child: Center(
-          child: Text(
+          child: MosiText(
             label,
             style: finalCallPopText(
               24,
@@ -612,11 +606,11 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
     final completed = await widget.controller.submitFinalHand(cards);
     if (!mounted || completed) return;
     setState(() => _submittedRevision = null);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(widget.controller.actionErrorMessage)),
-      );
+    MosiAlert.show(
+      context,
+      widget.controller.actionErrorMessage,
+      kind: MosiAlertKind.failed,
+    );
   }
 
   @override
@@ -662,7 +656,7 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
         : FinalCallCopy.selectCards;
     return Column(
       children: [
-        Text(
+        MosiText(
           FinalCallCopy.myScore,
           style: finalCallPopText(
             16,
@@ -678,7 +672,7 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
             scale: Tween<double>(begin: 1.4, end: 1).animate(animation),
             child: FadeTransition(opacity: animation, child: child),
           ),
-          child: Text(
+          child: MosiText(
             '$score',
             key: ValueKey(score),
             style: finalCallPopText(
@@ -691,16 +685,13 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
+        MosiFitText(
           hasSelection
               ? FinalCallCopy.combinationName(
                   combination,
                   finalCallCardColorLabel,
                 )
               : FinalCallCopy.selectFinalCombination,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: finalCallPopText(16, mosiTheme: MosiColorTheme.of(context)),
         ),
         if (isPreset && !submitted) ...[
@@ -711,7 +702,7 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
               color: lilac,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Text(
+            child: MosiText(
               FinalCallCopy.presetBest,
               style: finalCallPopText(
                 12,
@@ -736,7 +727,7 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
           height: 52,
           borderWidth: 4,
           shadowDepth: 5,
-          child: Text(
+          child: MosiText(
             label,
             style: finalCallPopText(
               22,

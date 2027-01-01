@@ -10,7 +10,7 @@
 
 ## 새 채팅의 첫 행동
 
-1. root `AGENTS.md`, [Engineering Contract](../engineering/ENGINEERING_CONTRACT.md),
+1. root `AGENTS.md`, [`AGENTS.md`](../../AGENTS.md),
    이 문서와 아래 실행 기록을 읽는다. 실제 구현/수정 시에는 repository의
    Mosigame Implement and Validate skill을 적용한다. 인계 확인만으로 FULL을 실행하지 않는다.
 2. 원래 checkout의 branch/HEAD·staged/unstaged/untracked 상태를 확인한다. 사용자 변경을

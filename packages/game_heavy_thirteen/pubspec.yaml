@@ -1,0 +1,19 @@
+name: game_heavy_thirteen
+description: 모시게임 무거운 13 게임 패키지입니다.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+environment:
+  sdk: ^3.12.2
+dependencies:
+  flutter:
+    sdk: flutter
+  game_kit: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  assets:
+    - assets/games/heavy_thirteen/images/
+    - assets/games/heavy_thirteen/sounds/

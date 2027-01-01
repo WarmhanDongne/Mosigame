@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
 import 'package:project00/platform/home/newgui/common/lobby_cover_art.dart';
@@ -7,6 +8,7 @@ import 'package:project00/platform/home/newgui/common/lobby_cover_motion.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/platform_ui_effects.dart';
 
 /// 시안의 정사각 표지입니다. 구체·대기 화면·결제 화면이 모두 이 표지를 씁니다.
 class LobbyGameCover extends StatelessWidget {
@@ -108,7 +110,7 @@ class LobbyGameCover extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: Text(
+                        child: MosiText(
                           game.owned ? PhoneStoreText.owned : game.price!,
                           style: LobbyProtoStyle.text(
                             m.px(15),
@@ -161,7 +163,8 @@ class LobbyCoverArtwork extends StatelessWidget {
         fit: StackFit.expand,
         children: <Widget>[
           art.image.image(fit: BoxFit.cover),
-          LobbyCoverMotion(asset: art.preview, phase: motion),
+          if (art.preview case final preview?)
+            LobbyCoverMotion(asset: preview, phase: motion),
         ],
       );
     }
@@ -203,10 +206,7 @@ class LobbyCoverHeading extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.center,
-          colors: <Color>[
-            Colors.black.withValues(alpha: .6),
-            Colors.transparent,
-          ],
+          colors: <Color>[PlatformUiEffects.coverScrim, Colors.transparent],
         ),
       ),
       child: title == null
@@ -215,7 +215,7 @@ class LobbyCoverHeading extends StatelessWidget {
               alignment: Alignment.topLeft,
               child: Padding(
                 padding: m.insets(left: 18, right: 18, top: 16),
-                child: Text(
+                child: MosiText(
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -229,7 +229,7 @@ class LobbyCoverHeading extends StatelessWidget {
                       ).copyWith(
                         shadows: <Shadow>[
                           Shadow(
-                            color: Colors.black.withValues(alpha: .5),
+                            color: PlatformUiEffects.coverTextShadow,
                             blurRadius: m.px(6),
                             offset: Offset(0, m.px(2)),
                           ),

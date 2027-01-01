@@ -13,6 +13,8 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/shared/animations/curve_intervals.dart';
 import 'package:game_kit/shared/widgets/game_card_face.dart';
 import 'package:game_kit/game_assets.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:game_kit/core/theme/game_shadow_colors.dart';
 
 // ============================================================
 
@@ -341,7 +343,7 @@ class _CardReceiveAnimationState extends State<CardReceiveAnimation>
                         horizontal: 16,
                         vertical: 7,
                       ),
-                      child: Text(
+                      child: MosiText(
                         '카드를 눌러 펼쳐 보세요'.localized,
                         maxLines: 1,
                         style: const TextStyle(
@@ -423,7 +425,7 @@ class _CardReceiveAnimationState extends State<CardReceiveAnimation>
                       radius: 8,
                       // 뒤집는 동안 떠 있는 만큼 그림자를 넓고 멀게 만듭니다.
                       shadow: BoxShadow(
-                        color: const Color(0x66000000),
+                        color: GameShadowColors.strong,
                         blurRadius: 7 + frame.flipLift * 8,
                         offset: Offset(0, 5 + frame.flipLift * 5),
                       ),

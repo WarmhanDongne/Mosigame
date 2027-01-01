@@ -1,3 +1,4 @@
+import {DAY_MS} from "../common/time.js";
 export const ONBOARDING_STATUSES = [
   "settingPassword",
   "settingProfile",
@@ -17,7 +18,7 @@ export const ONBOARDING_PROVIDERS = [
 export type OnboardingProvider = typeof ONBOARDING_PROVIDERS[number];
 
 export const ONBOARDING_SCHEMA_VERSION = 1;
-export const INCOMPLETE_ACCOUNT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const INCOMPLETE_ACCOUNT_TTL_MS = 7 * DAY_MS;
 
 /**
  * 회원가입 때 보여 주는 약관 묶음(이용약관·개인정보 처리방침)의 버전입니다.
@@ -64,13 +65,6 @@ export function parseSignupConsents(value: unknown):
     privacy: true,
   };
 }
-
-export type OnboardingDocument = {
-  uid: string;
-  status: OnboardingStatus;
-  provider: OnboardingProvider;
-  schemaVersion: number;
-};
 
 /**
  * Returns a supported onboarding status or undefined.

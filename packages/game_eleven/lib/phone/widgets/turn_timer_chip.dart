@@ -9,6 +9,7 @@
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
@@ -136,7 +137,7 @@ class _TimerFace extends StatelessWidget {
         color: warning ? ElevenRoomColors.white : ElevenRoomColors.clockWell,
         borderRadius: BorderRadius.circular(ElevenNoirRadius.timer),
       ),
-      child: Text(
+      child: MosiText(
         label,
         style: ElevenNoirText.number(
           22,

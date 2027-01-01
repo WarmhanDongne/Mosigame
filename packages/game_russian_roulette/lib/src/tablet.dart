@@ -12,8 +12,8 @@ import 'package:game_kit/recovery/widgets/game_recovery_layer.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown_face.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/shared/widgets/game_route_exit.dart';
-import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/game_background_music.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/sound/sound_effects.dart';
@@ -177,14 +177,15 @@ class _RussianRouletteTabletScreenState
     if (game.finished) {
       _resetRotationSound();
       if (previousPhase == 'firing') {
-        _playEffect(RussianRouletteSounds.gunshot);
+        _playEffect(RussianRouletteSounds.fire);
+        _playEffect(RussianRouletteSounds.hit);
       }
       if (game.winnerUid != null) {
         final delay = previousPhase == 'firing'
             ? const Duration(milliseconds: 900)
             : Duration.zero;
         _victoryTimer = Timer(delay, () {
-          if (mounted) _playEffect(RussianRouletteSounds.victory);
+          if (mounted) _playEffect(RussianRouletteSounds.win);
         });
       }
       return;
@@ -196,21 +197,23 @@ class _RussianRouletteTabletScreenState
         break;
       case 'outcome':
         _resetRotationSound();
-        _playEffect(RussianRouletteSounds.gunshot);
-        if (game.shotBlocked == true) {
-          _playEffect(RussianRouletteSounds.shieldImpact);
-        }
+        _playEffect(RussianRouletteSounds.fire);
+        _playEffect(
+          game.shotBlocked == true
+              ? RussianRouletteSounds.block
+              : RussianRouletteSounds.hit,
+        );
         break;
       default:
         _resetRotationSound();
         switch (game.phase) {
           case 'selecting':
-            _playEffect(AppSounds.turn);
+            _playEffect(RussianRouletteSounds.start);
           case 'revealing':
-            _playEffect(AppSounds.flip);
+            _playEffect(RussianRouletteSounds.lock);
           case 'firing':
-            _playEffect(AppSounds.cock);
-            _playEffect(AppSounds.heart);
+            _playEffect(RussianRouletteSounds.cock);
+            _playEffect(RussianRouletteSounds.heart);
         }
         break;
     }
@@ -243,7 +246,7 @@ class _RussianRouletteTabletScreenState
     );
     if (displayedStep > _rotationAudioStep) {
       _rotationAudioStep = displayedStep;
-      _playEffect(RussianRouletteSounds.revolverSpin);
+      _playEffect(RussianRouletteSounds.gunTurn);
     }
   }
 
@@ -573,21 +576,9 @@ class _RussianRouletteTabletScreenState
             Positioned.fill(child: _table(game, elapsed)),
             TabletGameMenuOverlay(
               visible: game.loaded && !game.finished,
-              roleIcon: Icon(
-                Icons.menu_book,
-                color: MosiColorTheme.of(
-                  context,
-                ).pick(MosiColorRole.surface, RouletteColors.cream),
-              ),
-              settingIcon: Icon(
-                Icons.settings,
-                color: MosiColorTheme.of(
-                  context,
-                ).pick(MosiColorRole.surface, RouletteColors.cream),
-              ),
-              roleDialogBuilder: (_) =>
+              rules: (_) =>
                   RussianRouletteTabletRuleSummary(provider: widget.provider),
-              settingDialogBuilder: (_) => TabletGameSettingsDialog(
+              settings: (_) => TabletGameSettingsDialog(
                 provider: widget.provider,
                 onRestartGame: () => unawaited(_restart()),
                 onEndGame: () => unawaited(_endAndExit(game)),
@@ -776,12 +767,9 @@ class _RussianRouletteTabletScreenState
     int winMs = 0,
     Widget? actions,
   }) {
-    final (banner, tone) = rouletteBanner(game);
     return RouletteShowStage(
       model: model,
       names: {for (final p in game.players.values) p.uid: p.nickname},
-      banner: banner,
-      bannerTone: tone,
       introMs: introMs,
       introLightStart: rouletteIntroLightStart,
       introLightStep: rouletteIntroLightStep(game.aliveCount),
@@ -792,56 +780,7 @@ class _RussianRouletteTabletScreenState
   }
 }
 
-//=======================새 무대 문구·승리==============================
-/// 지금 단계를 알리는 큰 문구와 색입니다.
-(String, RouletteBannerTone) rouletteBanner(RussianRouletteView game) {
-  String name(String? uid) => game.players[uid]?.nickname ?? '';
-  switch (game.phase) {
-    case 'selecting':
-      // 고르는 중인지는 자리 바닥이 어두워지는 것으로 보여 줍니다.
-      return ('', RouletteBannerTone.normal);
-    case 'revealing':
-      return (
-        rouletteText('선택 공개', 'Reveal', '公开选择', '公開選擇'),
-        RouletteBannerTone.normal,
-      );
-    case 'rotating':
-      final n = game.spinCount;
-      return (
-        n == 0
-            ? rouletteText('아무도 안 돌렸어요', 'Nobody spun', '没有人转动', '沒有人轉動')
-            : rouletteText('돌리기 $n명', '$n spun', '$n人转动', '$n人轉動'),
-        RouletteBannerTone.normal,
-      );
-    case 'firing':
-      return (
-        rouletteText('총구가 멈췄어요', 'The gun stopped', '枪口停下了', '槍口停下了'),
-        RouletteBannerTone.alarm,
-      );
-    case 'outcome':
-    case 'finished':
-      final blocked = game.shotBlocked == true;
-      final who = name(
-        blocked ? game.targetUid : game.eliminatedUid ?? game.targetUid,
-      );
-      return blocked
-          ? (
-              rouletteText(
-                '$who, 막았어요!',
-                '$who blocked it!',
-                '$who 挡住了！',
-                '$who 擋住了！',
-              ),
-              RouletteBannerTone.saved,
-            )
-          : (
-              rouletteText('$who, 탈락', '$who is out', '$who 淘汰', '$who 淘汰'),
-              RouletteBannerTone.hurt,
-            );
-  }
-  return ('', RouletteBannerTone.normal);
-}
-
+//=======================새 무대 승리==============================
 /// 승리 장면의 자리입니다. 우승자만 서 있고 나머지는 탈락한 모습입니다.
 RouletteStageModel rouletteShowWinnerModel(
   RussianRouletteView game,
@@ -925,7 +864,7 @@ class RouletteWinActions extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: border == null ? null : Border.all(color: border, width: 2),
       ),
-      child: Text(
+      child: MosiText(
         text,
         style: RouletteType.body(
           20,
@@ -1488,86 +1427,6 @@ List<(RoulettePlayerView, int?)> rouletteRanking(RussianRouletteView game) {
   return list;
 }
 
-RouletteStageModel rouletteWinnerModel(
-  RussianRouletteView game,
-  Duration elapsed, {
-  SeatLayoutMode? seatLayoutMode,
-  MosiColorTheme mosiTheme = MosiColorTheme.base,
-}) {
-  final players = game.orderedPlayers;
-  final count = players.length;
-  final winner = game.players[game.winnerUid];
-  final t = (elapsed.inMilliseconds / 500).clamp(0.0, 1.0);
-  return RouletteStageModel(
-    gunAim: 0,
-    showCylinder: false,
-    rays: true,
-    seats: [
-      for (var i = 0; i < count; i++)
-        RouletteSeatModel(
-          key: players[i].uid,
-          characterId: players[i].characterId,
-          theta: RouletteStageGeometry.seatAngle(
-            i,
-            count,
-            mode: seatLayoutMode,
-          ),
-          center: RouletteStageGeometry.seatCenter(
-            i,
-            count,
-            mode: seatLayoutMode,
-          ),
-          state: RouletteSeatState.rank,
-          rank: players[i].uid == game.winnerUid ? 1 : players[i].rank,
-        ),
-    ],
-    center: Transform.scale(
-      scale: .4 + .6 * Curves.easeOutBack.transform(t),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Transform.rotate(angle: math.pi, child: _WinnerTag()),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: mosiTheme.pick(
-                MosiColorRole.surface,
-                RouletteColors.cream,
-              ),
-              boxShadow: [
-                BoxShadow(color: Color(0xB3000000), offset: Offset(12, 12)),
-              ],
-            ),
-            child: RouletteProfile(characterId: winner?.characterId, size: 204),
-          ),
-          const SizedBox(height: 14),
-          _WinnerTag(),
-        ],
-      ),
-    ),
-  );
-}
-
-class _WinnerTag extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Container(
-    color: MosiColorTheme.of(
-      context,
-    ).pick(MosiColorRole.text, RouletteColors.ink),
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-    child: Text(
-      rouletteText('최후의 1인', 'LAST ONE STANDING', '最后一人', '最後一人'),
-      style: RouletteType.display(
-        34,
-        MosiColorTheme.of(
-          context,
-        ).pick(MosiColorRole.surface, RouletteColors.cream),
-      ),
-    ),
-  );
-}
-
 //=======================끝 화면==============================
 class RouletteEndBoard extends StatelessWidget {
   const RouletteEndBoard({
@@ -1653,7 +1512,7 @@ class RouletteEndBoard extends StatelessWidget {
                                   horizontal: 10,
                                   vertical: 2,
                                 ),
-                                child: Text(
+                                child: MosiText(
                                   winner == null
                                       ? rouletteText(
                                           '게임 종료',
@@ -1677,7 +1536,7 @@ class RouletteEndBoard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Text(
+                              MosiText(
                                 winner?.nickname ?? RouletteCopy.title,
                                 style: RouletteType.display(
                                   48,
@@ -1689,7 +1548,7 @@ class RouletteEndBoard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Text(
+                              MosiText(
                                 rouletteText(
                                   '총 ${game.round}턴 · ${game.players.length}명 참가',
                                   '${game.round} turns · ${game.players.length} players',
@@ -1757,7 +1616,7 @@ class RouletteEndBoard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      Text(
+                      MosiText(
                         rouletteText(
                           '다시 하기를 누르면 같은 사람들과 바로 새 판을 시작해요',
                           'Play again starts a new game with the same seats',
@@ -1846,7 +1705,7 @@ class _RankChip extends StatelessWidget {
                     width: 2,
                   ),
                 ),
-                child: Text(
+                child: MosiText(
                   rank?.toString() ?? '–',
                   style: RouletteType.number(
                     13,
@@ -1862,11 +1721,8 @@ class _RankChip extends StatelessWidget {
         const SizedBox(height: 6),
         SizedBox(
           width: 76,
-          child: Text(
+          child: MosiFitText(
             player.nickname,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
             style: RouletteType.body(
               12,
               win
@@ -1925,7 +1781,7 @@ class _BigButton extends StatelessWidget {
             children: [
               Icon(icon, color: foreground, size: 32),
               const SizedBox(width: 14),
-              Text(label, style: RouletteType.display(30, foreground)),
+              MosiText(label, style: RouletteType.display(30, foreground)),
             ],
           ),
         ),

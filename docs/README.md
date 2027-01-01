@@ -1,20 +1,21 @@
 # Mosigame 문서 지도
 
-AI는 루트 [`AGENTS.md`](../AGENTS.md) 하나에서 시작합니다. 모든 문서를 미리 읽지 않고
-작업에 필요한 활성 문서만 추가로 읽습니다.
+규칙은 루트 [`AGENTS.md`](../AGENTS.md) **한 곳**에만 있습니다. 구조, 하드코딩 금지, 화면, 서버, 검증 규칙을
+바꿀 때는 그 파일을 고치고 새 규칙 문서를 만들지 않습니다. 아래 문서는 절차와 배경이며, 모두 미리 읽지
+않고 작업에 필요한 것만 읽습니다.
+
+2027-01-01에 `ENGINEERING_CONTRACT`, `CODE_STRUCTURE_GUIDE`, `AI_UI_DESIGN_GUIDE`, `GAME_KIT_ADOPTION`을
+`AGENTS.md`로, `NEW_GAME_PROMPT`를 `NEW_GAME_GUIDE.md` 8절로 합쳤습니다. 원문은 git 기록에 있습니다.
 
 ## 활성 문서
 
 | 문서 | 역할 |
 | --- | --- |
 | [`CURRENT_PROJECT.md`](CURRENT_PROJECT.md) | 현재 버전, 게임 공개 계획, 패키지·Functions 기준 |
-| [`ENGINEERING_CONTRACT.md`](engineering/ENGINEERING_CONTRACT.md) | 완료 조건, 작업 트리 보호, 승인 경계 |
-| [`CODE_STRUCTURE_GUIDE.md`](engineering/CODE_STRUCTURE_GUIDE.md) | 새 파일을 어디에 어떤 이름으로 둘지 정한 코드 구조 기준 (새 파일·코드 이동 전 필수) |
-| [`AI_UI_DESIGN_GUIDE.md`](engineering/AI_UI_DESIGN_GUIDE.md) | AI·개발자가 새 UI를 재사용 구조와 테마 토큰에 맞춰 구현하는 규칙 |
 | [`ARCHITECTURE.md`](engineering/ARCHITECTURE.md) | 앱·게임·서버·데이터 책임과 패키지 구조 |
 | [`PROJECT_CLI.md`](engineering/PROJECT_CLI.md) | 검증 명령, 플랫폼 실행 경로, exit code |
 | [`CLOUD_FUNCTIONS.md`](engineering/CLOUD_FUNCTIONS.md) | 현재 Functions source inventory와 배포 경계. 함수별 목록은 [`cloud-functions.tsv`](engineering/cloud-functions.tsv) |
-| [`NEW_GAME_GUIDE.md`](engineering/NEW_GAME_GUIDE.md) | 새 게임의 패키지·서버·카탈로그·검증 순서 |
+| [`NEW_GAME_GUIDE.md`](engineering/NEW_GAME_GUIDE.md) | 새 게임의 패키지·서버·카탈로그·검증 순서와 기획 양식 |
 | [`GAME_RULEBOOK_GUIDE.md`](design/GAME_RULEBOOK_GUIDE.md) | 게임 안 룰북·조작 안내 디자인 규칙과 Claude용 프롬프트 |
 | [`DEVELOPMENT_GUIDE.md`](development/DEVELOPMENT_GUIDE.md) | 개발환경, TEST·local 실행, dependency 준비 |
 | [`TEST_AND_RELEASE_GUIDE.md`](operations/TEST_AND_RELEASE_GUIDE.md) | TEST 실기기 검증과 스토어·운영 배포 절차 |
@@ -36,7 +37,6 @@ AI는 루트 [`AGENTS.md`](../AGENTS.md) 하나에서 시작합니다. 모든 �
 
 ## 참고 자료
 
-- [`GAME_KIT_ADOPTION.md`](engineering/GAME_KIT_ADOPTION.md): 공용 게임 기반의 세부 채택 규칙
 - [`PACKAGE_MIGRATION.md`](engineering/PACKAGE_MIGRATION.md): 패키지 전환의 과거 결정과 현재 번들 정책 근거
 - [`NETWORK_SESSION_CONTRACT.md`](engineering/NETWORK_SESSION_CONTRACT.md): 인증·세션 상태 전이 변경 시 필요한 상세 계약
 - [`FIREBASE_MCP.md`](operations/FIREBASE_MCP.md): 승인된 production RTDB 단일 경로 읽기

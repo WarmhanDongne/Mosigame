@@ -4,9 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
+import 'package:game_kit/player_layouts/player_slot_positions.dart';
 import 'package:game_kit/player_layouts/player_layout_editor.dart';
 import 'package:game_kit/player_layouts/player_layout_model.dart';
+import 'package:project00/platform/home/newgui/common/game_start_gate.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
@@ -14,6 +17,7 @@ import 'package:project00/platform/home/newgui/common/lobby_sphere.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere_view.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_seat_parts.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_start_cover.dart';
+import 'package:project00/platform/home/newgui/tablet/parts/tablet_game_start_loading.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_controller.dart';
 import 'package:project00/platform/theme/lobby_cover_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
@@ -25,12 +29,23 @@ import 'package:project00/platform/theme/lobby_seat_tokens.dart';
 /// 표지와 빈 판이 같은 자리에서 이어집니다. 설정을 마치면 그 표지가 커져
 /// 화면을 덮고 게임으로 이어집니다. 끌기·맞바꾸기·저장은 편집기가 맡습니다.
 class LobbySeatSkin extends PlayerLayoutSkin {
-  const LobbySeatSkin({required this.game, this.waving});
+  const LobbySeatSkin({
+    required this.game,
+    this.waving,
+    this.sidesBuilder,
+    this.people,
+  });
 
   final LobbyGameView game;
 
   /// 휴대폰에서 '내 자리 보기'를 누른 사람들입니다. 그 캐릭터가 손을 듭니다.
   final ValueListenable<Set<String>>? waving;
+
+  /// 게임이 직접 정한 면 자리 좌표입니다.
+  final SeatingCardPositionsBuilder? sidesBuilder;
+
+  /// 시작을 기다리는 동안 누가 연결되어 있는지 알려 주는 방입니다.
+  final GameRoomContext? people;
 
   /// 고른 표지만 남기고 나머지는 빈 판이 된 구입니다(로비의 자리 배치 상태).
   static const LobbySphereMotion _motion = LobbySphereMotion(
@@ -127,13 +142,28 @@ class LobbySeatSkin extends PlayerLayoutSkin {
     required Size boardSize,
     required Size cardSize,
   }) {
-    final spread = LobbySeatSpec.spread(
-      positions.length,
-      sides: mode == SeatLayoutMode.sides,
-    );
     final middle = Offset(
       (1 - cardSize.width / boardSize.width) / 2,
       (1 - cardSize.height / boardSize.height) / 2,
+    );
+    if (positions.length == 6) {
+      // 게임판처럼 60°씩 정확히 나눕니다. 받은 좌표는 앉는 순서와 방향만 씁니다.
+      const step = math.pi / 6;
+      final radius = LobbySeatSpec.ringSix * _scale(boardSize);
+      return <Offset>[
+        for (final position in positions)
+          middle +
+              (Offset.fromDirection(
+                        ((position - middle).direction / step).round() * step,
+                        radius,
+                      ) -
+                      Offset(0, LobbySeatSpec.ringUp * _scale(boardSize)))
+                  .scale(1 / boardSize.width, 1 / boardSize.height),
+      ];
+    }
+    final spread = LobbySeatSpec.spread(
+      positions.length,
+      sides: mode == SeatLayoutMode.sides,
     );
     return <Offset>[
       for (final position in positions)
@@ -180,7 +210,8 @@ class LobbySeatSkin extends PlayerLayoutSkin {
       ),
       teamDot: team?.badge,
       scale: data.size.width / m.px(LobbySeatSpec.card.width),
-      selected: data.selected || waving,
+      selected: data.selected,
+      calling: waving,
       dragging: data.dragging,
     );
     final waving = this.waving;
@@ -199,8 +230,64 @@ class LobbySeatSkin extends PlayerLayoutSkin {
   Duration get startDuration => LobbyCoverSpec.grow;
 
   @override
-  Widget buildStart(BuildContext context, Animation<double> progress) =>
-      LobbyStartCover(game: game, progress: progress);
+  Widget buildStart(
+    BuildContext context,
+    Animation<double> progress,
+    PlayerLayoutModel layout,
+  ) => LobbyStartCover(
+    game: game,
+    progress: progress,
+    waiting: startLoading(layout, stage: GameStartStage.asking),
+  );
+
+  /// 이 자리 배치를 그대로 이어받는 시작 화면입니다.
+  Widget startLoading(
+    PlayerLayoutModel layout, {
+    required GameStartStage stage,
+    VoidCallback? onRetry,
+    VoidCallback? onLobby,
+  }) => TabletGameStartLoading(
+    game: game,
+    people: people,
+    stage: stage,
+    onRetry: onRetry,
+    onLobby: onLobby,
+    seats: (viewport, safe) => _startSeats(layout, viewport, safe),
+  );
+
+  /// 자리 배치 화면에서 캐릭터가 서 있던 곳입니다.
+  List<GameStartSeat> _startSeats(
+    PlayerLayoutModel layout,
+    Size viewport,
+    EdgeInsets safe,
+  ) {
+    final board = boardRect(viewport, safe);
+    final count = layout.players.length;
+    final card = cardSize(board.size, count);
+    final slots = seatSlotPositions(
+      playerCount: count,
+      mode: layout.seatLayoutMode ?? SeatLayoutMode.corners,
+      boardSize: board.size,
+      cardSize: card,
+      skin: this,
+      sidesBuilder: sidesBuilder,
+      teams: MosiSeatTheme.of(game.id).teams != null,
+    );
+    final middle = Offset(
+      card.width / 2,
+      card.height * LobbySeatSpec.characterCenter / LobbySeatSpec.card.height,
+    );
+    return [
+      for (final player in layout.players)
+        GameStartSeat(
+          player: player,
+          center:
+              board.topLeft +
+              slots[player.seatIndex].scale(board.width, board.height) +
+              middle,
+        ),
+    ];
+  }
 
   /// 팀은 이름표의 점 색으로만 알립니다. 자리 위에 팀 이름을 따로 쓰지 않습니다.
   @override

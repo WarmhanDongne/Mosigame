@@ -9,6 +9,7 @@
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -146,7 +147,7 @@ class _LiarsPokerTimeoutNoticeState extends State<LiarsPokerTimeoutNotice>
                           opacity: textOpacity,
                           child: Transform.scale(
                             scale: scale,
-                            child: Text(
+                            child: MosiText(
                               title,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
@@ -169,7 +170,7 @@ class _LiarsPokerTimeoutNoticeState extends State<LiarsPokerTimeoutNotice>
                           opacity: sub,
                           child: Transform.translate(
                             offset: Offset(0, -6 * (1 - sub)),
-                            child: Text(
+                            child: MosiText(
                               widget.kind.label,
                               textAlign: TextAlign.center,
                               style: const TextStyle(

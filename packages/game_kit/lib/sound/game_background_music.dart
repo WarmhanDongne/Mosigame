@@ -105,7 +105,7 @@ class GameBackgroundMusic with WidgetsBindingObserver {
             } else if (!_isPlaybackRequested) {
               // 재생이 완료되기 전 stop/fadeOut이 들어온 경우, 늦게 시작된
               // 네이티브 재생이 화면을 나간 뒤 남지 않도록 한 번 더 멈춥니다.
-              _run(sound.stopBgm(), '배경음악을 멈추지 못했습니다');
+              _run(sound.stopBgmIfCurrent(asset), '배경음악을 멈추지 못했습니다');
             }
           })
           .catchError((Object error) {
@@ -120,6 +120,9 @@ class GameBackgroundMusic with WidgetsBindingObserver {
   }
 
   /// 배경음악을 멈춥니다. 화면의 `dispose`에서 반드시 호출하세요.
+  ///
+  /// 게임 화면은 나가는 연출이 끝난 뒤에 정리됩니다. 그사이 로비가 자기 곡을 이미
+  /// 틀었으므로, 내가 튼 곡일 때만 멈춥니다.
   void stop() {
     restorePlaybackVolume();
     if (!_isPlaybackRequested && !_isPlaying) return;
@@ -127,9 +130,11 @@ class GameBackgroundMusic with WidgetsBindingObserver {
     _isPlaybackRequested = false;
     _isPlaying = false;
     _pausedForLifecycle = false;
+    final asset = _asset;
     _asset = null;
     _operationGeneration += 1;
-    _run(_sound?.stopBgm(), '배경음악을 멈추지 못했습니다');
+    if (asset == null) return;
+    _run(_sound?.stopBgmIfCurrent(asset), '배경음악을 멈추지 못했습니다');
   }
 
   /// 사용자 설정을 유지한 채 현재 BGM 재생 크기에 임시 배율을 적용합니다.
@@ -177,8 +182,11 @@ class GameBackgroundMusic with WidgetsBindingObserver {
     _isPlaybackRequested = false;
     _isPlaying = false;
     _pausedForLifecycle = false;
+    final asset = _asset;
     _asset = null;
     _operationGeneration += 1;
+    // 다른 화면의 곡으로 이미 바뀌었으면 그 곡을 줄이지 않습니다.
+    if (asset == null || _sound?.isCurrentBgm(asset) == false) return;
     _run(_sound?.fadeOutBgm(duration: duration), '배경음악을 서서히 줄이지 못했습니다');
   }
 

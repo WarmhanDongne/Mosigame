@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/player_layouts/player_layout_editor.dart';
 import 'package:game_kit/player_layouts/player_layout_model.dart';
+import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_seat_parts.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_seat_skin.dart';
@@ -86,6 +89,35 @@ void main() {
     ];
     for (var i = 0; i < 4; i++) {
       expect((cardCenter(tester, 'p$i') - sides[i]).distance, lessThan(4));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('여섯 명은 게임판처럼 같은 거리·60° 간격으로 둘러앉는다', (tester) async {
+    for (final size in const [Size(1194, 834), Size(1024, 768)]) {
+      await pump(tester, count: 6, size: size);
+      for (final (mode, start) in const [('corner', -90), ('side', -60)]) {
+        await tester.tap(find.byKey(Key('seat-layout-mode-$mode')));
+        await settle(tester);
+        final at = [for (var i = 0; i < 6; i++) cardCenter(tester, 'p$i')];
+        final middle = at.reduce((a, b) => a + b) / 6;
+        final first = (at.first - middle).distance;
+        for (var i = 0; i < 6; i++) {
+          final from = at[i] - middle;
+          expect(from.distance, closeTo(first, .5), reason: '$size $mode $i');
+          final want = (start + 60 * i) * math.pi / 180;
+          final off = (from.direction - want + math.pi) % (math.pi * 2);
+          expect(off, closeTo(math.pi, .01), reason: '$size $mode $i');
+          expect(
+            tester
+                .getRect(find.byKey(ValueKey('p$i')))
+                .overlaps(tester.getRect(find.byType(LobbyGameCover).first)),
+            isFalse,
+            reason: '$size $mode $i가 표지에 닿습니다.',
+          );
+        }
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
     }
     expect(tester.takeException(), isNull);
   });

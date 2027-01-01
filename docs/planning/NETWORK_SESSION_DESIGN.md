@@ -26,7 +26,7 @@
 
 | 분류 | 확인 내용 | 근거 |
 | --- | --- | --- |
-| 기존 계약 | 게임 규칙·중요 상태 전이·비공개 정보 이동은 서버 권위. 클라이언트는 요청·구독·화면을 담당 | [Engineering Contract](../engineering/ENGINEERING_CONTRACT.md), [Architecture](../engineering/ARCHITECTURE.md) |
+| 기존 계약 | 게임 규칙·중요 상태 전이·비공개 정보 이동은 서버 권위. 클라이언트는 요청·구독·화면을 담당 | [`AGENTS.md`](../../AGENTS.md), [Architecture](../engineering/ARCHITECTURE.md) |
 | 기존 계약 | 재시도 가능한 게임 command는 동일 commandId를 유지하고 서버가 중복 적용을 막음 | Architecture의 Data and compatibility boundaries |
 | 기존 구현 | 서버 중단 시 deadline을 비우고 남은 시간을 저장. 참가자 중단과 controller pause가 겹치면 남은 원인에 시간을 넘김 | [state.ts](../../functions/src/game-interruption/state.ts)의 beginGameInterruption, restoreTurnDeadline |
 | 코드로 확인한 결함 | 다른 참가자의 중단이 있으면 추가 참가자의 중단을 기록하지 않음. 첫 참가자 복귀 때 나머지 참가자를 재검사하지 않는 경로 | state.ts의 단일 public.interruption과 reconcileGamePlayerConnection |

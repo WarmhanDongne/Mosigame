@@ -13,9 +13,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/tablet/show/show_tokens.dart';
+import 'package:game_kit/characters/character_mood.dart';
 import 'package:game_kit/characters/character_top_art.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/phone/widgets/show_header.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/tablet/settled_picture.dart';
@@ -29,6 +31,7 @@ class FinalCallShowSeat {
     this.flips = const [],
     this.open = 0,
     this.score,
+    this.shine = false,
     this.lost = false,
     this.lives,
     this.popping = 0,
@@ -46,6 +49,9 @@ class FinalCallShowSeat {
   /// 손패가 가운데 쪽으로 커지며 펼쳐진 정도입니다.
   final double open;
   final int? score;
+
+  /// 점수 없이도 점수가 된 카드를 빛낼지입니다(포카드).
+  final bool shine;
   final bool lost;
 
   /// 남은 하트입니다. null이면 [player]의 값입니다.
@@ -118,9 +124,13 @@ enum FinalCallBannerTone { plain, last, alarm }
 /// 자리의 위치와 방향입니다. [out]은 가운데에서 바깥을 향합니다.
 @immutable
 class FinalCallShowPlace {
-  const FinalCallShowPlace(this.at, this.out);
+  const FinalCallShowPlace(this.at, this.out, {this.even = false});
   final Offset at;
   final Offset out;
+
+  /// 가운데 원 둘레에 같은 간격으로 앉은 자리입니다(다섯 명부터). 모든 자리가 같은
+  /// 크기이고, 풍선은 앉은 사람의 오른쪽, 점수는 왼쪽에 뜹니다.
+  final bool even;
 
   /// 앉은 사람이 보는 오른쪽입니다.
   Offset get right => Offset(out.dy, -out.dx);
@@ -131,20 +141,70 @@ class FinalCallShowPlace {
   /// 맞은편 사람들이 똑바로 읽는 각도입니다. 이름·점수·풍선에 씁니다.
   double get facing => turn + math.pi;
 
+  /// 위아래에 앉은 자리, 왼쪽·오른쪽 자리, 모서리 자리입니다. 화면 높이가 좁은
+  /// 쪽일수록 캐릭터와 풍선을 작게, 가깝게 둡니다.
+  bool get sideways => even || out.dy.abs() > .9;
+  bool get _flank => !even && out.dx.abs() > .9;
+  double get bodyScale =>
+      (even
+          ? .8
+          : sideways
+          ? .72
+          : _flank
+          ? .82
+          : .84) /
+      .94;
+
+  /// 크게 펼친 카드의 배율입니다. 이웃한 자리의 카드와 닿는 곳에서는 줄입니다.
+  double get openShrink =>
+      even || !sideways && !_flank ? FinalCallShowSpec.openTight : 1;
+  double get balloonReach => sideways
+      ? 1.95
+      : _flank
+      ? 2.1
+      : 2.42;
+  double get balloonScale => sideways ? .66 : .8;
+
+  /// 풍선이 떠 있는 방향입니다. 위아래 자리는 머리 옆, 모서리 자리는 화면 옆쪽으로
+  /// 기울인 바깥, 양옆 자리는 바깥입니다.
+  Offset get _lift {
+    if (_flank) return out;
+    final by = sideways
+        ? FinalCallShowSpec.balloonSide
+        : FinalCallShowSpec.balloonCorner * (out.dx * out.dy).sign;
+    return out * math.cos(by) + right * math.sin(by);
+  }
+
+  /// 풍선 방향으로 [far], 그 옆으로 [side]만큼 떨어진 곳입니다.
+  Offset balloon(double far, double side) {
+    final lift = _lift;
+    return at +
+        (lift * far + Offset(lift.dy, -lift.dx) * side) *
+            FinalCallShowSpec.unit;
+  }
+
   Offset plus(double toOut, double toRight) =>
       at + (out * toOut + right * toRight) * FinalCallShowSpec.unit;
 }
 
 class FinalCallShowLayout {
   FinalCallShowLayout(Size size, this.count, this.mode)
-    : width = size.width / size.height * FinalCallShowSpec.height;
+    : width = math.max(
+        size.width / size.height * FinalCallShowSpec.height,
+        FinalCallShowSpec.minWidth,
+      ),
+      height = math.max(
+        FinalCallShowSpec.height,
+        FinalCallShowSpec.minWidth * size.height / size.width,
+      );
 
   final double width;
+  final double height;
   final int count;
   final SeatLayoutMode mode;
 
   static const _u = FinalCallShowSpec.unit;
-  Offset get center => Offset(width / 2, FinalCallShowSpec.height / 2);
+  Offset get center => Offset(width / 2, height / 2);
   double get _wide => (width / FinalCallShowSpec.width).clamp(.8, 1.25);
 
   /// 여섯 명이면 자리끼리 겹치지 않게 줄입니다.
@@ -152,6 +212,19 @@ class FinalCallShowLayout {
 
   FinalCallShowPlace place(Offset normalized) {
     final v = (normalized - const Offset(.5, .5)) / .34;
+    if (count > 4) {
+      // 여섯 명은 60°씩 정확히 나눕니다. 자리 배치 화면의 좌표는 순서와 방향만 씁니다.
+      const step = math.pi / 6;
+      final angle = count == 6
+          ? (v.direction / step).round() * step
+          : v.direction;
+      final out = Offset.fromDirection(angle);
+      return FinalCallShowPlace(
+        center + out * (FinalCallShowSpec.ringEven * _u),
+        out,
+        even: true,
+      );
+    }
     final corner = v.dx.abs() > .6 && v.dy.abs() > .6;
     if (corner) {
       return FinalCallShowPlace(
@@ -230,6 +303,11 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
   late final _shout = _Change<String?>(null);
   late final _pending = _Change<String?>(null);
   late final _discard = _Change<int?>(widget.model.discard?.version);
+  final _moods = CharacterMoods();
+
+  /// 자리마다 탈락한 시각(초)입니다. 그때부터 옆으로 쓰러집니다.
+  final _outAt = <String, double>{};
+  final _hurt = <String>{};
   double _winAt = -99;
 
   @override
@@ -265,6 +343,57 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
     _put(_discard, m.discard?.version);
     if (m.winners != null && _winAt < 0) _winAt = _clock.value;
     if (m.winners == null) _winAt = -99;
+    _feel(first: first);
+  }
+
+  /// 차례·CALL·하트를 잃은 순간에 맞춰 표정을 정합니다.
+  void _feel({required bool first}) {
+    final m = widget.model;
+    final now = _clock.value;
+    final keys = [for (final s in m.seats) s.player.uid];
+    for (final s in m.seats) {
+      final uid = s.player.uid;
+      if (s.out) {
+        _outAt.putIfAbsent(uid, () => first ? -99 : now);
+      } else {
+        _outAt.remove(uid);
+      }
+      if (s.popping <= 0) {
+        _hurt.remove(uid);
+      } else if (_hurt.add(uid)) {
+        _moods.react(uid, CharacterMood.cry, now, seconds: 2.8);
+        for (final other in m.seats) {
+          if (other.player.team == s.player.team) continue;
+          _moods.react(
+            other.player.uid,
+            CharacterMood.tease,
+            now,
+            seconds: 2.4,
+          );
+        }
+      }
+    }
+    if (first) return;
+    final turn = _turn.value;
+    if (_turn.at == now && turn != null) {
+      _moods.react(turn, CharacterMood.think, now, seconds: 2.6);
+    }
+    final caller = m.callerUid;
+    if (_shout.at == now && _shout.value != null) {
+      _moods.reactAll(keys, CharacterMood.wow, now, seconds: 2.2);
+      if (caller != null) {
+        _moods.react(caller, CharacterMood.star, now, seconds: 2.4);
+      }
+    }
+    final thrower = m.discard?.playerUid;
+    if (_discard.at == now && thrower != null) {
+      _moods.react(
+        thrower,
+        (m.discard!.version).isEven ? CharacterMood.smug : CharacterMood.happy,
+        now,
+        seconds: 1.8,
+      );
+    }
   }
 
   @override
@@ -305,7 +434,7 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
         child: FittedBox(
           child: SizedBox(
             width: layout.width,
-            height: FinalCallShowSpec.height,
+            height: layout.height,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -320,9 +449,7 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
                         this,
                         _repaint,
                         still,
-                        constraints.maxHeight /
-                            FinalCallShowSpec.height *
-                            density,
+                        constraints.maxHeight / layout.height * density,
                       ),
                     ),
                   ),
@@ -353,8 +480,9 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
     FinalCallShowModel m,
     Map<String, FinalCallShowPlace> places,
   ) {
+    // 위쪽 가운데에 자리가 있으면 왼쪽 위 빈 곳에 모읍니다. 오른쪽 위는 버튼 자리입니다.
     final free = places.values.every(
-      (p) => (p.at.dx - _midX(places)).abs() > 120 || p.out.dy >= 0,
+      (p) => !p.even && (p.at.dx - _midX(places)).abs() > 120 || p.out.dy >= 0,
     );
     final (Color back, Color fore) = switch (m.bannerTone) {
       FinalCallBannerTone.plain => (Colors.white, FinalCallColors.ink),
@@ -380,15 +508,18 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
       ),
       if (m.banner.isNotEmpty)
         Positioned(
-          left: free ? 0 : null,
-          right: free ? 0 : 26,
-          top: free ? 78 : 22,
-          child: Center(
+          left: free ? 0 : 26,
+          right: free ? 0 : null,
+          top: free ? 78 : 84,
+          width: free ? null : FinalCallShowSpec.bannerSide,
+          child: Align(
+            alignment: free ? Alignment.center : Alignment.topLeft,
             child: FinalCallShowTag(
               text: m.banner,
-              size: 27,
+              size: free ? 27 : 22,
               back: back,
               fore: fore,
+              maxLines: free ? 1 : 4,
             ),
           ),
         ),
@@ -567,6 +698,7 @@ class FinalCallShowTag extends StatelessWidget {
     this.back = Colors.white,
     this.fore = FinalCallColors.ink,
     this.drop = 5,
+    this.maxLines = 1,
   });
 
   final String text;
@@ -574,6 +706,7 @@ class FinalCallShowTag extends StatelessWidget {
   final Color back;
   final Color fore;
   final double drop;
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -587,9 +720,9 @@ class FinalCallShowTag extends StatelessWidget {
           BoxShadow(color: FinalCallColors.ink, offset: Offset(0, drop)),
       ],
     ),
-    child: Text(
+    child: MosiText(
       text,
-      maxLines: 1,
+      maxLines: maxLines,
       style: MosiFonts.sans(
         size: size,
         weight: FontWeight.w900,
@@ -640,11 +773,13 @@ class FinalCallShowOutlined extends StatelessWidget {
           ExcludeSemantics(
             child: Transform.translate(
               offset: Offset(0, drop),
-              child: Text(text, maxLines: 1, style: style(line)),
+              child: MosiText(text, maxLines: 1, style: style(line)),
             ),
           ),
-        ExcludeSemantics(child: Text(text, maxLines: 1, style: style(line))),
-        Text(text, maxLines: 1, style: style(null)),
+        ExcludeSemantics(
+          child: MosiText(text, maxLines: 1, style: style(line)),
+        ),
+        MosiText(text, maxLines: 1, style: style(null)),
       ],
     );
   }
@@ -698,7 +833,7 @@ class _FinalCallShowButtonState extends State<FinalCallShowButton> {
             ),
           ],
         ),
-        child: Text(
+        child: MosiText(
           widget.text,
           style: MosiFonts.sans(
             size: 21,
@@ -901,13 +1036,6 @@ class _ShowPainter extends CustomPainter {
         ..close();
     }
     canvas.drawPath(path, ray);
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 11
-      ..color = FinalCallShowColors.floorRing;
-    canvas
-      ..drawCircle(c, 8.47 * _u, ring)
-      ..drawCircle(c, 10.34 * _u, ring);
   }
 
   void _table(Canvas canvas) {
@@ -1034,17 +1162,33 @@ class _ShowPainter extends CustomPainter {
   }
 
   //=======================가운데==============================
+  /// CALL 버튼과 양옆 카드는 한 덩어리로, 지금 차례인 사람 쪽에서 읽히게 돕니다.
+  double get _middle {
+    final target = places[state._turn.value]?.turn ?? 0;
+    final before = places[state._turn.before]?.turn ?? target;
+    var gap = (target - before) % (math.pi * 2);
+    if (gap > math.pi) gap -= math.pi * 2;
+    return before +
+        gap *
+            Curves.easeInOut.transform(
+              _since(state._turn.at, FinalCallShowSpec.centerTurnMs),
+            );
+  }
+
   Offset get _deck =>
-      layout.center + const Offset(FinalCallShowSpec.deckX * _u, 0);
+      layout.center +
+      Offset.fromDirection(_middle, FinalCallShowSpec.deckX * _u);
   Offset get _public =>
-      layout.center + const Offset(FinalCallShowSpec.publicX * _u, 0);
+      layout.center +
+      Offset.fromDirection(_middle, FinalCallShowSpec.publicX * _u);
 
   void _center(Canvas canvas) {
     final c = layout.center;
+    final turn = _middle;
     if (m.deckCount > 0 || m.dealing != null) {
       final layers = (m.deckCount / 9).ceil().clamp(1, 4);
       for (var i = layers - 1; i >= 0; i--) {
-        _card(canvas, _deck + Offset(-i * 1.5, i * 3.0), 0, .98, null);
+        _card(canvas, _deck + Offset(-i * 1.5, i * 3.0), turn, .98, null);
       }
     }
     final event = m.discard;
@@ -1055,15 +1199,8 @@ class _ShowPainter extends CustomPainter {
     final taken = m.pendingUid != null && m.pendingSource == 'discard';
     final under = landing && event.drawSource == 'discard';
     if (top != null && !taken && !under && m.dealing == null) {
-      _card(canvas, _public, 0, .98, top);
+      _card(canvas, _public, turn, .98, top);
     }
-    // CALL 버저는 지금 차례인 사람 쪽에서 읽히게 돕니다.
-    final target = places[state._turn.value]?.turn ?? 0;
-    final before = places[state._turn.before]?.turn ?? target;
-    var gap = (target - before) % (math.pi * 2);
-    if (gap > math.pi) gap -= math.pi * 2;
-    final turn =
-        before + gap * Curves.easeInOut.transform(_since(state._turn.at, 420));
     final age = now - state._shout.at;
     final press = state._shout.value == null || age < 0
         ? 0.0
@@ -1253,13 +1390,12 @@ class _ShowPainter extends CustomPainter {
     canvas.restore();
   }
 
-  double _reach(FinalCallShowPlace p) => p.out.dy.abs() > .5 ? 1.24 : 1.55;
-  double _openReach(FinalCallShowPlace p) => p.out.dy.abs() > .5 ? 1.62 : 2.3;
-
   Offset _slot(FinalCallShowPlace p, int k, int n, double open) {
     final s = layout.seatScale;
-    final gap = .56 + (.93 - .56) * open;
-    final reach = _reach(p) + (_openReach(p) - _reach(p)) * open;
+    final gap = .56 + (.93 * p.openShrink - .56) * open;
+    final reach =
+        FinalCallShowSpec.handIn +
+        (FinalCallShowSpec.openIn - FinalCallShowSpec.handIn) * open;
     return p.plus(-reach * s, -((k - (n - 1) / 2) * gap) * s * -1);
   }
 
@@ -1278,7 +1414,9 @@ class _ShowPainter extends CustomPainter {
         : finalCallBestCombination(s.cards).cardIds;
     final scale =
         _handScale +
-        (FinalCallShowSpec.openScale * layout.seatScale - _handScale) * s.open;
+        (FinalCallShowSpec.openScale * p.openShrink * layout.seatScale -
+                _handScale) *
+            s.open;
     if (_shaking) {
       _handCards(canvas, s, p, n, scale, winning);
       return;
@@ -1306,7 +1444,7 @@ class _ShowPainter extends CustomPainter {
         p.out,
         scale,
         s.open,
-        s.score != null,
+        s.score != null || s.shine,
         n,
         for (final card in s.cards) ...[card.id, card.color, card.value],
         ...s.flips,
@@ -1334,11 +1472,21 @@ class _ShowPainter extends CustomPainter {
         scale,
         card,
         flip: flip,
-        glow: s.score != null && card != null && winning.contains(card.id)
+        glow:
+            (s.score != null || s.shine) &&
+                card != null &&
+                winning.contains(card.id)
             ? 1
             : 0,
       );
     }
+  }
+
+  /// 두 각도 사이를 가까운 쪽으로 돕니다.
+  static double _between(double from, double to, double t) {
+    var gap = (to - from) % (math.pi * 2);
+    if (gap > math.pi) gap -= math.pi * 2;
+    return from + gap * t;
   }
 
   void _deal(Canvas canvas, double progress) {
@@ -1357,7 +1505,7 @@ class _ShowPainter extends CustomPainter {
       _card(
         canvas,
         Offset.lerp(_deck, _slot(p, i ~/ alive.length, 4, 0), e)!,
-        p.turn * e,
+        _between(_middle, p.turn, e),
         .98 + (_handScale - .98) * e,
         null,
         lift: 4 * e * (1 - e),
@@ -1374,11 +1522,11 @@ class _ShowPainter extends CustomPainter {
         _since(state._pending.at, FinalCallShowTiming.cardMs),
       );
       final fromPublic = m.pendingSource == 'discard';
-      final to = p.plus(-_reach(p) * layout.seatScale - 1.0, 0);
+      final to = p.plus(-FinalCallShowSpec.handIn * layout.seatScale - 1.0, 0);
       _card(
         canvas,
         Offset.lerp(fromPublic ? _public : _deck, to, e)!,
-        p.turn * e,
+        _between(_middle, p.turn, e),
         .98 + (.72 * layout.seatScale - .98) * e,
         fromPublic ? m.publicCard : null,
         lift: 4 * e * (1 - e),
@@ -1392,8 +1540,12 @@ class _ShowPainter extends CustomPainter {
     final e = Curves.easeInOut.transform(q);
     _card(
       canvas,
-      Offset.lerp(who.plus(-_reach(who) * layout.seatScale, 0), _public, e)!,
-      who.turn * (1 - e),
+      Offset.lerp(
+        who.plus(-FinalCallShowSpec.handIn * layout.seatScale, 0),
+        _public,
+        e,
+      )!,
+      _between(who.turn, _middle, e),
       _handScale + (.98 - _handScale) * e,
       event.card,
       flip: e,
@@ -1451,11 +1603,10 @@ class _ShowPainter extends CustomPainter {
   }
 
   void _character(Canvas canvas, FinalCallShowSeat s) {
-    if (s.out) return;
     final p = places[s.player.uid]!;
     final lit = _lit(s);
     if (lit <= 0) return;
-    final k = layout.seatScale * _u;
+    final k = layout.seatScale * _u * p.bodyScale;
     final seed = _phase(s.player.uid);
     final dir = p.out.direction;
     final turn = m.turnUid == s.player.uid;
@@ -1463,15 +1614,21 @@ class _ShowPainter extends CustomPainter {
         s.called &&
         state._shout.value != null &&
         now - state._shout.at < FinalCallShowTiming.callMs / 1000;
-    final hop = turn || caller
+    final fallen = s.out ? _fallen(s) : 0.0;
+    final hop = s.out
+        ? 0.0
+        : turn || caller
         ? math.max(0.0, math.sin(t * 5.2)).toDouble()
         : lit < 1
         ? math.sin(lit * math.pi)
-        : 0.0;
+        : _introHop(s);
     final sad = s.popping > 0
         ? math.sin(math.min(1, s.popping * 1.2) * math.pi)
         : 0.0;
-    var foot = p.plus(-.85 * layout.seatScale + hop * .16, 0);
+    var foot = p.plus(
+      -FinalCallShowSpec.footIn * layout.seatScale + hop * .16,
+      0,
+    );
     // CALL을 외친 사람은 가운데 버저로 뛰어가 누르고 돌아옵니다.
     if (caller) {
       final q = (now - state._shout.at) / (FinalCallShowTiming.callMs / 1000);
@@ -1490,17 +1647,52 @@ class _ShowPainter extends CustomPainter {
       )
       ..restore();
     final cycle = 2.6 + seed % 1.7;
+    final mood = s.out
+        ? CharacterMood.dizzy
+        : still
+        ? null
+        : state._moods.moodOf(s.player.uid, now);
     CharacterTopArt.instance.paint(
       canvas,
       characterId: s.player.characterId,
       foot: foot,
       unit: k,
       up: dir,
-      lean: math.sin(t * 1.7 + seed) * (turn ? .07 : .035),
+      lean: s.out
+          ? fallen * 1.45 * (m.seats.indexOf(s).isEven ? -1 : 1)
+          : math.sin(t * 1.7 + seed) * (turn ? .07 : .035) +
+                math.sin(t * 46) * (mood?.shake ?? 0),
       stretch: hop * .06 - sad * .2 + math.sin(t * 2.4 + seed) * .012,
       scale: Curves.easeOutBack.transform(lit),
       blink: sad > .2 || (t + seed) % cycle < .13,
+      mood: mood,
     );
+  }
+
+  /// 옆으로 쓰러지는 정도입니다. 바닥에 닿은 뒤 두 번 작게 튑니다.
+  double _fallen(FinalCallShowSeat s) {
+    final p = _since(
+      state._outAt[s.player.uid] ?? -99,
+      FinalCallShowTiming.fallMs,
+    );
+    if (p < .5) return 4 * p * p;
+    if (p < .75) return 1 - .14 * math.sin((p - .5) * 4 * math.pi);
+    return 1 - .05 * math.sin((p - .75) * 4 * math.pi);
+  }
+
+  /// 시작 장면에서 조명이 다 켜질 때와 풍선이 떠오를 때 한 번씩 뜁니다.
+  double _introHop(FinalCallShowSeat s) {
+    final ms = m.introMs;
+    if (ms == null || still) return 0;
+    final order = m.seats.indexOf(s) * 45;
+    for (final at in const [
+      FinalCallShowTiming.blazeAt,
+      FinalCallShowTiming.liftAt,
+    ]) {
+      final q = (ms - at - order) / 420;
+      if (q > 0 && q < 1) return math.sin(q * math.pi);
+    }
+    return 0;
   }
 
   static final Path _heart = Path()
@@ -1522,50 +1714,71 @@ class _ShowPainter extends CustomPainter {
     final lives = s.lives ?? s.player.lives;
     final seed = _phase(s.player.uid);
     final color = FinalCallShowColors.heart(s.player.team);
-    final knot = p.plus(.5 * k, .5 * k);
+    final gap = p.sideways ? .62 : .7;
+    final reach = p.balloonReach;
+    final knot = p.balloon((reach - .9) * k, 0);
+    final intro = m.introMs;
+    if (intro != null && intro < FinalCallShowTiming.blazeAt) return;
     for (var i = 0; i < 3; i++) {
       final last = i == lives - 1;
       final popped = s.popping > 0 && i >= lives - _popCount(s) && i < lives;
       if (i >= lives) continue;
-      final sway = math.sin(t * 1.6 + seed + i * 1.3) * .08;
-      final at = p.plus(
-        (.55 + (i == 1 ? .34 : 0) + sway) * k,
-        (1.62 + i * .72) * k,
-      );
+      final (:fat, :wobble, :rise) = _inflated(s, i);
+      final side = i - 1;
+      final sway = math.sin(t * 1.6 + seed + i * 1.3) * .08 * rise;
+      // 바람이 빠졌을 때는 발밑 바닥에, 다 부풀면 머리 위에 나란히 뜹니다.
+      final settle = Curves.easeInOut.transform(rise.clamp(0.0, 1.0));
+      final at = Offset.lerp(
+        p.balloon((reach - .15) * k, side * gap * 1.5 * k),
+        p.balloon((reach + (i == 1 ? .1 : 0) + sway * .5) * k, side * gap * k),
+        settle,
+      )!;
       final pop = popped ? ((s.popping - .22) / .5).clamp(0.0, 1.0) : 0.0;
       final swell = popped && s.popping < .22
           ? 1 + s.popping * 1.3 + math.sin(t * 40) * .04
           : 1.0;
       if (pop <= 0) {
-        canvas.drawPath(
-          Path()
-            ..moveTo(knot.dx, knot.dy)
-            ..quadraticBezierTo(
-              (knot.dx + at.dx) / 2 + 6,
-              (knot.dy + at.dy) / 2 + 9,
-              at.dx,
-              at.dy,
-            ),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.4
-            ..color = FinalCallShowColors.string,
-        );
-        final r = .36 * _u * k * swell * lit;
+        if (rise > .9) {
+          canvas.drawPath(
+            Path()
+              ..moveTo(knot.dx, knot.dy)
+              ..quadraticBezierTo(
+                (knot.dx + at.dx) / 2 + 6,
+                (knot.dy + at.dy) / 2 + 9,
+                at.dx,
+                at.dy,
+              ),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2.4
+              ..color = FinalCallShowColors.string,
+          );
+        }
+        final r = .36 * _u * k * p.balloonScale * swell * lit;
+        final wide = .42 + .58 * fat + wobble * .12;
+        final long = .95 + .05 * fat + wobble * .08;
+        final lay =
+            (side * 1.25 + (m.seats.indexOf(s).isOdd ? .6 : -.7)) *
+            (1 - settle);
         void heart(Offset c, double q, Color fill) => canvas
           ..save()
           ..translate(c.dx, c.dy)
-          ..rotate(p.facing + sway)
-          ..scale(r * q)
+          ..rotate(p.facing + sway + lay)
+          ..scale(r * q * wide, r * q * long)
           ..drawPath(_heart, Paint()..color = fill)
           ..restore();
-        heart(at + const Offset(12, 14), 1, FinalCallShowColors.shade);
+        heart(
+          at + const Offset(12, 14) * (.2 + .8 * rise.clamp(0.0, 1.2)),
+          1,
+          FinalCallShowColors.shade,
+        );
         heart(at, 1.1, Color.lerp(color, FinalCallColors.ink, .35)!);
         heart(at, 1, color);
         canvas
           ..save()
           ..translate(at.dx, at.dy)
-          ..rotate(p.facing)
+          ..rotate(p.facing + lay)
+          ..scale(wide, long)
           ..drawOval(
             Rect.fromCenter(
               center: Offset(-r * .42, -r * .5),
@@ -1579,6 +1792,32 @@ class _ShowPainter extends CustomPainter {
         _shards(canvas, at, color, pop, i + (last ? 7 : 0));
       }
     }
+  }
+
+  /// 시작 장면에서 풍선이 부푼 정도입니다. 세 번에 나눠 바람이 들어가고(fat),
+  /// 넣을 때마다 출렁이며(wobble), 절반쯤 찼을 때부터 떠오릅니다(rise).
+  ({double fat, double wobble, double rise}) _inflated(
+    FinalCallShowSeat s,
+    int index,
+  ) {
+    final ms = m.introMs;
+    if (ms == null || still) return (fat: 1, wobble: 0, rise: 1);
+    final p =
+        ((ms -
+                    FinalCallShowTiming.inflateAt -
+                    m.seats.indexOf(s) * 50 -
+                    index * 70) /
+                FinalCallShowTiming.inflateMs)
+            .clamp(0.0, 1.0);
+    if (p >= 1) return (fat: 1, wobble: 0, rise: 1);
+    final puff = math.min(2, (p * 3).floor());
+    final u = ((p * 3 - puff) / .55).clamp(0.0, 1.0);
+    final up = Curves.easeInOut.transform(((p - .42) / .58).clamp(0.0, 1.0));
+    return (
+      fat: (puff + Curves.easeInOut.transform(u)) / 3,
+      wobble: math.sin(u * math.pi) * (1 - p * .6),
+      rise: up + math.sin(up * math.pi) * .4,
+    );
   }
 
   int _popCount(FinalCallShowSeat s) => s.lost ? 1 : 0;
@@ -1642,7 +1881,7 @@ class _ShowPainter extends CustomPainter {
   void _veil(Canvas canvas, Size size) {
     final ms = m.introMs!;
     final w = ms / 1000;
-    final lift = ((ms - FinalCallShowTiming.introMs + 450) / 450).clamp(
+    final lift = ((ms - FinalCallShowTiming.blazeAt + 450) / 450).clamp(
       0.0,
       1.0,
     );
@@ -1775,7 +2014,7 @@ class _ShowPainter extends CustomPainter {
         lean: math.sin(t * 2.4 + seed) * .05,
         stretch: air * .05 - land * .1,
         scale: enter,
-        blink: winners.isEmpty || (t + seed) % 3.1 < .13,
+        mood: winners.isEmpty ? CharacterMood.sad : CharacterMood.laugh,
       );
     }
     canvas.drawRect(

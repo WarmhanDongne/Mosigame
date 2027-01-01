@@ -250,7 +250,6 @@ abstract final class LobbySheetSpec {
   static const double radius = 32;
   static const double handleWidth = 44;
   static const double handleHeight = 5;
-  static const EdgeInsets headerPadding = EdgeInsets.fromLTRB(20, 12, 20, 10);
   static const EdgeInsets bodyPadding = EdgeInsets.fromLTRB(16, 4, 16, 28);
   static const double titleSize = 22;
   static const double closeSize = 44;
@@ -274,5 +273,4 @@ abstract final class LobbySheetSpec {
   static const double buttonHeight = 54;
   static const double buttonRadius = 16;
   static const double buttonFont = 16;
-  static const double rollPadding = 13;
 }

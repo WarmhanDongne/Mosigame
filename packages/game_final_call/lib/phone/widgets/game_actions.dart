@@ -17,6 +17,7 @@ import 'package:game_final_call/shared/widgets/card_view.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -106,7 +107,7 @@ class _TurnStartAction extends StatelessWidget {
       builder: (context, box) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          MosiText(
             FinalCallCopy.whereToDraw,
             textAlign: TextAlign.center,
             style: finalCallPopText(
@@ -165,7 +166,7 @@ class _TurnStartAction extends StatelessWidget {
               borderWidth: 3,
               shadowDepth: 0,
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
+              child: MosiText(
                 FinalCallCopy.lastSwap,
                 textAlign: TextAlign.center,
                 style: finalCallPopText(
@@ -212,7 +213,7 @@ class _SourceButton extends StatelessWidget {
       children: [
         card,
         const SizedBox(height: 6),
-        Text(
+        MosiText(
           label,
           style: finalCallPopText(16, mosiTheme: MosiColorTheme.of(context)),
         ),
@@ -360,7 +361,7 @@ class _FinalCallHoldToCallButtonState extends State<FinalCallHoldToCallButton>
                               ),
                               const SizedBox(height: 6),
                             ],
-                            Text(
+                            MosiText(
                               'CALL!',
                               style: finalCallPopText(
                                 fourCard
@@ -377,7 +378,7 @@ class _FinalCallHoldToCallButtonState extends State<FinalCallHoldToCallButton>
                                 mosiTheme: MosiColorTheme.of(context),
                               ),
                             ),
-                            Text(
+                            MosiText(
                               FinalCallCopy.holdToCall,
                               style: finalCallPopText(
                                 12,
@@ -431,7 +432,7 @@ class _FourCardTurnStart extends StatelessWidget {
         height: 40,
         radius: 12,
         shadowDepth: 3,
-        child: Text(
+        child: MosiText(
           label,
           style: finalCallPopText(14, mosiTheme: MosiColorTheme.of(context)),
         ),
@@ -440,7 +441,7 @@ class _FourCardTurnStart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        MosiText(
           FinalCallCopy.fourCardDrawWarning,
           textAlign: TextAlign.center,
           style: finalCallPopText(
@@ -591,7 +592,7 @@ class _PendingCardAction extends StatelessWidget {
                       ? FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: Text(
+                          child: MosiText(
                             FinalCallCopy.pickToPreview,
                             softWrap: false,
                             style: finalCallPopText(
@@ -631,7 +632,7 @@ class _PendingCardAction extends StatelessWidget {
               // 버튼 문구는 한 줄로 두고, 좁으면 줄여서 맞춥니다.
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(
+                child: MosiText(
                   selected == null
                       ? FinalCallCopy.pickCardToReplace
                       : FinalCallCopy.replaceWith(
@@ -656,7 +657,7 @@ class _PendingCardAction extends StatelessWidget {
                   ? null
                   : () => onCompleteTurn(null),
               height: compact ? 38 : 44,
-              child: Text(
+              child: MosiText(
                 FinalCallCopy.discardNewCard,
                 style: finalCallPopText(
                   16,
@@ -683,7 +684,7 @@ class _ScorePreview extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        MosiText(
           FinalCallCopy.ifReplaced,
           style: finalCallPopText(
             13,
@@ -699,7 +700,7 @@ class _ScorePreview extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
+              MosiText(
                 '$before',
                 style: finalCallPopText(
                   22,
@@ -719,7 +720,7 @@ class _ScorePreview extends StatelessWidget {
                   ).pick(MosiColorRole.text, FinalCallColors.ink),
                 ),
               ),
-              Text(
+              MosiText(
                 makesFourCard ? FinalCallCopy.fourCardBadge : '${after.score}',
                 style: finalCallPopText(
                   makesFourCard ? 25 : 40,
@@ -736,11 +737,10 @@ class _ScorePreview extends StatelessWidget {
             ],
           ),
         ),
-        Text(
+        MosiFitText(
           FinalCallCopy.combinationName(after, finalCallCardColorLabel),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: finalCallPopText(13, mosiTheme: MosiColorTheme.of(context)),
+          alignment: Alignment.centerLeft,
         ),
       ],
     );
@@ -792,7 +792,7 @@ class _FinalCallNewCardLoadingPanelState
               ),
             ),
             const SizedBox(height: 14),
-            Text(
+            MosiText(
               FinalCallCopy.receivingNewCard,
               textAlign: TextAlign.center,
               style: finalCallPopText(
@@ -945,7 +945,7 @@ class FinalCallWaitingPanel extends StatelessWidget {
     final player = caller ?? game.turnPlayer;
     if (player == null) {
       return Center(
-        child: Text(
+        child: MosiText(
           GameLocale.select(
             ko: '태블릿을 봐 주세요',
             en: 'Watch the tablet',
@@ -999,7 +999,7 @@ class FinalCallWaitingPanel extends StatelessWidget {
             const SizedBox(height: 14),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
+              child: MosiText(
                 caller != null
                     ? FinalCallCopy.callBy(caller.nickname)
                     : FinalCallCopy.turnOf(player.nickname),
@@ -1009,7 +1009,7 @@ class FinalCallWaitingPanel extends StatelessWidget {
             ),
             if (note.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text(
+              MosiText(
                 note,
                 textAlign: TextAlign.center,
                 style: finalCallPopText(
@@ -1065,14 +1065,14 @@ class _RevealRows extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Text(
+                      child: MosiText(
                         p.nickname,
                         maxLines: 1,
                         style: finalCallPopText(14),
                       ),
                     ),
                   ),
-                  Text('?', style: finalCallPopText(22)),
+                  MosiText('?', style: finalCallPopText(22)),
                 ],
               ),
             ),

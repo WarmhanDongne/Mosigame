@@ -1,4 +1,6 @@
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
 import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
@@ -18,6 +20,7 @@ Future<bool> showPhonePayRequest(
       context: context,
       builder: (_) => PhonePayRequestDialog(game: game),
       barrierDismissible: false,
+      openSound: AppSounds.notify,
     ) ??
     false;
 
@@ -45,7 +48,7 @@ class PhonePayRequestDialog extends StatelessWidget {
                 message: LobbyPayerText.requestSub,
               ),
               SizedBox(height: m.px(14)),
-              Text(
+              MosiText(
                 price == null ? game.name : '${game.name} · $price',
                 textAlign: TextAlign.center,
                 style: LobbyProtoStyle.text(

@@ -12,7 +12,6 @@ const onboarding = require('../lib/auth/require-complete-onboarding.js');
 const {game_liars_poker_start_game: start} = require('../lib/liars-poker/start-game.js');
 const {game_final_call_start_game: startFinalCall} = require('../lib/final-call/start-game.js');
 const {game_final_call_complete_dealing: completeFinalCall} = require('../lib/final-call/complete-dealing.js');
-const {hasStalledStartup, recoverStalledStartup} = require('../lib/game-interruption/startup-recovery.js');
 const {cleanupExpiredGameInterruptions: scanRecoveries} = require('../lib/game-interruption/expire-scheduler.js');
 const {game_liars_poker_complete_dealing: completeDealing} = require('../lib/liars-poker/complete-dealing.js');
 const {game_liars_poker_ready_turn: readyTurn} = require('../lib/liars-poker/ready-turn.js');
@@ -89,7 +88,7 @@ async function setup(t, count = 3, independent = false, gameType = 'liars_poker'
   t.mock.method(database, 'getDatabase', () => ({ref: path => {
     assert.equal(path, 'rooms/ABCDE'); return ref;
   }}));
-  t.mock.method(onboarding, 'assertOnboardingComplete', async () => {});
+  t.mock.method(onboarding, 'assertOnboardingComplete', async () => ({}));
   await (gameType === 'final_call' ? startFinalCall : start).run(ref.request('start-operation'));
   assert.equal(ref.value.game.public.phase, 'dealing');
   assert.equal(ref.value.game.private, undefined, 'real start empty private is absent after read-back');
@@ -161,13 +160,6 @@ for (const gameType of ['liars_poker', 'final_call']) {
     now += 190000;
     refreshHeartbeats(ref, now);
     const beforeConnections = structuredClone(ref.value.connections);
-    assert.equal(hasStalledStartup(ref.value, now), false);
-    assert.equal(recoverStalledStartup(
-      ref.value,
-      'room-current',
-      ref.value.game.public.gameInstanceId,
-      now,
-    ), 0);
     assert.deepEqual(ref.value.connections, beforeConnections);
     assert.deepEqual(ref.value.game.server.pendingHands, pending);
 

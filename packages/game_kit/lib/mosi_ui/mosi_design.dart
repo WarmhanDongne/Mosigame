@@ -22,6 +22,7 @@ export 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/core/constants/room_character_skin.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -576,6 +577,10 @@ abstract final class MosiFonts {
 /// 현재 번들 글꼴과 기본값을 사용합니다.
 @immutable
 class MosiTypography extends ThemeExtension<MosiTypography> {
+  /// 기기의 '글자 크기' 설정을 따르는 한도입니다. 이보다 크면 정해진 칸을 넘쳐
+  /// 글이 잘리거나 버튼과 겹칩니다.
+  static const double maxTextScale = 1.1;
+
   const MosiTypography({
     required this.display,
     required this.screenTitle,
@@ -743,17 +748,6 @@ class MosiShelfTheme {
     btnFg: MosiColors.navy,
     accA: MosiColors.sun,
     accB: MosiColors.sun,
-  );
-
-  static const midnight = MosiShelfTheme(
-    ground: MosiColors.navy,
-    fg: MosiColors.white,
-    fgDim: Color(0x80FFFFFF),
-    deep: MosiColors.navyDeepest,
-    btnBg: MosiColors.coral,
-    btnFg: MosiColors.navy,
-    accA: MosiColors.coral,
-    accB: MosiColors.coral,
   );
 
   static const paper = MosiShelfTheme(
@@ -993,7 +987,7 @@ class _MosiButtonState extends State<MosiButton> {
               MosiDrawnCheck(color: foreground, size: 24),
               if (widget.successLabel != null) ...[
                 const SizedBox(width: 6),
-                Text(
+                MosiText(
                   widget.successLabel!.localized,
                   maxLines: 1,
                   style: buttonTextStyle,
@@ -1004,7 +998,7 @@ class _MosiButtonState extends State<MosiButton> {
         : _busy
         ? FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
+            child: MosiText(
               widget.busyLabel!.localized,
               maxLines: 1,
               style: buttonTextStyle,
@@ -1029,7 +1023,7 @@ class _MosiButtonState extends State<MosiButton> {
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
+                  child: MosiText(
                     widget.label.localized,
                     maxLines: 1,
                     style: buttonTextStyle,
@@ -1236,85 +1230,7 @@ class _PressShadowPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
-/// 테두리만 있는 둥근 아이콘 버튼입니다(닫기, 뒤로).
-class MosiIconButton extends StatelessWidget {
-  const MosiIconButton({
-    super.key,
-    required this.icon,
-    required this.onPressed,
-    required this.tooltip,
-    this.color = MosiColors.navy,
-    this.background = Colors.transparent,
-    this.size = 44,
-    this.iconSize = 20,
-    this.borderWidth = 2,
-  });
-
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final String tooltip;
-  final Color color;
-  final Color background;
-  final double size;
-  final double iconSize;
-  final double borderWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    final resolvedColor = MosiColors.resolve(context, color);
-    final resolvedBackground = MosiColors.resolve(context, background);
-    return Tooltip(
-      message: tooltip,
-      child: MosiPressShadow(
-        offset: onPressed == null ? 0 : 3,
-        circle: true,
-        child: Material(
-          color: resolvedBackground,
-          shape: CircleBorder(
-            side: BorderSide(color: resolvedColor, width: borderWidth),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: MosiPressSink(
-            child: InkWell(
-              onTap: onPressed,
-              child: SizedBox(
-                width: size,
-                height: size,
-                child: Icon(icon, size: iconSize, color: resolvedColor),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 //=======================알약(칩)==============================
-/// 폭은 부모에 맞춰 줄바꿈하고, 높이가 모자라면 스크롤하거나 자르지 않고
-/// 내용 전체를 조금 줄여 한눈에 보이게 합니다.
-///
-/// 기기 글자 크기를 키웠거나 문구가 긴 언어에서도 고정 높이 칸(상점 계산대,
-/// 로비 선반 아래 소개)의 글자와 버튼이 잘리지 않게 할 때 씁니다.
-class MosiFitHeight extends StatelessWidget {
-  const MosiFitHeight({
-    super.key,
-    required this.child,
-    this.alignment = Alignment.center,
-  });
-
-  final Widget child;
-  final AlignmentGeometry alignment;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: alignment,
-      child: SizedBox(width: constraints.maxWidth, child: child),
-    ),
-  );
-}
 
 class MosiPill extends StatelessWidget {
   const MosiPill({
@@ -1359,7 +1275,7 @@ class MosiPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 6)],
-          Text(
+          MosiText(
             label.localized,
             style: MosiFonts.sans(
               locale: Localizations.maybeLocaleOf(context),
@@ -1416,201 +1332,8 @@ class MosiFace extends StatelessWidget {
 }
 
 //=======================로고==============================
-/// 네 막대가 모여 ㅁ을 이루는 마크와 도현체 `모시겜` 글자입니다.
-///
-/// 마크와 글자 모두 [color]를 따르므로 보라 띠 위에서는 흰색, 밝은 면 위에서는
-/// 남색처럼 배경에 맞는 한 가지 색만 넘기면 됩니다. 글자 크기는 마크 크기에서
-/// 정해집니다(글자 높이 = 마크의 약 93%).
-class MosiLogo extends StatelessWidget {
-  const MosiLogo({
-    super.key,
-    this.color = MosiColors.white,
-    this.markSize = 34,
-    this.showText = true,
-  });
-
-  final Color color;
-  final double markSize;
-  final bool showText;
-
-  // 도현체 '모시겜' 글자 높이(0.757em)와 줄 상자 안 위치(위로 0.0555em 치우침).
-  static const _glyphHeightEm = 0.757;
-  static const _glyphCenterShiftEm = 0.0555;
-  static const _sideBearingEm = 0.04;
-
-  @override
-  Widget build(BuildContext context) {
-    final mark = SizedBox(
-      width: markSize,
-      height: markSize,
-      child: CustomPaint(painter: _MosiLogoPainter(color)),
-    );
-    if (!showText) return mark;
-    final fontSize = markSize / 1.08 / _glyphHeightEm;
-    return Semantics(
-      label: '모시겜',
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          mark,
-          SizedBox(width: markSize * 0.24 - fontSize * _sideBearingEm),
-          Transform.translate(
-            offset: Offset(0, fontSize * _glyphCenterShiftEm),
-            child: Text(
-              '모시겜',
-              style: TextStyle(
-                fontFamily: 'packages/${MosiFonts.package}/${MosiFonts.logo}',
-                fontSize: fontSize,
-                color: color,
-                height: 1,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 84×84 격자 위 네 막대(위·오른쪽·아래·왼쪽)를 바람개비 모양으로 그립니다.
-class _MosiLogoPainter extends CustomPainter {
-  const _MosiLogoPainter(this.color);
-
-  final Color color;
-
-  static const _bars = <Rect>[
-    Rect.fromLTWH(0, 0, 60, 20),
-    Rect.fromLTWH(64, 0, 20, 60),
-    Rect.fromLTWH(24, 64, 60, 20),
-    Rect.fromLTWH(0, 24, 20, 60),
-  ];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width / 84;
-    final paint = Paint()..color = color;
-    for (final bar in _bars) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          (bar.topLeft * s) & (bar.size * s),
-          Radius.circular(6 * s),
-        ),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _MosiLogoPainter oldDelegate) =>
-      oldDelegate.color != color;
-}
 
 //=======================모달 프레임==============================
-/// 시안 모달의 흰 판입니다: 3px 검은 테두리 + 12px 남색 오프셋 그림자.
-class MosiDialogFrame extends StatelessWidget {
-  const MosiDialogFrame({
-    super.key,
-    required this.child,
-    this.width = 460,
-    this.padding,
-    this.color,
-    this.radius,
-    this.shadowOffset,
-    this.semanticLabel,
-  });
-
-  final Widget child;
-  final double? width;
-  final EdgeInsetsGeometry? padding;
-  final Color? color;
-  final double? radius;
-  final double? shadowOffset;
-  final String? semanticLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final modal = MosiModalStyle.of(context);
-    final palette = MosiColorTheme.of(context);
-    final resolvedColor = MosiColors.resolve(context, color ?? palette.surface);
-    final resolvedRadius = radius ?? modal.radius;
-    final resolvedShadowOffset = shadowOffset ?? modal.shadowOffset;
-    return Semantics(
-      scopesRoute: true,
-      namesRoute: semanticLabel != null,
-      label: semanticLabel,
-      explicitChildNodes: true,
-      child: Padding(
-        padding: EdgeInsets.only(
-          right: resolvedShadowOffset,
-          bottom: resolvedShadowOffset,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: DefaultTextStyle(
-            style: MosiFonts.sans(
-              locale: Localizations.maybeLocaleOf(context),
-              color: palette.onSurface,
-            ),
-            child: MosiBox(
-              width: width,
-              padding: padding ?? modal.contentPadding,
-              color: resolvedColor,
-              borderColor: palette.border,
-              borderWidth: modal.borderWidth,
-              radius: resolvedRadius,
-              shadowOffset: resolvedShadowOffset,
-              shadowColor: palette.border,
-              child: child,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 시안 모달 머리줄: 제목 + 원형 닫기 버튼.
-class MosiDialogHeader extends StatelessWidget {
-  const MosiDialogHeader({
-    super.key,
-    required this.title,
-    this.onClose,
-    this.trailing,
-    this.titleSize = 22,
-  });
-
-  final String title;
-  final VoidCallback? onClose;
-  final Widget? trailing;
-  final double titleSize;
-
-  @override
-  Widget build(BuildContext context) {
-    final typography = MosiTypography.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: typography.sectionTitle.copyWith(
-              fontSize: titleSize,
-              color: MosiColorTheme.of(context).onSurface,
-              letterSpacing: -0.5,
-            ),
-          ),
-        ),
-        if (trailing != null) ...[trailing!, const SizedBox(width: 12)],
-        if (onClose != null)
-          MosiIconButton(
-            icon: Icons.close_rounded,
-            tooltip: '닫기'.localized,
-            onPressed: onClose,
-          ),
-      ],
-    );
-  }
-}
 
 /// 시안 모달을 띄웁니다. 뒤는 남색 막으로 덮습니다.
 ///
@@ -1632,175 +1355,4 @@ Future<T?> showMosiDialog<T>({
       child: Center(child: Builder(builder: builder)),
     ),
   );
-}
-
-//=======================입력칸==============================
-/// 시안 입력칸 모양입니다: 2px 남색 테두리, 흰 바탕, 높이 48.
-InputDecoration mosiInputDecoration({
-  String? hintText,
-  Widget? suffix,
-  String? errorText,
-  bool dense = false,
-}) {
-  OutlineInputBorder border(Color color, [double width = 2]) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: color, width: width),
-      );
-  return InputDecoration(
-    hintText: hintText,
-    hintStyle: MosiFonts.sans(size: 16, color: MosiColors.navyDim),
-    filled: true,
-    fillColor: MosiColors.white,
-    isDense: dense,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-    suffixIcon: suffix,
-    errorText: errorText,
-    errorStyle: MosiFonts.sans(
-      size: 12,
-      weight: FontWeight.w600,
-      color: MosiColors.red,
-    ),
-    border: border(MosiColors.navy),
-    enabledBorder: border(MosiColors.navy),
-    focusedBorder: border(MosiColors.violet, 3),
-    errorBorder: border(MosiColors.red),
-    focusedErrorBorder: border(MosiColors.red, 3),
-    disabledBorder: border(MosiColors.navyFaint),
-  );
-}
-
-//=======================점선 테두리==============================
-/// 빈 자리·들어오는 중 표시에 쓰는 점선 둥근 테두리입니다.
-class MosiDashedBorder extends StatelessWidget {
-  const MosiDashedBorder({
-    super.key,
-    required this.child,
-    this.color = MosiColors.navy,
-    this.radius = 23,
-    this.strokeWidth = 2,
-    this.dash = 6,
-    this.gap = 4,
-  });
-
-  final Widget child;
-  final Color color;
-  final double radius;
-  final double strokeWidth;
-  final double dash;
-  final double gap;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _DashedRRectPainter(
-        color: color,
-        radius: radius,
-        strokeWidth: strokeWidth,
-        dash: dash,
-        gap: gap,
-      ),
-      child: child,
-    );
-  }
-}
-
-class _DashedRRectPainter extends CustomPainter {
-  _DashedRRectPainter({
-    required this.color,
-    required this.radius,
-    required this.strokeWidth,
-    required this.dash,
-    required this.gap,
-  });
-
-  final Color color;
-  final double radius;
-  final double strokeWidth;
-  final double dash;
-  final double gap;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final inset = strokeWidth / 2;
-    final rect = Rect.fromLTWH(
-      inset,
-      inset,
-      size.width - strokeWidth,
-      size.height - strokeWidth,
-    );
-    final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final next = distance + dash;
-        canvas.drawPath(metric.extractPath(distance, next), paint);
-        distance = next + gap;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedRRectPainter oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.radius != radius ||
-      oldDelegate.strokeWidth != strokeWidth ||
-      oldDelegate.dash != dash ||
-      oldDelegate.gap != gap;
-}
-
-/// 가로 점선 구분선입니다.
-class MosiDashedDivider extends StatelessWidget {
-  const MosiDashedDivider({
-    super.key,
-    this.color = MosiColors.navy,
-    this.thickness = 2,
-  });
-
-  final Color color;
-  final double thickness;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: thickness,
-      width: double.infinity,
-      child: CustomPaint(
-        painter: _DashedLinePainter(color: color, thickness: thickness),
-      ),
-    );
-  }
-}
-
-class _DashedLinePainter extends CustomPainter {
-  _DashedLinePainter({required this.color, required this.thickness});
-
-  final Color color;
-  final double thickness;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = thickness;
-    var x = 0.0;
-    final y = size.height / 2;
-    while (x < size.width) {
-      canvas.drawLine(
-        Offset(x, y),
-        Offset((x + 6).clamp(0, size.width), y),
-        paint,
-      );
-      x += 10;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedLinePainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.thickness != thickness;
 }

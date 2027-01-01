@@ -41,7 +41,7 @@ void main() {
     expect(find.byKey(const Key('analytics-consent-card')), findsOneWidget);
     expect(
       // 단어가 줄 중간에서 끊기지 않게 처리한 문구라 같은 함수를 거쳐 찾습니다.
-      find.text(mosiKeepWords('동의하지 않아도 모든 게임을 똑같이 쓸 수 있어요 · 최대 14개월 보관')),
+      find.text('동의하지 않아도 모든 게임을 똑같이 쓸 수 있어요 · 최대 14개월 보관'),
       findsOneWidget,
     );
     expect(find.text('동의하지 않기'), findsOneWidget);

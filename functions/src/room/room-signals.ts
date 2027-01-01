@@ -3,11 +3,13 @@ import {randomUUID} from "node:crypto";
 import {getDatabase} from "firebase-admin/database";
 import {getFirestore} from "firebase-admin/firestore";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
-import {parseGameRoomCode, requireGameUid} from "../common/game-callable.js";
 import {assertControllerSession, ControllerSessionRoom} from "./controller-session.js";
 import {getGameCatalog, runtimeGameId} from "./game-catalog.js";
 import {runPrimedTransaction} from "./room-transaction.js";
 import {assertRoomTarget, SessionRoom} from "./session-contract.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {MINUTE_MS, SECOND_MS} from "../common/time.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
 // =========================================================================
 // 휴대폰과 태블릿이 방 안에서 주고받는 짧은 신호입니다.
@@ -16,10 +18,9 @@ import {assertRoomTarget, SessionRoom} from "./session-contract.js";
 //   rooms/{code}/payRequests/{payerUid} 태블릿이 부탁한 결제 → 그 사람만 읽음
 // =========================================================================
 
-const REGION = "asia-northeast3";
 /** 연달아 눌러도 태블릿이 계속 흔들리지 않게 합니다. */
-export const SEAT_SIGNAL_COOLDOWN_MS = 1000;
-export const PAY_REQUEST_LIFETIME_MS = 3 * 60 * 1000;
+export const SEAT_SIGNAL_COOLDOWN_MS = 1 * SECOND_MS;
+export const PAY_REQUEST_LIFETIME_MS = 3 * MINUTE_MS;
 
 export type PayRequestStatus = "sent" | "paying" | "done" | "declined" | "failed" | "canceled";
 export interface PayRequest {
@@ -108,7 +109,7 @@ const parsePayer = (value: unknown) => parseText(value, /^[A-Za-z0-9_-]{1,128}$/
 const parseRequestId = (value: unknown) => parseText(value, /^[0-9a-f-]{36}$/, "결제 요청을 확인해주세요.");
 
 async function changeRoom<T>(data: Record<string, unknown> | undefined, action: (room: SignalRoom, now: number) => T): Promise<T> {
-  const roomCode = parseGameRoomCode(data?.roomCode);
+  const roomCode = parseRoomCode(data?.roomCode);
   const now = Date.now();
   let value: {result: T} | null = null;
   const written = await runPrimedTransaction(getDatabase().ref(`rooms/${roomCode}`), (raw) => {
@@ -131,7 +132,7 @@ async function changeRoom<T>(data: Record<string, unknown> | undefined, action: 
  * 방과 무관한 사람이 누가 무엇을 샀는지 알아낼 수 없게 합니다.
  */
 async function assertPaymentTarget(data: Record<string, unknown> | undefined, uid: string, payerUid: string): Promise<void> {
-  const room = (await getDatabase().ref(`rooms/${parseGameRoomCode(data?.roomCode)}`).get()).val() as SignalRoom | null;
+  const room = (await getDatabase().ref(`rooms/${parseRoomCode(data?.roomCode)}`).get()).val() as SignalRoom | null;
   if (!room) throw new HttpsError("not-found", "방을 찾을 수 없습니다.");
   assertRoomTarget(room, data?.roomInstanceId, data?.presenceProtocol);
   assertControllerSession(room, uid, data?.controllerSessionId);
@@ -143,14 +144,14 @@ async function ownsGame(uid: string, gameId: string): Promise<boolean> {
   return Array.isArray(owned) && owned.includes(gameId);
 }
 
-export const showRealtimeRoomSeat = onCall({region: REGION}, async (request) => {
-  const uid = requireGameUid(request.auth?.uid);
+export const showRealtimeRoomSeat = onCall({region: FUNCTIONS_REGION}, async (request) => {
+  const uid = requireUid(request.auth?.uid);
   const shown = await changeRoom(request.data, (room, now) => applySeatSignal(room, uid, now));
   return {success: true, shown};
 });
 
-export const requestRealtimeRoomPayment = onCall({region: REGION}, async (request) => {
-  const uid = requireGameUid(request.auth?.uid);
+export const requestRealtimeRoomPayment = onCall({region: FUNCTIONS_REGION}, async (request) => {
+  const uid = requireUid(request.auth?.uid);
   const gameId = parseGame(request.data?.gameId);
   const payerUid = parsePayer(request.data?.payerUid);
   const game = (await getGameCatalog(gameId)).data();
@@ -169,8 +170,8 @@ export const requestRealtimeRoomPayment = onCall({region: REGION}, async (reques
   return {success: true, request: created};
 });
 
-export const cancelRealtimeRoomPayment = onCall({region: REGION}, async (request) => {
-  const uid = requireGameUid(request.auth?.uid);
+export const cancelRealtimeRoomPayment = onCall({region: FUNCTIONS_REGION}, async (request) => {
+  const uid = requireUid(request.auth?.uid);
   const payerUid = parsePayer(request.data?.payerUid);
   const id = parseRequestId(request.data?.requestId);
   const updated = await changeRoom(request.data, (room, now) => {
@@ -185,8 +186,8 @@ export const cancelRealtimeRoomPayment = onCall({region: REGION}, async (request
 });
 
 /** 부탁받은 휴대폰의 답입니다. `done`은 서버의 보유 게임을 확인한 뒤에만 받습니다. */
-export const respondRealtimeRoomPayment = onCall({region: REGION}, async (request) => {
-  const uid = requireGameUid(request.auth?.uid);
+export const respondRealtimeRoomPayment = onCall({region: FUNCTIONS_REGION}, async (request) => {
+  const uid = requireUid(request.auth?.uid);
   const id = parseRequestId(request.data?.requestId);
   const status = request.data?.status;
   if (!["paying", "declined", "failed", "done"].includes(status)) {

@@ -1,13 +1,13 @@
-// [game_connection_led.dart] 는 게임 휴대폰 화면 맨 아래에 공통 연결 상태 띠를 붙이는 어댑터 파일이다.
+// [game_connection_led.dart] 는 게임 휴대폰 화면에 공통 연결 알림을 붙이는 어댑터 파일이다.
 //
 // - [Package] : 게임 공통 기반
-// - [Widget] : 끊김 → 다시 연결 중 → 복구를 로비와 같은 한 줄 띠로 보여 줌
+// - [Widget] : 끊김 → 다시 연결 중 → 복구를 로비와 같은 작은 창으로 보여 줌
 //
 // 즉, 기존 게임별 호출 구조는 지키면서 연결 UI를 한 종류로 통일하기 위해 필요한 파일이다.
 
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
-import 'package:game_kit/mosi_ui/mosi_connection_band.dart';
+import 'package:game_kit/mosi_ui/mosi_connection_alert.dart';
 import 'package:game_kit/recovery/widgets/connection_notice_host.dart';
 import 'package:game_kit/localization/game_locale.dart';
 
@@ -18,7 +18,7 @@ export 'package:game_kit/recovery/widgets/connection_notice_host.dart'
 
 /// 기존 게임별 호출부가 넘기는 연결 문구와 호환 스타일입니다.
 ///
-/// 색 필드는 하위 호환용이고 현재 표시는 공통 [MosiConnectionBand] 색을 씁니다.
+/// 색 필드는 하위 호환용이고 현재 표시는 공통 [MosiConnectionAlert] 색을 씁니다.
 @immutable
 class GameConnectionLedStyle {
   const GameConnectionLedStyle({
@@ -72,10 +72,10 @@ class GameConnectionLedStyle {
   final String? fontPackage;
 }
 
-/// 게임 휴대폰 화면에도 로비와 같은 모시겜 연결 상태 띠를 얹습니다.
+/// 게임 휴대폰 화면에도 로비와 같은 모시겜 연결 알림을 얹습니다.
 ///
 /// 기존 호출부의 스타일 인자는 호환을 위해 유지하지만, 연결 상태의 모양과 문구는
-/// 이제 [MosiConnectionBand] 한 종류로 통일합니다.
+/// 이제 [MosiConnectionAlert] 한 종류로 통일합니다.
 class GameConnectionLedHost extends StatelessWidget {
   const GameConnectionLedHost({
     super.key,
@@ -97,7 +97,7 @@ class GameConnectionLedHost extends StatelessWidget {
   );
 }
 
-/// 기존 게임별 호출부를 유지하면서 공통 연결 상태 띠를 그리는 어댑터입니다.
+/// 기존 게임별 호출부를 유지하면서 공통 연결 알림을 그리는 어댑터입니다.
 class GameConnectionLed extends StatelessWidget {
   const GameConnectionLed({
     super.key,
@@ -114,17 +114,11 @@ class GameConnectionLed extends StatelessWidget {
   final int step;
   final int maxSteps;
 
-  /// 띠 높이입니다(안전 영역 제외).
-  static const double height = 24;
-
-  /// LED 숫자 글꼴입니다. 앱이 번들한 7세그먼트 글꼴입니다.
-  static const String digitalFamily = 'DigitalTimer';
-
   @override
   Widget build(BuildContext context) {
-    return MosiConnectionBand(
+    return MosiConnectionAlert(
       phase: phase,
-      labels: MosiConnectionBandLabels(
+      labels: MosiConnectionLabels(
         lost: style.lostLabel.localized,
         reconnecting: style.reconnectingLabel.localized,
         restored: style.restoredLabel.localized,

@@ -3,17 +3,32 @@
 set -eu
 
 project_root="$(cd "${SRCROOT}/.." && pwd)"
-backend="server"
+# 서버를 적지 않으면 TEST에 연결합니다. packages/game_kit의 FirebaseBackend와 같습니다.
+backend="test"
+explicit="no"
 
 old_ifs="$IFS"
 IFS=','
 for encoded in ${DART_DEFINES:-}; do
   decoded="$(printf '%s' "$encoded" | /usr/bin/base64 -D 2>/dev/null || true)"
   case "$decoded" in
-    MOSIGAME_BACKEND=*) backend="${decoded#MOSIGAME_BACKEND=}" ;;
+    MOSIGAME_BACKEND=*)
+      backend="${decoded#MOSIGAME_BACKEND=}"
+      explicit="yes"
+      ;;
   esac
 done
 IFS="$old_ifs"
+
+# 출시용 빌드가 서버를 빠뜨린 채 TEST에 연결되지 않도록 멈춥니다.
+case "${CONFIGURATION:-}" in
+  Release*)
+    if [ "$explicit" = "no" ]; then
+      echo "error: Release builds must set --dart-define=MOSIGAME_BACKEND=server (store) or test." >&2
+      exit 1
+    fi
+    ;;
+esac
 
 case "$backend" in
   server) config_name="server" ;;

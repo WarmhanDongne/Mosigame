@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
 import 'package:project00/platform/home/phone/widgets/session_return_prompt.dart';
-import 'package:project00/platform/home/room/services/room_common.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 
 void main() => runApp(const _PhoneGroupReturnPreview());
@@ -21,6 +21,19 @@ class _PhoneGroupReturnPreview extends StatefulWidget {
 class _PhoneGroupReturnPreviewState extends State<_PhoneGroupReturnPreview> {
   bool _busy = false;
 
+  /// 돌아올 때마다 다음 캐릭터로 바꿔 자리 모양을 두루 봅니다.
+  int _index = 0;
+  static final List<String> _characters = <String>[
+    for (final character in <RoomCharacter>[
+      ...roomCharacters,
+      ...challengeCharacters,
+      ...storeCharacters,
+    ])
+      character.id,
+  ];
+
+  String get _character => _characters[_index % _characters.length];
+
   Future<void> _returnToGroup(BuildContext context) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -28,9 +41,13 @@ class _PhoneGroupReturnPreviewState extends State<_PhoneGroupReturnPreview> {
     if (!context.mounted) return;
     setState(() => _busy = false);
     unawaited(
-      Navigator.of(context).push<void>(
-        PhoneFlowRoute<void>(builder: (_) => const _PreviewWaitingRoom()),
-      ),
+      Navigator.of(context)
+          .push<void>(
+            PhoneFlowRoute<void>(builder: (_) => const _PreviewWaitingRoom()),
+          )
+          .then((_) {
+            if (mounted) setState(() => _index++);
+          }),
     );
   }
 
@@ -39,8 +56,9 @@ class _PhoneGroupReturnPreviewState extends State<_PhoneGroupReturnPreview> {
     theme: PlatformTheme.light(),
     home: Builder(
       builder: (context) => SessionReturnPrompt(
-        session: RestorableSession.waitingRoom,
         isBusy: _busy,
+        roomCode: 'K7M2Q',
+        characterId: _character,
         onReturn: () => unawaited(_returnToGroup(context)),
         onDecline: () {},
       ),

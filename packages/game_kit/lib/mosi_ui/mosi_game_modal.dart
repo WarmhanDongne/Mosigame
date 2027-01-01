@@ -83,7 +83,6 @@ class MosiGameModalTheme {
   /// 설정의 전체·효과·배경 소리 아이콘 바탕 세 색입니다.
   final List<Color> soundIcons;
 
-  Color get mediaColor => media ?? deep;
   Color get shadowColor => frameShadowColor ?? accent;
 
   /// 현재 특별일 색상 테마를 게임별 모달 팔레트에도 적용합니다.
@@ -139,10 +138,6 @@ class MosiGameModalTheme {
       soundIcons: [for (final color in soundIcons) context.mosiColor(color)],
     );
   }
-
-  List<BoxShadow> get panelShadows => panelShadow
-      ? const [BoxShadow(color: MosiColors.ink, offset: Offset(0, 8))]
-      : const [];
 
   static const liarsPoker = MosiGameModalTheme(
     accent: Color(0xFFF2C14E),
@@ -424,49 +419,6 @@ class MosiSquareCloseButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// 크림색 칸(설정 모달 안의 게임·방 정보·소리 칸).
-class MosiCreamPanel extends StatelessWidget {
-  const MosiCreamPanel({
-    super.key,
-    required this.child,
-    this.title,
-    this.theme = MosiGameModalTheme.fallback,
-  });
-
-  final Widget child;
-  final String? title;
-
-  /// 칸 바탕·테두리·그림자를 고르는 게임 테마입니다.
-  final MosiGameModalTheme theme;
-
-  @override
-  Widget build(BuildContext context) {
-    final resolvedTheme = theme.resolve(context);
-    final panel = resolvedTheme.panel;
-    final border = MosiColors.resolve(context, MosiColors.ink);
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: panel,
-        borderRadius: BorderRadius.circular(resolvedTheme.panelRadius),
-        border: Border.all(
-          color: border,
-          width: resolvedTheme.panelBorderWidth,
-        ),
-        boxShadow: resolvedTheme.panelShadow
-            ? [
-                BoxShadow(
-                  color: MosiColors.resolve(context, MosiColors.ink),
-                  offset: const Offset(0, 8),
-                ),
-              ]
-            : const [],
-      ),
-      child: child,
     );
   }
 }

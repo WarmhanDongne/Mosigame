@@ -9,7 +9,7 @@ void main() {
     await tester.tap(find.text('휴대폰 나가기 화면 열기'));
     await tester.pumpAndSettle();
 
-    expect(find.text('게임과 그룹에서 나갈까요?'), findsOneWidget);
-    expect(find.text('더 놀래요'), findsOneWidget);
+    expect(find.text('게임에서 나갈까요?'), findsOneWidget);
+    expect(find.text('계속하기'), findsOneWidget);
   });
 }

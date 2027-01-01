@@ -61,6 +61,10 @@ export {syncAppleUserProfile} from "./auth/sync-apple-profile.js";
 export {completeGuestOnboarding} from "./auth/complete-guest-onboarding.js";
 export {markGuestAccountLinked} from "./auth/mark-guest-account-linked.js";
 export {updateUserProfile} from "./auth/update-user-profile.js";
+export {
+  claimBirthdayGift,
+  saveUserBirthday,
+} from "./birthday/birthday-functions.js";
 
 export {
   advanceOnboarding,
@@ -99,6 +103,8 @@ export {
   game_final_call_command,
   game_liars_poker_command,
   game_russian_roulette_command,
+  game_heavy_thirteen_command,
+  game_mafia_command,
   game_yut_command,
 } from "./game-commands.js";
 
@@ -153,6 +159,29 @@ export {
   game_yut_end_game,
   game_yut_leave_game,
 } from "./yut/callables.js";
+
+// ---------------------------------------------- 게임: 무거운 13
+export {
+  game_heavy_thirteen_start_game,
+  game_heavy_thirteen_submit_pick,
+  game_heavy_thirteen_place_stone,
+  game_heavy_thirteen_pass_turn,
+  game_heavy_thirteen_timeout_turn,
+  game_heavy_thirteen_end_game,
+  game_heavy_thirteen_leave_game,
+} from "./heavy-thirteen/callables.js";
+
+// ---------------------------------------------- 게임: 마피아
+export {
+  game_mafia_start_game,
+  game_mafia_confirm_role,
+  game_mafia_choose_target,
+  game_mafia_request_vote,
+  game_mafia_cast_vote,
+  game_mafia_advance_phase,
+  game_mafia_end_game,
+  game_mafia_leave_game,
+} from "./mafia/callables.js";
 
 // ---------------------------------------------- 게임: 러시안 룰렛
 export {

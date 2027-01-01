@@ -115,7 +115,7 @@ class RoomService {
       'callable:$name',
       () => owner != null
           ? owner.request(send)
-          : send().timeout(const Duration(seconds: 8)),
+          : send().timeout(FirebaseBackend.requestTimeout),
     );
   }
 
@@ -144,19 +144,6 @@ class RoomService {
   ) => realtime.ref(
     'rooms/${identity.roomCode}/connections/${identity.uid}/${identity.connectionId}',
   );
-
-  Future<User> ensureAuthenticated() async {
-    final currentUser = FirebaseBackend.auth.currentUser;
-    if (currentUser != null) {
-      return currentUser;
-    }
-    final credential = await FirebaseBackend.auth.signInAnonymously();
-    final user = credential.user;
-    if (user == null) {
-      throw const RoomCommandException('사용자 인증에 실패했습니다.');
-    }
-    return user;
-  }
 
   //===================================[방 생성]=================================
   // 방 코드를 반환
@@ -306,6 +293,12 @@ class RoomService {
         .onValue
         .map((event) => event.snapshot.value?.toString());
   }
+
+  /// 끝난 게임이 왜 끝났는지입니다. 승부가 났으면 winner 또는 draw입니다.
+  Future<String?> readFinishReason(String roomCode) async =>
+      (await realtime.ref('rooms/$roomCode/game/public/finishReason').get())
+          .value
+          ?.toString();
 
   //=======================태블릿(진행 기기) 방 수명 주기==============================
   // 방 전체를 삭제하지 않고 presence만 false로 예약합니다. 실제 삭제는
@@ -843,14 +836,6 @@ class RoomService {
       .onValue
       .map((event) => _joinPreviewPlayersFromSnapshot(event.snapshot));
 
-  /// 참가 충돌 직후 서버가 다시 만든 최신 미리보기를 한 번 읽습니다.
-  Future<List<RoomPlayer>> getRoomJoinPreview(String roomCode) async {
-    final snapshot = await _readWithRetry(
-      realtime.ref('rooms/$roomCode/joinPreview/participants'),
-    );
-    return _joinPreviewPlayersFromSnapshot(snapshot);
-  }
-
   List<RoomPlayer> _joinPreviewPlayersFromSnapshot(DataSnapshot snapshot) {
     final value = snapshot.value;
     final entries = switch (value) {
@@ -1136,7 +1121,7 @@ class RoomService {
     await _call(
       'game_common_interruption_report_stale_player',
       payload,
-    ).timeout(const Duration(seconds: 8));
+    ).timeout(FirebaseBackend.requestTimeout);
   }
 
   /// 휴대폰이 본 진행 기기 heartbeat 정체를 서버가 현재 접속과 다시 대조합니다.
@@ -1166,7 +1151,7 @@ class RoomService {
     await _call(
       'game_common_interruption_report_stale_controller',
       payload,
-    ).timeout(const Duration(seconds: 8));
+    ).timeout(FirebaseBackend.requestTimeout);
   }
 
   // ========================================================== phone ==================================================================

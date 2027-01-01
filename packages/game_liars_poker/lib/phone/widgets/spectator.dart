@@ -6,15 +6,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:game_liars_poker/shared/widgets/wood_table_background.dart';
-import 'package:game_liars_poker/phone/widgets/exit_modal.dart';
+import 'package:game_kit/phone/widgets/exit_modal.dart';
 import 'package:game_liars_poker/phone/widgets/top_bar.dart';
 import 'package:game_kit/errors/widgets/leave_failure_notice.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
-import 'package:game_kit/phone/widgets/ripple_dialog.dart';
 import 'package:game_liars_poker/shared/widgets/rule_summary.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -74,7 +74,7 @@ class PhoneSpectator extends StatelessWidget {
             right: 0,
             child: Column(
               children: [
-                Text(
+                MosiText(
                   GameLocale.select(
                     ko: '관전중……',
                     en: 'SPECTATING…',
@@ -130,7 +130,7 @@ class PhoneSpectator extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
+                MosiText(
                   GameLocale.select(
                     ko: '관전중……',
                     en: 'SPECTATING…',
@@ -175,7 +175,7 @@ class PhoneSpectator extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
+            MosiText(
               GameLocale.select(
                 ko: '생존',
                 en: 'ALIVE',
@@ -204,14 +204,13 @@ class PhoneSpectator extends StatelessWidget {
                     ),
                     SizedBox(width: 12.w),
                     Expanded(
-                      child: Text(
+                      child: MosiFitText(
                         player.nickname,
                         style: TextStyle(
                           fontSize: 16.sp,
                           color: Colors.black87,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        alignment: Alignment.centerLeft,
                       ),
                     ),
                   ],
@@ -239,7 +238,7 @@ class PhoneSpectator extends StatelessWidget {
         children: [
           Expanded(
             child: Center(
-              child: Text(
+              child: MosiText(
                 GameLocale.select(
                   ko: '생존',
                   en: 'ALIVE',
@@ -276,7 +275,7 @@ class PhoneSpectator extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
+                        child: MosiText(
                           player.nickname,
                           style: const TextStyle(
                             fontSize: 14,
@@ -299,28 +298,16 @@ class PhoneSpectator extends StatelessWidget {
   Widget _buildTopBar(BuildContext context, bool isLandscape) {
     return PhoneGameTopBar(
       isLandscape: isLandscape,
-      onTipPressed: () => _showRules(context, Offset.zero),
-      onOutPressed: () =>
-          unawaited(_showExitModal(context, origin: Offset.zero)),
-      onTipPressedAt: (origin) => _showRules(context, origin),
-      onOutPressedAt: (origin) =>
-          unawaited(_showExitModal(context, origin: origin)),
+      rules: (_) => const LiarsPokerPhoneRuleSummary(),
+      onExit: () => unawaited(_showExitModal(context)),
     );
   }
 
-  void _showRules(BuildContext context, Offset origin) {
-    showPhoneRippleDialog<void>(
-      context: context,
-      origin: origin,
-      builder: (_) => const LiarsPokerPhoneRuleSummary(),
+  Future<void> _showExitModal(BuildContext context) async {
+    final shouldExit = await SharedPhoneExitModal.show(
+      context,
+      roomCode: provider.roomCode,
     );
-  }
-
-  Future<void> _showExitModal(
-    BuildContext context, {
-    required Offset origin,
-  }) async {
-    final shouldExit = await PhoneExitModal.show(context, origin: origin);
     if (!context.mounted || shouldExit != true) return;
     final left = await onExitRoom();
     if (!context.mounted || left) return;

@@ -21,8 +21,6 @@ abstract final class LobbyStartButtonSpec {
 
   static const double labelFont = 23;
   static const double readyFont = 34;
-  static const double readyIcon = 34;
-  static const double readyLetterSpacing = 2;
   static const double startingFont = 26;
   static const double subFont = 14;
   static const double icon = 24;

@@ -75,17 +75,10 @@ abstract final class SeasonalThemeArt {
   static const lightGlowAlpha = .18;
   static const santaHat = 'assets/images/seasonal/santa_hat.svg';
   static const seatScrimOpacity = .55;
-  static const seatPillOpacity = .08;
-  static const seatPillLineOpacity = .7;
   static const onDarkText = Colors.white;
   static const onDarkMuted = Color(0xD9FFFFFF);
   static const santaHatWidthFactor = 1.05;
-  static const santaHatHeightFactor = .75;
-  static const santaHatTopFactor = -.38;
   static const santaHatLeftFactor = .20;
-  static const lobbyFooterScrimStartOpacity = 0.0;
-  static const lobbyFooterScrimEndOpacity = .95;
-  static const lobbyFooterGradientStops = <double>[0, .3];
   static const noticeIconAssets = <String, String>{
     'christmas': 'assets/images/seasonal/christmas_notice_icon.svg',
     'halloween': 'assets/images/seasonal/halloween_notice_icon.svg',

@@ -1,6 +1,9 @@
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_start_state.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
@@ -88,6 +91,9 @@ class _TabletLobbyStartButtonState extends State<TabletLobbyStartButton>
 
   void _tap() {
     final state = widget.state;
+    if (_look != _Look.ready && _look != _Look.starting) {
+      SoundEffects.play(context, AppSounds.deny);
+    }
     switch (_look) {
       case _Look.ready:
         widget.onStart();
@@ -299,7 +305,7 @@ class _ButtonLabel extends StatelessWidget {
           Icon(icon, size: m.px(LobbyStartButtonSpec.icon), color: color),
           SizedBox(width: m.px(gap ?? LobbyStartButtonSpec.iconGap)),
         ],
-        Text(text, maxLines: 1, softWrap: false, style: style(size)),
+        MosiText(text, maxLines: 1, softWrap: false, style: style(size)),
       ],
     );
     final sub = style(LobbyStartButtonSpec.subFont, weight: FontWeight.w700);
@@ -310,7 +316,7 @@ class _ButtonLabel extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
+              MosiText(
                 TabletLobbyText.startWaiting,
                 maxLines: 1,
                 softWrap: false,
@@ -328,7 +334,7 @@ class _ButtonLabel extends StatelessWidget {
           SizedBox(height: m.px(LobbyStartButtonSpec.lineGap)),
           Opacity(
             opacity: LobbyStartButtonSpec.subOpacity,
-            child: Text(
+            child: MosiText(
               TabletLobbyText.startWaitingSub,
               maxLines: 1,
               softWrap: false,
@@ -364,7 +370,7 @@ class _ButtonLabel extends StatelessWidget {
             LobbyStartButtonSpec.labelFont,
           ),
           SizedBox(height: m.px(LobbyStartButtonSpec.lineGap / 2)),
-          Text(
+          MosiText(
             TabletLobbyText.startOverSub(state.maxPlayers),
             maxLines: 1,
             softWrap: false,
@@ -386,7 +392,7 @@ class _ButtonLabel extends StatelessWidget {
             ),
           ),
           SizedBox(width: m.px(LobbyStartButtonSpec.readyIconGap)),
-          Text(
+          MosiText(
             TabletLobbyText.startStarting,
             maxLines: 1,
             softWrap: false,

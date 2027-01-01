@@ -12,14 +12,6 @@ import 'package:flutter/widgets.dart';
 /// 게임 전용 사운드는 `lib/games/<game>/sound/`에 따로 둡니다. 여기에는
 /// `assets/sounds/`에 있는 것만 모읍니다.
 abstract final class AppSounds {
-  /// 게임 공용 배경음악입니다(확정 2026-08: 라이어스 포커·파이널콜은 같은
-  /// 곡을 씁니다).
-  ///
-  /// 재생은 각 게임의 `sound/<game>_sounds.dart`가 이 값을 참조해
-  /// `GameBackgroundMusic.start`에 넘깁니다. 어떤 게임에 전용 곡이 생기면
-  /// **그 게임의 상수만** 새 파일로 바꾸면 됩니다.
-  static const background = 'packages/game_kit/assets/sounds/background.m4a';
-
   /// 카드가 한 장씩 날아갈 때마다 재생하는 짧은 효과음입니다.
   static const dealing = 'packages/game_kit/assets/sounds/dealing.mp3';
 
@@ -47,14 +39,15 @@ abstract final class AppSounds {
   /// 마감까지 5초 남았을 때 재생하는 초읽기 소리입니다.
   ///
   /// 파일이 그 5초 구간에 맞춰져 있습니다 — 재생 직후(50ms) 첫 초읽기가
-  /// 울리고, 1초 간격으로 모두 **다섯 번** 울린 뒤 마감 전에 끝납니다.
+  /// 울리고, 1초 간격으로 모두 **다섯 번**(끝 세 번은 더 급하게) 울린 뒤
+  /// 마감 전에 끝납니다.
   /// 그래서 마감 5초 전에 그냥 틀기만 하면 화면의 남은 초와 맞습니다.
   /// 파일을 교체할 때도 이 규격(첫 틱 즉시 + 1초 간격 5회)을 지키세요.
   ///
   /// 턴이 시간 만료 전에 끝나면 소리도 멈춰야 하므로 [roulette]과 같은
   /// 정지 가능한 채널로 재생합니다. 직접 재생하지 말고 공용
   /// `CountdownTickCue`를 쓰세요.
-  static const timer = 'packages/game_kit/assets/sounds/timer.mp3';
+  static const timer = 'packages/game_kit/assets/sounds/show_countdown.mp3';
 
   /// 벌칙 룰렛이 도는 동안 재생하는 긴 효과음입니다.
   ///
@@ -68,9 +61,17 @@ abstract final class AppSounds {
   static const _show = 'packages/game_kit/assets/sounds/show_';
 
   static const tap = '${_show}tap.mp3';
+
+  /// 다른 캐릭터를 누를 때입니다.
   static const pick = '${_show}pick.mp3';
+
+  /// 자리를 맞바꿀 때입니다.
   static const swap = '${_show}swap.mp3';
+
+  /// 언어·로그인·이름처럼 하나를 정했을 때입니다.
   static const select = '${_show}select.mp3';
+
+  /// 게임이나 쪽을 넘길 때입니다.
   static const page = '${_show}page.mp3';
   static const open = '${_show}open.mp3';
   static const close = '${_show}close.mp3';
@@ -79,7 +80,6 @@ abstract final class AppSounds {
   static const leave = '${_show}leave.mp3';
   static const deny = '${_show}deny.mp3';
   static const statUp = '${_show}stat_up.mp3';
-  static const count = '${_show}count.mp3';
   static const unlock = '${_show}unlock.mp3';
   static const win = '${_show}win.mp3';
   static const lose = '${_show}lose.mp3';
@@ -109,9 +109,27 @@ abstract final class AppSounds {
   ];
   static const step = '${_show}step.mp3';
   static const stack = '${_show}stack.mp3';
-  static const catchPiece = '${_show}catch.mp3';
   static const goal = '${_show}goal.mp3';
   static const gong = '${_show}gong.mp3';
+  static const again = '${_show}again.mp3';
+  static const back = '${_show}back.mp3';
+
+  static const notify = '${_show}notify.mp3';
+  static const buy = '${_show}buy.mp3';
+  static const reveal = '${_show}reveal.mp3';
+
+  /// 로비에서 자리 배치로 펼쳐질 때입니다.
+  static const seat = '${_show}seat.mp3';
+
+  /// 방 코드나 결제 요청을 보낼 때입니다.
+  static const send = '${_show}send.mp3';
+
+  /// 결제할 사람을 뽑는 동안 이름이 하나씩 넘어갈 때입니다.
+  static const spin = '${_show}spin.mp3';
+
+  /// 결제할 사람이 뽑혔을 때와, 그 사람이 결제하지 않을 때입니다.
+  static const picked = '${_show}picked.mp3';
+  static const declined = '${_show}declined.mp3';
 }
 
 /// 이 아래에서 누르는 버튼(`MosiPressable`)에 짧은 소리를 붙입니다.

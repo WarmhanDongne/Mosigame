@@ -7,6 +7,7 @@ import 'package:game_kit/core/constants/room_character.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:game_liars_poker/shared/providers/game_controller.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -318,12 +319,12 @@ class _TurnPlayerText extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: fittedAlignment,
-          child: Text(nickname, maxLines: 1, style: style),
+          child: MosiText(nickname, maxLines: 1, style: style),
         ),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: fittedAlignment,
-          child: Text(
+          child: MosiText(
             GameLocale.select(
               ko: '님 차례입니다',
               en: "'s turn",

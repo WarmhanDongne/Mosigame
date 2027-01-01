@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
@@ -32,7 +33,7 @@ class TabletLobbyStoreLayer extends StatelessWidget {
           top: m.px(32),
           child: Row(
             children: <Widget>[
-              Text(
+              MosiText(
                 TabletLobbyText.storeTitle,
                 style: LobbyProtoStyle.text(
                   m.px(28),
@@ -42,7 +43,7 @@ class TabletLobbyStoreLayer extends StatelessWidget {
                 ),
               ),
               SizedBox(width: m.px(18)),
-              Text(
+              MosiText(
                 TabletLobbyText.onSale,
                 style: LobbyProtoStyle.text(
                   m.px(16),
@@ -72,7 +73,7 @@ class TabletLobbyStoreLayer extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Text(
+                    MosiText(
                       TabletLobbyText.picked,
                       style: LobbyProtoStyle.text(
                         m.px(15),
@@ -81,12 +82,12 @@ class TabletLobbyStoreLayer extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: m.px(2)),
-                    Text(
+                    MosiText(
                       game.name,
                       style: LobbyProtoStyle.title(m.px(52), locale: locale),
                     ),
                     SizedBox(height: m.px(4)),
-                    Text(
+                    MosiText(
                       game.owned
                           ? PhoneStoreText.owned
                           : game.price ?? PhoneStoreText.comingSoon,

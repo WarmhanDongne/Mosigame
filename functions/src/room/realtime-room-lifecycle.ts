@@ -42,14 +42,14 @@ import {
   allocateRoomConnection, assertRoomTarget,
   parseSessionId, recordRoomOperation, roomOperationResult, SessionRoom,
 } from "./session-contract.js";
+import {DATABASE_REGION, FUNCTIONS_REGION} from "../common/regions.js";
+import {MINUTE_MS} from "../common/time.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
-const REGION = "asia-northeast3";
-const DATABASE_REGION = "asia-southeast1";
-const ROOM_CODE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/;
 /**
  * 명시적으로 닫은 방을 보존하는 시간입니다.
  */
-const CLOSED_ROOM_RETENTION_MS = 60 * 1000;
+const CLOSED_ROOM_RETENTION_MS = MINUTE_MS;
 
 type RoomData = {
   presenceProtocol?: unknown;
@@ -100,19 +100,6 @@ function activePlayerCount(room: RealtimeRoom): number {
     return (player.role ?? "player") === "player" &&
       (player.status ?? "active") === "active";
   }).length;
-}
-
-function requireUid(uid: string | undefined): string {
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  return uid;
-}
-
-function parseRoomCode(value: unknown): string {
-  const roomCode = typeof value === "string" ? value.trim().toUpperCase() : "";
-  if (!ROOM_CODE.test(roomCode)) {
-    throw new HttpsError("invalid-argument", "올바른 방 코드가 아닙니다.");
-  }
-  return roomCode;
 }
 
 function parseGameId(value: unknown): string | null {
@@ -178,7 +165,7 @@ export function deletedRoomReservationPath(
  * 항상 포함하므로 응답에는 그룹이 실제 보유한 ID만 넣습니다.
  */
 export const fetchRealtimeRoomGroupEntitlements = onCall(
-  {region: REGION}, async (request) => {
+  {region: FUNCTIONS_REGION}, async (request) => {
     const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
     const roomInstanceId = parseSessionId(request.data?.roomInstanceId, "방 세션");
@@ -241,7 +228,7 @@ async function requireRoom(roomCode: string): Promise<RealtimeRoom> {
 
 /** 앱 재시작 후 저장된 세션으로 기존 방과 게임 상태를 다시 연결합니다. */
 export const resumeRealtimeControllerRoom = onCall<RoomData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
     const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
@@ -295,7 +282,7 @@ export const resumeRealtimeControllerRoom = onCall<RoomData>(
 
 /** controller가 명시적으로 방을 닫습니다. 실제 삭제는 서버 cleanup이 담당합니다. */
 export const closeRoom = onCall<RoomData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => traceRoomAction("closeRoom", async (timing) => {
     const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
@@ -329,7 +316,7 @@ export const closeRoom = onCall<RoomData>(
 
 /** 대기실의 게임 선택도 controller 세션 검증 뒤 서버에서 변경합니다. */
 export const selectRealtimeRoomGame = onCall<SelectGameData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
     const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
@@ -408,7 +395,7 @@ export const selectRealtimeRoomGame = onCall<SelectGameData>(
 
 /** 선택된 게임의 자리 배치를 시작하고 신규 참가자 명단을 잠급니다. */
 export const beginRealtimeRoomSeating = onCall<RoomData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
     const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
@@ -509,7 +496,7 @@ export const beginRealtimeRoomSeating = onCall<RoomData>(
 
 /** 대기실·게임 강퇴는 controller 세션과 최신 게임 상태를 확인한 뒤 처리합니다. */
 export const removeRealtimeRoomPlayer = onCall<RemovePlayerData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
     const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
@@ -575,7 +562,7 @@ export const removeRealtimeRoomPlayer = onCall<RemovePlayerData>(
 );
 
 /** 휴대폰의 대기실 퇴장을 서버에서 본인 UID만 제거하도록 처리합니다. */
-export const leaveRealtimeRoom = onCall({region: REGION}, leaveSessionRequest);
+export const leaveRealtimeRoom = onCall({region: FUNCTIONS_REGION}, leaveSessionRequest);
 
 /** 늦은 게임 이벤트가 대기실·닫힌 방을 되살리지 않도록 최신 게임과 대조합니다. */
 export function synchronizeRoomGameStatus(

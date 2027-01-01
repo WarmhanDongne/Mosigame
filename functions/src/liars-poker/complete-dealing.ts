@@ -15,11 +15,10 @@ import {
   assertController,
   assertGameStatus,
   assertRoomExists,
-  parseRoomCode,
-  REGION,
   requireGame,
-  requireUid,
 } from "./common/validator.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
 type CompleteDealingData = {
   roomCode?: unknown;
@@ -28,9 +27,9 @@ type CompleteDealingData = {
 
 /** 태블릿 카드 배분 연출이 끝난 뒤 휴대폰의 첫 턴을 엽니다. */
 export const game_liars_poker_complete_dealing = onCall<CompleteDealingData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = requireUid(request);
+    const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);
     let response: Record<string, unknown> | null = null;

@@ -9,6 +9,7 @@ import {
 } from "firebase-admin/database";
 import {assertOnboardingComplete} from
   "../auth/require-complete-onboarding.js";
+import {isBirthdayToday} from "../birthday/birthday.js";
 import {canUseCharacter} from "../common/collectible-characters.js";
 import {
   RecoveryRoom,
@@ -48,12 +49,8 @@ import {
 import {
   assertPlatformMaintenanceInactive,
 } from "../operations/announcements.js";
-
-const REGION = "asia-northeast3";
-
-
-const ROOM_CODE_PATTERN =
-  /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/;
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
 /**
  * `나`는 화면에서 현재 사용자를 가리키는 공용 표기이므로, 방 참가 닉네임으로
@@ -74,14 +71,12 @@ export type RoomProfileConflict = "nickname" | null;
  * @param {Record<string, RoomProfilePlayer>} players Current room players.
  * @param {string} uid Joining player UID.
  * @param {string} nickname Effective nickname.
- * @param {string} characterId Effective character ID.
  * @return {RoomProfileConflict} Highest-priority conflict, if any.
  */
 export function roomProfileConflict(
   players: Record<string, RoomProfilePlayer>,
   uid: string,
   nickname: string,
-  characterId: string,
   now = Date.now(),
 ): RoomProfileConflict {
   const peers = Object.entries(players).filter(
@@ -160,19 +155,13 @@ export {createRealtimeRoom} from "./create-room.js";
 
 /** 플레이어를 생성하지 않고 방 코드와 현재 입장 가능 상태만 검증합니다. */
 export const validateRealtimeRoom = onCall<ValidateRealtimeRoomData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = request.auth?.uid;
-    if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+    const uid = requireUid(request.auth?.uid);
     await assertOnboardingComplete(uid);
     await assertPlatformMaintenanceInactive();
 
-    const rawRoomCode = request.data?.roomCode;
-    const roomCode = typeof rawRoomCode === "string" ?
-      rawRoomCode.trim().toUpperCase() : "";
-    if (!ROOM_CODE_PATTERN.test(roomCode)) {
-      throw new HttpsError("invalid-argument", "올바른 방 코드가 아닙니다.");
-    }
+    const roomCode = parseRoomCode(request.data?.roomCode);
 
     const snapshot = await getDatabase().ref(`rooms/${roomCode}`).get();
     if (!snapshot.exists()) {
@@ -227,27 +216,13 @@ export const validateRealtimeRoom = onCall<ValidateRealtimeRoomData>(
  * 기존 UID는 좌석과 게임 데이터를 유지하고 연결 상태만 복구합니다.
  */
 export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = request.auth?.uid;
-    if (!uid) {
-      throw new HttpsError(
-        "unauthenticated",
-        "로그인이 필요합니다.",
-      );
-    }
-    await assertOnboardingComplete(uid);
+    const uid = requireUid(request.auth?.uid);
+    const user = await assertOnboardingComplete(uid);
     await assertPlatformMaintenanceInactive();
 
-    const rawRoomCode = request.data?.roomCode;
-    const roomCode = typeof rawRoomCode === "string" ?
-      rawRoomCode.trim().toUpperCase() : "";
-    if (!ROOM_CODE_PATTERN.test(roomCode)) {
-      throw new HttpsError(
-        "invalid-argument",
-        "올바른 방 코드가 아닙니다.",
-      );
-    }
+    const roomCode = parseRoomCode(request.data?.roomCode);
 
     const rawNickname = request.data?.nickname;
     const nickname = typeof rawNickname === "string" ?
@@ -280,8 +255,11 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
 
     // 가지지 않은 캐릭터여도 입장은 막지 않습니다. 앱은 답을 받지 못한 입장
     // 요청을 보관했다가 되풀이하므로, 거절하면 그 방에 계속 못 들어옵니다.
-    const allowedCharacterId = await canUseCharacter(uid, characterId) ?
+    const allowedCharacterId = canUseCharacter(user, characterId) ?
       characterId : null;
+    // 방 사람들에게는 날짜가 아니라 오늘이 생일인지만 알려 줍니다.
+    const birthday = isBirthdayToday(user.birthday, now) ?
+      {birthday: true} : {};
 
     const database = getDatabase();
     const roomRef = database.ref(`rooms/${roomCode}`);
@@ -360,7 +338,7 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
           allowedCharacterId ?? existingCharacterId ??
           DEFAULT_ROOM_CHARACTER_ID;
         const profileConflict = roomProfileConflict(
-          players, uid, effectiveNickname, effectiveCharacterId, now,
+          players, uid, effectiveNickname, now,
         );
         if (profileConflict === "nickname") {
           rejection = new HttpsError(
@@ -379,6 +357,8 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
             nickname: effectiveNickname,
             characterId: effectiveCharacterId,
           };
+          delete updatedPlayer.birthday;
+          Object.assign(updatedPlayer, birthday);
           delete updatedPlayer.profileImageUrl;
           delete updatedPlayer.accentColor;
           players[uid] = updatedPlayer;
@@ -428,6 +408,7 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
           status: "active",
           penaltyAttemptCount: 0,
           joinedAt: now,
+          ...birthday,
         };
         currentRoom.joinPreview = buildRoomJoinPreview(players, now);
         currentRoom.players = players;
@@ -467,31 +448,12 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
  */
 export const saveRealtimePlayerSeatIndexes =
   onCall<SaveSeatIndexesData>(
-    {region: REGION},
+    {region: FUNCTIONS_REGION},
     async (request) => {
-      const requesterUid = request.auth?.uid;
-
-      if (!requesterUid) {
-        throw new HttpsError(
-          "unauthenticated",
-          "로그인이 필요합니다.",
-        );
-      }
+      const requesterUid = requireUid(request.auth?.uid);
 
       // 방 코드 확인
-      const rawRoomCode = request.data?.roomCode;
-
-      const roomCode =
-        typeof rawRoomCode === "string" ?
-          rawRoomCode.trim().toUpperCase() :
-          "";
-
-      if (!ROOM_CODE_PATTERN.test(roomCode)) {
-        throw new HttpsError(
-          "invalid-argument",
-          "올바른 방 코드가 아닙니다.",
-        );
-      }
+      const roomCode = parseRoomCode(request.data?.roomCode);
 
       // 좌석 정보 확인
       const rawSeatIndexes =

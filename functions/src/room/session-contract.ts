@@ -2,6 +2,7 @@
 
 import {createHash} from "node:crypto";
 import {HttpsError} from "firebase-functions/v2/https";
+import {MINUTE_MS} from "../common/time.js";
 
 export interface SessionPlayer {
   membershipId?: string;
@@ -33,7 +34,7 @@ interface RoomOperation {
 }
 
 /** 옛 판의 기록도 늦게 도착한 재전송이 답을 받을 수 있게 이만큼은 남깁니다. */
-export const FINISHED_GAME_OPERATION_RETENTION_MS = 10 * 60 * 1000;
+export const FINISHED_GAME_OPERATION_RETENTION_MS = 10 * MINUTE_MS;
 
 export interface SessionRoom {
   presenceProtocol?: number;

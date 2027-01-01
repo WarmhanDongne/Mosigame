@@ -154,8 +154,6 @@ class GameInfo implements GameRoomMetadata {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
-  String get genresText => genres.join(', ');
-
   /// Firestore의 다국어 이름 중 현재 앱 언어에 맞는 값을 반환합니다.
   ///
   /// 기존 문서는 [name]만 가지고 있으므로 exact locale, language, English,
@@ -185,12 +183,6 @@ class GameInfo implements GameRoomMetadata {
   String effectiveTabletDescriptionFor(Locale locale) {
     final localizedText = _localizedValue(localizedDescriptions, locale);
     if (localizedText != null) return localizedText;
-    final tabletText = tabletDescription.trim();
-    return tabletText.isEmpty ? description : tabletText;
-  }
-
-  /// Locale-aware callers should use [effectiveTabletDescriptionFor].
-  String get effectiveTabletDescription {
     final tabletText = tabletDescription.trim();
     return tabletText.isEmpty ? description : tabletText;
   }

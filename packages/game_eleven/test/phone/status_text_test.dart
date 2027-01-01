@@ -111,7 +111,7 @@ void main() {
             onSelect: (_) {},
             onSubmit: () {},
             onExit: () {},
-            onRules: () {},
+            rules: (_) => const SizedBox(),
           ),
         ),
       ),

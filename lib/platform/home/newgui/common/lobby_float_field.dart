@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:game_kit/characters/character_mood.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/theme/lobby_float_tokens.dart';
 
@@ -42,6 +43,18 @@ class LobbyFloater {
   Offset _gaze = Offset.zero;
   double _grip = 1;
 
+  /// 잇달아 톡톡 친 횟수와 마지막으로 친 때, 화가 풀리는 때입니다.
+  int _taps = 0;
+  double _tappedAt = double.negativeInfinity;
+  double _angryUntil = double.negativeInfinity;
+
+  /// 마지막으로 무슨 일이 있던 때입니다. 오래 조용하면 좁니다.
+  late double _calmSince = _born;
+  double _bumpedAt = double.negativeInfinity;
+  bool _napping = false;
+
+  String get _key => player.id;
+
   bool get leaving => _leftAt != null;
 
   /// 잠깐 연결이 끊긴 사람입니다. 다시 연결되면 색이 돌아옵니다.
@@ -60,7 +73,15 @@ class LobbyFloatPose {
     required this.column,
     required this.row,
     required this.gray,
+    this.mood,
+    this.shake = Offset.zero,
   });
+
+  /// 짓고 있는 표정입니다. 없으면 [column]·[row]의 평소 그림을 씁니다.
+  final CharacterMood? mood;
+
+  /// 떨리는 표정의 흔들림(몸 크기 비율)입니다.
+  final Offset shake;
 
   final Offset center;
   final double rotation;
@@ -102,6 +123,28 @@ class LobbyFloatField extends ChangeNotifier {
       _floaters.where((floater) => !floater.leaving);
   bool get isHolding => _held != null;
 
+  final CharacterMoods _moods = CharacterMoods();
+
+  void _react(LobbyFloater floater, CharacterMood mood, double seconds) {
+    floater
+      .._calmSince = _now
+      .._napping = false;
+    _moods.react(floater._key, mood, _now, seconds: seconds);
+  }
+
+  /// 방에 생일인 사람이 들어왔습니다. 모두 함께 신이 납니다.
+  void cheer(String playerId) {
+    for (final floater in present) {
+      if (floater.isGray) continue;
+      final mine = floater._key == playerId;
+      _react(
+        floater,
+        mine ? CharacterMood.star : CharacterMood.laugh,
+        LobbyFloatSpec.cheerSeconds,
+      );
+    }
+  }
+
   /// 움직이는 화면의 크기와 비켜 갈 자리를 정합니다.
   void configure({required Size size, required List<Rect> obstacles}) {
     _size = size;
@@ -133,6 +176,7 @@ class LobbyFloatField extends ChangeNotifier {
     if (_room != null && _room != room) {
       release();
       _floaters.clear();
+      _moods.clear();
       _settled = false;
     }
     _room = room;
@@ -285,6 +329,12 @@ class LobbyFloatField extends ChangeNotifier {
       final distance = math.max(1.0, gap.distance);
       final overlap = LobbyFloatSpec.personal - distance;
       if (overlap <= 0) continue;
+      if (overlap > LobbyFloatSpec.bumpOverlap &&
+          other.velocity.distance > LobbyFloatSpec.bumpSpeed &&
+          _now - floater._bumpedAt > LobbyFloatSpec.bumpGap) {
+        floater._bumpedAt = _now;
+        _react(floater, CharacterMood.wow, 1.4);
+      }
       final force =
           overlap *
           (other.held ? LobbyFloatSpec.heldPush : LobbyFloatSpec.push);
@@ -345,6 +395,7 @@ class LobbyFloatField extends ChangeNotifier {
   /// 시선·눈 깜박임·색을 바꿉니다.
   void _express(double dt) {
     for (final floater in _floaters) {
+      _nap(floater);
       final noise = math.sin(_now * 91.7 + floater.seed * 13);
       if (!reduceMotion) {
         if (_now >= floater._nextBlink) {
@@ -381,7 +432,33 @@ class LobbyFloatField extends ChangeNotifier {
     }
   }
 
+  /// 오래 아무 일이 없으면 졸다가, 잠깐 뒤 기분 좋게 깹니다.
+  void _nap(LobbyFloater floater) {
+    if (floater.isGray || floater.held) {
+      floater
+        .._calmSince = _now
+        .._napping = false;
+    } else if (floater._napping) {
+      if (_now - floater._calmSince > LobbyFloatSpec.napSeconds) {
+        _react(floater, CharacterMood.happy, 1.6);
+      }
+    } else if (!reduceMotion &&
+        _now - floater._calmSince >
+            LobbyFloatSpec.calmSeconds + floater.seed % 8 * 9) {
+      floater
+        .._napping = true
+        .._calmSince = _now;
+    }
+    _moods.hold(
+      floater._key,
+      floater.isGray || floater._napping ? CharacterMood.sleepy : null,
+    );
+  }
+
   LobbyFloatPose poseOf(LobbyFloater floater) {
+    final mood = reduceMotion && !floater.isGray
+        ? null
+        : _moods.moodOf(floater._key, _now);
     final poke = (_now - floater._poked) / LobbyFloatSpec.pokeSeconds;
     final poked = poke >= 0 && poke < 1;
     final squash = poked && !reduceMotion
@@ -396,7 +473,10 @@ class LobbyFloatField extends ChangeNotifier {
     final blinking =
         _now - floater._blinked < LobbyFloatSpec.blinkSeconds && !floater.held;
     final gaze = floater._gaze;
+    final tremble = reduceMotion ? 0.0 : mood?.shake ?? 0;
     return LobbyFloatPose(
+      mood: mood,
+      shake: Offset(math.sin(_now * 71), math.cos(_now * 63) * .5) * tremble,
       center: floater.position + Offset(0, bob),
       rotation: floater.rotation,
       scaleX: scale * (1 + squash * .6),
@@ -440,6 +520,7 @@ class LobbyFloatField extends ChangeNotifier {
       away = Offset(math.cos(_now * 7 + floater.seed), -.6);
     }
     final direction = away / away.distance;
+    if (!floater.isGray) _tapped(floater);
     floater
       .._poked = _now
       ..velocity += direction * LobbyFloatSpec.tapPush
@@ -447,8 +528,37 @@ class LobbyFloatField extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 톡톡 치면 놀라거나 웃다가, 자꾸 치면 화를 내고 어지러워합니다.
+  void _tapped(LobbyFloater floater) {
+    floater._taps = _now - floater._tappedAt < 3
+        ? floater._taps + 1
+        : _now < floater._angryUntil
+        ? 5
+        : 1;
+    floater._tappedAt = _now;
+    final n = floater._taps;
+    const first = <CharacterMood>[
+      CharacterMood.wow,
+      CharacterMood.happy,
+      CharacterMood.tease,
+    ];
+    final mood = floater._napping
+        ? CharacterMood.wow
+        : switch (n) {
+            1 => first[((_now * 7).floor() + floater.seed) % first.length],
+            < 4 => CharacterMood.laugh,
+            4 => CharacterMood.focus,
+            < 9 => CharacterMood.angry,
+            < 12 => CharacterMood.dizzy,
+            _ => CharacterMood.cry,
+          };
+    if (n >= 5) floater._angryUntil = _now + 5;
+    _react(floater, mood, n >= 5 ? 4 : 1.8);
+  }
+
   void grab(LobbyFloater floater, Offset point) {
     release();
+    if (!floater.isGray) _react(floater, CharacterMood.scared, 60);
     _held = floater..held = true;
     _pointer = point;
     _pointerVelocity = Offset.zero;
@@ -476,6 +586,14 @@ class LobbyFloatField extends ChangeNotifier {
         _pointerVelocity.dy.clamp(-limit, limit),
       )
       .._spin = (_pointerVelocity.dx / 260).clamp(-4, 4);
+    final flung = _pointerVelocity.distance > LobbyFloatSpec.flingSpeed;
+    if (!floater.isGray) {
+      _react(
+        floater,
+        flung ? CharacterMood.dizzy : CharacterMood.happy,
+        flung ? 2.6 : 1.4,
+      );
+    }
     _held = null;
     notifyListeners();
   }

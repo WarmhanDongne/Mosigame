@@ -7,21 +7,30 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/legal/signup_terms.dart';
 import 'package:project00/platform/auth/models/onboarding_state.dart';
 import 'package:project00/platform/auth/screens/guest_setup_screen.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_consent_sheet.dart';
 import 'package:project00/platform/auth/screens/login_screen.dart';
 import 'package:project00/platform/auth/screens/email_verification_screen.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
 import 'package:project00/platform/auth/widgets/auth_design.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
+import 'package:project00/platform/auth/widgets/auth_text.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
 import 'package:project00/platform/home/home.dart';
 import 'package:project00/platform/home/tablet/screens/tablet_home.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/firebase_test_bootstrap.dart';
+
+/// QR 네모의 그림이 계속 움직여 `pumpAndSettle`은 끝나지 않습니다.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -211,13 +220,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(
         tester.widget<MosiAuthHeader>(find.byType(MosiAuthHeader)).title,
-        '서버에 연결하지 못했습니다',
+        AuthText.offlineTitle,
       );
       expect(find.textContaining('게스트'), findsNothing);
-      expect(
-        find.byKey(const ValueKey('automatic-guest-existing-login')),
-        findsNothing,
-      );
+      expect(find.text(AuthText.withAccount), findsNothing);
       auth.pending = Completer<void>();
       await tester.tap(find.byKey(const ValueKey('automatic-guest-retry')));
       await tester.pump();
@@ -336,22 +342,28 @@ void main() {
       const AuthServiceException('unavailable', '게스트 자동 로그인 실패'),
     );
     await tester.pump();
-    expect(find.text('게스트 자동 로그인 실패'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
+    // 실패하면 로그인 첫 화면에서 까닭을 알리고, 다시 하는 동안에도 머뭅니다.
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text(AuthText.offlineTitle), findsOneWidget);
 
     auth.pending = Completer<void>();
-    await tester.tap(find.byKey(const ValueKey('automatic-guest-retry')));
+    final login = tester.element(find.byType(LoginScreen));
+    await tester.tap(find.byKey(const Key('login-guest-button')));
     await tester.pump();
     await tester.pump();
     expect(auth.calls, 2);
+    expect(find.text(AuthText.guestBusy), findsOneWidget);
+    expect(tester.element(find.byType(LoginScreen)), same(login));
     auth.pending.completeError(
       const AuthServiceException('unavailable', '다시 실패'),
     );
     await tester.pump();
-    await tester.tap(
-      find.byKey(const ValueKey('automatic-guest-existing-login')),
-    );
+    expect(find.text(AuthText.retry), findsOneWidget);
+    await tester.tap(find.byKey(const Key('login-email-button')));
     await tester.pump();
-    expect(find.byType(LoginScreen), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const Key('login-submit-button')), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -378,13 +390,13 @@ void main() {
       await tester.pump();
       await tester.tap(guest);
       expect(service.calls, 1);
-      expect(tester.widget<MosiButton>(guest).onPressed, isNull);
+      expect(tester.widget<PhonePrimaryButton>(guest).onPressed, isNull);
       service.pending.completeError(
         const AuthServiceException('unavailable', '게스트 오류'),
       );
       await tester.pump();
-      expect(find.text('게스트 오류'), findsOneWidget);
-      expect(tester.widget<MosiButton>(guest).onPressed, isNotNull);
+      expect(find.text(AuthText.offlineTitle), findsOneWidget);
+      expect(tester.widget<PhonePrimaryButton>(guest).onPressed, isNotNull);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -397,22 +409,15 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: GuestSetupScreen(service: service)),
       );
-      expect(find.byKey(const ValueKey('terms-continue')), findsNothing);
-      for (final key in ['terms-age14', 'terms-terms', 'terms-privacy']) {
-        final row = find.byKey(ValueKey(key));
-        await tester.ensureVisible(row);
-        await tester.tap(
-          find
-              .descendant(of: row, matching: find.byType(GestureDetector))
-              .first,
-        );
-        await tester.pump();
-      }
-      final next = find.byKey(const ValueKey('terms-continue'));
+      final next = find.byKey(const ValueKey('phone-consent-all'));
+      await _settle(tester);
+      expect(service.calls, 0);
       await tester.ensureVisible(next);
       await tester.tap(next);
       await tester.pump();
-      await tester.tap(next);
+      // 항목이 켜지는 동안 다시 눌러도 한 번만 보냅니다.
+      await tester.tap(next, warnIfMissed: false);
+      await _settle(tester);
       expect(service.calls, 1);
       expect(service.consents!.requiredAgreed, isTrue);
       service.pending.completeError(
@@ -423,6 +428,7 @@ void main() {
       service.pending = Completer<void>();
       await tester.ensureVisible(next);
       await tester.tap(next);
+      await _settle(tester);
       expect(service.calls, 2);
       service.pending.complete();
       await tester.pump();
@@ -431,6 +437,111 @@ void main() {
       await service.states.close();
     });
   }
+
+  testWidgets('예상하지 못한 오류도 안내를 보여 주고 다시 누를 수 있다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final service = _Onboarding();
+    // 기다림 없이 바로 실패하는 경우입니다.
+    service.pending.future.ignore();
+    service.pending.completeError(StateError('알 수 없는 오류'));
+    await tester.pumpWidget(
+      MaterialApp(home: GuestSetupScreen(service: service)),
+    );
+    await _settle(tester);
+    final next = find.byKey(const ValueKey('phone-consent-all'));
+    await tester.ensureVisible(next);
+    await tester.tap(next);
+    await _settle(tester);
+    expect(find.text('시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.'), findsOneWidget);
+
+    service.pending = Completer<void>();
+    await tester.ensureVisible(next);
+    await tester.tap(next);
+    await _settle(tester);
+    expect(service.calls, 2);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await service.states.close();
+  });
+
+  testWidgets('서버가 가입을 마치면 Firestore 알림이 없어도 로비로 간다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final users = StreamController<User?>();
+    final service = _Onboarding();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AuthGate(
+          userChanges: users.stream,
+          onboardingService: service,
+          authService: _LoginService(),
+        ),
+      ),
+    );
+    users.add(_Guest());
+    await tester.pump();
+    service.states.add(null);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await _settle(tester);
+    final next = find.byKey(const ValueKey('phone-consent-all'));
+    await tester.ensureVisible(next);
+    await tester.tap(next);
+    await _settle(tester);
+    service.pending.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(Home), findsOneWidget);
+    expect(find.byType(GuestSetupScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+    unawaited(users.close());
+    unawaited(service.states.close());
+  });
+
+  testWidgets('게스트 시작은 새 로비 화면이고 한 번에 동의하고 전문도 볼 수 있다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final service = _Onboarding();
+    await tester.pumpWidget(
+      MaterialApp(home: GuestSetupScreen(service: service)),
+    );
+    await _settle(tester);
+    expect(find.byType(PhoneConsentSheet), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-terms-back')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('phone-consent-1')));
+    await _settle(tester);
+    expect(find.text('모시겜 이용약관'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('legal-document-agree')));
+    await _settle(tester);
+    expect(find.text('모시겜 이용약관'), findsNothing);
+
+    // 창이 열린 채 뒤로 가면 로그아웃하지 않고 창만 닫습니다.
+    await tester.tap(find.byKey(const ValueKey('phone-consent-2')));
+    await _settle(tester);
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('legal-document-agree')), findsNothing);
+    expect(find.byType(PhoneConsentSheet), findsOneWidget);
+
+    // 필수 항목은 두 버튼에 모두 들어 있어, 하나씩 켜지 않아도 됩니다.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('phone-consent-required')),
+    );
+    await tester.tap(find.byKey(const ValueKey('phone-consent-required')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(service.calls, 1);
+    expect(service.consents!.requiredAgreed, isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await service.states.close();
+  });
 
   for (final restored in [false, true]) {
     testWidgets('게스트 gate는 서버 완료 후 로비에 진입하고 복원한다 (기존=$restored)', (

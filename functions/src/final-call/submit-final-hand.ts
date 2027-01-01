@@ -14,23 +14,23 @@ import {
   startTurn,
 } from "./game.js";
 import {FinalCallRoom} from "./types.js";
+import {requireFinalCallGame} from "./validation.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
 import {
-  FINAL_CALL_REGION,
-  finalCallCommandId,
-  finalCallRoomCode,
-  finalCallUid,
-  requireFinalCallGame,
-} from "./validation.js";
+  parseCommandId,
+  parseRoomCode,
+  requireUid,
+} from "../common/request-checks.js";
 
 type Data = {roomCode?: unknown; commandId?: unknown; cardIds?: unknown};
 
 /** 현재 플레이어가 손패에서 실제 공개할 최종 점수 조합만 제출합니다. */
 export const game_final_call_submit_hand = onCall<Data>(
-  {region: FINAL_CALL_REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = finalCallUid(request);
-    const roomCode = finalCallRoomCode(request.data?.roomCode);
-    const commandId = finalCallCommandId(request.data?.commandId);
+    const uid = requireUid(request.auth?.uid);
+    const roomCode = parseRoomCode(request.data?.roomCode);
+    const commandId = parseCommandId(request.data?.commandId);
     const cardIds = Array.isArray(request.data?.cardIds) ?
       request.data.cardIds.filter((value): value is string => typeof value === "string") : [];
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);

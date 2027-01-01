@@ -3,14 +3,15 @@
 // - [Package] : 공용(파이널콜·러시안 룰렛)
 // - [Class] : 그림 보관([CharacterTopArt]), 자리 색([characterZoneColor])
 //
-// 그림은 `character_top/<이름>.webp` 한 장에 2×2칸입니다.
-// 서 있음 · 서서 눈 감음 / 묶임 · 묶인 채 눈 감음
+// 그림은 `character_top/<이름>.webp` 한 장에 6×4칸입니다.
+// 서 있음 · 눈 감음 · 표정 14개 / 묶임 · 묶인 채 눈 감음 · 표정 6개
 // 뒤로 돌아서는 그림은 `character_turn/<이름>.webp` 한 장에 2×2칸입니다.
 // 45° · 옆 / 135° · 뒷모습
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/characters/character_mood.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 
 /// 위에서 본 캐릭터 그림을 한 번만 읽어 두고, 읽히면 화면에 알립니다.
@@ -23,6 +24,30 @@ class CharacterTopArt extends ChangeNotifier {
 
   /// 칸 안에서 발이 닿는 자리(위에서부터의 비율)입니다.
   static const footRatio = .816;
+
+  static const _columns = 6;
+  static const _rows = 4;
+  static const _tiedCell = 16;
+
+  /// 묶인 모습에 그려 둔 표정입니다. 나머지는 가장 비슷한 표정으로 대신합니다.
+  static int _tiedMood(CharacterMood mood) => switch (mood) {
+    CharacterMood.happy || CharacterMood.smug || CharacterMood.tease => 0,
+    CharacterMood.laugh || CharacterMood.star => 1,
+    CharacterMood.wow || CharacterMood.dizzy => 2,
+    CharacterMood.scared || CharacterMood.sad || CharacterMood.cry => 3,
+    CharacterMood.focus || CharacterMood.angry => 4,
+    CharacterMood.think || CharacterMood.sleepy => 5,
+  };
+
+  static int _cell({
+    required bool tied,
+    required bool blink,
+    CharacterMood? mood,
+  }) =>
+      (tied ? _tiedCell : 0) +
+      (mood == null
+          ? (blink ? 1 : 0)
+          : 2 + (tied ? _tiedMood(mood) : mood.index));
 
   final _images = <String, ui.Image?>{};
 
@@ -57,10 +82,22 @@ class CharacterTopArt extends ChangeNotifier {
     }
   }
 
+  static Rect _source(ui.Image art, int cell) {
+    final width = art.width / _columns, height = art.height / _rows;
+    return Rect.fromLTWH(
+      cell % _columns * width,
+      cell ~/ _columns * height,
+      width,
+      height,
+    );
+  }
+
   /// 발이 [foot]에 닿고 머리가 [up] 방향(라디안)을 향하게 그립니다.
   ///
   /// [unit]은 판 좌표 1의 화면 길이, [stretch]는 눌림(-)과 늘어남(+)입니다.
   /// [turn]은 돌아선 정도(0 앞모습, 1 뒷모습)이고, 묶인 모습은 앞모습만 있습니다.
+  /// [mood]가 있으면 [blink]보다 앞섭니다. [overlay]는 모자처럼 같은 칸에 겹쳐 그릴 것이
+  /// 있을 때 캐릭터와 똑같이 돌리고 눌러 그리게 합니다.
   void paint(
     Canvas canvas, {
     required String characterId,
@@ -73,8 +110,10 @@ class CharacterTopArt extends ChangeNotifier {
     double opacity = 1,
     bool tied = false,
     bool blink = false,
+    CharacterMood? mood,
     double gray = 0,
     double turn = 0,
+    void Function(Canvas canvas, Rect cell)? overlay,
   }) {
     if (opacity <= 0 || scale <= 0) return;
     final character = roomCharacterById(characterId);
@@ -85,14 +124,14 @@ class CharacterTopArt extends ChangeNotifier {
     final turned = turnedAsset == null ? null : image(turnedAsset);
     final art = turned ?? image(top ?? character.assetPath);
     if (art == null) return;
-    final right = turned == null ? blink : step.isEven;
-    final below = turned == null ? tied : step > 2;
     final size = cellUnits * unit * scale;
     final source = top == null
         ? Offset.zero & Size(art.width.toDouble(), art.height.toDouble())
+        : turned == null
+        ? _source(art, _cell(tied: tied, blink: blink, mood: mood))
         : Rect.fromLTWH(
-            right ? art.width / 2 : 0,
-            below ? art.height / 2 : 0,
+            step.isEven ? art.width / 2 : 0,
+            step > 2 ? art.height / 2 : 0,
             art.width / 2,
             art.height / 2,
           );
@@ -112,9 +151,9 @@ class CharacterTopArt extends ChangeNotifier {
       ..filterQuality = FilterQuality.medium
       ..color = Colors.black.withValues(alpha: opacity.clamp(0.0, 1.0));
     if (gray > 0) paint.colorFilter = _grayFilter(gray.clamp(0.0, 1.0));
-    canvas
-      ..drawImageRect(art, source, rect, paint)
-      ..restore();
+    canvas.drawImageRect(art, source, rect, paint);
+    overlay?.call(canvas, rect);
+    canvas.restore();
   }
 }
 

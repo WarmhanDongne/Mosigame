@@ -1,7 +1,7 @@
 # 게임 패키지 전체 파일 참조
 
 > 2026-09 자동 추출본이며 현재 구조가 아니다. 마피아와 홀덤은 2026-12-26에 서비스에서 뺐다.
-> 지금 위치는 [`CODE_STRUCTURE_GUIDE.md`](CODE_STRUCTURE_GUIDE.md)를 따른다.
+> 지금 위치는 [`AGENTS.md`](../../AGENTS.md)를 따른다.
 
 > **과거 자동 추출본 — 현재 기준으로 사용하지 않음.** 이 파일은 2026-09의 라이어스 포커,
 > 파이널 콜, 마피아 중심 snapshot이며 현재 Holdem, Yut, Russian Roulette와 이동·삭제된

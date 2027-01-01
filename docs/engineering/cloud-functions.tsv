@@ -30,6 +30,8 @@ deleteAccount	onCall	인증	asia-northeast3		auth/delete-account.ts	계정 삭�
 completeGuestOnboarding	onCall	인증	asia-northeast3		auth/complete-guest-onboarding.ts	약관에 동의한 게스트(익명) 계정의 가입 완료. 자동 닉네임을 예약하고 온보딩을 complete로 저장
 markGuestAccountLinked	onCall	인증	asia-northeast3		auth/mark-guest-account-linked.ts	게스트 계정에 구글·애플·이메일을 연결한 뒤 온보딩의 로그인 방식을 갱신. uid가 같아 프로필·구매·기록은 그대로
 updateUserProfile	onCall	인증	asia-northeast3		auth/update-user-profile.ts	앱에서 닉네임·프로필 캐릭터 저장. 닉네임 중복 예약과 캐릭터 보유를 확인
+saveUserBirthday	onCall	인증	asia-northeast3		birthday/birthday-functions.ts	생일(월·일)을 적거나 지움. 처음 적은 뒤에는 1년에 한 번만 바꿀 수 있음
+claimBirthdayGift	onCall	인증	asia-northeast3		birthday/birthday-functions.ts	한국 날짜로 생일이면 아직 없는 유료 게임 하나를 1년에 한 번 `ownedGames`에 추가. 다시 불러도 같은 답
 cleanupIncompleteAccounts	주기	인증	asia-northeast3	매일 03:30	auth/cleanup-incomplete-accounts.ts	온보딩 미완료 계정 — 지금은 보고만 하고 실제 삭제는 꺼져 있음
 claimChallengeCharacter	onCall	기록	asia-northeast3		progress/challenges.ts	도전과제 캐릭터 해금. unlockedCharacters에 캐릭터를 추가
 recordGameResult	RTDB 트리거	기록	asia-southeast1	/rooms/{roomCode}/lastResult	progress/record-game.ts	플레이 기록 저장. 판수·승수·연승·함께 한 사람과 마지막 한 판의 전후 기록을 저장
@@ -80,7 +82,7 @@ game_final_call_clear_game	onCall	파이널콜	asia-northeast3		final-call/clear
 game_final_call_leave_game	onCall	파이널콜	asia-northeast3		final-call/leave-game.ts	게임 도중 퇴장
 game_yut_start_game	onCall	윷놀이	asia-northeast3		yut/callables.ts	태블릿이 새 판 시작 · 다시하기. 전략 윷놀이도 같은 함수를 씀
 game_yut_begin_throw	onCall	윷놀이	asia-northeast3		yut/callables.ts	윷을 흔들기 시작했음을 알려 태블릿에 표시
-game_yut_roll	onCall	윷놀이	asia-northeast3		yut/callables.ts	윷 던지기. 6초 넘게 흔들면 낙
+game_yut_roll	onCall	윷놀이	asia-northeast3		yut/callables.ts	윷 던지기. 3초 넘게 흔들면 낙
 game_yut_submit_choice	onCall	윷놀이	asia-northeast3		yut/callables.ts	전략 윷놀이의 앞면·뒷면 선택 제출
 game_yut_preview_move	onCall	윷놀이	asia-northeast3		yut/callables.ts	휴대폰에서 고르는 중인 말을 태블릿에 미리 표시
 game_yut_move_piece	onCall	윷놀이	asia-northeast3		yut/callables.ts	고른 결과로 말 이동. 휴대폰 차례인 사람 또는 태블릿이 호출
@@ -101,8 +103,25 @@ game_eleven_timeout_turn	onCall	일레븐	asia-northeast3		eleven/callables.ts	�
 game_eleven_complete_phase	onCall	일레븐	asia-northeast3		eleven/callables.ts	뽑기·라운드 결과 연출 종료 → 다음 단계
 game_eleven_end_game	onCall	일레븐	asia-northeast3		eleven/callables.ts	게임 종료
 game_eleven_leave_game	onCall	일레븐	asia-northeast3		eleven/callables.ts	게임 도중 퇴장
+game_heavy_thirteen_start_game	onCall	무거운 13	asia-northeast3		heavy-thirteen/callables.ts	태블릿이 새 판 시작 · 다시하기
+game_heavy_thirteen_submit_pick	onCall	무거운 13	asia-northeast3		heavy-thirteen/callables.ts	이번 라운드의 돌과 칩을 비공개로 제출
+game_heavy_thirteen_place_stone	onCall	무거운 13	asia-northeast3		heavy-thirteen/callables.ts	내 차례에 돌 싣기. 무지개 칩이면 짐꾼도 고름
+game_heavy_thirteen_pass_turn	onCall	무거운 13	asia-northeast3		heavy-thirteen/callables.ts	돌 싣기를 뒤로 미루기
+game_heavy_thirteen_timeout_turn	onCall	무거운 13	asia-northeast3		heavy-thirteen/callables.ts	시간이 지난 고르기·차례를 서버가 대신 처리
+game_heavy_thirteen_end_game	onCall	무거운 13	asia-northeast3		heavy-thirteen/callables.ts	게임 종료
+game_heavy_thirteen_leave_game	onCall	무거운 13	asia-northeast3		heavy-thirteen/callables.ts	게임 도중 퇴장
+game_mafia_start_game	onCall	마피아	asia-northeast3		mafia/callables.ts	태블릿이 새 판 시작 · 다시하기. 역할을 섞어 나눠 줌
+game_mafia_confirm_role	onCall	마피아	asia-northeast3		mafia/callables.ts	내 역할을 확인함
+game_mafia_choose_target	onCall	마피아	asia-northeast3		mafia/callables.ts	밤에 고른 사람. 누를 때마다 보내고 confirm이면 확정
+game_mafia_request_vote	onCall	마피아	asia-northeast3		mafia/callables.ts	회의를 일찍 끝내고 투표하자고 함. 절반이 넘으면 투표 시작
+game_mafia_cast_vote	onCall	마피아	asia-northeast3		mafia/callables.ts	투표. target이 없으면 기권
+game_mafia_advance_phase	onCall	마피아	asia-northeast3		mafia/callables.ts	제한 시간이나 연출이 끝나면 태블릿이 다음 단계로 넘김
+game_mafia_end_game	onCall	마피아	asia-northeast3		mafia/callables.ts	게임 종료
+game_mafia_leave_game	onCall	마피아	asia-northeast3		mafia/callables.ts	게임 도중 퇴장
 game_common_command	onCall	게임 공용	asia-southeast1		game-commands.ts	공용 복구 명령을 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
 game_eleven_command	onCall	일레븐	asia-southeast1		game-commands.ts	일레븐 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
+game_heavy_thirteen_command	onCall	무거운 13	asia-southeast1		game-commands.ts	무거운 13 명령을 모두 받는 묶음 함수. command에 함수 이름을 적어 보냄
+game_mafia_command	onCall	마피아	asia-southeast1		game-commands.ts	마피아 명령을 모두 받는 묶음 함수. command에 함수 이름을 적어 보냄
 game_final_call_command	onCall	파이널콜	asia-southeast1		game-commands.ts	파이널콜 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
 game_liars_poker_command	onCall	라이어스포커	asia-southeast1		game-commands.ts	라이어스포커 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀
 game_russian_roulette_command	onCall	러시안 룰렛	asia-southeast1		game-commands.ts	러시안 룰렛 명령을 모두 받는 묶음 함수. command에 옛 함수 이름을 적어 보냄. 옛 앱은 서울의 옛 함수를 그대로 씀

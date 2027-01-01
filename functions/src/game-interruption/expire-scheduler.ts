@@ -7,7 +7,7 @@ import {advanceCleanupCursor, cleanupScanPage} from "../room/room-cleanup.js";
 import {runPrimedTransaction} from "../room/room-transaction.js";
 import {expireRecoveryCauses, RecoveryRoom} from "./recovery-state.js";
 import {isRoomShowingResult, returnFinishedRoomIfInsufficient} from "../room/finished-room-return.js";
-const REGION = "asia-northeast3";
+import {FUNCTIONS_REGION} from "../common/regions.js";
 
 /**
  * Reuse the existing scan; never exclude players or manufacture game progress.
@@ -17,7 +17,7 @@ const REGION = "asia-northeast3";
  * `once("value")`는 모든 방을 받아 걸러 냅니다. 만료 처리가 멈추지 않도록 뒤쪽을 쓰되,
  * 읽는 양이 줄어들려면 `rooms/.indexOn` 규칙을 이 함수보다 먼저 배포해야 합니다.
  */
-export const cleanupExpiredGameInterruptions = onSchedule({region: REGION,
+export const cleanupExpiredGameInterruptions = onSchedule({region: FUNCTIONS_REGION,
   schedule: "every 1 minutes", timeZone: "Asia/Seoul"}, async () => {
   const database = getDatabase();
   const now = Date.now();
@@ -47,7 +47,7 @@ export const cleanupExpiredGameInterruptions = onSchedule({region: REGION,
 });
 export const cleanupGhostRoomPlayers = onSchedule(
   {
-    region: REGION,
+    region: FUNCTIONS_REGION,
     schedule: "every 5 minutes",
     timeZone: "Asia/Seoul",
   },

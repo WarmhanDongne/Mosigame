@@ -76,6 +76,10 @@ class $AssetsGamesLiarsPokerSoundsGen {
   String get aGitkeep =>
       'packages/game_liars_poker/assets/games/liars_poker/sounds/.gitkeep';
 
+  /// File path: assets/games/liars_poker/sounds/background.m4a
+  String get background =>
+      'packages/game_liars_poker/assets/games/liars_poker/sounds/background.m4a';
+
   /// File path: assets/games/liars_poker/sounds/shuffle.mp3
   String get shuffle =>
       'packages/game_liars_poker/assets/games/liars_poker/sounds/shuffle.mp3';
@@ -93,7 +97,14 @@ class $AssetsGamesLiarsPokerSoundsGen {
       'packages/game_liars_poker/assets/games/liars_poker/sounds/win.mp3';
 
   /// List of all assets
-  List<String> get values => [aGitkeep, shuffle, submit, voiceLiar, win];
+  List<String> get values => [
+    aGitkeep,
+    background,
+    shuffle,
+    submit,
+    voiceLiar,
+    win,
+  ];
 }
 
 class $AssetsGamesLiarsPokerImagesButtonGen {

@@ -1,8 +1,4 @@
-import {
-  requireGameUid as requireUid,
-  parseGameRoomCode as parseRoomCode,
-  runRoomGameMutation,
-} from "../common/game-callable.js";
+import {runRoomGameMutation} from "../common/game-callable.js";
 /* eslint-disable require-jsdoc, valid-jsdoc, max-len */
 import {getDatabase} from "firebase-admin/database";
 import {CallableRequest, HttpsError, onCall} from "firebase-functions/v2/https";
@@ -17,11 +13,12 @@ import {
 } from "./game.js";
 import {ELEVEN_DRAW_TILES} from "./rules.js";
 import {ElevenGameState, ElevenRoom} from "./types.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
-const REGION = "asia-northeast3";
 type Data = Record<string, unknown>;
 
-export const game_eleven_start_game = onCall<Data>({region: REGION}, async (request) => {
+export const game_eleven_start_game = onCall<Data>({region: FUNCTIONS_REGION}, async (request) => {
   const uid = requireUid(request.auth?.uid);
   if (request.data?.role !== "controller") throw new HttpsError("permission-denied", "태블릿에서만 시작할 수 있습니다.");
   const roomCode = parseRoomCode(request.data?.roomCode);
@@ -65,19 +62,19 @@ export const game_eleven_start_game = onCall<Data>({region: REGION}, async (requ
   return result.operationResult ?? {success: true};
 });
 
-export const game_eleven_pick_draw_tile = onCall<Data>({region: REGION}, (request) =>
+export const game_eleven_pick_draw_tile = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   mutate(request, "game_eleven_pick_draw_tile", true, (game, data, _uid, now) => {
     pickElevenTile(game, parseUid(data.pickerUid), parseIntInRange(data.slotIndex, 0, ELEVEN_DRAW_TILES.length - 1), now);
     return {success: true, revision: game.public.revision};
   }));
 
-export const game_eleven_submit_tile = onCall<Data>({region: REGION}, (request) =>
+export const game_eleven_submit_tile = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   mutate(request, "game_eleven_submit_tile", false, (game, data, uid, now) => {
     submitElevenTile(game, uid, parseIntInRange(data.round, 1, 11), parseIntInRange(data.value, 0, 11), now);
     return {success: true, revision: game.public.revision};
   }));
 
-export const game_eleven_timeout_turn = onCall<Data>({region: REGION}, (request) =>
+export const game_eleven_timeout_turn = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   mutate(request, "game_eleven_timeout_turn", null, (game, data, _uid, now) => {
     const sameTurn = game.public.status === "playing" && game.public.round === data.round && game.public.phase === data.phase;
     const applied = timeoutElevenTurn(game, parseIntInRange(data.round, 1, 11), String(data.phase ?? ""), now);
@@ -85,19 +82,19 @@ export const game_eleven_timeout_turn = onCall<Data>({region: REGION}, (request)
     return {success: true, ignored: !applied, revision: game.public.revision};
   }));
 
-export const game_eleven_complete_phase = onCall<Data>({region: REGION}, (request) =>
+export const game_eleven_complete_phase = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   mutate(request, "game_eleven_complete_phase", true, (game, data, _uid, now) => {
     const applied = completeElevenPhase(game, parseIntInRange(data.revision, 0, Number.MAX_SAFE_INTEGER), now);
     return {success: true, ignored: !applied, revision: game.public.revision};
   }));
 
-export const game_eleven_end_game = onCall<Data>({region: REGION}, (request) =>
+export const game_eleven_end_game = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   mutate(request, "game_eleven_end_game", true, (game, _data, _uid, now) => {
     endElevenGameByController(game, now);
     return {success: true, revision: game.public.revision};
   }));
 
-export const game_eleven_leave_game = onCall({region: REGION}, leaveSessionRequest);
+export const game_eleven_leave_game = onCall({region: FUNCTIONS_REGION}, leaveSessionRequest);
 
 async function mutate(request: CallableRequest<Data>, kind: string, controllerOnly: boolean | null,
   action: (game: ElevenGameState, data: Data, uid: string, now: number) => Record<string, unknown>): Promise<Record<string, unknown>> {

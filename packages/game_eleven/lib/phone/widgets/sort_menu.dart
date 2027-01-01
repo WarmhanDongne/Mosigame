@@ -13,6 +13,7 @@ import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -182,7 +183,7 @@ class _ElevenSortMenuState extends State<ElevenSortMenu> {
           ),
           child: _Face(
             icon: switch (sort) {
-              ElevenHandSort.number => Text(
+              ElevenHandSort.number => MosiText(
                 '123',
                 style: ElevenNoirText.number(
                   19,
@@ -223,7 +224,7 @@ class _Face extends StatelessWidget {
     children: [
       SizedBox(height: 20, child: Center(child: icon)),
       const SizedBox(height: 2),
-      Text(
+      MosiText(
         label,
         maxLines: 1,
         style: ElevenNoirText.body(
@@ -282,7 +283,7 @@ class _SortIcon extends CustomPainter {
     RRect box(double left, double top, double width, double height) =>
         RRect.fromRectAndRadius(
           Rect.fromLTWH(left, top, width, height),
-          const Radius.circular(3.2),
+          const Radius.circular(ElevenRoomLayout.sortGlyphRadius),
         );
     if (mine) {
       final line = _line(ink, 2.2);

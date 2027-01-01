@@ -6,6 +6,7 @@
 // 즉, 문제가 난 시점과 원인을 개발 화면에서 바로 확인하기 위해 필요한 파일이다.
 
 // ========================[ import ]==========================
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/diagnostics/recovery_metrics.dart';
@@ -14,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:game_kit/core/diagnostics/dev_error_log.dart';
 import 'package:game_kit/core/diagnostics/game_communication_log.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -181,7 +183,7 @@ class _DevErrorOverlayState extends State<DevErrorOverlay>
                                         width: 1.5,
                                       ),
                                     ),
-                                    child: Text(
+                                    child: MosiText(
                                       problemCount > 99
                                           ? '99+'
                                           : '$problemCount',
@@ -266,7 +268,7 @@ class _GameCommunicationSheet extends StatelessWidget {
                     ),
                     _DiagnosticsHeader(log: log, onClose: onClose),
                     if (log.droppedEntries > 0)
-                      Text(
+                      MosiText(
                         GameLocale.select(
                           ko: '이전 이벤트 ${log.droppedEntries}개 생략 · 복구 요약은 별도 보존',
                           en: '${log.droppedEntries} earlier events omitted · recovery summaries retained separately',
@@ -288,7 +290,7 @@ class _GameCommunicationSheet extends StatelessWidget {
                                   horizontal: 16,
                                   vertical: 4,
                                 ),
-                                child: Text(
+                                child: MosiText(
                                   '${GameLocale.select(ko: '복구', en: 'Recovery', zhHans: '恢复', zhHant: '復原')} ${summary.episode} · '
                                   '${GameLocale.select(ko: '시도', en: 'Attempt', zhHans: '尝试', zhHant: '嘗試')} ${summary.batch} · '
                                   '${summary.success ? GameLocale.select(ko: '완료', en: 'Complete', zhHans: '完成', zhHant: '完成') : GameLocale.select(ko: '미완료', en: 'Incomplete', zhHans: '未完成', zhHant: '未完成')} · '
@@ -304,7 +306,7 @@ class _GameCommunicationSheet extends StatelessWidget {
                     Expanded(
                       child: entries.isEmpty
                           ? Center(
-                              child: Text(
+                              child: MosiText(
                                 GameLocale.select(
                                   ko: '아직 기록된 게임 통신이 없습니다.',
                                   en: 'No game communication has been recorded yet.',
@@ -381,7 +383,7 @@ class _DiagnosticsHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                MosiText(
                   GameLocale.select(
                     ko: '게임 통신 진단',
                     en: 'Game communication diagnostics',
@@ -410,13 +412,13 @@ class _DiagnosticsHeader extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 5),
-                        Text(
+                        MosiText(
                           connectionText,
                           style: const TextStyle(fontSize: 12),
                         ),
                       ],
                     ),
-                    Text(
+                    MosiText(
                       lastReceived == null
                           ? GameLocale.select(
                               ko: '상태 수신 없음',
@@ -455,17 +457,15 @@ class _DiagnosticsHeader extends StatelessWidget {
                         .join('\n');
                     await Clipboard.setData(ClipboardData(text: text));
                     if (!context.mounted) return;
-                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          GameLocale.select(
-                            ko: '통신 기록을 복사했습니다.',
-                            en: 'Communication log copied.',
-                            zhHans: '已复制通信记录。',
-                            zhHant: '已複製通訊記錄。',
-                          ),
-                        ),
+                    MosiAlert.show(
+                      context,
+                      GameLocale.select(
+                        ko: '통신 기록을 복사했습니다.',
+                        en: 'Communication log copied.',
+                        zhHans: '已复制通信记录。',
+                        zhHant: '已複製通訊記錄。',
                       ),
+                      kind: MosiAlertKind.done,
                     );
                   },
             icon: const Icon(Icons.copy_outlined),
@@ -519,11 +519,11 @@ class _CommunicationEntryTile extends StatelessWidget {
       tilePadding: const EdgeInsets.symmetric(horizontal: 4),
       childrenPadding: const EdgeInsets.fromLTRB(44, 0, 8, 10),
       leading: Icon(icon, color: color, size: 21),
-      title: Text(
+      title: MosiText(
         entry.title,
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
       ),
-      subtitle: Text(
+      subtitle: MosiText(
         '${_displayTime(entry.time)}  ${entry.detail}',
         maxLines: 2,
         overflow: TextOverflow.ellipsis,

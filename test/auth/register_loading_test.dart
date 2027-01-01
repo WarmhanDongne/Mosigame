@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:project00/platform/auth/screens/register_screen.dart';
 import 'package:project00/platform/auth/models/password_policy.dart';
+import 'package:project00/platform/auth/widgets/auth_design.dart';
+import 'package:project00/platform/auth/widgets/auth_text.dart';
 import 'package:project00/platform/auth/widgets/register_step_one.dart';
 import 'package:project00/platform/auth/widgets/register_step_two.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 
 void main() {
@@ -15,7 +17,8 @@ void main() {
       action: RegisterAction.sendEmail,
     );
 
-    expect(find.byType(MosiLoadingDots), findsOneWidget);
+    expect(find.byType(LobbyBusyMark), findsOneWidget);
+    expect(find.byType(PhoneLoadingDots), findsNothing);
   });
 
   testWidgets('인증 대기 중에는 안내 배너에 로더 하나만 표시한다', (tester) async {
@@ -25,25 +28,19 @@ void main() {
       action: RegisterAction.completeLink,
     );
 
-    expect(find.byType(MosiLoadingDots), findsOneWidget);
+    expect(find.byType(PhoneLoadingDots), findsOneWidget);
   });
 
-  testWidgets('5분 재전송 안내 시간 중에도 즉시 재전송을 허용한다', (tester) async {
+  testWidgets('메일을 기다리는 동안에도 바로 다시 보낼 수 있다', (tester) async {
     var resendCalls = 0;
     await _pumpStep(
       tester,
       step: RegisterStep.awaitingEmailLink,
       action: null,
-      cooldownSeconds: 300,
       onResendEmail: () => resendCalls++,
     );
-
-    expect(find.byType(MosiLoadingDots), findsNothing);
     final resend = find.byKey(const Key('register-send-email-button'));
-    expect(tester.widget<MosiButton>(resend).label, '인증 메일 다시 보내기');
-    expect(tester.widget<MosiButton>(resend).onPressed, isNotNull);
-    expect(find.text('메일이 오지 않았다면 다시 보내 주세요'), findsOneWidget);
-
+    expect(tester.widget<AuthTextButton>(resend).label, AuthText.resend);
     await tester.tap(resend);
     expect(resendCalls, 1);
   });
@@ -57,8 +54,9 @@ void main() {
       onSetPassword: () => setPasswordCalls++,
     );
 
-    MosiButton nextButton() =>
-        tester.widget<MosiButton>(find.widgetWithText(MosiButton, '다음'));
+    PhonePrimaryButton nextButton() => tester.widget<PhonePrimaryButton>(
+      find.widgetWithText(PhonePrimaryButton, '다음'),
+    );
 
     expect(nextButton().onPressed, isNull);
 
@@ -66,7 +64,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), 'Abcdef1');
     await tester.pump();
     expect(PasswordPolicy.isValid('Abcdef1'), isFalse);
-    expect(find.byIcon(Icons.check_rounded), findsNWidgets(4));
+    expect(find.byIcon(Icons.check_rounded), findsNWidgets(3));
     expect(nextButton().onPressed, isNull);
 
     await tester.enterText(find.byType(TextField).at(0), 'Abcdef1!');
@@ -77,11 +75,10 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), 'Abcdef1!');
     await tester.pump();
     expect(PasswordPolicy.isValid('Abcdef1!'), isTrue);
-    expect(find.byIcon(Icons.check_rounded), findsNWidgets(5));
-    expect(find.byIcon(Icons.close_rounded), findsNothing);
+    expect(find.byIcon(Icons.check_rounded), findsNWidgets(4));
     expect(nextButton().onPressed, isNotNull);
 
-    await tester.tap(find.widgetWithText(MosiButton, '다음'));
+    await tester.tap(find.widgetWithText(PhonePrimaryButton, '다음'));
     expect(setPasswordCalls, 1);
   });
 
@@ -98,14 +95,14 @@ void main() {
     expect(passwordField().obscureText, isTrue);
     expect(confirmationField().obscureText, isTrue);
 
-    await tester.tap(find.byTooltip('비밀번호 보기'));
-    await tester.tap(find.byTooltip('비밀번호 확인 보기'));
+    await tester.tap(find.byTooltip('비밀번호 보기').first);
+    await tester.tap(find.byTooltip('비밀번호 보기').last);
     await tester.pump();
     expect(passwordField().obscureText, isFalse);
     expect(confirmationField().obscureText, isFalse);
 
-    await tester.tap(find.byTooltip('비밀번호 숨기기'));
-    await tester.tap(find.byTooltip('비밀번호 확인 숨기기'));
+    await tester.tap(find.byTooltip('비밀번호 숨기기').first);
+    await tester.tap(find.byTooltip('비밀번호 숨기기').last);
     await tester.pump();
     expect(passwordField().obscureText, isTrue);
     expect(confirmationField().obscureText, isTrue);
@@ -120,27 +117,22 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: PlatformTheme.light(),
-        home: Scaffold(
-          body: RegisterStepTwo(
+        home: MosiAuthScaffold(
+          child: RegisterStepTwo(
             nicknameController: nickname,
             isLoading: true,
-            googlePhotoURL: null,
-            profileImageBytes: null,
-            onPickProfileImage: () {},
-            onPickProfileCharacter: (_) => characterCalls++,
-            onCheckNickname: () => completeCalls++,
+            onPickProfileCharacter: () => characterCalls++,
+            onSubmitted: () => completeCalls++,
           ),
         ),
       ),
     );
+    await tester.pump(const Duration(milliseconds: 600));
 
-    final upload = find.ancestor(
-      of: find.byIcon(Icons.face_retouching_natural_outlined),
-      matching: find.byType(MosiButton),
+    await tester.tap(
+      find.byKey(const Key('register-character-button')),
+      warnIfMissed: false,
     );
-    expect(tester.widget<MosiButton>(upload).onPressed, isNull);
-    await tester.tap(upload, warnIfMissed: false);
-    await tester.tap(find.byIcon(Icons.edit_outlined), warnIfMissed: false);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.enabled, isFalse);
     field.onSubmitted?.call('테스트');
@@ -154,39 +146,28 @@ Future<void> _pumpStep(
   WidgetTester tester, {
   required RegisterStep step,
   required RegisterAction? action,
-  int cooldownSeconds = 300,
   VoidCallback? onResendEmail,
   VoidCallback? onSetPassword,
 }) async {
-  final email = TextEditingController(text: 'msg@gmail.com');
-  final customDomain = TextEditingController();
+  final email = AuthEmailInput()..controller.text = 'msg@gmail.com';
   final password = TextEditingController();
   final confirmPassword = TextEditingController();
-  final focusNode = FocusNode();
   addTearDown(() {
     email.dispose();
-    customDomain.dispose();
     password.dispose();
     confirmPassword.dispose();
-    focusNode.dispose();
   });
 
   await tester.pumpWidget(
     MaterialApp(
       theme: PlatformTheme.light(),
-      home: Scaffold(
-        body: RegisterStepOne(
-          emailController: email,
-          customDomainController: customDomain,
-          customDomainFocusNode: focusNode,
+      home: MosiAuthScaffold(
+        child: RegisterStepOne(
+          email: email,
           passwordController: password,
           confirmPasswordController: confirmPassword,
-          emailDomain: 'gmail.com',
-          isCustomDomain: false,
           step: step,
           action: action,
-          cooldownSeconds: cooldownSeconds,
-          onDomainChanged: (_) {},
           onSendEmail: () {},
           onResendEmail: onResendEmail ?? () {},
           onSetPassword: onSetPassword ?? () {},
@@ -194,4 +175,5 @@ Future<void> _pumpStep(
       ),
     ),
   );
+  await tester.pump(const Duration(milliseconds: 600));
 }

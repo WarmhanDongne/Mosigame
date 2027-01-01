@@ -7,13 +7,14 @@ import {
   isValidNickname,
   parseSignupConsents,
 } from "./onboarding-types.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {requireUid} from "../common/request-checks.js";
 
 /** Prepares an anonymous account without bypassing protected service checks. */
 export const completeGuestOnboarding = onCall(
-  {region: "asia-northeast3", invoker: "public"},
+  {region: FUNCTIONS_REGION, invoker: "public"},
   async (request) => {
-    const uid = request.auth?.uid;
-    if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+    const uid = requireUid(request.auth?.uid);
     if (request.auth?.token.firebase?.sign_in_provider !== "anonymous") {
       throw new HttpsError("permission-denied", "게스트 계정만 이용할 수 있습니다.");
     }

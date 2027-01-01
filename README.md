@@ -7,7 +7,7 @@
 ## 게임 공개 계획
 
 코드 등록과 사용자 공개는 서로 다른 상태입니다. 아래 표는 2026-11-18에 사용자가 확정한
-제품 계획이며(마피아·홀덤은 2026-12-26에 서비스에서 뺐습니다), 실제 공개에는 TEST 실기기 검증과 스토어 배포가 추가로 필요합니다.
+제품 계획이며(홀덤은 2026-12-26에 서비스에서 뺐습니다), 실제 공개에는 TEST 실기기 검증과 스토어 배포가 추가로 필요합니다.
 
 | 게임 ID | 이름 | 계획 |
 | --- | --- | --- |
@@ -17,6 +17,8 @@
 | `strategy_yut` | 전략 윷놀이 | 공개 예정 |
 | `russian_roulette` | 러시안 룰렛 | 공개 예정 |
 | `eleven` | 일레븐 | 공개 계획 미정 |
+| `heavy_thirteen` | 무거운 13 | 무료 공개 예정 |
+| `mafia` | 마피아 | 무료 공개 예정 |
 
 현재 앱 registry에는 위 게임이 모두 등록되어 있지만 Firestore `enabled`와 실제 배포 상태는
 별도입니다. 공개 예정이라는 표현은 운영 카탈로그가 이미 활성화됐다는 뜻이 아닙니다.
@@ -27,7 +29,7 @@
 - 앱: Flutter, Android·iOS
 - 백엔드: Firebase Authentication, Realtime Database, Firestore, Storage
 - 서버: Firebase Functions, Node.js 22
-- 게임 패키지: 라이어스 포커, 파이널 콜, 윷놀이, 러시안 룰렛, 일레븐
+- 게임 패키지: 라이어스 포커, 파이널 콜, 윷놀이, 러시안 룰렛, 일레븐, 무거운 13, 마피아
 - 공용 패키지: `game_kit`
 - 새 게임 스켈레톤: `game_template`
 
@@ -60,11 +62,11 @@ bash ./tool/setup_mosigame.sh --prepare
 
 ## Firebase 실행 모드
 
-`jinsung` 개발 브랜치와 `TEST` 검증은 TEST Firebase를 사용합니다. `jinsung`에서는
-`MOSIGAME_BACKEND`를 생략해도 TEST가 선택됩니다.
+개발과 `TEST` 검증은 TEST Firebase를 사용합니다. `MOSIGAME_BACKEND`를 생략해도
+TEST가 선택됩니다.
 
 ```bash
-flutter run --dart-define=MOSIGAME_BACKEND=test
+flutter run
 ```
 
 로컬 Emulator Suite를 사용할 때:
@@ -73,8 +75,8 @@ flutter run --dart-define=MOSIGAME_BACKEND=test
 flutter run --dart-define=MOSIGAME_BACKEND=local
 ```
 
-운영 Firebase는 반드시 `MOSIGAME_BACKEND=server`를 명시합니다. `develop`·`main`의
-스토어 후보도 운영 확인 시 `server`를 명시해야 합니다.
+운영 Firebase는 반드시 `MOSIGAME_BACKEND=server`를 명시합니다. 출시용(release) 빌드에서
+생략하면 Android·iOS 모두 빌드가 멈춥니다. 스토어 후보에는 `server`를 적습니다.
 
 ## Cloud Functions 테스트 배포
 

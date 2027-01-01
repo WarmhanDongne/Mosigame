@@ -47,22 +47,22 @@ class _TemplateTabletGameState extends State<TemplateTabletGame> {
               TemplateTabletStage.connecting ||
               TemplateTabletStage.closing => const SizedBox.shrink(),
               TemplateTabletStage.dealing => const Center(
-                child: Text('TODO: CardDealAnimation'),
+                child: MosiText('TODO: CardDealAnimation'),
               ),
               TemplateTabletStage.playing => Center(
-                child: Text(
+                child: MosiText(
                   'TODO: 게임 진행 (${widget.roomCode}, ${widget.playerLayout.playerCount}명)',
                   style: const TextStyle(color: Colors.white),
                 ),
               ),
               TemplateTabletStage.roundResult => const Center(
-                child: Text('TODO: 라운드 판정 화면'),
+                child: MosiText('TODO: 라운드 판정 화면'),
               ),
               TemplateTabletStage.penalty => const Center(
-                child: Text('TODO: 벌칙 화면'),
+                child: MosiText('TODO: 벌칙 화면'),
               ),
               TemplateTabletStage.result => const Center(
-                child: Text('TODO: 최종 결과 화면'),
+                child: MosiText('TODO: 최종 결과 화면'),
               ),
             },
           Positioned.fill(

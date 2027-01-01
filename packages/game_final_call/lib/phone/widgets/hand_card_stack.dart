@@ -15,6 +15,7 @@ import 'package:game_final_call/shared/widgets/card_view.dart';
 import 'package:game_final_call/game_copy.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -664,7 +665,7 @@ class _FourCardStamp extends StatelessWidget {
               angle: -.1,
               child: Transform.scale(
                 scale: 1.8 - .8 * Curves.easeOutBack.transform(enter),
-                child: Text(
+                child: MosiText(
                   FinalCallCopy.fourCardStamp,
                   style: finalCallPopText(
                     46,

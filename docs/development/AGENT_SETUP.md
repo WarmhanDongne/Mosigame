@@ -16,7 +16,7 @@ repository-local 준비를 수행하는 실행 계약이다.
 
 1. OS를 확인한다. Windows와 macOS만 setup entry 지원 대상으로 판정한다.
 2. branch, HEAD, upstream, staged, unstaged, untracked 상태를 기록한다.
-3. 루트 `AGENTS.md`와 `docs/engineering/ENGINEERING_CONTRACT.md`를 완전히 읽는다.
+3. 루트 `AGENTS.md`를 완전히 읽는다.
 4. `docs/engineering/PROJECT_CLI.md`와
    `docs/development/DEVELOPMENT_SETUP.md`를 읽는다.
 5. 기존 변경과 보호 대상 파일을 식별한다. stash, reset, restore, checkout, 삭제,

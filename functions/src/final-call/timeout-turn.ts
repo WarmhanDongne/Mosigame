@@ -10,21 +10,18 @@ import {assertControllerSession} from "../room/controller-session.js";
 import {autoSubmitFinalCallHand, nextFinalCallPlayer, resolveFinalCallRound,
   startTurn} from "./game.js";
 import {FinalCallCard, FinalCallRoom, FinalCallTurnTimeout} from "./types.js";
-import {
-  FINAL_CALL_REGION,
-  finalCallRoomCode,
-  finalCallUid,
-  requireFinalCallGame,
-} from "./validation.js";
+import {requireFinalCallGame} from "./validation.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
 type Data = {roomCode?: unknown; controllerSessionId?: unknown};
 
 /** 30초가 지난 현재 턴을 자동으로 마무리하고(카드 버리기·최종 조합 제출) 다음 턴을 시작합니다. */
 export const game_final_call_timeout_turn = onCall<Data>(
-  {region: FINAL_CALL_REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const requesterUid = finalCallUid(request);
-    const roomCode = finalCallRoomCode(request.data?.roomCode);
+    const requesterUid = requireUid(request.auth?.uid);
+    const roomCode = parseRoomCode(request.data?.roomCode);
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);
     let response: Record<string, unknown> | null = null;
     const transaction = await runGameCommandTransaction(roomRef, request, "game_final_call_timeout_turn", (raw, transactionNow) => {

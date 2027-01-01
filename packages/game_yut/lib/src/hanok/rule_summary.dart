@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/analytics/usage_telemetry.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
 import 'package:game_yut/src/hanok/copy.dart';
 import 'package:game_yut/src/hanok/parts.dart';
@@ -128,7 +129,7 @@ Widget _capture(double size) => SizedBox(
 
 GameRuleNote _mustKnow(GameRuleSize size, {required bool strategy}) =>
     GameRuleNote(
-      art: Text(
+      art: MosiText(
         '${YutCopy.result(YutResult.yut)}·${YutCopy.result(YutResult.mo)}',
         style: HanokText.brush(_pick(size, 34, 26, 22)),
       ),
@@ -184,10 +185,10 @@ GameRuleSummaryContent _classic(GameRuleSize size) {
           ),
           title: yutText('흔들기', 'Shake', '摇动', '搖動'),
           body: yutText(
-            '멈추면 던져져요\n6초가 넘으면 낙!',
-            'Stop to throw\nPast 6s it is out!',
-            '停下就掷出\n超过6秒算落！',
-            '停下就擲出\n超過6秒算落！',
+            '멈추면 던져져요\n3초가 넘으면 낙!',
+            'Stop to throw\nPast 3s it is out!',
+            '停下就掷出\n超过3秒算落！',
+            '停下就擲出\n超過3秒算落！',
           ),
         ),
         GameRuleStep(
@@ -198,10 +199,10 @@ GameRuleSummaryContent _classic(GameRuleSize size) {
           ),
           title: yutText('꾹 누르기', 'Press and hold', '长按', '長按'),
           body: yutText(
-            '손을 떼면 던져져요\n6초가 넘으면 낙!',
-            'Let go to throw\nPast 6s it is out!',
-            '松手就掷出\n超过6秒算落！',
-            '鬆手就擲出\n超過6秒算落！',
+            '손을 떼면 던져져요\n3초가 넘으면 낙!',
+            'Let go to throw\nPast 3s it is out!',
+            '松手就掷出\n超过3秒算落！',
+            '鬆手就擲出\n超過3秒算落！',
           ),
         ),
       ],
@@ -351,10 +352,10 @@ GameRuleSummaryContent _strategy(GameRuleSize size) {
           '先讓2枚棋子到家',
         ),
         body: yutText(
-          '먼저 내보낸 팀이 이겨요',
-          'The first team to do it wins',
-          '先完成的队伍获胜',
-          '先完成的隊伍獲勝',
+          '천국 칸에 멈추면 바로 도착, 지옥 칸에 멈추면 처음부터 다시예요',
+          'Heaven brings a piece straight home. Hell sends it back to the start',
+          '停在天堂直接到家，停在地狱回到起点',
+          '停在天堂直接到家，停在地獄回到起點',
         ),
       ),
     ],

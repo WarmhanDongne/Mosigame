@@ -24,6 +24,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/penalty/roulette.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
@@ -408,7 +409,7 @@ class _LiarsTablet extends StatelessWidget {
             child: TutorialAppear(
               fromScale: .6,
               offset: Offset.zero,
-              child: Text(
+              child: MosiText(
                 'WINNER',
                 style: LiarsPokerFonts.western(
                   size: 92,
@@ -460,7 +461,7 @@ class _LiarsTablet extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 22),
-                    Text(
+                    MosiText(
                       'LIARS',
                       style: LiarsPokerFonts.western(
                         size: 96,
@@ -661,7 +662,7 @@ class _LiarsTablet extends StatelessWidget {
       if (picks.isEmpty)
         Positioned.fill(
           child: Center(
-            child: Text(
+            child: MosiText(
               _t(
                 '${owner?.nickname ?? ''}의 카드를 기다려요',
                 'Waiting for ${owner?.nickname ?? ''}’s cards',
@@ -693,7 +694,7 @@ class _LiarsTablet extends StatelessWidget {
                       borderRadius: BorderRadius.circular(99),
                       border: Border.all(color: _ink, width: 2.5),
                     ),
-                    child: Text(
+                    child: MosiText(
                       _t(
                         '${owner.nickname}: “진실 ${picks.length}장!”',
                         '${owner.nickname}: “${picks.length} truth!”',
@@ -827,7 +828,7 @@ class _TabletSeat extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         if (remaining >= 0)
-          Text(
+          MosiText(
             _t('$remaining장', '$remaining', '$remaining张', '$remaining張'),
             style: LiarsPokerFonts.text(
               size: 19,
@@ -889,7 +890,7 @@ class _DeckStack extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: _ink, width: 4),
         ),
-        child: Text(
+        child: MosiText(
           '$count',
           style: LiarsPokerFonts.headline(size: 34, color: _bone),
         ),
@@ -910,7 +911,7 @@ class _Chip extends StatelessWidget {
       borderRadius: BorderRadius.circular(99),
       border: Border.all(color: _gold, width: 2.5),
     ),
-    child: Text(
+    child: MosiText(
       text,
       style: LiarsPokerFonts.text(
         size: 20,
@@ -960,7 +961,7 @@ class _Scene extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
+            MosiText(
               lie
                   ? _t('LIAR 성공', 'LIAR hits', 'LIAR 成功', 'LIAR 成功')
                   : _t('LIAR 실패', 'LIAR misses', 'LIAR 失败', 'LIAR 失敗'),
@@ -988,7 +989,7 @@ class _Scene extends StatelessWidget {
             const SizedBox(height: 14),
             TutorialAppear(
               delay: Duration(milliseconds: ms + 1600),
-              child: Text(
+              child: MosiText(
                 lie
                     ? _t(
                         '거짓 발견! 낸 사람이 룰렛',
@@ -1061,7 +1062,7 @@ class _FoldPanel extends StatelessWidget {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(
+        MosiText(
           _t('제출', 'Play', '出牌', '出牌'),
           style:
               LiarsPokerFonts.text(
@@ -1077,11 +1078,14 @@ class _FoldPanel extends StatelessWidget {
         const SizedBox(width: 10),
         const Icon(Icons.arrow_forward_rounded, color: _ink),
         const SizedBox(width: 10),
-        Text('LIAR', style: LiarsPokerFonts.western(size: 24, color: _lie)),
+        MosiText('LIAR', style: LiarsPokerFonts.western(size: 24, color: _lie)),
         const SizedBox(width: 8),
-        Text('/', style: LiarsPokerFonts.text(size: 20, color: _ink)),
+        MosiText('/', style: LiarsPokerFonts.text(size: 20, color: _ink)),
         const SizedBox(width: 8),
-        Text('FOLD', style: LiarsPokerFonts.western(size: 24, color: _truth)),
+        MosiText(
+          'FOLD',
+          style: LiarsPokerFonts.western(size: 24, color: _truth),
+        ),
       ],
     ),
   );
@@ -1534,7 +1538,7 @@ class _LiarsPhoneState extends State<_LiarsPhone> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
+                MosiText(
                   view.me.nickname,
                   style: LiarsPokerFonts.text(
                     size: 15,
@@ -1986,7 +1990,7 @@ class _PhoneMessage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Text(
+          MosiText(
             text,
             textAlign: TextAlign.center,
             style: LiarsPokerFonts.text(
@@ -2030,7 +2034,7 @@ class _WaitingNote extends StatelessWidget {
             child: const Icon(Icons.check_rounded, size: 16, color: _ink),
           ),
           const SizedBox(width: 8),
-          Text(
+          MosiText(
             text,
             style: LiarsPokerFonts.text(
               size: 16,

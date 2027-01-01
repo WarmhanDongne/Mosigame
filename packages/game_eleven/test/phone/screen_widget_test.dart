@@ -49,7 +49,7 @@ void main() {
             onSelect: onSelect ?? (_) {},
             onSubmit: onSubmit ?? () {},
             onExit: () {},
-            onRules: () {},
+            rules: (_) => const SizedBox(),
           ),
         ),
       ),
@@ -99,11 +99,10 @@ void main() {
         isEnd ? find.bySemanticsLabel(fixture.text) : find.text(fixture.text),
         findsOneWidget,
       );
-      // #365: 게임 종료 화면에는 시안대로 상단 줄(점수 칩·?·나가기)이 없다.
+      // #365: 게임 종료 화면에는 시안대로 상단 줄(점수 칩·메뉴)이 없다.
       for (final key in const [
         'eleven-phone-score-chip',
-        'eleven-phone-rules',
-        'eleven-phone-exit',
+        'eleven-phone-menu',
       ]) {
         expect(
           find.byKey(ValueKey(key)),
@@ -220,7 +219,7 @@ void main() {
     );
   });
 
-  testWidgets('top bar follows P05-W: score, status flex, ?, exit, gap 12', (
+  testWidgets('top bar follows P05-W: score, status flex, menu, gap 12', (
     tester,
   ) async {
     await render(tester, caseOf('P05'));
@@ -228,24 +227,16 @@ void main() {
       find.byKey(const ValueKey('eleven-phone-score-chip')),
     );
     final status = tester.getRect(find.byType(ElevenPhoneStatusChip));
-    final rules = tester.getRect(
-      find.byKey(const ValueKey('eleven-phone-rules')),
-    );
-    final exit = tester.getRect(
-      find.byKey(const ValueKey('eleven-phone-exit')),
+    final menu = tester.getRect(
+      find.byKey(const ValueKey('eleven-phone-menu')),
     );
     expect(score.left, 20);
     expect(score.top, 14);
     expect(score.height, 52);
     expect(status.height, 52);
-    expect(rules.size, const Size(52, 52));
-    expect(exit.size, const Size(52, 52));
-    expect(exit.right, 844 - 20);
-    for (final (left, right) in [
-      (score, status),
-      (status, rules),
-      (rules, exit),
-    ]) {
+    expect(menu.size, const Size(52, 52));
+    expect(menu.right, 844 - 20);
+    for (final (left, right) in [(score, status), (status, menu)]) {
       expect(right.left - left.right, ElevenRoomLayout.topBarGap);
     }
   });
@@ -410,7 +401,7 @@ void main() {
                   onSelect: (_) {},
                   onSubmit: () {},
                   onExit: () {},
-                  onRules: () {},
+                  rules: (_) => const SizedBox(),
                 ),
               ),
             ),

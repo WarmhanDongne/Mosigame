@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -21,7 +22,7 @@ import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
 /// 쓰이는 곳이 두 군데입니다.
 /// - `ControllerReconnectGuard`: 태블릿이 사라진 동안 게임 입력을 막고 기다립니다.
 ///   [actions] 없이 [onHome]만 쓰며, 일정 시간 뒤 나가기 버튼이 나타납니다.
-/// - `SessionReturnPrompt`: 앱을 다시 켰을 때 기존 방·게임으로 돌아갈지 묻습니다.
+/// - `SessionReturnPrompt`: 휴대폰 앱을 다시 켰을 때 기존 방으로 돌아갈지 묻습니다.
 ///   [actions]를 넘겨 기다림 표시 대신 선택 버튼을 보여 줍니다(P-01).
 ///
 /// 휴대폰(세로)·태블릿(가로)을 한 위젯으로 그립니다. 배경의 연보라 원은 그림
@@ -328,7 +329,7 @@ class _GameReconnectScreenState extends State<GameReconnectScreen>
               ),
             ],
           ),
-          child: Text(
+          child: MosiText(
             widget.homeLabel.localized,
             style: TextStyle(
               color: Colors.white,

@@ -113,6 +113,16 @@
           ".read": "auth != null && (root.child('rooms').child($roomCode).child('controllerUid').val() == auth.uid || root.child('rooms').child($roomCode).child('players').child(auth.uid).exists())",
           ".write": false
         },
+        "view": {
+          ".read": "auth != null && (root.child('rooms').child($roomCode).child('controllerUid').val() == auth.uid || root.child('rooms').child($roomCode).child('players').child(auth.uid).exists())",
+          ".write": "auth != null && root.child('rooms').child($roomCode).child('controllerUid').val() == auth.uid && (root.child('rooms').child($roomCode).child('status').val() == 'waiting' || root.child('rooms').child($roomCode).child('status').val() == 'finished')",
+          ".validate": "newData.hasChildren(['gameId', 'store', 'detail', 'updatedAt'])",
+          "gameId": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+          "store": { ".validate": "newData.isBoolean()" },
+          "detail": { ".validate": "newData.isBoolean()" },
+          "updatedAt": { ".validate": "newData.isNumber() && newData.val() <= now + 10000" },
+          "$other": { ".validate": false }
+        },
         "seatingPreference": {
           ".read": "auth != null && root.child('rooms').child($roomCode).child('controllerUid').val() == auth.uid",
           ".write": false

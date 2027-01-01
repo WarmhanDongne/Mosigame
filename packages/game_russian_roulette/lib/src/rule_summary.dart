@@ -11,9 +11,13 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/tutorial.dart';
+
+/// 맞은 자리를 알리는 빨강입니다.
+const _hitRed = Color(0xFFE0243A);
 
 // ============================================================
 
@@ -340,7 +344,7 @@ class _ChoiceTile extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
+              child: MosiText(
                 switch (kind) {
                   _Tile.spin => _t('돌리기', 'Spin', '转动', '轉動'),
                   _Tile.shield => _t('방패', 'Shield', '护盾', '護盾'),
@@ -418,9 +422,7 @@ class _SeatRing extends StatelessWidget {
                   boxShadow: [
                     if (i == aim)
                       BoxShadow(
-                        color: MosiColorTheme.of(
-                          context,
-                        ).resolve(const Color(0xFFE0243A)),
+                        color: MosiColorTheme.of(context).resolve(_hitRed),
                         spreadRadius: 2.5,
                       ),
                     if (stop != null && i == stop)
@@ -526,11 +528,7 @@ class _GunPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
-    canvas.drawCircle(
-      c,
-      3,
-      Paint()..color = mosiTheme.resolve(const Color(0xFFE0243A)),
-    );
+    canvas.drawCircle(c, 3, Paint()..color = mosiTheme.resolve(_hitRed));
   }
 
   @override

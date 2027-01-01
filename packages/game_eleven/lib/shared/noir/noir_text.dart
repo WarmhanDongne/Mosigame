@@ -56,23 +56,6 @@ abstract final class ElevenNoirText {
   static TextStyle toast({Color color = ElevenNoirColors.cream}) =>
       body(72, weight: FontWeight.w900, color: color, height: 1.8);
 
-  /// 점수 숫자 88, line-height 1.
-  static TextStyle tabletScore({Color color = ElevenNoirColors.cream}) =>
-      number(88, color: color, height: 1);
-
-  /// 점수 라벨 “점수” 22/700.
-  static TextStyle tabletScoreLabel({Color color = ElevenNoirColors.cream}) =>
-      body(22, weight: FontWeight.w700, color: color);
-
-  /// 최종 헤더 숫자 fhNum 84/700 자간 2.
-  static TextStyle finalNumber({
-    MosiColorTheme mosiTheme = MosiColorTheme.base,
-  }) => number(
-    84,
-    color: mosiTheme.pick(MosiColorRole.surface, ElevenNoirColors.cream),
-    letterSpacing: 2,
-  );
-
   /// 상태 pill 26/900 (T09 30, T10 28, T13 계열 26).
   static TextStyle pill({
     double size = 26,

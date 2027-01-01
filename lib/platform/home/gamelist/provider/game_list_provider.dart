@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:game_kit/core/time/request_deadline.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/store/models/game_bundle.dart';
@@ -28,6 +29,7 @@ class GameProvider extends ChangeNotifier {
   String? bundleErrorMessage;
 
   bool _isDisposed = false;
+  final RequestDeadline _deadline = RequestDeadline();
   Future<void>? _fetchInFlight;
   Future<void>? _fetchBundlesInFlight;
 
@@ -41,6 +43,7 @@ class GameProvider extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    _deadline.cancel();
     super.dispose();
   }
 
@@ -60,10 +63,10 @@ class GameProvider extends ChangeNotifier {
       errorMessage = null;
       notifyListeners();
 
-      final result = switch (scope) {
-        GameListScope.library => await _service.fetchGames(),
-        GameListScope.store => await _service.fetchStoreGames(),
-      };
+      final result = await _deadline.wait(switch (scope) {
+        GameListScope.library => _service.fetchGames(),
+        GameListScope.store => _service.fetchStoreGames(),
+      }, const Duration(seconds: 12));
       if (!_isDisposed) games = result;
     } catch (_) {
       // Keep a stable source message here. The UI localizes it at render time,

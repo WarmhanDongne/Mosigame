@@ -111,7 +111,6 @@ class _RussianRouletteShowPreviewState
   Widget build(BuildContext context) {
     final game = _view;
     final elapsed = DateTime.now().difference(_from);
-    final (banner, tone) = rouletteBanner(game);
     final intro = _phase == 'intro';
     final frame = intro
         ? rouletteIntroFrame(
@@ -142,8 +141,6 @@ class _RussianRouletteShowPreviewState
                       names: {
                         for (final p in game.players.values) p.uid: p.nickname,
                       },
-                      banner: banner,
-                      bannerTone: tone,
                       introMs: intro ? elapsed.inMilliseconds : null,
                       introLightStart: rouletteIntroLightStart,
                       introLightStep: rouletteIntroLightStep(_count),

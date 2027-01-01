@@ -3,6 +3,7 @@ import {logger} from "firebase-functions";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 
 import {isExpiredIncompleteCandidate} from "./onboarding-types.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
 
 /**
  * Reports expired incomplete accounts. Deletion intentionally remains disabled
@@ -10,7 +11,7 @@ import {isExpiredIncompleteCandidate} from "./onboarding-types.js";
  */
 export const cleanupIncompleteAccounts = onSchedule(
   {
-    region: "asia-northeast3",
+    region: FUNCTIONS_REGION,
     schedule: "every day 03:30",
     timeZone: "Asia/Seoul",
   },

@@ -1,14 +1,15 @@
 // [show_header.dart] 는 새 디자인 게임 휴대폰의 머리줄을 그리는 파일이다.
 //
 // - [Package] : 공용(러시안 룰렛·파이널콜·윷놀이)
-// - [Widget] : 내 얼굴과 '나' 표시, 닉네임, 남은 시간 고리, 나가기 버튼
+// - [Widget] : 내 얼굴과 '나' 표시, 닉네임, 남은 시간 고리, 메뉴 버튼
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:game_kit/phone/widgets/game_menu.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown_face.dart';
 import 'package:game_kit/shared/widgets/time_up_warning.dart';
@@ -17,15 +18,11 @@ import 'package:game_kit/shared/widgets/time_up_warning.dart';
 class ShowPhoneHeaderStyle {
   const ShowPhoneHeaderStyle({
     required this.foreground,
-    required this.exitTile,
-    required this.exitIcon,
     this.ring = const Color(0xFFFFD24D),
     this.urgent = const Color(0xFFF0323C),
   });
 
   final Color foreground;
-  final Color exitTile;
-  final Color exitIcon;
   final Color ring;
   final Color urgent;
 
@@ -44,6 +41,7 @@ class ShowPhoneHeader extends StatelessWidget {
     this.totalSeconds = 30,
     this.showTimer = false,
     this.warnsTimeUp = false,
+    this.rules,
     this.onExit,
     this.ring,
     this.below,
@@ -67,7 +65,10 @@ class ShowPhoneHeader extends StatelessWidget {
   /// 닉네임 아래 한 줄입니다(예: 윷놀이의 나온 말).
   final Widget? below;
 
-  /// 나가기 버튼의 가운데 좌표를 넘깁니다. null이면 버튼이 없습니다.
+  /// 메뉴에서 여는 규칙 화면입니다.
+  final WidgetBuilder? rules;
+
+  /// 메뉴에서 '나가기'를 누르면 부릅니다. null이면 메뉴가 없습니다.
   final void Function(Offset origin)? onExit;
 
   @override
@@ -91,7 +92,7 @@ class ShowPhoneHeader extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
+                child: MosiText(
                   nickname,
                   maxLines: 1,
                   style: MosiFonts.sans(
@@ -119,101 +120,13 @@ class ShowPhoneHeader extends StatelessWidget {
             style: style,
           ),
         ],
-        if (onExit != null) ...[
+        if ((rules, onExit) case (final rules?, final onExit?)) ...[
           const SizedBox(width: 8),
-          ShowPhoneExitButton(style: style, onExit: onExit!),
+          PhoneGameMenu(rules: rules, onExit: onExit),
         ],
       ],
     ),
   );
-}
-
-/// 문 모양만 있는 나가기 버튼입니다. 눌린 자리의 가운데 좌표를 넘깁니다.
-class ShowPhoneExitButton extends StatelessWidget {
-  const ShowPhoneExitButton({
-    super.key,
-    required this.style,
-    required this.onExit,
-  });
-
-  static const size = 48.0;
-
-  final ShowPhoneHeaderStyle style;
-  final void Function(Offset origin) onExit;
-
-  @override
-  Widget build(BuildContext context) => Builder(
-    builder: (button) => MosiPressable(
-      semanticLabel: GameLocale.select(
-        ko: '게임 나가기',
-        en: 'Leave game',
-        zhHans: '退出游戏',
-        zhHant: '離開遊戲',
-      ),
-      onPressed: () {
-        final box = button.findRenderObject()! as RenderBox;
-        onExit(box.localToGlobal(box.size.center(Offset.zero)));
-      },
-      builder: (_, pressed) => Opacity(
-        opacity: pressed ? .75 : 1,
-        child: Container(
-          width: size,
-          height: size,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: style.exitTile,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: CustomPaint(
-            size: const Size.square(28),
-            painter: _ExitDoorPainter(style.exitIcon),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// 열린 문으로 화살표가 나가는 그림입니다(24×24 좌표).
-class _ExitDoorPainter extends CustomPainter {
-  const _ExitDoorPainter(this.color);
-  final Color color;
-
-  static final _shape = Path()
-    ..moveTo(12, 5.5)
-    ..lineTo(15.5, 5.5)
-    ..lineTo(15.5, 8)
-    ..moveTo(15.5, 16)
-    ..lineTo(15.5, 19)
-    ..lineTo(12, 19)
-    ..moveTo(12, 3.2)
-    ..lineTo(12, 20.8)
-    ..lineTo(4, 19)
-    ..lineTo(4, 5)
-    ..close()
-    ..moveTo(9, 11.3)
-    ..lineTo(9, 12.7)
-    ..moveTo(13.8, 12)
-    ..lineTo(21, 12)
-    ..moveTo(18.2, 9)
-    ..lineTo(21.2, 12)
-    ..lineTo(18.2, 15);
-
-  @override
-  void paint(Canvas canvas, Size size) => canvas
-    ..scale(size.width / 24)
-    ..drawPath(
-      _shape,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-
-  @override
-  bool shouldRepaint(_ExitDoorPainter old) => old.color != color;
 }
 
 /// 남은 시간을 줄어드는 고리와 숫자로 보여 줍니다.
@@ -305,7 +218,7 @@ class ShowPhoneFace extends StatelessWidget {
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: Colors.white, width: 2),
               ),
-              child: Text(
+              child: MosiText(
                 GameLocale.select(ko: '나', en: 'Me', zhHans: '我', zhHant: '我'),
                 style: MosiFonts.sans(
                   size: 13,
@@ -349,7 +262,7 @@ class _TimerRing extends StatelessWidget {
         child: child,
       ),
       child: Center(
-        child: Text(
+        child: MosiText(
           '$seconds',
           style: MosiFonts.sans(
             size: 20,

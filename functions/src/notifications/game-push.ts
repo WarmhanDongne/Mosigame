@@ -6,6 +6,7 @@ import {onValueWritten} from "firebase-functions/v2/database";
 import {devicesForUids, removeInvalidPushToken} from "./push-devices.js";
 import {recordPushDeliveryStatus} from "./push-delivery-status.js";
 import {eventRecipients, notificationText, PushKind} from "./push-policy.js";
+import {DATABASE_REGION} from "../common/regions.js";
 
 type GameRoom = Parameters<typeof eventRecipients>[1] & {game?: {public?: {
   gameInstanceId?: string; turnSeq?: number; turnUid?: string | null;
@@ -64,7 +65,7 @@ async function dispatchStatus(roomCode: string, kind: "gameStarted" | "gameFinis
 }
 
 export const pushGameStatus = onValueWritten({
-  ref: "/rooms/{roomCode}/game/public/status", region: "asia-southeast1",
+  ref: "/rooms/{roomCode}/game/public/status", region: DATABASE_REGION,
 }, async (event) => {
   const before = event.data.before.val();
   const after = event.data.after.val();
@@ -74,7 +75,7 @@ export const pushGameStatus = onValueWritten({
 });
 
 export const pushGameTurn = onValueWritten({
-  ref: "/rooms/{roomCode}/game/public/turnDeadlineAt", region: "asia-southeast1",
+  ref: "/rooms/{roomCode}/game/public/turnDeadlineAt", region: DATABASE_REGION,
 }, async (event) => {
   const before = event.data.before.val();
   const after = event.data.after.val();

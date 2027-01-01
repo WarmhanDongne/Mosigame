@@ -277,15 +277,15 @@ test("classic: finishing drops unused results", () => {
   assert.equal(pub.turnUid, "b");
 });
 
-test("classic: holding longer than six seconds falls and loses the pool", () => {
+test("classic: holding longer than three seconds falls and loses the pool", () => {
   const game = classicGame();
   const pub = game.public;
   pub.pool = [{name: "yut", steps: 4}];
   beginClassicThrow(game, "a", 2000);
   assert.equal(pub.throwStartedAt, 2000);
-  assert.equal(isFallenThrow(pub, 5900, 7900), false);
-  assert.equal(isFallenThrow(pub, 6000, 8000), false);
-  assert.equal(isFallenThrow(pub, 6001, 8001), true);
+  assert.equal(isFallenThrow(pub, 2900, 4900), false);
+  assert.equal(isFallenThrow(pub, 3000, 5000), false);
+  assert.equal(isFallenThrow(pub, 3001, 5001), true);
   applyClassicFall(game, "a", 8100);
   assert.equal(pub.lastFall.actorUid, "a");
   assert.deepEqual(pub.pool, []);
@@ -371,4 +371,29 @@ test("strategy: the public state shows who chose, never what they chose", () => 
   assert.equal(JSON.stringify(game.public).includes("\"choice\""), false);
   for (const uid of ["a", "c", "d"]) submitStrategyChoice(game, uid, false, 1600);
   assert.deepEqual(game.public.choiceUids, []);
+});
+
+test("전략판: 천국에 멈춘 말은 바로 나고, 지옥에 멈춘 말은 처음부터 다시 나간다", () => {
+  const ride = (path, steps) => {
+    const game = createYutGame("strategy_yut", players, 1000);
+    const pub = game.public;
+    pub.turnTeam = "blue";
+    pub.phase = "moving";
+    pub.pool = [{name: "도", steps}];
+    const pair = pub.pieces.blue.slice(0, 2);
+    for (const piece of pair) Object.assign(piece, {status: "onBoard", position: path.at(-1), path: [...path]});
+    moveYutPiece(game, pair[0].id, 0, 2000);
+    return {pub, pair};
+  };
+  const outer = Array.from({length: 12}, (_, i) => i + 1);
+  const heaven = ride(outer, 1);
+  assert.equal(heaven.pub.lastMove.fate, "heaven");
+  assert.deepEqual(heaven.pub.lastMove.path.slice(-1), [13]);
+  assert.ok(heaven.pair.every((piece) => piece.status === "finished"));
+  assert.equal(heaven.pub.winningTeam, "blue");
+
+  const hell = ride([1, 2, 3, 4, 5, 20, 21, 22, 27], 1);
+  assert.equal(hell.pub.lastMove.fate, "hell");
+  assert.ok(hell.pair.every((piece) => piece.status === "ready" && piece.position === -1 && piece.path.length === 0));
+  assert.equal(hell.pub.winningTeam, null);
 });

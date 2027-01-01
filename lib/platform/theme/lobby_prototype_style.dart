@@ -56,7 +56,6 @@ abstract final class LobbyProtoStyle {
   static Color get textSubtle => inkA(.6);
   static Color get textBody => inkA(.72);
   static Color get scrim => ink.withValues(alpha: .28);
-  static Color get deepScrim => ink.withValues(alpha: .35);
 
   /// 새 로비 팝업 뒤에 까는 막과 카드 테두리입니다(시안 '모달 새 디자인').
   static Color get modalScrim => ink.withValues(alpha: .32);
@@ -83,7 +82,6 @@ abstract final class LobbyProtoStyle {
   ];
 
   static const Color away = PlatformPaints.lobbyAway;
-  static const Color awayText = PlatformPaints.lobbyAwayText;
   static const Color fresh = PlatformPaints.lobbyFresh;
 
   /// 요약 바에서 인원·시간을 적는 글자색입니다.

@@ -67,6 +67,6 @@ abstract final class YutCopy {
         );
 
   static String get start => yutText('출발', 'Start', '出发', '出發');
-  static String get rules => yutText('규칙 보기', 'Rules', '规则', '規則');
-  static String get settings => yutText('설정', 'Settings', '设置', '設定');
+  static String get heaven => yutText('천국', 'Heaven', '天堂', '天堂');
+  static String get hell => yutText('지옥', 'Hell', '地狱', '地獄');
 }

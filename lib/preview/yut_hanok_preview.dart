@@ -101,11 +101,20 @@ class _YutHanokPreviewState extends State<YutHanokPreview> {
                   label: const Text('말 겹치기'),
                   onPressed: () => _server.crowd(),
                 ),
-                if (_server.strategy)
+                if (_server.strategy) ...[
+                  ActionChip(
+                    label: const Text('천국 한 칸 앞'),
+                    onPressed: () => _server.near(YutFate.heaven),
+                  ),
+                  ActionChip(
+                    label: const Text('지옥 한 칸 앞'),
+                    onPressed: () => _server.near(YutFate.hell),
+                  ),
                   ActionChip(
                     label: const Text('한 명 나감'),
                     onPressed: () => _server.leaveOne(),
                   ),
+                ],
                 for (final uid in YutPreviewServer.uids.take(_server.players))
                   ChoiceChip(
                     label: Text('휴대폰 ${uid.toUpperCase()}'),
@@ -171,10 +180,7 @@ class YutPreviewDevice extends StatelessWidget {
       overrides: [
         yutUidProvider.overrideWithValue(me),
         yutServiceProvider.overrideWithValue(
-          YutService(
-            command: YutPreviewCommands(server, me),
-            query: YutPreviewQueries(),
-          ),
+          YutService(command: YutPreviewCommands(server, me)),
         ),
         yutSessionProvider(
           args,

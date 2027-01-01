@@ -24,6 +24,8 @@ import 'package:game_eleven/tablet/animations/desk_show.dart';
 import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/characters/character_top_art.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:game_kit/tablet/widgets/game_menu.dart';
 import 'package:game_kit/shared/widgets/game_turn_countdown.dart';
 
 // ============================================================
@@ -33,8 +35,8 @@ class ElevenTabletBoardView extends StatefulWidget {
     super.key,
     required this.game,
     required this.onPick,
-    required this.onRules,
-    required this.onSettings,
+    required this.rules,
+    required this.settings,
     required this.onRestart,
     required this.onHome,
     this.show,
@@ -45,8 +47,10 @@ class ElevenTabletBoardView extends StatefulWidget {
 
   final ElevenGameState game;
   final ValueChanged<int> onPick;
-  final VoidCallback onRules;
-  final VoidCallback onSettings;
+
+  /// 메뉴에서 여는 규칙·설정 화면입니다.
+  final WidgetBuilder rules;
+  final WidgetBuilder settings;
   final VoidCallback onRestart;
   final VoidCallback onHome;
 
@@ -125,7 +129,11 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
               listenable: _show.board,
               builder: (context, menu) =>
                   _show.dark ? const SizedBox.shrink() : menu!,
-              child: _screenMenu(_designScale(constraints)),
+              child: TabletGameMenu(
+                key: const ValueKey('eleven-tablet-menu'),
+                rules: widget.rules,
+                settings: widget.settings,
+              ),
             ),
           ],
         );
@@ -183,7 +191,7 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
         ],
         if (widget.closing)
           Center(
-            child: Text(
+            child: MosiText(
               ElevenScreenCopy.toastGameOver,
               style: ElevenNoirText.toast(),
             ),
@@ -299,7 +307,7 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
     Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        MosiText(
           ElevenScreenCopy.remainingTiles,
           style: ElevenNoirText.body(
             ElevenDeskLayout.ticketText,
@@ -318,7 +326,7 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
                 child: CustomPaint(painter: _SwatchPainter(color)),
               ),
               const SizedBox(width: ElevenDeskLayout.ticketGap),
-              Text(
+              MosiText(
                 '${_left(state, 1 - seat, color)}',
                 style: ElevenNoirText.number(
                   ElevenDeskLayout.ticketNumber,
@@ -385,7 +393,7 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
     return _paper(
       seat,
       ElevenInk.measure(text, style).width + ElevenDeskLayout.drawTicketPadding,
-      Text(text, style: style),
+      MosiText(text, style: style),
       key: ValueKey('eleven-draw-ticket-$seat'),
     );
   }
@@ -560,7 +568,7 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
           children: [
             ElevenNoirIcon(icon, size: 28, strokeWidth: 2.6, color: foreground),
             const SizedBox(width: 9),
-            Text(
+            MosiText(
               label,
               style: ElevenNoirText.body(
                 24,
@@ -571,65 +579,6 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
           ],
         ),
       ),
-    ),
-  );
-
-  // ---- 메뉴 ----
-  /// 룰북·설정 버튼은 고정 시안이 아니라 실제 화면의 오른쪽 위에 붙입니다.
-  /// 기기 화면 비율이 1194:834와 다르면 시안 둘레에 여백이 생기는데, 시안 안에
-  /// 두면 버튼이 그 여백만큼 안쪽으로 밀려 보입니다.
-  Widget _screenMenu(double scale) => SafeArea(
-    child: Align(
-      alignment: Alignment.topRight,
-      child: Padding(
-        padding: EdgeInsets.all(24 * scale),
-        child: SizedBox(
-          key: const ValueKey('eleven-tablet-menu'),
-          width: 136 * scale,
-          height: 64 * scale,
-          child: FittedBox(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _menuButton(
-                  ElevenNoirIconKind.rules,
-                  ElevenScreenCopy.menuRules,
-                  widget.onRules,
-                ),
-                const SizedBox(width: 12),
-                _menuButton(
-                  ElevenNoirIconKind.settings,
-                  ElevenScreenCopy.menuSettings,
-                  widget.onSettings,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget _menuButton(
-    ElevenNoirIconKind icon,
-    String label,
-    VoidCallback action,
-  ) => Tooltip(
-    message: label,
-    excludeFromSemantics: true,
-    child: MosiSurfaceButton(
-      onPressed: action,
-      semanticLabel: label,
-      width: ElevenDeskLayout.menuButton.width,
-      height: ElevenDeskLayout.menuButton.height,
-      radius: 16,
-      borderWidth: ElevenNoirBorder.regular,
-      shadowDepth: 4,
-      shadowStraightDown: true,
-      background: ElevenNoirColors.cream,
-      borderColor: ElevenNoirColors.ink,
-      shadowColor: ElevenNoirColors.ink,
-      child: Center(child: ElevenNoirIcon.tablet(icon)),
     ),
   );
 

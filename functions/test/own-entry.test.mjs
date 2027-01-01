@@ -2,11 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {isSafeRecordKey, ownEntry} from "../lib/common/own-entry.js";
-import {
-  parseCardIds,
-  parseCommandId,
-} from "../lib/liars-poker/common/validator.js";
-import {finalCallCommandId} from "../lib/final-call/validation.js";
+import {parseCommandId} from "../lib/common/request-checks.js";
+import {parseCardIds} from "../lib/liars-poker/common/validator.js";
 
 const PROTOTYPE_KEYS = ["__proto__", "constructor", "toString", "hasOwnProperty"];
 
@@ -42,10 +39,10 @@ test("라이어스 포커는 기본 속성 이름의 카드 ID와 명령 ID를 �
 test("파이널 콜은 기본 속성 이름의 명령 ID를 거절한다", () => {
   for (const key of PROTOTYPE_KEYS) {
     assert.throws(
-      () => finalCallCommandId(key),
+      () => parseCommandId(key),
       {code: "invalid-argument"},
       key,
     );
   }
-  assert.equal(finalCallCommandId("draw_0a1b2c"), "draw_0a1b2c");
+  assert.equal(parseCommandId("draw_0a1b2c"), "draw_0a1b2c");
 });

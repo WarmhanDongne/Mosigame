@@ -8,12 +8,8 @@
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/layout/app_orientation.dart';
-import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/models/game_room_context.dart';
-import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
-import 'package:game_kit/recovery/widgets/critical_network_guard.dart';
-import 'package:game_kit/template_game.dart';
+import 'package:game_kit/session/game_play_registration.dart';
 import 'package:game_kit/tutorial/game_tutorial.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/phone/phone_board.dart';
@@ -25,7 +21,7 @@ import 'package:game_eleven/tutorial/tutorial.dart';
 
 // ============================================================
 
-class ElevenGame extends TemplateGame {
+class ElevenGame extends GuardedGameRegistration {
   const ElevenGame();
 
   @override
@@ -80,43 +76,13 @@ class ElevenGame extends TemplateGame {
       ElevenService().command.startGame(roomCode: roomCode);
 
   @override
-  Stream<String?> watchStatus(String roomCode) => ElevenService().query
-      .watchStatus(roomCode)
-      .map((event) => event.snapshot.value as String?);
-
-  @override
-  Widget buildPhoneScreen({
-    required String roomCode,
-    required GameRoomContext provider,
-    required Future<bool> Function() onExitRoom,
-  }) => Builder(
-    builder: (context) => CriticalNetworkGuard(
-      provider: provider,
-      onExit: () => Navigator.of(context).maybePop(),
-      child: ElevenPhoneGame(
-        roomCode: roomCode,
-        provider: provider,
-        onExitRoom: onExitRoom,
-      ),
-    ),
+  Widget phone(GamePlayPhoneEntry entry) => ElevenPhoneGame(
+    roomCode: entry.roomCode,
+    provider: entry.provider,
+    onExitRoom: entry.onExitRoom,
   );
 
   @override
-  Widget buildTabletScreen({
-    required PlayerLayoutModel playerLayout,
-    required GameRoomContext provider,
-    required String roomCode,
-  }) => Builder(
-    builder: (context) => CriticalNetworkGuard(
-      provider: provider,
-      exitLabel: GameLocale.select(
-        ko: '대기실로',
-        en: 'To lobby',
-        zhHans: '返回大厅',
-        zhHant: '返回大廳',
-      ),
-      onExit: () => Navigator.of(context).maybePop(),
-      child: ElevenTabletGame(roomCode: roomCode, provider: provider),
-    ),
-  );
+  Widget tablet(GamePlayTabletEntry entry) =>
+      ElevenTabletGame(roomCode: entry.roomCode, provider: entry.provider);
 }

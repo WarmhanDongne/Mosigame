@@ -144,11 +144,14 @@ class _AppState extends State<App> {
               builder: (context, child) {
                 // 게임의 이전 전역 팔레트도 플랫폼 행사 색상을 받지 않습니다.
                 MosiRuntimeColors.update(MosiColorTheme.base);
-                return AppUpdateGate(
-                  initialUpdateRequired: widget.initialUpdateRequired,
-                  checkOnStart: !widget.initialUpdateCheckCompleted,
-                  child: AppNetworkGuard(
-                    child: child ?? const SizedBox.shrink(),
+                return MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: MosiTypography.maxTextScale,
+                  child: AppUpdateGate(
+                    initialUpdateRequired: widget.initialUpdateRequired,
+                    checkOnStart: !widget.initialUpdateCheckCompleted,
+                    child: AppNetworkGuard(
+                      child: child ?? const SizedBox.shrink(),
+                    ),
                   ),
                 );
               },

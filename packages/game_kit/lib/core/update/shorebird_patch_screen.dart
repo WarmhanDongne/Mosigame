@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/core/update/cracked_logo.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -129,7 +130,7 @@ class _ShorebirdPatchScreenState extends State<ShorebirdPatchScreen> {
                         restored: widget.restored,
                       ),
                       SizedBox(height: unit * 0.045),
-                      Text(
+                      MosiText(
                         widget.title.localized,
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -141,7 +142,7 @@ class _ShorebirdPatchScreenState extends State<ShorebirdPatchScreen> {
                         ),
                       ),
                       SizedBox(height: unit * 0.025),
-                      Text(
+                      MosiText(
                         widget.message.localized,
                         textAlign: TextAlign.center,
                         style: TextStyle(

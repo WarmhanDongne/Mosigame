@@ -154,6 +154,9 @@ abstract final class ElevenNoirRadius {
   static const badge = 8.0;
   static const timer = 10.0;
   static const dashedBox = 16.0;
+
+  /// 튜토리얼 안내 글 뒤 어두운 판.
+  static const caption = 16.0;
 }
 
 /// screens.md 1-4 테두리 두께(px).
@@ -497,9 +500,6 @@ abstract final class ElevenDeskLayout {
   static const endButtonHeight = 64.0;
   static const endRestartWidth = 179.0;
   static const endHomeWidth = 147.0;
-
-  /// 오른쪽 위 규칙·설정 버튼.
-  static const menuButton = Size(60, 60);
 }
 
 /// 휴대폰 방 배치(844×390).
@@ -528,6 +528,9 @@ abstract final class ElevenRoomLayout {
   static const sortOption = Size(72, 48);
   static const sortOptionRadius = 11.0;
   static const sortOptionGap = 2.0;
+
+  /// 정렬 그림 속 작은 타일.
+  static const sortGlyphRadius = 3.2;
   static const sortArea = Rect.fromLTRB(20, 200, 332, 262);
   static const submit = Rect.fromLTWH(644, 206, 180, 52);
   static const submitDepth = 5.0;
@@ -546,6 +549,15 @@ abstract final class ElevenRoomLayout {
   static const tileFirstEven = 92.0;
   static const tilePitch = 66.0;
   static const tileGroupGap = 14.0;
+
+  /// 손패 받침의 바깥 나무와 안쪽 홈.
+  static const trayRadius = 17.0;
+  static const trayWellRadius = 12.0;
+
+  /// 손패 타일의 바깥 판·안쪽 면·낸 순서 표.
+  static const tileBackRadius = 10.5;
+  static const tileFaceRadius = 8.5;
+  static const tileOrderRadius = 8.0;
 
   /// 캐릭터 발이 닿는 자리와 키.
   static const characterFoot = Offset(422, 251);

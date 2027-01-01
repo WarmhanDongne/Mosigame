@@ -13,12 +13,14 @@ import {
   assertPlayerExists,
   assertPlayerTurn,
   assertRoomExists,
+  requireGame,
+} from "./common/validator.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {
   parseCommandId,
   parseRoomCode,
-  REGION,
-  requireGame,
   requireUid,
-} from "./common/validator.js";
+} from "../common/request-checks.js";
 
 type CallLiarData = {
   roomCode?: unknown;
@@ -28,9 +30,9 @@ type CallLiarData = {
 
 /** 현재 플레이어가 직전 제출에 대해 라이어를 선언합니다. */
 export const game_liars_poker_call_liar = onCall<CallLiarData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = requireUid(request);
+    const uid = requireUid(request.auth?.uid);
     if (request.data?.warmup === true) {
       return {success: true, type: "warmup"};
     }

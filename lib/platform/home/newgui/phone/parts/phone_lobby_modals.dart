@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:project00/platform/home/collection/lobby_birthday.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_birthday_field.dart';
+import 'package:project00/platform/home/newgui/common/lobby_collection_parts.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
+import 'package:project00/platform/home/newgui/common/lobby_welcome_strings.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_character_portrait.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
@@ -27,7 +32,22 @@ class PhoneProfileModal extends StatelessWidget {
     required this.onFinish,
     required this.onClose,
     required this.controller,
+    required this.birthday,
+    required this.onBirthday,
+    this.nicknameError,
+    this.checking = false,
+    this.focusNode,
   });
+
+  /// 서버가 닉네임을 거절한 까닭입니다. 닉네임을 고치면 사라집니다.
+  final String? nicknameError;
+
+  /// 닉네임을 쓸 수 있는지 서버에 확인하는 중입니다. 그동안 글자를 고치거나 다시
+  /// 누를 수 없습니다.
+  final bool checking;
+  final FocusNode? focusNode;
+  final LobbyBirthday? birthday;
+  final ValueChanged<LobbyBirthday?> onBirthday;
 
   /// 1 또는 2입니다.
   final int step;
@@ -51,12 +71,15 @@ class PhoneProfileModal extends StatelessWidget {
   static const int maxLength = 8;
   static const int minLength = 2;
 
+  static bool isValidNickname(String nickname) =>
+      nickname.trim().characters.length >= minLength;
+
   @override
   Widget build(BuildContext context) {
     final m = LobbyMetrics.of(context);
     final locale = Localizations.maybeLocaleOf(context);
     final trimmed = nickname.trim();
-    final valid = trimmed.characters.length >= minLength;
+    final valid = isValidNickname(nickname);
     final two = step == 2;
     return Stack(
       children: <Widget>[
@@ -100,7 +123,7 @@ class PhoneProfileModal extends StatelessWidget {
                                     onPressed: onBack,
                                   ),
                                 )
-                              : Text(
+                              : MosiText(
                                   PhoneLobbyText.pTitle,
                                   style: LobbyProtoStyle.text(
                                     m.px(15),
@@ -119,7 +142,7 @@ class PhoneProfileModal extends StatelessWidget {
                             color: LobbyProtoStyle.primarySoft,
                             borderRadius: BorderRadius.circular(m.px(999)),
                           ),
-                          child: Text(
+                          child: MosiText(
                             '$step / 2',
                             style: LobbyProtoStyle.text(
                               m.px(13),
@@ -170,9 +193,10 @@ class PhoneProfileModal extends StatelessWidget {
     Locale? locale,
     bool valid,
   ) {
-    final showError = touched && !valid;
+    final rejected = touched ? null : nicknameError;
+    final showError = rejected != null || (touched && !valid);
     return <Widget>[
-      Text(
+      MosiText(
         PhoneLobbyText.pHello,
         style: LobbyProtoStyle.text(
           m.px(25),
@@ -188,7 +212,7 @@ class PhoneProfileModal extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
-          Text(
+          MosiText(
             PhoneLobbyText.pNick,
             style: LobbyProtoStyle.text(
               m.px(14),
@@ -197,7 +221,7 @@ class PhoneProfileModal extends StatelessWidget {
               locale: locale,
             ),
           ),
-          Text(
+          MosiText(
             '${nickname.trim().characters.length} / $maxLength',
             style: LobbyProtoStyle.text(
               m.px(13),
@@ -223,6 +247,8 @@ class PhoneProfileModal extends StatelessWidget {
           child: TextField(
             key: const ValueKey('phone-profile-nickname'),
             controller: controller,
+            focusNode: focusNode,
+            readOnly: checking,
             maxLength: maxLength,
             onChanged: onNickname,
             decoration: const InputDecoration(
@@ -246,8 +272,8 @@ class PhoneProfileModal extends StatelessWidget {
         ),
       ),
       SizedBox(height: m.px(8)),
-      Text(
-        showError ? PhoneLobbyText.pShort : PhoneLobbyText.pHint,
+      MosiText(
+        rejected ?? (showError ? PhoneLobbyText.pShort : PhoneLobbyText.pHint),
         style: LobbyProtoStyle.text(
           m.px(13),
           color: showError ? LobbyProtoStyle.fresh : LobbyProtoStyle.textSubtle,
@@ -255,11 +281,13 @@ class PhoneProfileModal extends StatelessWidget {
         ),
       ),
       SizedBox(height: m.px(14)),
-      SizedBox(height: m.px(4)),
+      PhoneBirthdayField(value: birthday, onChanged: onBirthday),
+      SizedBox(height: m.px(18)),
       PhonePrimaryButton(
         key: const ValueKey('phone-profile-next'),
-        label: PhoneLobbyText.pNext,
-        onPressed: valid ? onNext : null,
+        label: checking ? PhoneNicknameText.checking : PhoneLobbyText.pNext,
+        busy: checking,
+        onPressed: onNext,
       ),
     ];
   }
@@ -275,7 +303,7 @@ class PhoneProfileModal extends StatelessWidget {
       orElse: () => characters.first,
     );
     return <Widget>[
-      Text(
+      MosiText(
         PhoneLobbyText.pickTitle(name),
         style: LobbyProtoStyle.text(
           m.px(25),
@@ -288,7 +316,7 @@ class PhoneProfileModal extends StatelessWidget {
       SizedBox(height: m.px(18)),
       Center(child: PhoneCharacterPortrait(character: current)),
       SizedBox(height: m.px(16)),
-      Text(
+      MosiText(
         current.localizedLabel,
         textAlign: TextAlign.center,
         style: LobbyProtoStyle.text(
@@ -383,10 +411,9 @@ class _BackChip extends StatelessWidget {
             ),
             SizedBox(width: m.px(4)),
             Flexible(
-              child: Text(
+              child: MosiFitText(
                 '${PhoneLobbyText.pBack} · $name',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                alignment: Alignment.centerLeft,
                 style: LobbyProtoStyle.text(
                   m.px(14),
                   locale: Localizations.maybeLocaleOf(context),
@@ -449,7 +476,7 @@ class PhoneLeaveDialog extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
+                  MosiText(
                     PhoneLobbyText.leaveQ,
                     style: LobbyProtoStyle.text(
                       m.px(21),
@@ -458,7 +485,7 @@ class PhoneLeaveDialog extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: m.px(8)),
-                  Text(
+                  MosiText(
                     PhoneLobbyText.leaveSub,
                     textAlign: TextAlign.center,
                     style: LobbyProtoStyle.text(
@@ -527,7 +554,7 @@ class _DialogButton extends StatelessWidget {
               ? null
               : Border.all(color: LobbyProtoStyle.primaryA(.2)),
         ),
-        child: Text(
+        child: MosiText(
           label,
           style: LobbyProtoStyle.text(
             m.px(16),
@@ -536,6 +563,39 @@ class _DialogButton extends StatelessWidget {
             locale: Localizations.maybeLocaleOf(context),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 휴대폰 위쪽 줄의 언어 버튼입니다. 누르면 [PhoneLanguageSheet]를 엽니다.
+class PhoneLanguageButton extends StatelessWidget {
+  const PhoneLanguageButton({super.key, required this.onPressed, this.short});
+
+  final VoidCallback onPressed;
+
+  /// 짧은 언어 표기입니다. 없으면 지금 화면의 언어를 씁니다.
+  final String? short;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return LobbyPillButton(
+      onPressed: onPressed,
+      semanticLabel: PhoneLobbyText.lang,
+      height: 44,
+      horizontalPadding: 12,
+      background: LobbyProtoStyle.surfaceA(.88),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(Icons.language, size: m.px(18), color: LobbyProtoStyle.ink),
+          SizedBox(width: m.px(6)),
+          MosiText(
+            short ?? LobbyLanguageOption.current.short,
+            style: LobbyProtoStyle.text(m.px(14), weight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }
@@ -598,21 +658,12 @@ class PhoneLanguageSheet extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Center(
-                    child: Container(
-                      width: m.px(44),
-                      height: m.px(5),
-                      decoration: BoxDecoration(
-                        color: LobbyProtoStyle.inkA(.18),
-                        borderRadius: BorderRadius.circular(m.px(3)),
-                      ),
-                    ),
-                  ),
+                  const Center(child: LobbySheetHandle()),
                   SizedBox(height: m.px(10)),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      Text(
+                      MosiText(
                         PhoneLobbyText.lang,
                         style: LobbyProtoStyle.text(
                           m.px(22),
@@ -620,27 +671,13 @@ class PhoneLanguageSheet extends StatelessWidget {
                           locale: locale,
                         ),
                       ),
-                      MosiPressable(
+                      LobbySheetCloseButton(
+                        label: PhoneLobbyText.close,
                         onPressed: onClose,
-                        semanticLabel: PhoneLobbyText.close,
-                        builder: (context, pressed) => Container(
-                          width: m.px(44),
-                          height: m.px(44),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: LobbyProtoStyle.primaryA(.08),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: m.px(22),
-                            color: LobbyProtoStyle.ink,
-                          ),
-                        ),
                       ),
                     ],
                   ),
-                  Text(
+                  MosiText(
                     PhoneLobbyText.langSub,
                     style: LobbyProtoStyle.text(
                       m.px(14),

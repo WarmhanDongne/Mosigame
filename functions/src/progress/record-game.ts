@@ -4,6 +4,7 @@ import {onValueWritten} from "firebase-functions/v2/database";
 import {
   applyGameResult, GameResult, parsePlayHistory, parsePlayStats,
 } from "./play-record.js";
+import {DATABASE_REGION} from "../common/regions.js";
 
 /** 한 사람의 기록을 한 트랜잭션으로 더합니다. 다시 실행돼도 한 번만 셉니다. */
 export async function recordPlayerResult(
@@ -37,7 +38,7 @@ export async function recordPlayerResult(
  * 눌러 게임 상태가 새 판으로 바뀌어도 이벤트에 담긴 값으로 빠짐없이 기록합니다.
  */
 export const recordGameResult = onValueWritten({
-  ref: "/rooms/{roomCode}/lastResult", region: "asia-southeast1", retry: true,
+  ref: "/rooms/{roomCode}/lastResult", region: DATABASE_REGION, retry: true,
 }, async (event) => {
   const result = event.data.after.val() as GameResult | null;
   if (!result?.gameInstanceId || !result.players) return;

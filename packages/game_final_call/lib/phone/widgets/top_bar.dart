@@ -9,14 +9,15 @@ import 'package:game_final_call/phone/widgets/screen_fit.dart';
 // 즉, 플레이어 입력과 상태 표시를 작은 책임으로 나눠 관리하기 위해 필요한 파일이다.
 
 // ========================[ import ]==========================
+import 'package:game_kit/phone/widgets/game_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:game_final_call/shared/providers/game_controller.dart';
 import 'package:game_final_call/game_copy.dart';
 import 'package:game_final_call/shared/widgets/rule_summary.dart';
-import 'package:game_kit/phone/widgets/ripple_dialog.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/widgets/party_pop.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 // ============================================================
 
@@ -46,8 +47,6 @@ class FinalCallPhoneTopBar extends StatelessWidget {
 
   static const style = ShowPhoneHeaderStyle(
     foreground: Colors.white,
-    exitTile: Colors.white,
-    exitIcon: FinalCallColors.ink,
     ring: FinalCallColors.yellow,
   );
 
@@ -80,7 +79,7 @@ class FinalCallPhoneTopBar extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
+                  child: MosiText(
                     finalCallPhoneTitle(
                       game,
                       visibleCallerUid: visibleCallerUid,
@@ -104,7 +103,10 @@ class FinalCallPhoneTopBar extends StatelessWidget {
               ),
               const SizedBox(width: 10),
             ],
-            ShowPhoneExitButton(style: style, onExit: (_) => onExitRoom()),
+            PhoneGameMenu(
+              rules: (_) => const FinalCallPhoneRuleSummary(),
+              onExit: (_) => onExitRoom(),
+            ),
           ],
         ),
       ),
@@ -145,17 +147,5 @@ String finalCallPhoneTitle(
     en: 'My cards',
     zhHans: '我的牌',
     zhHant: '我的牌',
-  );
-}
-
-/// Final Call 규칙 다이얼로그를 엽니다.
-///
-/// 한 화면 요약판(룰북 B안)입니다. 넘김 없이 한 판의 흐름을 다 보여 줍니다.
-void showFinalCallRules(BuildContext context, [Offset? origin]) {
-  final screenSize = MediaQuery.sizeOf(context);
-  showPhoneRippleDialog<void>(
-    context: context,
-    origin: origin ?? Offset(screenSize.width - 82, 28),
-    builder: (_) => const FinalCallPhoneRuleSummary(),
   );
 }

@@ -10,9 +10,8 @@ user-approved canonical final validation.
 
 ## Prepare and preserve
 
-1. Read the repository-root `AGENTS.md`,
-   `docs/engineering/ENGINEERING_CONTRACT.md`, and the task-specific context
-   they route to. Read `docs/engineering/PROJECT_CLI.md` before running Project
+1. Read the repository-root `AGENTS.md` (the only rule document) and the
+   task-specific context it routes to. Read `docs/engineering/PROJECT_CLI.md` before running Project
    CLI commands.
 2. Record the branch, HEAD, staged, unstaged, and untracked state. Preserve
    pre-existing user changes and work-items; never reset, restore, stash, delete,

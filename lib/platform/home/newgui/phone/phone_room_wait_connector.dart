@@ -1,8 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
+import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_game_guide_sheet.dart';
+import 'package:project00/platform/home/room/services/room_view_service.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
 import 'package:project00/platform/home/newgui/common/lobby_brand.dart';
@@ -17,6 +23,7 @@ import 'package:project00/platform/home/newgui/phone/phone_collection_session.da
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 방에 들어온 휴대폰이 태블릿을 기다리는 화면입니다(시안의 대기 화면).
 ///
@@ -29,7 +36,11 @@ class NewGuiPhoneRoomWait extends StatefulWidget {
     required this.provider,
     required this.myUid,
     required this.onLeave,
+    this.views,
   });
+
+  /// 테스트에서 태블릿이 보는 게임을 흘려 넣습니다.
+  final RoomViewService? views;
 
   final RoomProvider provider;
 
@@ -40,7 +51,7 @@ class NewGuiPhoneRoomWait extends StatefulWidget {
   final ValueChanged<Rect?> onLeave;
 
   /// 화면이 바뀔 때 엇갈려 사라지고 나타나는 시간입니다(시안 값).
-  static const Duration _swap = Duration(milliseconds: 250);
+  static const Duration _swap = LobbyMotion.swap;
 
   @override
   State<NewGuiPhoneRoomWait> createState() => _NewGuiPhoneRoomWaitState();
@@ -49,17 +60,140 @@ class NewGuiPhoneRoomWait extends StatefulWidget {
 class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
   final PhoneCollectionSession _collection = PhoneCollectionSession();
 
+  late final RoomViewService _views = widget.views ?? RoomViewService();
+  final GameService _games = GameService();
+
+  /// 태블릿이 지금 보고 있는 게임과, 휴대폰에 띄운 설명입니다.
+  StreamSubscription<RoomGameView?>? _viewWatch;
+  String? _watchedRoom;
+  RoomGameView? _view;
+  GameInfo? _viewed;
+  bool _guideOpen = false;
+
+  /// 태블릿이 열어서 뜬 설명인지입니다. 태블릿이 닫으면 함께 닫습니다.
+  bool _guideByTablet = false;
+
+  /// 태블릿이 연 설명의 게임입니다. 태블릿이 다른 게임으로 넘어가는 사이에도 새
+  /// 게임을 열 때까지 바꾸지 않습니다.
+  String? _guideId;
+
+  /// 창에 마지막으로 보여 준 게임입니다. 새 게임 정보를 읽는 동안 그대로 둡니다.
+  GameInfo? _guideGame;
+  Timer? _guideClose;
+
+  /// 태블릿이 상점으로 가거나 방을 비운 뒤 창을 내리기까지 기다리는 시간입니다.
+  static const Duration _guideCloseDelay = Duration(milliseconds: 900);
+
   RoomProvider get provider => widget.provider;
 
   @override
   void initState() {
     super.initState();
     unawaited(_collection.collection.refresh(widget.myUid));
+    _watchView();
   }
+
+  void _watchView() {
+    final room = provider.roomCode;
+    if (room == null || room == _watchedRoom) return;
+    _watchedRoom = room;
+    unawaited(_viewWatch?.cancel());
+    try {
+      _viewWatch = _views.watch(room).listen(_onView, onError: (Object _) {});
+    } on Object {
+      // Firebase가 없는 Preview·테스트에서는 고른 게임만 보여 줍니다.
+    }
+  }
+
+  void _onView(RoomGameView? next) {
+    if (!mounted) return;
+    final before = _view;
+    final opened =
+        next != null &&
+        next.detail &&
+        !(before?.detail == true && before?.gameId == next.gameId) &&
+        // 직접 닫은 창은 태블릿이 게임을 바꿔도 다시 올리지 않습니다.
+        !(before?.detail == true && !_guideOpen);
+    // 아직 닫지 않은 창은 내리지 않고, 태블릿이 보는 게임으로 내용만 바꿉니다.
+    final follows =
+        _guideOpen &&
+        _guideByTablet &&
+        next != null &&
+        (next.detail || !next.store);
+    setState(() {
+      _view = next;
+      if (opened) {
+        _guideClose?.cancel();
+        if (!_guideOpen) {
+          _guideGame = null;
+          unawaited(HapticFeedback.mediumImpact());
+        }
+        _guideOpen = true;
+        _guideByTablet = true;
+        _guideId = next.gameId;
+      } else if (follows) {
+        _guideClose?.cancel();
+        _guideId = next.gameId;
+      }
+    });
+    if (!opened && !follows && _guideOpen && _guideByTablet) {
+      _guideClose?.cancel();
+      _guideClose = Timer(_guideCloseDelay, () {
+        if (mounted && _guideByTablet) setState(() => _guideOpen = false);
+      });
+    }
+    if (next != null && next.gameId != before?.gameId) {
+      unawaited(_loadViewed(next.gameId));
+    }
+  }
+
+  /// 상점의 게임처럼 방 목록에 없는 게임은 따로 읽습니다.
+  Future<void> _loadViewed(String gameId) async {
+    if (_find(gameId) != null) return;
+    try {
+      final game = await _games.getGame(gameId);
+      if (mounted && _view?.gameId == gameId) setState(() => _viewed = game);
+    } on Object {
+      // 읽지 못하면 고른 게임을 그대로 보여 줍니다.
+    }
+  }
+
+  GameInfo? _find(String gameId) {
+    for (final game in <GameInfo?>[
+      _viewed,
+      provider.selectedGame,
+      ...provider.groupGames,
+    ]) {
+      if (game?.id == gameId) return game;
+    }
+    return null;
+  }
+
+  /// 설명 창에 보여 줄 게임입니다.
+  GameInfo? get _guided {
+    final id = _guideId;
+    final game = _guideByTablet && id != null ? _find(id) : _shownGame;
+    return _guideGame = game ?? _guideGame;
+  }
+
+  /// 대기 화면에 보이는 게임입니다. 태블릿이 보는 게임이 먼저입니다.
+  GameInfo? get _shownGame {
+    final viewed = _view?.gameId, selected = provider.selectedGameId;
+    return (viewed == null ? null : _find(viewed)) ??
+        (selected == null ? null : _selectedGame(selected));
+  }
+
+  void _openGuide() => setState(() {
+    _guideClose?.cancel();
+    _guideGame = null;
+    _guideOpen = true;
+    _guideByTablet = false;
+  });
 
   @override
   void didUpdateWidget(NewGuiPhoneRoomWait oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _watchView();
     if (oldWidget.myUid != widget.myUid) {
       unawaited(_collection.collection.refresh(widget.myUid));
     }
@@ -67,6 +201,9 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
 
   @override
   void dispose() {
+    unawaited(_viewWatch?.cancel());
+    _guideClose?.cancel();
+    _views.dispose();
     _collection.dispose();
     super.dispose();
   }
@@ -131,13 +268,19 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
     final hasSelection =
         selectedId != null && selectedId.isNotEmpty && !provider.isRoomFinished;
     final selected = hasSelection ? _selectedGame(selectedId) : null;
+    // 태블릿이 넘겨 보는 게임을 바로 따라가고, 모르면 서버가 고른 게임을 씁니다.
+    final viewedId = _view?.gameId;
+    final viewed = viewedId == null || provider.isRoomFinished
+        ? null
+        : _find(viewedId);
+    final shown = viewed ?? selected;
     final side = <LobbyGameView>[
       for (final game in provider.groupGames)
         if (game.id != selectedId) phoneLobbyGame(game, locale),
     ].take(2).toList(growable: false);
 
     final Widget body;
-    if (!hasSelection) {
+    if (!hasSelection && shown == null) {
       body = KeyedSubtree(
         key: const ValueKey('phone-group-waiting'),
         child: PhoneWaitStep(
@@ -147,14 +290,15 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
           roomCode: code,
         ),
       );
-    } else if (selected != null) {
+    } else if (shown != null) {
       body = KeyedSubtree(
         key: const ValueKey('phone-selected-game'),
         child: KeyedSubtree(
-          key: ValueKey('phone-game-details-${selected.id}'),
+          key: ValueKey('phone-game-details-${shown.id}'),
           child: PhoneWaitStep(
             players: players,
-            watching: phoneLobbyGame(selected, locale),
+            watching: phoneLobbyGame(shown, locale),
+            onTapCard: _openGuide,
             sideGames: side,
             roomCode: code,
           ),
@@ -181,6 +325,7 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
       );
     }
 
+    final guided = _guideOpen ? _guided : null;
     final disableMotion = MediaQuery.disableAnimationsOf(context);
     // 대기실 route에는 Scaffold가 없으므로 글자 기본 모양을 받을 바탕을 깝니다.
     return Material(
@@ -205,6 +350,19 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
               child: PhoneRoomBar(
                 onLeave: widget.onLeave,
                 actions: _actions(context),
+              ),
+            ),
+            Positioned.fill(
+              child: LobbyModalPresence(
+                visible: guided != null,
+                child: switch (guided) {
+                  null => const SizedBox.shrink(),
+                  final game => PhoneGameGuideSheet(
+                    game: phoneLobbyGame(game, locale),
+                    live: _guideByTablet,
+                    onClose: () => setState(() => _guideOpen = false),
+                  ),
+                },
               ),
             ),
           ],
@@ -291,7 +449,7 @@ class PhoneRoomBar extends StatelessWidget {
                   color: LobbyProtoStyle.ink,
                 ),
                 SizedBox(width: m.px(6)),
-                Text(
+                MosiText(
                   PhoneLobbyText.leave,
                   softWrap: false,
                   style: LobbyProtoStyle.text(m.px(14), locale: locale),
@@ -335,4 +493,5 @@ LobbyPlayerView phoneLobbyPlayer(RoomPlayer player, String? myUid) =>
       characterAsset: roomCharacterById(player.characterId).assetPath,
       isMe: player.uid == myUid,
       offline: !player.isConnected,
+      birthday: player.birthday,
     );

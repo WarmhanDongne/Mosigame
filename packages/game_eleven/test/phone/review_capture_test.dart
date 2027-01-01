@@ -50,7 +50,7 @@ void main() {
                   onSelect: (_) {},
                   onSubmit: () {},
                   onExit: () {},
-                  onRules: () {},
+                  rules: (_) => const SizedBox(),
                 ),
               ),
               // 규칙(?) 버튼으로 연 상태: 딤 .86 위 가운데 요약판입니다.

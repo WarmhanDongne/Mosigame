@@ -189,11 +189,15 @@ void main() {
       expect(find.text('다시 연결하기'), findsNothing);
       await tester.pump(const Duration(seconds: 10));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.textContaining('재시도'), findsOneWidget);
-      await tester.tap(find.textContaining('재시도'));
+      // 오래 두면 그림만 남고, 누르면 버튼이 다시 나옵니다.
+      await tester.tap(find.byKey(const ValueKey('mosi-alert-mini')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('다시 시도'), findsOneWidget);
+      await tester.tap(find.text('다시 시도'));
       await tester.pumpWidget(screen());
       expect(retries, 1);
-      expect(find.textContaining('재시도'), findsOneWidget);
+      expect(find.text('다시 시도'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

@@ -105,43 +105,6 @@ class LiarsPokerCardView extends StatelessWidget {
   }
 }
 
-/// 모든 제출은 진실 카드라고 주장한다는 고정 규칙을 안내하는 배지입니다.
-class LiarsPokerClaimBadge extends StatelessWidget {
-  const LiarsPokerClaimBadge({super.key, this.compact = false});
-
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = GameLocale.select(
-      ko: '진실을 주장',
-      en: 'CLAIM TRUTH',
-      zhHans: '宣称真话',
-      zhHant: '宣稱真話',
-    );
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 9 : 14,
-        vertical: compact ? 5 : 8,
-      ),
-      decoration: BoxDecoration(
-        color: _truth,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: _bone.withValues(alpha: .7)),
-        boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8)],
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: _bone,
-          fontWeight: FontWeight.w800,
-          fontSize: compact ? 12 : 16,
-        ),
-      ),
-    );
-  }
-}
-
 class _TarotCardPainter extends CustomPainter {
   final MosiColorTheme mosiTheme;
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_float_field.dart';
 import 'package:project00/platform/home/newgui/common/lobby_float_painter.dart';
@@ -346,12 +347,11 @@ class _NameTag extends StatelessWidget {
         children: <Widget>[
           ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: m.px(LobbyFloatSpec.nameMaxWidth),
+              // '연결 끊김'이 붙으면 옆 사람 이름표와 닿지 않게 이름을 줄입니다.
+              maxWidth: m.px(LobbyFloatSpec.nameMaxWidth) * (gray ? .6 : 1),
             ),
-            child: Text(
+            child: MosiFitText(
               player.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: LobbyProtoStyle.text(
                 m.px(LobbyFloatSpec.nameFont),
                 weight: FontWeight.w700,
@@ -362,7 +362,7 @@ class _NameTag extends StatelessWidget {
           ),
           if (gray) ...<Widget>[
             SizedBox(width: m.px(LobbyFloatSpec.tagGap)),
-            Text(
+            MosiText(
               TabletLobbyText.offline,
               style: LobbyProtoStyle.text(
                 m.px(LobbyFloatSpec.noteFont),
@@ -372,7 +372,7 @@ class _NameTag extends StatelessWidget {
             ),
           ] else if (player.isNew) ...<Widget>[
             SizedBox(width: m.px(LobbyFloatSpec.tagGap)),
-            Text(
+            MosiText(
               'NEW',
               style: LobbyProtoStyle.text(
                 m.px(LobbyFloatSpec.newFont),

@@ -9,12 +9,14 @@ import {
   isFallenThrow, moveYutPiece, normalizeYutGame, previewYutMove, submitStrategyChoice, timeoutYutTurn,
 } from "./game.js";
 import {YutGameId, YutGameState, YutRoom} from "./types.js";
+import {leaveSessionRequest} from "../game-interruption/leave-request.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
-const REGION = "asia-northeast3";
 const IDS = new Set<YutGameId>(["yut", "strategy_yut"]);
 type Data = {roomCode?: unknown; gameId?: unknown; restart?: unknown; commandId?: unknown; front?: unknown; pieceId?: unknown; poolIndex?: unknown; heldMs?: unknown; controllerSessionId?: unknown};
 
-export const game_yut_start_game = onCall<Data>({region: REGION}, async (request) => {
+export const game_yut_start_game = onCall<Data>({region: FUNCTIONS_REGION}, async (request) => {
   const uid = requireUid(request.auth?.uid);
   const roomCode = parseRoomCode(request.data?.roomCode);
   const gameId = parseGameId(request.data?.gameId);
@@ -49,8 +51,8 @@ export const game_yut_start_game = onCall<Data>({region: REGION}, async (request
   return transaction.operationResult ?? {success: true};
 });
 
-export const game_yut_roll = onCall<Data>({region: REGION}, (request) => playerMutation(request, "game_yut_roll", (game, uid, now) => {
-  // 6초 넘게 흔들면 낙입니다. 예전 앱은 heldMs를 보내지 않아 그대로 던져집니다.
+export const game_yut_roll = onCall<Data>({region: FUNCTIONS_REGION}, (request) => playerMutation(request, "game_yut_roll", (game, uid, now) => {
+  // 3초 넘게 흔들면 낙입니다. 예전 앱은 heldMs를 보내지 않아 그대로 던져집니다.
   if (isFallenThrow(game.public, Number(request.data?.heldMs ?? 0), now)) {
     applyClassicFall(game, uid, now);
     return {success: true, fallen: true};
@@ -60,19 +62,19 @@ export const game_yut_roll = onCall<Data>({region: REGION}, (request) => playerM
 }));
 
 /** 흔들거나 누르기 시작했음을 알려 태블릿이 던지는 사람 옆에 보여 주게 합니다. */
-export const game_yut_begin_throw = onCall<Data>({region: REGION}, (request) => playerMutation(request, "game_yut_begin_throw", (game, uid, now) => {
+export const game_yut_begin_throw = onCall<Data>({region: FUNCTIONS_REGION}, (request) => playerMutation(request, "game_yut_begin_throw", (game, uid, now) => {
   beginClassicThrow(game, uid, now);
   return {success: true};
 }));
 
-export const game_yut_submit_choice = onCall<Data>({region: REGION}, (request) => playerMutation(request, "game_yut_submit_choice", (game, uid, now) => {
+export const game_yut_submit_choice = onCall<Data>({region: FUNCTIONS_REGION}, (request) => playerMutation(request, "game_yut_submit_choice", (game, uid, now) => {
   if (typeof request.data?.front !== "boolean") throw new HttpsError("invalid-argument", "앞면 또는 뒷면을 골라주세요.");
   submitStrategyChoice(game, uid, request.data.front, now);
   return {success: true, submitted: true};
 }));
 
 /** 차례인 사람의 휴대폰에서 옮깁니다. controller 세션을 함께 보내면 진행용 태블릿도 옮길 수 있습니다. */
-export const game_yut_move_piece = onCall<Data>({region: REGION}, (request) => mutate(request, "game_yut_move_piece", (room, uid, now, data) => {
+export const game_yut_move_piece = onCall<Data>({region: FUNCTIONS_REGION}, (request) => mutate(request, "game_yut_move_piece", (room, uid, now, data) => {
   if (!Number.isInteger(data.pieceId) || !Number.isInteger(data.poolIndex)) {
     throw new HttpsError("invalid-argument", "말과 윷을 골라주세요.");
   }
@@ -87,7 +89,7 @@ export const game_yut_move_piece = onCall<Data>({region: REGION}, (request) => m
 }));
 
 /** 휴대폰에서 고르는 중인 말을 태블릿에 미리 보여 줍니다. pieceId가 없으면 지웁니다. */
-export const game_yut_preview_move = onCall<Data>({region: REGION}, (request) => playerMutation(request, "game_yut_preview_move", (game, uid, now) => {
+export const game_yut_preview_move = onCall<Data>({region: FUNCTIONS_REGION}, (request) => playerMutation(request, "game_yut_preview_move", (game, uid, now) => {
   const {pieceId, poolIndex} = request.data ?? {};
   const clear = pieceId === undefined || pieceId === null;
   if (!clear && (!Number.isInteger(pieceId) || !Number.isInteger(poolIndex))) {
@@ -97,7 +99,7 @@ export const game_yut_preview_move = onCall<Data>({region: REGION}, (request) =>
   return {success: true};
 }));
 
-export const game_yut_timeout_turn = onCall<Data>({region: REGION}, async (request) => {
+export const game_yut_timeout_turn = onCall<Data>({region: FUNCTIONS_REGION}, async (request) => {
   const uid = requireUid(request.auth?.uid); const roomCode = parseRoomCode(request.data?.roomCode);
   const ref = getDatabase().ref(`rooms/${roomCode}`);
   const result = await runGameCommandTransaction(ref, request, "game_yut_timeout_turn", (raw, now) => {
@@ -109,11 +111,10 @@ export const game_yut_timeout_turn = onCall<Data>({region: REGION}, async (reque
   return result.operationResult ?? {success: true};
 });
 
-export const game_yut_end_game = onCall<Data>({region: REGION}, (request) => controllerMutation(request, "game_yut_end_game", (room, now) => {
+export const game_yut_end_game = onCall<Data>({region: FUNCTIONS_REGION}, (request) => controllerMutation(request, "game_yut_end_game", (room, now) => {
   finishYutGame(requireGame(room), now, "manual"); return {success: true};
 }));
-import {leaveSessionRequest} from "../game-interruption/leave-request.js";
-export const game_yut_leave_game = onCall({region: REGION}, leaveSessionRequest);
+export const game_yut_leave_game = onCall({region: FUNCTIONS_REGION}, leaveSessionRequest);
 
 function playerMutation(request: CallableRequest<Data>, kind: string, action: (game: YutGameState, uid: string, now: number) => Record<string, unknown>) {
   return mutate(request, kind, (room, uid, now) => {
@@ -138,12 +139,6 @@ async function mutate(request: CallableRequest<Data>, kind: string, action: (roo
 function requireGame(room: YutRoom): YutGameState {
   if (!room.game?.public) throw new HttpsError("failed-precondition", "게임이 시작되지 않았습니다."); return normalizeYutGame(room.game);
 }
-function parseRoomCode(value: unknown): string {
-  const code = typeof value === "string" ? value.trim().toUpperCase() : ""; if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(code)) throw new HttpsError("invalid-argument", "방 코드가 올바르지 않습니다."); return code;
-}
 function parseGameId(value: unknown): YutGameId {
   if (typeof value !== "string" || !IDS.has(value as YutGameId)) throw new HttpsError("invalid-argument", "윷놀이 게임을 선택해주세요."); return value as YutGameId;
-}
-function requireUid(uid: string | undefined): string {
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다."); return uid;
 }

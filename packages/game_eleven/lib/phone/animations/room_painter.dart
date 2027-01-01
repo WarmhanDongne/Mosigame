@@ -238,11 +238,11 @@ class ElevenRoomPainter extends CustomPainter {
   void _tray(Canvas canvas) {
     final outer = RRect.fromRectAndRadius(
       ElevenRoomLayout.tray,
-      const Radius.circular(17),
+      const Radius.circular(ElevenRoomLayout.trayRadius),
     );
     final inner = RRect.fromRectAndRadius(
       const Rect.fromLTRB(41, 283, 803.5, 365),
-      const Radius.circular(12),
+      const Radius.circular(ElevenRoomLayout.trayWellRadius),
     );
     canvas
       ..drawRRect(

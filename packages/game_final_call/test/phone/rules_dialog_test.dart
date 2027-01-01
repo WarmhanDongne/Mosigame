@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_final_call/phone/widgets/top_bar.dart';
 import 'package:game_final_call/shared/widgets/rule_summary.dart';
+import 'package:game_kit/phone/widgets/ripple_dialog.dart';
 import 'package:game_kit/rulebook/game_rule_summary.dart';
 
 Future<void> _open(WidgetTester tester) async {
@@ -13,7 +14,11 @@ Future<void> _open(WidgetTester tester) async {
       home: Scaffold(
         body: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showFinalCallRules(context),
+            onPressed: () => showPhoneRippleDialog<void>(
+              context: context,
+              origin: Offset.zero,
+              builder: (_) => const FinalCallPhoneRuleSummary(),
+            ),
             child: const Text('open'),
           ),
         ),
@@ -22,6 +27,27 @@ Future<void> _open(WidgetTester tester) async {
   );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
+}
+
+/// 화면에 실제로 그려진 글이 잘리지 않고 두 줄인지 봅니다.
+///
+/// 글 칸은 가장 긴 줄에 꼭 맞게 줄어들 수 있어, 그 폭으로 다시 재면 반올림 차이로
+/// 넘친 것처럼 보입니다. 그래서 그려진 문단과 그 문단이 받은 폭을 그대로 씁니다.
+void _expectTwoFullLines(WidgetTester tester, Finder body, String copy) {
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: body, matching: find.byType(RichText)),
+  );
+  final painter = TextPainter(
+    text: paragraph.text,
+    textDirection: paragraph.textDirection,
+    textScaler: paragraph.textScaler,
+    locale: paragraph.locale,
+    maxLines: paragraph.maxLines,
+  )..layout(maxWidth: paragraph.constraints.maxWidth);
+  addTearDown(painter.dispose);
+  final reason = '$copy: available=${paragraph.constraints.maxWidth}';
+  expect(paragraph.didExceedMaxLines, isFalse, reason: reason);
+  expect(painter.computeLineMetrics().length, 2, reason: reason);
 }
 
 void main() {
@@ -80,30 +106,8 @@ void main() {
         if (phoneCopy.contains('가져와')) {
           expect(rendered.data, contains('가\u2060져\u2060와'));
         }
-        final availableWidth = tester.getSize(body).width;
-        final painter = TextPainter(
-          text: TextSpan(text: rendered.data, style: rendered.style),
-          textDirection: TextDirection.ltr,
-          textScaler: MediaQuery.textScalerOf(tester.element(body)),
-          locale: Localizations.maybeLocaleOf(tester.element(body)),
-          maxLines: rendered.maxLines,
-        )..layout(maxWidth: availableWidth);
-        final lineWidths = phoneCopy.split('\n').map((line) {
-          final linePainter = TextPainter(
-            text: TextSpan(text: line, style: rendered.style),
-            textDirection: TextDirection.ltr,
-            textScaler: MediaQuery.textScalerOf(tester.element(body)),
-            locale: Localizations.maybeLocaleOf(tester.element(body)),
-          )..layout();
-          return linePainter.width;
-        }).toList();
         expect(rendered.maxLines, 2);
-        expect(
-          painter.didExceedMaxLines,
-          isFalse,
-          reason: '$phoneCopy: available=$availableWidth, lines=$lineWidths',
-        );
-        expect(painter.computeLineMetrics().length, 2);
+        _expectTwoFullLines(tester, body, phoneCopy);
       }
       expect(tester.takeException(), isNull);
     });
@@ -138,16 +142,8 @@ void main() {
       );
       expect(body, findsOneWidget);
       final rendered = tester.widget<Text>(body);
-      final painter = TextPainter(
-        text: TextSpan(text: rendered.data, style: rendered.style),
-        textDirection: TextDirection.ltr,
-        textScaler: MediaQuery.textScalerOf(tester.element(body)),
-        locale: Localizations.maybeLocaleOf(tester.element(body)),
-        maxLines: rendered.maxLines,
-      )..layout(maxWidth: tester.getSize(body).width);
       expect(rendered.data!.replaceAll('\u2060', ''), copy);
-      expect(painter.didExceedMaxLines, isFalse);
-      expect(painter.computeLineMetrics().length, 2);
+      _expectTwoFullLines(tester, body, copy);
     }
     expect(tester.takeException(), isNull);
   });

@@ -1,3 +1,8 @@
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
+import 'package:project00/platform/home/newgui/common/lobby_models.dart';
+import 'package:project00/platform/home/newgui/tablet/tablet_game_start_gate.dart';
+import 'package:project00/platform/home/newgui/tablet/tablet_lobby_seat_skin.dart';
+import 'package:project00/platform/home/room/services/room_view_service.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/theme/game_visual_scope.dart';
 import 'package:project00/platform/localization/lobby_connection_band.dart';
@@ -20,18 +25,19 @@ import 'package:project00/platform/home/gamelist/provider/game_list_provider.dar
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/widgets/room_recovery_retry_band.dart';
-import 'package:project00/platform/home/room/services/room_common.dart';
 import 'package:project00/platform/home/room/services/room_restore_to_waiting.dart';
 import 'package:project00/platform/sound/lobby_music.dart';
 import 'package:project00/platform/home/tablet/widgets/tablet_lobby_return_guard.dart';
 import 'package:project00/platform/home/tablet/tablet_game_tutorial.dart';
+import 'package:project00/platform/home/tablet/tablet_lobby_keeper.dart';
 import 'package:project00/platform/home/tablet/tablet_lobby_selection.dart';
+import 'package:project00/platform/home/tablet/widgets/tablet_lobby_trouble_band.dart';
 import 'package:project00/platform/home/tablet/tablet_game_launcher.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_connector.dart';
-import 'package:project00/platform/home/phone/widgets/session_return_prompt.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
 import 'package:project00/platform/theme/special_day_theme_widgets.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 //=======================태블릿 플랫폼 홈==============================
 class TabletHome extends StatefulWidget {
@@ -57,6 +63,9 @@ class TabletHome extends StatefulWidget {
 class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
   /// 공지의 '상점으로'처럼 바깥에서 새 로비 상점을 열 때 올리는 신호입니다.
   /// 로비는 이 값이 바뀌면 구를 위로 굴려 상점으로 갑니다.
+  /// 태블릿이 보는 게임을 휴대폰에 알립니다.
+  final RoomViewService _views = RoomViewService();
+
   final ValueNotifier<int> _storeRequests = ValueNotifier<int>(0);
 
   /// 자리 배치·게임이 로비 위에 떠 있는지입니다(새 로비의 구 움직임).
@@ -78,6 +87,13 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
         service: GameService(usesAccountOwnership: false),
         scope: GameListScope.store,
       );
+
+  /// 방과 게임 목록이 빠지면 스스로 다시 받아 옵니다.
+  late final TabletLobbyKeeper _keeper = TabletLobbyKeeper(
+    rooms: roomProvider,
+    games: gameProvider,
+    store: storeProvider,
+  );
   String? _selectedGameId;
   bool _isStarting = false;
   bool _isOpeningTutorial = false;
@@ -92,8 +108,6 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
   bool _isOpeningRestoredGame = false;
   bool _checkingPreviousRoom = true;
   bool _initialViewReported = false;
-  bool _returnDecisionBusy = false;
-  RestorableSession _restorable = RestorableSession.none;
 
   @override
   void initState() {
@@ -145,79 +159,23 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
           .first
           .timeout(const Duration(seconds: 3), onTimeout: () => null);
     } catch (_) {
-      // The room connection is already restored. Keep it available as a group
-      // decision even if the game-status read could not be classified.
+      // 방 연결은 이미 복원됐습니다. 게임 상태를 읽지 못해도 자기 방의 로비를
+      // 엽니다. 진행 중이면 뒤이어 오는 상태 구독이 게임을 엽니다.
     }
     if (!mounted || roomProvider.roomCode != code) return;
     final activeGame = gameStatus == 'playing';
     // 튜토리얼 도중 태블릿이 다시 시작되면 진행자 없는 튜토리얼이 방에 남아
     // 휴대폰이 그 안에 갇힙니다. 로비로 돌아올 때 먼저 닫습니다.
     if (!activeGame) unawaited(closeStaleRoomTutorial(code));
-    setState(() {
-      _restorable = activeGame
-          ? RestorableSession.none
-          : RestorableSession.waitingRoom;
-      // 진행 중 게임이면 복귀 화면을 실제로 열 때까지 공지·점검 호스트를
-      // 만들지 않습니다. 게임으로 가지 못해 로비 잔류가 확정되거나, 복귀한
-      // 게임에서 다시 로비로 돌아온 뒤에만 아래 장벽을 해제합니다.
-      if (!activeGame) _checkingPreviousRoom = false;
-    });
-    if (activeGame) unawaited(_openRestoredGameIfReady(code));
-  }
-
-  Future<void> _acceptPreviousSession() async {
-    if (_returnDecisionBusy) return;
-    setState(() => _returnDecisionBusy = true);
-    setState(() {
-      _restorable = RestorableSession.none;
-      _returnDecisionBusy = false;
-    });
-  }
-
-  Future<void> _declinePreviousSession() async {
-    if (_returnDecisionBusy) return;
-    setState(() => _returnDecisionBusy = true);
-    var previousRoomClosed = false;
-    await roomProvider.closeControllerRoom();
-    if (!mounted) return;
-    if (roomProvider.roomCode != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              roomProvider.errorMessage?.localized ??
-                  '기존 방을 종료하지 못했어요. 다시 시도해 주세요.'.localized,
-            ),
-          ),
-        );
-    } else {
-      previousRoomClosed = true;
-      // 기존 방 종료가 서버에서 확인된 뒤에만 새 방을 만듭니다. 생성까지 같은
-      // 처리 중 상태를 유지해 종료·생성 요청이 중복 실행되지 않게 합니다.
-      await roomProvider.createRoom();
-      if (!mounted) return;
-      if (roomProvider.roomCode == null) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                roomProvider.errorMessage?.localized ??
-                    '새 방을 만들지 못했어요. 다시 시도해 주세요.'.localized,
-              ),
-            ),
-          );
-      }
+    // 진행 중 게임이면 복귀 화면을 실제로 열 때까지 공지·점검 호스트를
+    // 만들지 않습니다. 게임으로 가지 못해 로비 잔류가 확정되거나, 복귀한
+    // 게임에서 다시 로비로 돌아온 뒤에만 아래 장벽을 해제합니다.
+    if (activeGame) {
+      unawaited(_openRestoredGameIfReady(code));
+      return;
     }
-    setState(() {
-      if (previousRoomClosed) {
-        // 새 방이 준비된 뒤 복귀 선택 화면을 닫고 새 초대 코드를 바로 보여 줍니다.
-        // 생성이 실패해도 이미 닫힌 예전 방으로 돌아가라는 안내는 남기지 않습니다.
-        _restorable = RestorableSession.none;
-      }
-      _returnDecisionBusy = false;
-    });
+    // 대기 중인 방은 이 태블릿이 소유한 방이므로 묻지 않고 바로 돌아갑니다.
+    setState(() => _checkingPreviousRoom = false);
   }
 
   void _syncRestoredGame() {
@@ -247,9 +205,6 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
         }
         _restoredGameStatus = status;
         if (status == 'playing' && !_checkingPreviousRoom) {
-          if (_restorable != RestorableSession.none && mounted) {
-            setState(() => _restorable = RestorableSession.none);
-          }
           unawaited(_openRestoredGameIfReady(code));
         }
         if (status == 'finished') _restoreFinishedRoomIfReady(code);
@@ -300,11 +255,11 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
     // 이 빌드가 모르는 게임(스토어 배포 후 추가된 게임)이면 재시도해도
     // 영원히 열 수 없습니다. 무한 재시도 대신 복원을 포기하고 안내합니다.
     if (gameId != null && game == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('진행 중인 게임을 열려면 앱을 업데이트해 주세요.'.localized)),
-        );
+      MosiAlert.show(
+        context,
+        '진행 중인 게임을 열려면 앱을 업데이트해 주세요.'.localized,
+        kind: MosiAlertKind.failed,
+      );
       _finishInitialRoomRecovery();
       return;
     }
@@ -331,11 +286,11 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
       _isOpeningRestoredGame = false;
       if (!mounted) return;
       _finishInitialRoomRecovery();
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('게임 파일을 다운로드하지 못했습니다.'.localized)),
-        );
+      MosiAlert.show(
+        context,
+        '게임 파일을 다운로드하지 못했습니다.'.localized,
+        kind: MosiAlertKind.failed,
+      );
       return;
     }
     if (!mounted ||
@@ -383,16 +338,35 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
     unawaited(AppOrientation.lockTabletGameLandscape());
     final cleanupTarget = await roomProvider.captureGameTarget();
     if (!mounted) return;
+    final startName =
+        roomProvider.selectedGame?.localizedName(
+          Localizations.maybeLocaleOf(context) ?? const Locale('ko'),
+        ) ??
+        game.title;
     final gameRoute = GameExitMaterialPageRoute<void>(
       builder: (_) => GameVisualScope(
         // 결과 화면에서 인원이 부족해져 서버가 방을 대기실로 되돌리면 로비로 돌아갑니다.
         child: TabletLobbyReturnGuard(
           listenable: roomProvider,
           isReturnedToLobby: () => isRoomReturnedToLobby(roomProvider),
-          child: game.buildTabletScreen(
-            playerLayout: layout,
-            provider: roomProvider,
+          child: TabletGameStartGate(
+            skin: LobbySeatSkin(
+              game: LobbyGameView(
+                id: game.id,
+                name: startName,
+                players: '',
+                playTime: 0,
+              ),
+              sidesBuilder: game.layoutSeatPositionsBuilder,
+              people: roomProvider,
+            ),
+            layout: layout,
             roomCode: roomCode,
+            child: game.buildTabletScreen(
+              playerLayout: layout,
+              provider: roomProvider,
+              roomCode: roomCode,
+            ),
           ),
         ),
       ),
@@ -446,6 +420,7 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _views.dispose();
     WidgetsBinding.instance.removeObserver(this);
     roomProvider.removeListener(_syncRestoredGame);
     unawaited(_restoredGameStatusSubscription?.cancel());
@@ -454,6 +429,7 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
     unawaited(roomProvider.pauseControllerPresence());
     _selection.removeListener(_onSelectionChanged);
     _selection.dispose();
+    _keeper.dispose();
     if (widget.roomProvider == null) roomProvider.dispose();
     if (widget.gameProvider == null) gameProvider.dispose();
     if (widget.storeProvider == null) storeProvider.dispose();
@@ -488,9 +464,7 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
       }
     }
     if (notice == null || !mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(notice)));
+    MosiAlert.show(context, notice, kind: MosiAlertKind.failed);
   }
 
   GameInfo? get _currentGame {
@@ -556,18 +530,10 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     if (_checkingPreviousRoom) return const AppStartupSurface();
     _reportInitialViewReady();
-    if (_restorable != RestorableSession.none) {
-      return SessionReturnPrompt(
-        // 진행 중 게임은 위 복원 단계에서 자동으로 열리므로 이 화면에는
-        // 진행 전 대기실 세션만 도달합니다.
-        session: RestorableSession.waitingRoom,
-        isBusy: _returnDecisionBusy,
-        declineLabel: '기존 방 종료',
-        returnLabel: '그룹으로 돌아가기',
-        onReturn: () => unawaited(_acceptPreviousSession()),
-        onDecline: () => unawaited(_declinePreviousSession()),
-      );
-    }
+    // 이전 방 확인이 끝난 로비에서만 방을 새로 만듭니다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _keeper.start();
+    });
     final season = SpecialDayThemeScope.of(context);
     // 새 로비는 한 가지 바탕 위에 키 컬러만 바뀝니다. 행사 기간에도 마찬가지입니다.
     final lobbyGround = LobbyProtoStyle.canvasTint;
@@ -580,7 +546,7 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
           canPop: !_isStarting,
           child: TweenAnimationBuilder<Color?>(
             tween: ColorTween(end: lobbyGround),
-            duration: const Duration(milliseconds: 450),
+            duration: LobbyMotion.move,
             curve: Curves.easeOut,
             builder: (context, ground, child) => ListenableBuilder(
               listenable: roomProvider,
@@ -595,6 +561,7 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
                     body!,
                     // 진행 기기의 방 연결 복구가 실패하면 여기서 다시 시도합니다.
                     RoomRecoveryRetryBand(provider: roomProvider),
+                    TabletLobbyTroubleBand(keeper: _keeper),
                   ],
                 ),
               ),
@@ -620,6 +587,8 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
                   onOpenTutorial: (game) => unawaited(_openTutorial(game)),
                   openStoreRequests: _storeRequests,
                   seating: _seating,
+                  onViewGame: (view) =>
+                      _views.send(roomProvider.roomCode ?? '', view),
                 ),
               ),
             ),

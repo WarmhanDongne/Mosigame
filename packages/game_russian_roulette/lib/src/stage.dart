@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';
 import 'package:game_russian_roulette/src/view.dart';
@@ -54,14 +55,6 @@ abstract final class RouletteStageGeometry {
   static double aimAngle(double theta) {
     final p = onEllipse(theta) - center;
     return math.atan2(p.dy, p.dx);
-  }
-
-  /// 중앙에서 [aim] 방향으로 뻗은 선이 타원과 만나는 점입니다.
-  static Offset alongAim(double aim, double rx, double ry) {
-    final c = math.cos(aim);
-    final s = math.sin(aim);
-    final r = 1 / math.sqrt(c * c / (rx * rx) + s * s / (ry * ry));
-    return center + Offset(c * r, s * r);
   }
 
   /// [from]에서 시계 방향으로 [to]까지 가는 연속 각도로 바꿉니다.
@@ -281,7 +274,7 @@ class RouletteStage extends StatelessWidget {
     Widget text({MosiColorTheme mosiTheme = MosiColorTheme.base}) => Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(
+        MosiText(
           model.label!,
           style: RouletteType.display(
             18,
@@ -293,7 +286,7 @@ class RouletteStage extends StatelessWidget {
           Container(
             color: mosiTheme.pick(MosiColorRole.primary, RouletteColors.red),
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
+            child: MosiText(
               model.labelTag!,
               style: RouletteType.number(
                 18,
@@ -481,7 +474,7 @@ class RouletteStage extends StatelessWidget {
           child: Container(
             color: mosiTheme.pick(MosiColorRole.primary, RouletteColors.red),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-            child: Text(
+            child: MosiText(
               model.banner!,
               style: RouletteType.display(
                 30,
@@ -557,7 +550,7 @@ class RouletteStage extends StatelessWidget {
                     size: 40,
                   ),
                   const SizedBox(width: 12),
-                  Text(
+                  MosiText(
                     stamp.blocked
                         ? rouletteText('막아냄', 'BLOCKED', '挡住', '擋住')
                         : rouletteText('탈락', 'OUT', '淘汰', '淘汰'),
@@ -819,7 +812,7 @@ class RouletteSeatPlate extends StatelessWidget {
         return _Block(
           color: red,
           children: [
-            Text(
+            MosiText(
               rouletteText('조준', 'AIM', '瞄准', '瞄準'),
               style: RouletteType.display(20, cream, height: 1.2),
             ),
@@ -835,7 +828,7 @@ class RouletteSeatPlate extends StatelessWidget {
           child: _Block(
             color: Colors.transparent,
             children: [
-              Text('?', style: RouletteType.display(34, cream, height: 1)),
+              MosiText('?', style: RouletteType.display(34, cream, height: 1)),
               _line(
                 rouletteText('공개 대기', 'Hidden', '待公开', '待公開'),
                 mosiTheme.pick(MosiColorRole.textMuted, RouletteColors.sub),
@@ -849,7 +842,7 @@ class RouletteSeatPlate extends StatelessWidget {
           color: red,
           children: [
             Icon(Icons.rotate_right, color: cream, size: 24),
-            Text(
+            MosiText(
               rouletteText('돌리기', 'Spin', '转动', '轉動'),
               style: RouletteType.display(15, cream),
             ),
@@ -860,7 +853,7 @@ class RouletteSeatPlate extends StatelessWidget {
           color: cream,
           children: [
             Icon(Icons.shield, color: ink, size: 24),
-            Text(
+            MosiText(
               rouletteText('방패', 'Shield', '护盾', '護盾'),
               style: RouletteType.display(15, ink),
             ),
@@ -876,7 +869,7 @@ class RouletteSeatPlate extends StatelessWidget {
             color: Colors.transparent,
             children: [
               Icon(Icons.remove_circle_outline, color: cream, size: 22),
-              Text(
+              MosiText(
                 rouletteText('안 함', 'Pass', '不行动', '不行動'),
                 style: RouletteType.display(15, cream),
               ),
@@ -888,7 +881,7 @@ class RouletteSeatPlate extends StatelessWidget {
           color: red,
           children: [
             Icon(Icons.shield, color: cream, size: 24),
-            Text(
+            MosiText(
               rouletteText('막아냄', 'Blocked', '挡住', '擋住'),
               style: RouletteType.display(16, cream),
             ),
@@ -904,7 +897,7 @@ class RouletteSeatPlate extends StatelessWidget {
             color: Colors.transparent,
             children: [
               Icon(Icons.close, color: red, size: 26),
-              Text(
+              MosiText(
                 rouletteText('탈락', 'Out', '淘汰', '淘汰'),
                 style: RouletteType.display(18, red),
               ),
@@ -916,7 +909,7 @@ class RouletteSeatPlate extends StatelessWidget {
         return _Block(
           color: win ? red : cream,
           children: [
-            Text(
+            MosiText(
               seat.rank == null
                   ? '–'
                   : rouletteText(
@@ -946,11 +939,8 @@ class RouletteSeatPlate extends StatelessWidget {
     }
   }
 
-  static Widget _line(String text, Color color, double size) => Text(
+  static Widget _line(String text, Color color, double size) => MosiFitText(
     text,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    textAlign: TextAlign.center,
     style: RouletteType.body(size, color, weight: FontWeight.w700, height: 1.2),
   );
 }
@@ -1007,7 +997,7 @@ class _Badge extends StatelessWidget {
         width: 2,
       ),
     ),
-    child: Text(
+    child: MosiText(
       text,
       style: RouletteType.number(
         14,
@@ -1292,55 +1282,6 @@ class _StagePainter extends CustomPainter {
 }
 
 //=======================회전 진행==============================
-/// 회전 단계에서 [elapsedMs]만큼 지났을 때 총구가 어디까지 왔는지입니다.
-@immutable
-class RouletteRotation {
-  const RouletteRotation({
-    required this.startUid,
-    required this.currentUid,
-    required this.done,
-    required this.total,
-  });
-
-  final String? startUid;
-  final String? currentUid;
-  final int done;
-  final int total;
-
-  /// 서버는 회전 단계에 들어가며 이미 최종 대상을 정해 두므로, 돌린 수만큼
-  /// 거꾸로 세어 출발 자리를 찾습니다. 탈락한 자리는 건너뜁니다.
-  factory RouletteRotation.of(
-    List<String> aliveUidsInSeatOrder,
-    String? finalUid,
-    int spinCount,
-    int elapsedMs,
-    int stepMs,
-  ) {
-    final n = aliveUidsInSeatOrder.length;
-    if (n == 0) {
-      return RouletteRotation(
-        startUid: finalUid,
-        currentUid: finalUid,
-        done: 0,
-        total: spinCount,
-      );
-    }
-    final finalIndex = math.max(
-      0,
-      aliveUidsInSeatOrder.indexOf(finalUid ?? ''),
-    );
-    final start = ((finalIndex - spinCount) % n + n) % n;
-    final done = spinCount == 0
-        ? 0
-        : math.min(spinCount, elapsedMs ~/ math.max(1, stepMs) + 1);
-    return RouletteRotation(
-      startUid: aliveUidsInSeatOrder[start],
-      currentUid: aliveUidsInSeatOrder[(start + done) % n],
-      done: done,
-      total: spinCount,
-    );
-  }
-}
 
 //=======================시안 키프레임 도우미==============================
 /// (진행, 값) 키프레임 사이를 직선으로 잇습니다. CSS keyframes와 같습니다.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
@@ -29,7 +30,7 @@ class TabletLobbyJoinLayer extends StatelessWidget {
           left: 0,
           right: 0,
           top: m.px(40),
-          child: Text(
+          child: MosiText(
             TabletLobbyText.joinTitle,
             textAlign: TextAlign.center,
             style: LobbyProtoStyle.text(
@@ -46,7 +47,7 @@ class TabletLobbyJoinLayer extends StatelessWidget {
           top: m.px(746),
           child: Row(
             children: <Widget>[
-              Text(
+              MosiText(
                 TabletLobbyText.roomCode,
                 style: LobbyProtoStyle.text(
                   m.px(15),
@@ -179,7 +180,7 @@ class TabletLobbyKickDialog extends StatelessWidget {
                     ringColor: LobbyProtoStyle.primaryA(.14),
                   ),
                   SizedBox(height: m.px(16)),
-                  Text(
+                  MosiText(
                     TabletLobbyText.kickQuestion(player.name),
                     textAlign: TextAlign.center,
                     style: LobbyProtoStyle.text(
@@ -190,7 +191,7 @@ class TabletLobbyKickDialog extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: m.px(8)),
-                  Text(
+                  MosiText(
                     TabletLobbyText.kickDescription(player.name),
                     textAlign: TextAlign.center,
                     style: LobbyProtoStyle.text(

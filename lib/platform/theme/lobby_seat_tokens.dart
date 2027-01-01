@@ -31,12 +31,17 @@ abstract final class LobbySeatSpec {
   static const double nameFont = 18;
   static const double nameMinScale = .72;
   static const double selectedScale = 1.08;
+
+  /// '내 자리 보기'로 부른 캐릭터의 크기와, 통통 뛰는 높이·빠르기입니다.
+  static const double callScale = 1.3;
+  static const double hop = 26;
+  static const double hopSpeed = 8;
   static const double teamDot = 9;
-  static const double teamFont = 20;
 
   static double cardScale(int playerCount) => switch (playerCount) {
     <= 4 => 1,
-    <= 6 => .86,
+    5 => .86,
+    6 => .78,
     <= 8 => .7,
     9 => .66,
     10 => .56,
@@ -55,6 +60,13 @@ abstract final class LobbySeatSpec {
         > 4 => const Offset(1.12, 1),
         _ => const Offset(1, .92),
       };
+
+  /// 여섯 명이 가운데 표지 둘레에 고르게 앉는 원의 반지름입니다. 위쪽 안내 글과
+  /// 가운데 표지에 모두 닿지 않는 거리입니다.
+  static const double ringSix = 268;
+
+  /// 가운데 표지는 자리 판 가운데보다 이만큼 위에 있습니다.
+  static const double ringUp = 12;
 
   static const double doneRight = 48;
   static const double doneBottom = 40;

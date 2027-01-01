@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/platform/localization/locale_settings.dart';
 
 /// 새 로비 화면이 그리는 게임 한 개입니다.
@@ -59,6 +60,22 @@ class LobbyGameView {
   final bool hasTutorial;
 
   String get title => coverTitle ?? name;
+
+  /// 가진 게임으로 표시한 같은 게임입니다.
+  LobbyGameView asOwned() => LobbyGameView(
+    id: id,
+    name: name,
+    players: players,
+    playTime: playTime,
+    description: description,
+    imageUrl: imageUrl,
+    coverTitle: coverTitle,
+    owned: true,
+    minPlayers: minPlayers,
+    maxPlayers: maxPlayers,
+    supportedCounts: supportedCounts,
+    hasTutorial: hasTutorial,
+  );
 }
 
 /// 방에 들어와 있는 사람입니다.
@@ -74,6 +91,8 @@ class LobbyPlayerView {
     this.canRemove = true,
     this.floatAsset,
     this.left = false,
+    this.birthday = false,
+    this.moodAsset,
   });
 
   final String id;
@@ -93,6 +112,12 @@ class LobbyPlayerView {
   /// 떠다닐 때 쓰는 움직임 그림의 asset 경로입니다. 없으면 [characterAsset]
   /// 한 장으로 띄웁니다.
   final String? floatAsset;
+
+  /// 표정 그림(`character_mood`)의 asset 경로입니다. 없으면 표정을 짓지 않습니다.
+  final String? moodAsset;
+
+  /// 오늘이 생일이면 고깔모자를 씁니다.
+  final bool birthday;
 
   /// 방에서 나간 사람입니다. 로비에 떠다니지 않습니다.
   final bool left;
@@ -117,4 +142,15 @@ class LobbyLanguageOption {
     LobbyLanguageOption(language: AppLanguage.simplifiedChinese, short: '简'),
     LobbyLanguageOption(language: AppLanguage.traditionalChinese, short: '繁'),
   ];
+
+  /// 지금 화면에 쓰는 언어입니다.
+  static LobbyLanguageOption get current => all.firstWhere(
+    (option) => option.language.locale == GameLocale.current,
+    orElse: () => all.firstWhere(
+      (option) =>
+          option.language.locale.languageCode ==
+          GameLocale.current.languageCode,
+      orElse: () => all.first,
+    ),
+  );
 }

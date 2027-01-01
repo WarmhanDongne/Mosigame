@@ -10,8 +10,11 @@ import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_common.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
 import 'package:project00/platform/widgets/app_startup_surface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('그룹 복귀 요청 중에는 시즌 초기화 배경 대신 복귀 안내를 유지한다', (tester) async {
     final provider = _Provider();
     await tester.pumpWidget(

@@ -16,9 +16,6 @@ enum TabletLobbyPhase {
   toJoin,
   fromJoin,
   lobby,
-  toHow,
-  how,
-  fromHow,
   toStore,
   store,
   fromStore,
@@ -99,11 +96,9 @@ class TabletLobbyController extends ChangeNotifier {
   double _storeX = 0;
   double _storeY = 0;
   _Point? _storeTarget;
-  bool _bootDone = false;
 
   int _selected = 0;
   int _storeSelected = 0;
-  int _howStep = 0;
   SeatArrangement _seatMode = SeatArrangement.corner;
 
   _Spin? _spin;
@@ -112,7 +107,7 @@ class TabletLobbyController extends ChangeNotifier {
   _Boot? _boot;
 
   double _home = 0;
-  double _howBase = 0;
+  double _languageBase = 0;
   double _joinHomeRotationY = 0;
   double _joinHomeLatitude = 0;
 
@@ -121,24 +116,28 @@ class TabletLobbyController extends ChangeNotifier {
   double _joinLongitude = 0;
 
   bool _dragging = false;
-  double _dragStartX = 0;
+  Offset _dragStart = Offset.zero;
   double _dragRotationX = 0;
-  double _dragRotationY = 0;
-  bool _dragMoved = false;
+
+  /// 끌기 시작할 때의 (줄, 칸) 회전입니다. 로비와 상점이 함께 씁니다.
+  _Point _dragFrom = const _Point(0, 0);
+
+  /// 손을 뗀 뒤 미끄러지는 빠르기(초당 도)입니다.
+  _Point? _glide;
+
+  /// 가운데에 게임이 없이 멈춰 있으면 가장 가까운 게임을 데려오는 시계입니다.
+  Timer? _settleTimer;
 
   TabletLobbyPhase get phase => _phase;
   int get selected => _selected;
   int get storeSelected => _storeSelected;
-  int get howStep => _howStep;
   SeatArrangement get seatMode => _seatMode;
-  bool get bootFinished => _bootDone;
   bool get isBusy => _spin != null || _seatAnim != null;
   bool get dragging => _dragging;
 
   /// 구 말고 다른 화면까지 다시 그려야 하는 상태입니다. 구가 돌기만 하는
   /// 동안에는 같은 값입니다.
-  Object get screen =>
-      (_phase, _selected, _storeSelected, _howStep, _seatMode, _store);
+  Object get screen => (_phase, _selected, _storeSelected, _seatMode, _store);
 
   /// 지금 구가 놓인 모습입니다.
   LobbySphereMotion get motion => LobbySphereMotion(
@@ -154,17 +153,15 @@ class TabletLobbyController extends ChangeNotifier {
     blank: _blank,
   );
 
-  /// 설명 카드 한 장이 놓인 경도입니다.
-  double howCardLongitude(int index) => _howBase + index * 18;
-
   /// 입장 화면 QR 칸의 경도입니다.
   double get joinLongitude => _joinLongitude;
 
   /// 언어판이 놓인 경도입니다.
-  double get languageLongitude => _howBase;
+  double get languageLongitude => _languageBase;
 
   @override
   void dispose() {
+    _settleTimer?.cancel();
     _ticker.dispose();
     super.dispose();
   }
@@ -177,6 +174,7 @@ class TabletLobbyController extends ChangeNotifier {
       _seatAnim != null ||
       _spin != null ||
       _storeTarget != null ||
+      _glide != null ||
       (_target != null && !_dragging);
 
   /// 움직일 것이 있을 때만 시계를 돌립니다. 켜 둔 태블릿이 가만히 있는 로비를
@@ -217,6 +215,8 @@ class TabletLobbyController extends ChangeNotifier {
       changed = _tickStoreTarget(dt);
     } else if (_target != null && !_dragging) {
       changed = _tickTarget(dt);
+    } else if (_glide case final glide?) {
+      changed = _tickGlide(glide, dt);
     }
     if (changed) notifyListeners();
   }
@@ -247,7 +247,6 @@ class TabletLobbyController extends ChangeNotifier {
     _rotationX = 14 * (1 - e);
     if (p >= 0.7 && !boot.fading) {
       boot.fading = true;
-      _bootDone = true;
     }
     if (p >= 1) {
       _boot = null;
@@ -255,7 +254,6 @@ class TabletLobbyController extends ChangeNotifier {
       _rotationY = 0;
       _rotationX = 0;
       _joinLongitude = 0;
-      _bootDone = true;
       _phase = TabletLobbyPhase.join;
     }
     return true;
@@ -362,6 +360,7 @@ class TabletLobbyController extends ChangeNotifier {
     VoidCallback? onHalf,
     VoidCallback? onLate,
   }) {
+    _stopGlide();
     _target = null;
     _spin = _Spin(
       startSeconds: _seconds,
@@ -393,6 +392,7 @@ class TabletLobbyController extends ChangeNotifier {
     double? latitudeTo,
     required VoidCallback done,
   }) {
+    _stopGlide();
     _target = null;
     _seatAnim = _SeatAnim(
       startSeconds: _seconds,
@@ -431,18 +431,6 @@ class TabletLobbyController extends ChangeNotifier {
       target += 360;
     }
     return target;
-  }
-
-  /// 첫 화면(부팅)을 건너뜁니다.
-  void skipBoot() {
-    if (_boot == null) return;
-    _boot = null;
-    _zoom = 0;
-    _rotationX = 0;
-    _rotationY = 0;
-    _joinLongitude = 0;
-    _bootDone = true;
-    _setPhase(TabletLobbyPhase.join);
   }
 
   void openJoin() {
@@ -486,52 +474,6 @@ class TabletLobbyController extends ChangeNotifier {
       },
       onLate: () => _setPhase(TabletLobbyPhase.lobby),
     );
-  }
-
-  void openHow() {
-    if (isBusy || _phase != TabletLobbyPhase.lobby) return;
-    final current = _rotationY;
-    _home = current;
-    _howBase = (-current / 18).roundToDouble() * 18;
-    _setPhase(TabletLobbyPhase.toHow);
-    _startSpin(
-      duration: 1000,
-      from: current,
-      to: -_howBase - 360,
-      end: -_howBase,
-      zoomFrom: _zoom,
-      zoomTo: 1,
-      rotationXDecay: _rotationX,
-      onHalf: () {
-        _blank = true;
-        _howStep = 0;
-      },
-      onLate: () => _setPhase(TabletLobbyPhase.how),
-    );
-  }
-
-  void closeHow() {
-    if (isBusy || _phase != TabletLobbyPhase.how) return;
-    _setPhase(TabletLobbyPhase.fromHow);
-    _startSpin(
-      duration: 1000,
-      from: _rotationY,
-      to: _home + 360,
-      end: _home,
-      zoomFrom: _zoom,
-      zoomTo: 0,
-      onHalf: () => _blank = false,
-      onLate: () => _setPhase(TabletLobbyPhase.lobby),
-    );
-  }
-
-  void goHow(int step) {
-    if (_spin != null) return;
-    final next = step.clamp(0, 3);
-    _howStep = next;
-    _target = _Target(rotationX: 0, rotationY: -(_howBase + next * 18));
-    if (reduceMotion) _tickTarget(1);
-    notifyListeners();
   }
 
   void openStore() {
@@ -582,48 +524,35 @@ class TabletLobbyController extends ChangeNotifier {
     );
   }
 
-  /// 상점에서 위아래·좌우 한 칸 옮깁니다.
-  void storeStep(int rowDelta, int columnDelta) {
-    if (isBusy || _phase != TabletLobbyPhase.store) return;
-    final current = LobbySphereGeometry.storeAngles[_storeSelected];
-    final target = <double>[
-      current[0] - rowDelta * 18,
-      current[1] + columnDelta * 18,
-    ];
-    final index = LobbySphereGeometry.storeAngles.indexWhere(
-      (angle) => angle[0] == target[0] && angle[1] == target[1],
-    );
-    if (index < 0 || index >= storeCount) return;
-    _storeSelected = index;
-    _storeTarget = _Point(-target[0], -target[1]);
-    if (reduceMotion) _tickStoreTarget(1);
-    notifyListeners();
-  }
-
   void pickStore(int index) {
     if (index < 0 || index >= storeCount) return;
     if (index == _storeSelected) {
       openStoreDetail();
       return;
     }
+    _stopGlide();
     final angle = LobbySphereGeometry.storeAngles[index];
     _storeSelected = index;
-    _storeTarget = _Point(-angle[0], -angle[1]);
+    _storeTarget = _Point(-angle[0], _nearestStoreColumn(angle[1]));
     if (reduceMotion) _tickStoreTarget(1);
     notifyListeners();
   }
+
+  /// 자유롭게 돌린 상점에서 가장 짧게 도는 칸 회전입니다.
+  double _nearestStoreColumn(double longitude) =>
+      -longitude + ((_storeY + longitude) / 360).roundToDouble() * 360;
 
   void openLang() {
     if (isBusy || _phase != TabletLobbyPhase.lobby) return;
     final current = _rotationY;
     _home = current;
-    _howBase = (-current / 18).roundToDouble() * 18;
+    _languageBase = (-current / 18).roundToDouble() * 18;
     _setPhase(TabletLobbyPhase.toLang);
     _startSpin(
       duration: 1100,
       from: current,
-      to: -_howBase,
-      end: -_howBase,
+      to: -_languageBase,
+      end: -_languageBase,
       zoomFrom: _zoom,
       zoomTo: 1.6,
       rotationXTo: 360,
@@ -698,6 +627,7 @@ class TabletLobbyController extends ChangeNotifier {
   void openStoreDetail() {
     if (isBusy || _phase != TabletLobbyPhase.store) return;
     final angle = LobbySphereGeometry.storeAngles[_storeSelected];
+    _stopGlide();
     _storeX = -angle[0];
     _storeY = -angle[1];
     _storeTarget = null;
@@ -730,25 +660,6 @@ class TabletLobbyController extends ChangeNotifier {
     );
   }
 
-  /// 설명 화면에서 옆 게임으로 넘깁니다.
-  void stepDetail(int direction) {
-    if (isBusy) return;
-    if (_phase == TabletLobbyPhase.detail) {
-      if (slotCount <= 1) return;
-      final next = (_selected + direction) % slotCount;
-      _goDetail(next < 0 ? next + slotCount : next);
-    } else if (_phase == TabletLobbyPhase.storeDetail) {
-      if (storeCount <= 1) return;
-      var next = (_storeSelected + direction) % storeCount;
-      if (next < 0) next += storeCount;
-      final angle = LobbySphereGeometry.storeAngles[next];
-      _storeSelected = next;
-      _storeTarget = _Point(-angle[0], -angle[1]);
-      if (reduceMotion) _tickStoreTarget(1);
-      notifyListeners();
-    }
-  }
-
   void _goDetail(int index) {
     if (index == _selected) return;
     final angle = LobbySphereGeometry.slotAngle(index);
@@ -768,10 +679,6 @@ class TabletLobbyController extends ChangeNotifier {
   /// 구에서 표지를 눌렀을 때입니다.
   void pickGame(int index) {
     if (index < 0 || index >= slotCount) return;
-    if (_dragMoved) {
-      _dragMoved = false;
-      return;
-    }
     if (_phase == TabletLobbyPhase.detail) {
       _goDetail(index);
       return;
@@ -788,6 +695,7 @@ class TabletLobbyController extends ChangeNotifier {
   void select(int index) {
     if (index < 0 || index >= slotCount) return;
     final angle = LobbySphereGeometry.slotAngle(index);
+    _stopGlide();
     _selected = index;
     _target = _Target(
       rotationX: 0,
@@ -800,39 +708,144 @@ class TabletLobbyController extends ChangeNotifier {
 
   //=======================[ 손으로 돌리기 ]==============================
 
-  void dragStart(double x) {
-    if (_spin != null || _phase != TabletLobbyPhase.lobby) return;
+  /// 1px 끌면 구가 도는 각도입니다.
+  static const double _degreesPerPixel = .12;
+
+  /// 손을 뗐을 때 가장 빠르게 미끄러지는 정도(초당 도)와, 빠르기가 1/e로 줄 때까지의
+  /// 시간(초)입니다.
+  static const double _maxGlide = 420;
+  static const double _glideTime = .43;
+
+  /// 가운데에 게임이 없는 채로 이만큼 지나면 가장 가까운 게임이 옵니다.
+  static const Duration _settleAfter = Duration(seconds: 5);
+
+  bool get _swipeable =>
+      !isBusy &&
+      (_phase == TabletLobbyPhase.lobby || _phase == TabletLobbyPhase.store);
+
+  /// 지금 화면(로비 또는 상점)이 놓인 (줄, 칸) 회전입니다.
+  _Point get _position =>
+      _store ? _Point(_storeX, _storeY) : _Point(_latitude, _rotationY);
+
+  /// 위아래로는 게임이 있는 줄 언저리까지만 밀립니다.
+  void _moveTo(double row, double column) {
+    if (_store) {
+      _storeX = row.clamp(-26, 26);
+      _storeY = column;
+    } else {
+      _latitude = row.clamp(-20, 38);
+      _rotationY = column;
+    }
+  }
+
+  void dragStart(Offset at) {
+    if (!_swipeable) return;
+    _stopGlide();
     _dragging = true;
-    _dragMoved = false;
     _target = null;
-    _dragStartX = x;
+    _storeTarget = null;
+    _dragStart = at;
+    _dragFrom = _position;
     _dragRotationX = _rotationX;
-    _dragRotationY = _rotationY;
     notifyListeners();
   }
 
-  void dragUpdate(double x) {
+  void dragUpdate(Offset at) {
     if (!_dragging) return;
-    final dx = x - _dragStartX;
-    if (dx.abs() > 6) _dragMoved = true;
-    _rotationY = _dragRotationY + dx * 0.12;
-    _rotationX = _dragRotationX * math.max(0, 1 - dx.abs() / 150);
+    final moved = at - _dragStart;
+    _moveTo(
+      _dragFrom.x - moved.dy * _degreesPerPixel,
+      _dragFrom.y + moved.dx * _degreesPerPixel,
+    );
+    if (!_store) {
+      _rotationX = _dragRotationX * math.max(0, 1 - moved.distance / 150);
+    }
     notifyListeners();
   }
 
-  void dragEnd() {
+  /// 손을 떼면 밀던 빠르기([velocity], 초당 px)로 미끄러지다 멈춥니다.
+  void dragEnd([Offset velocity = Offset.zero]) {
     if (!_dragging) return;
     _dragging = false;
+    double limit(double v) =>
+        (v * _degreesPerPixel).clamp(-_maxGlide, _maxGlide);
+    _glide = reduceMotion || velocity == Offset.zero
+        ? null
+        : _Point(-limit(velocity.dy), limit(velocity.dx));
+    if (_glide == null) _afterGlide();
     notifyListeners();
   }
 
-  /// 상점 화면에서 쓸어 넘겼을 때입니다.
-  void storeSwipe(Offset delta) {
-    if (delta.dx.abs() >= delta.dy.abs()) {
-      storeStep(0, delta.dx < 0 ? 1 : -1);
+  void _stopGlide() {
+    _glide = null;
+    _settleTimer?.cancel();
+    _settleTimer = null;
+  }
+
+  bool _tickGlide(_Point glide, double dt) {
+    final at = _position;
+    _moveTo(at.x + glide.x * dt, at.y + glide.y * dt);
+    final keep = math.exp(-dt / _glideTime);
+    final next = _Point(glide.x * keep, glide.y * keep);
+    if (math.sqrt(next.x * next.x + next.y * next.y) > 2) {
+      _glide = next;
     } else {
-      storeStep(delta.dy < 0 ? 1 : -1, 0);
+      _glide = null;
+      _afterGlide();
     }
+    return true;
+  }
+
+  /// 멈춘 곳에서 가장 가까운 게임입니다. (번호, 칸 회전, 줄 거리, 칸 거리)입니다.
+  (int, double, double, double)? get _nearestCover {
+    final at = _position;
+    final angles = _store
+        ? LobbySphereGeometry.storeAngles.take(storeCount)
+        : LobbySphereGeometry.slotOrder.take(slotCount);
+    (int, double, double, double)? best;
+    for (final (index, angle) in angles.indexed) {
+      final turns = ((at.y + angle[1]) / 360).roundToDouble();
+      final column = -angle[1] + turns * 360;
+      final h = (column - at.y).abs(), v = (-angle[0] - at.x).abs();
+      if (best == null ||
+          h * h + v * v < best.$3 * best.$3 + best.$4 * best.$4) {
+        best = (index, column, v, h);
+      }
+    }
+    return best;
+  }
+
+  /// 가운데에 게임이 와 있으면 그것을 고르고, 없으면 5초 뒤 데려옵니다.
+  void _afterGlide() {
+    _settleTimer?.cancel();
+    _settleTimer = null;
+    final near = _nearestCover;
+    if (near == null) return;
+    if (near.$3 < .6 && near.$4 < .6) {
+      _store ? _storeSelected = near.$1 : _selected = near.$1;
+      return;
+    }
+    _settleTimer = Timer(_settleAfter, _settle);
+  }
+
+  void _settle() {
+    final near = _nearestCover;
+    if (near == null || !_swipeable || _dragging) return;
+    final (index, column, _, _) = near;
+    if (_store) {
+      _storeSelected = index;
+      _storeTarget = _Point(-LobbySphereGeometry.storeAngles[index][0], column);
+      if (reduceMotion) _tickStoreTarget(1);
+    } else {
+      _selected = index;
+      _target = _Target(
+        rotationX: 0,
+        rotationY: column,
+        latitude: -LobbySphereGeometry.slotAngle(index)[0],
+      );
+      if (reduceMotion) _tickTarget(1);
+    }
+    notifyListeners();
   }
 }
 

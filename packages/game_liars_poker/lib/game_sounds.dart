@@ -18,7 +18,10 @@ abstract final class LiarsPokerSounds {
       'packages/game_liars_poker/assets/games/liars_poker/sounds/win.mp3';
   static const voiceLiar =
       'packages/game_liars_poker/assets/games/liars_poker/sounds/voice_liar.m4a';
-  static const background = AppSounds.background;
+
+  /// 게임 진행 중 반복 재생하는 라이어스 전용 배경음악입니다.
+  static const background =
+      'packages/game_liars_poker/assets/games/liars_poker/sounds/background.m4a';
   static const preloadTargets = [submit, win];
   static const narrationTargets = [voiceLiar];
 }

@@ -1,14 +1,15 @@
 /* eslint-disable max-len */
 
 import {PublicGameInterruption, ServerGameInterruption} from "../../game-interruption/types.js";
+import {SECOND_MS} from "../../common/time.js";
 
 /** 라이어스 포커는 오직 진실·거짓 카드만 사용합니다. */
 export const CARD_RANKS = ["TRUTH", "LIE"] as const;
 
 export type CardRank = typeof CARD_RANKS[number];
 
-export const TURN_DURATION_MS = 30000;
-export const LAST_CARD_CHALLENGE_DURATION_MS = 10000;
+export const TURN_DURATION_MS = 30 * SECOND_MS;
+export const LAST_CARD_CHALLENGE_DURATION_MS = 10 * SECOND_MS;
 
 export interface GameCard {
   id: string;

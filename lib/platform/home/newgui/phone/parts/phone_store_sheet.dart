@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
+import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_collection_parts.dart';
@@ -27,6 +31,7 @@ Future<void> showPhoneStoreSheet({
   required Future<LobbyCollectionResult> Function(LobbyGameView game) onBuyGame,
   required ValueChanged<String> onUse,
   Map<String, String> characterPrices = const <String, String>{},
+  String? gameId,
 }) => showLobbySheet<void>(
   context: context,
   builder: (_) => PhoneStoreSheet(
@@ -37,6 +42,7 @@ Future<void> showPhoneStoreSheet({
     onBuyGame: onBuyGame,
     onUse: onUse,
     characterPrices: characterPrices,
+    gameId: gameId,
   ),
 );
 
@@ -51,7 +57,11 @@ class PhoneStoreSheet extends StatefulWidget {
     required this.onBuyGame,
     required this.onUse,
     this.characterPrices = const <String, String>{},
+    this.gameId,
   });
+
+  /// 처음부터 게임 진열대의 이 게임을 보여 줍니다.
+  final String? gameId;
 
   final ValueListenable<LobbyCollection> collection;
   final ValueListenable<List<LobbyGameView>> games;
@@ -79,12 +89,20 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
   int _character = 0;
   int _game = 0;
   bool _buying = false;
-  String _toast = '';
-  Timer? _toastTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    final gameId = widget.gameId;
+    if (gameId == null) return;
+    final index = _games.indexWhere((game) => game.id == gameId);
+    _showGames = true;
+    _game = math.max(0, index);
+    _roll.value = (LobbyCollectionSpec.gameSlot + _game).toDouble();
+  }
 
   @override
   void dispose() {
-    _toastTimer?.cancel();
     _roll.dispose();
     super.dispose();
   }
@@ -115,12 +133,16 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
   void _pick(int index) {
     if (_count == 0) return;
     final next = index.clamp(0, _count - 1);
+    if (next != (_showGames ? _game : _character)) {
+      SoundEffects.play(context, AppSounds.page);
+    }
     setState(() => _showGames ? _game = next : _character = next);
     _rollTo(_base + next);
   }
 
   void _selectTab(bool games) {
     if (games == _showGames) return;
+    SoundEffects.play(context, AppSounds.page);
     setState(() => _showGames = games);
     final int index = games
         ? math.min(_game, math.max(0, _games.length - 1))
@@ -148,13 +170,8 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
     _pick(target);
   }
 
-  void _say(String message) {
-    _toastTimer?.cancel();
-    setState(() => _toast = message);
-    _toastTimer = Timer(LobbyCollectionSpec.toast, () {
-      if (mounted) setState(() => _toast = '');
-    });
-  }
+  void _say(String message, MosiAlertKind kind) =>
+      MosiAlert.show(context, message, kind: kind);
 
   Future<void> _buy(Future<LobbyCollectionResult> Function() request) async {
     if (_buying) return;
@@ -164,11 +181,12 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
     setState(() => _buying = false);
     switch (result) {
       case LobbyCollectionResult.done:
-        _say(PhoneStoreText.bought);
+        SoundEffects.play(context, AppSounds.buy);
+        _say(PhoneStoreText.bought, MosiAlertKind.done);
       case LobbyCollectionResult.unavailable:
-        _say(PhoneStoreText.buyLater);
+        _say(PhoneStoreText.buyLater, MosiAlertKind.news);
       case LobbyCollectionResult.failed:
-        _say(PhoneStoreText.buyFailed);
+        _say(PhoneStoreText.buyFailed, MosiAlertKind.failed);
       case LobbyCollectionResult.canceled:
         break;
     }
@@ -177,7 +195,7 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
   void _use(String characterId) {
     widget.onUse(characterId);
     setState(() => _using = characterId);
-    _say(PhoneStoreText.profileChanged);
+    _say(PhoneStoreText.profileChanged, MosiAlertKind.done);
   }
 
   @override
@@ -208,12 +226,6 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
                       child: _content(m),
                     ),
                   ),
-                  Positioned(
-                    left: m.px(20),
-                    right: m.px(20),
-                    bottom: m.px(122),
-                    child: Center(child: LobbyToast(message: _toast)),
-                  ),
                 ],
               ),
             ),
@@ -233,7 +245,7 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
           child: Row(
             children: <Widget>[
               Expanded(
-                child: Text(
+                child: MosiText(
                   PhoneStoreText.title,
                   style: LobbyProtoStyle.text(
                     m.px(26),
@@ -264,7 +276,9 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
               horizontal: m.px(34),
               vertical: m.px(6),
             ),
-            child: _thumbs(m),
+            child: _showGames && _games.isEmpty
+                ? const LobbyLoadingNote()
+                : _thumbs(m),
           ),
         ),
         Padding(padding: side, child: _actions(m)),
@@ -292,7 +306,7 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
                     : LobbyProtoStyle.primaryA(0),
                 borderRadius: BorderRadius.circular(m.px(14)),
               ),
-              child: Text(
+              child: MosiText(
                 label,
                 style: LobbyProtoStyle.text(
                   m.px(16),
@@ -475,7 +489,7 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
       children: <Widget>[
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
+          child: MosiText(
             name,
             style: LobbyProtoStyle.title(m.px(34), locale: locale),
           ),
@@ -483,7 +497,7 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
         SizedBox(height: m.px(6)),
         SizedBox(
           height: m.px(44),
-          child: Text(
+          child: MosiText(
             description,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -554,7 +568,7 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
     final Widget trailing;
     if (owned && _showGames) {
       trailing = Flexible(
-        child: Text(
+        child: MosiText(
           PhoneStoreText.gameReady,
           textAlign: TextAlign.end,
           style: LobbyProtoStyle.text(
@@ -566,7 +580,7 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
         ),
       );
     } else if (owned && character.id == _using) {
-      trailing = Text(
+      trailing = MosiText(
         PhoneStoreText.using,
         style: LobbyProtoStyle.text(
           m.px(16),
@@ -621,7 +635,7 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Text(
+            MosiText(
               status,
               style: LobbyProtoStyle.text(
                 m.px(owned || price == null ? 19 : 26),

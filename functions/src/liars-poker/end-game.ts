@@ -11,11 +11,10 @@ import {RealtimeRoom} from "./common/types.js";
 import {
   assertController,
   assertRoomExists,
-  parseRoomCode,
-  REGION,
   requireGame,
-  requireUid,
 } from "./common/validator.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
 type EndGameData = {
   roomCode?: unknown;
@@ -24,9 +23,9 @@ type EndGameData = {
 
 /** 방은 유지하고 현재 Liar's Poker 게임만 종료합니다. */
 export const game_liars_poker_end_game = onCall<EndGameData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = requireUid(request);
+    const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);
     let response: Record<string, unknown> | null = null;
