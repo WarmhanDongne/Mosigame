@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/models/game_room_context.dart';
-import 'package:game_kit/phone/widgets/rulebook_dialog.dart';
 import 'package:game_kit/recovery/widgets/game_reconnect_screen.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:game_kit/tablet/widgets/game_settings_dialog.dart';
@@ -9,14 +8,6 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/overflow_sweep.dart';
-
-// 실제 규칙처럼 제목과 긴 문단이 여러 개인 규칙입니다.
-final _rules = [
-  for (var i = 1; i <= 6; i++)
-    '# $i. 단계별 규칙 제목이 조금 긴 경우\n'
-        '차례가 오면 카드를 고르고, 다른 사람의 말이 거짓이라고 생각되면 버튼을 눌러요. '
-        '남은 시간이 지나면 자동으로 넘어가며, 벌칙 룰렛은 갈수록 불리해져요.',
-].join('\n\n');
 
 const _games = {
   'liars_poker': '라이어스 포커',
@@ -32,26 +23,13 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('공용 휴대폰 게임 화면(규칙·연결)은 모든 휴대폰 크기·방향에서 넘치지 않는다', (tester) async {
+  testWidgets('공용 휴대폰 게임 화면(연결)은 모든 휴대폰 크기·방향에서 넘치지 않는다', (tester) async {
     await loadSweepFonts(tester);
     addTearDown(tester.view.reset);
     final sweep = OverflowSweep()..start();
     addTearDown(sweep.stop);
     for (final device in [...sweepPhones, ...sweepPhonesLandscape]) {
       applySweepDevice(tester, device);
-      for (final game in _games.values) {
-        sweep.where = '휴대폰 $device 룰북 $game';
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: sweepTheme(),
-            home: Scaffold(
-              body: PhoneGameRulebookDialog(title: game, markdown: _rules),
-            ),
-          ),
-        );
-        await _settle(tester);
-        sweep.scanText(tester);
-      }
       sweep.where = '휴대폰 $device 다시 접속';
       await tester.pumpWidget(
         MaterialApp(

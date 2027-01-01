@@ -1,5 +1,4 @@
 import 'package:game_kit/services/game_command_service.dart';
-import 'package:game_kit/services/game_query_service.dart';
 
 class YutCommandService extends GameCommandService {
   Future<Map<String, dynamic>> startGame(
@@ -59,12 +58,8 @@ class YutCommandService extends GameCommandService {
       invoke('game_yut_end_game', {'roomCode': roomCode});
 }
 
-class YutQueryService extends GameQueryService {}
-
 class YutService {
-  YutService({YutCommandService? command, YutQueryService? query})
-    : command = command ?? YutCommandService(),
-      query = query ?? YutQueryService();
+  YutService({YutCommandService? command})
+    : command = command ?? YutCommandService();
   final YutCommandService command;
-  final YutQueryService query;
 }

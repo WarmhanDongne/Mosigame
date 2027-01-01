@@ -1,6 +1,5 @@
 import 'package:project00/preview/platform_analytics_theme_preview.dart'
     as analytics;
-import 'package:project00/preview/tablet_room_panel_preview.dart' as room;
 import 'package:project00/preview/app_start_animation_preview.dart' as startup;
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -45,13 +44,11 @@ void main() {
     'announcement': announcement.buildPlatformAnnouncementThemePreview,
     'kick': kick.buildPlatformKickThemePreview,
     'analytics': analytics.buildPlatformAnalyticsThemePreview,
-    'room': room.buildTabletRoomPanelPreview,
     'startup': startup.buildAppStartAnimationPreview,
     'connection': connection.buildTabletConnectionErrorPreview,
   };
   for (final entry in entries.entries) {
     for (final size in [const Size(390, 844), const Size(1194, 834)]) {
-      if (entry.key == 'room' && size.width < 600) continue;
       testWidgets(
         '${entry.key} $size changes palette and dimensions without Firebase',
         (tester) async {

@@ -9,12 +9,4 @@ export 'package:game_eleven/preview/lobby_cinematic.dart'
         elevenCinematicLayerKeys,
         elevenCinematicLoop,
         elevenCinematicTabletSize;
-export 'package:game_eleven/preview/lobby_preview.dart'
-    show
-        ElevenDrawDeckArt,
-        ElevenJudgeStrip,
-        ElevenPlayPreview,
-        ElevenPreviewFrame,
-        ElevenTileSetArt,
-        elevenPreviewSize;
 export 'package:game_eleven/shared/noir/noir_tokens.dart' show ElevenNoirColors;

@@ -4,7 +4,6 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 
 abstract final class RouletteColors {
   static const red = Color(0xFFB3201F);
-  static const deepRed = Color(0xFF7E1414);
   static const ink = Color(0xFF121110);
   static const cream = Color(0xFFECE3D0);
   static const paper = Color(0xFFF8F1E5);
@@ -19,7 +18,6 @@ abstract final class RouletteColors {
   static const track = Color(0xFF2A2724);
   static const panel = Color(0xFF1E1C1A);
   static const dash = Color(0xFF5A554D);
-  static const paperLight = Color(0xFFF7F4EC);
   static const shadow = Color(0xFF05031F);
 }
 

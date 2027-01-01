@@ -15,7 +15,6 @@ abstract final class HanokColors {
   static const warning = Color(0xFFB9301F);
 
   // 나무 윷판
-  static const sand = Color(0xFFE0C28C);
   static const gold = Color(0xFFE8B23A);
   static const shade = Color(0xFF503210);
   static const dust = Color(0xFFF0D8A8);
@@ -24,7 +23,6 @@ abstract final class HanokColors {
   static const stickRound = Color(0xFF2A2A31);
   static const stickFlat = Color(0xFFFFF3D8);
   static const stickRed = Color(0xFFB9301F);
-  static const stickGreen = Color(0xFF1F7A5F);
   static const backDo = Color(0xFFCB382C);
 
   static const red = Color(0xFFCB382C);

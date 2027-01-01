@@ -431,8 +431,3 @@ class YutPreviewCommands implements YutCommandService {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
-
-class YutPreviewQueries implements YutQueryService {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}

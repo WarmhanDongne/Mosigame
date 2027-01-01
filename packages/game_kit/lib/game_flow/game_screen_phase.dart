@@ -41,10 +41,6 @@ enum GameScreenPhase {
 }
 
 extension GameScreenPhaseX on GameScreenPhase {
-  /// 문구만 보여 주는 연출 단계인지 여부입니다.
-  bool get isIntro =>
-      this == GameScreenPhase.intro || this == GameScreenPhase.roundIntro;
-
   /// 상단바와 퇴장 버튼을 노출해야 하는 단계인지 여부입니다.
   ///
   /// 연출 중이거나 아직 접속 중일 때만 감춥니다. 그 외에는 어떤 상태에서도

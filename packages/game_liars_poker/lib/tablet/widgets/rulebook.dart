@@ -22,7 +22,3 @@ class LiarsPokerTabletRulebook extends StatelessWidget {
     return LiarsPokerTabletRuleSummary(provider: provider);
   }
 }
-
-/// 이전 클래스 이름을 사용하는 코드와 팀원 브랜치를 위한 호환 별칭입니다.
-@Deprecated('LiarsPokerTabletRulebook을 사용하세요.')
-typedef RoleBook = LiarsPokerTabletRulebook;

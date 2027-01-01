@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {finalizeGameMutation} from "../lib/game-interruption/game-mutation.js";
 import {applyRecoveryReport, beginRecoveryPause, expireRecoveryCauses, extendRecoveryCause,
-  hasIndependentPlayerRecovery, registerRecoveryFailure, reportStaleController, requestPreparationReconnect,
+  hasIndependentPlayerRecovery, registerRecoveryFailure, reportStaleController,
   tryResumeRecovery} from "../lib/game-interruption/recovery-state.js";
 
 function fixture(deadline = 20000) {
@@ -105,8 +105,6 @@ test('startup readiness never revokes a healthy connection and legacy markers cl
   const room = fixture(); room.presenceProtocol = 2;
   finalizeGameMutation(room, undefined, 1000, 'first-game');
   report(room, 't');
-  assert.equal(requestPreparationReconnect(room, {uid: 'a', role: 'player',
-    membershipId: 'member-a', connectionId: 'ca', connectionSeq: 1}), false);
   assert.equal(room.connections.a.ca.connected, true);
   const marker = structuredClone(room.game.server.preparationReconnects);
   let before = structuredClone(room.game);

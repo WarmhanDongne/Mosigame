@@ -11,7 +11,6 @@ import {
 export const YUT_TURN_MS = 30000;
 /** Board node 0 is the start corner; a piece that leaves it goes home. */
 export const YUT_START_NODE = 0;
-export const YUT_CENTER_NODE = 22;
 export const YUT_HOME = 29;
 
 /** 태블릿 연출(윷이 날아와 멈추고, 말이 걷는 시간)만큼 다음 제한 시간을 늘립니다. */

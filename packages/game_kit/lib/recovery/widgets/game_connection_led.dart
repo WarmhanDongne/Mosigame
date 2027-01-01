@@ -114,9 +114,6 @@ class GameConnectionLed extends StatelessWidget {
   final int step;
   final int maxSteps;
 
-  /// LED 숫자 글꼴입니다. 앱이 번들한 7세그먼트 글꼴입니다.
-  static const String digitalFamily = 'DigitalTimer';
-
   @override
   Widget build(BuildContext context) {
     return MosiConnectionAlert(

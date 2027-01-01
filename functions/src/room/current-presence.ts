@@ -17,11 +17,6 @@ export function currentPresence(room: SessionRoom, uid: string, role: "controlle
   return connection;
 }
 
-export function currentControllerSeen(room: SessionRoom): number | undefined {
-  return currentPresence(room, room.controllerUid ?? "", "controller")?.lastSeen ??
-    (room.presenceProtocol === 2 ? undefined : room.controllerPresence?.lastSeen);
-}
-
 /** Repair candidates only; the callback must re-evaluate in its current root CAS. */
 export function unprojectedLosses(room: SessionRoom): Array<{uid: string; id: string}> {
   const losses: Array<{uid: string; id: string}> = [];

@@ -31,8 +31,6 @@ class AuthProvider extends ChangeNotifier {
 
   User? get currentUser => FirebaseBackend.auth.currentUser;
 
-  bool get isSignedIn => currentUser != null;
-
   // ============================================================
   // Lifecycle
   // ============================================================

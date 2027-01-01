@@ -45,14 +45,10 @@ abstract final class ElevenGameEndMotion {
   static const crownAppear = Duration(milliseconds: 35);
   static const crownFall = Duration(milliseconds: 420);
   static const crownFallFrom = -70.0;
-  static const crownFallCurve = ElevenCurves.fall;
   static const crownBounceUp = Duration(milliseconds: 175);
   static const crownBounceDown = Duration(milliseconds: 175);
   static const crownBounceHeight = -10.0;
-  static const crownBounceCurve = ElevenCurves.ease;
 
-  /// 조각: 왕관 시작 490ms 뒤 출발해 980ms 동안 퍼지며 사라짐. 그중 처음 140ms에 나타난다.
-  static const sparkDelay = Duration(milliseconds: 490);
   static const sparkFadeIn = Duration(milliseconds: 140);
   static const sparkTravel = Duration(milliseconds: 980);
   static const sparkCurve = ElevenCurves.ease;
@@ -66,21 +62,6 @@ abstract final class ElevenGameEndMotion {
     (Offset(-50, 4), 90.0),
     (Offset(50, 4), -90.0),
   ];
-
-  /// pill 연출은 왕관 시작 35ms 뒤 시작한다.
-  static const pillDelay = Duration(milliseconds: 35);
-
-  /// 승리 pill: 0.9배 → 1배, 385ms 튐.
-  static const winPillFrom = 0.9;
-  static const winPill = Duration(milliseconds: 385);
-  static const winPillCurve = ElevenCurves.bounce;
-
-  /// 패배 pill: 385ms 나타난 뒤 420ms 동안 3px 가라앉고 밝기 60%.
-  static const losePillAppear = Duration(milliseconds: 385);
-  static const losePillSink = Duration(milliseconds: 420);
-  static const losePillSinkY = 3.0;
-  static const losePillBrightness = 0.6;
-  static const losePillCurve = ElevenCurves.ease;
 }
 
 /// 휴대폰 게임 종료(P10/P11) 등장: 프로토타입 ⑥·⑦·⑧ 휴대폰 레이어(`kEA1`·`kEPcrown`·`kEPwin`).
@@ -90,7 +71,6 @@ abstract final class ElevenGameEndMotion {
 abstract final class ElevenPhoneEndMotion {
   /// 앞 화면(G7 등) → P10/P11 교차 전환. 진 쪽(B)은 프로토타입에서 300ms.
   static const crossFade = Duration(milliseconds: 250);
-  static const crossFadeLoser = Duration(milliseconds: 300);
 
   /// 왕관: 100ms 뒤 50ms 동안 나타나고, 250ms 낙하(70px 위 → 0), 100ms 8px 튀어오름, 100ms 복귀.
   static const crownDelay = Duration(milliseconds: 100);
@@ -105,8 +85,6 @@ abstract final class ElevenPhoneEndMotion {
   static const winnerDelay = Duration(milliseconds: 400);
   static const winnerGrow = Duration(milliseconds: 250);
   static const winnerSettle = Duration(milliseconds: 100);
-  static const winnerFrom = 0.9;
-  static const winnerPeak = 1.04;
 
   /// 프로토타입 키프레임 사이 보간은 선형이다(motion.md 읽는 법).
   static const curve = ElevenCurves.linear;
@@ -136,9 +114,6 @@ abstract final class ElevenV2Curves {
 abstract final class ElevenV2TurnMotion {
   static const duration = Duration(milliseconds: 500);
 
-  /// 라운드 숫자는 칸 높이의 45% 위치에서 바뀐다.
-  static const roundNumberAt = 0.45;
-
   /// 휴대폰 P-Turn 칩 흔들림 ±4px, 제출 버튼 팝 1.04.
   static const phoneShakeOffset = 4.0;
   static const phoneSubmitPop = 1.04;
@@ -153,10 +128,7 @@ abstract final class ElevenV2RingMotion {
   static const warnStrokeFrom = 9.0;
   static const warnStrokeTo = 10.0;
   static const warnScales = [1.0, 1.04, 1.06];
-  static const blinkSlow = Duration(milliseconds: 240);
-  static const blinkSlowCount = 3;
   static const blinkFast = Duration(milliseconds: 120);
-  static const blinkFastCount = 3;
 }
 
 /// P05-W · 10초 남음 경고(NoirPhoneTimeWarn). 태블릿 링, 화면 번쩍임, 휴대폰 타이머 칩이
@@ -346,8 +318,6 @@ abstract final class ElevenV2AutoSubmitMotion {
 ///
 /// [total]은 휴대폰 G6 안내가 쓰는 결과 표시 길이라 그대로 둔다.
 abstract final class ElevenV2ResultMotion {
-  static const dimIn = Duration(milliseconds: 200);
-  static const wordIn = Duration(milliseconds: 200);
   static const hold = Duration(milliseconds: 900);
   static const out = Duration(milliseconds: 200);
   static const total = Duration(milliseconds: 1500);
@@ -534,23 +504,16 @@ abstract final class ElevenV2ResultTimeline {
 /// 크림 걷힘 1.0s, 차오름 1.3s, 링 1.7s). 결과 연출이 카드 모으기로 2.95초가 되어
 /// [resultEnd]와 그 뒤 시점만 0.85초씩 늦췄다(2026-11-29 #248).
 abstract final class ElevenV2NextRoundMotion {
-  static const resultAt = Duration(milliseconds: 600);
   static const resultEnd = ElevenV2ResultTimeline.roundSettled;
   static const slotMoveAt = Duration(milliseconds: 3350);
   static const slotMove = Duration(milliseconds: 600);
-  static const creamOutAt = Duration(milliseconds: 3950);
-  static const creamOut = Duration(milliseconds: 240);
   static const creamInAt = Duration(milliseconds: 4250);
-  static const creamIn = Duration(milliseconds: 400);
   static const ringStartAt = Duration(milliseconds: 4650);
 }
 
 /// 06 첫 선공 뽑기 · 자리 띠.
 abstract final class ElevenV2DrawMotion {
-  /// 차례 쪽 화면 2/3이 크림으로 찬다.
-  static const bandFraction = 2 / 3;
   static const bandIn = Duration(milliseconds: 300);
-  static const bandOut = Duration(milliseconds: 240);
   static const bandInNext = Duration(milliseconds: 400);
   static const flip = Duration(milliseconds: 400);
   static const firstDimIn = Duration(milliseconds: 200);

@@ -89,13 +89,6 @@ class RoomPlayer implements GameRoomPlayer {
   bool get isPlayer => role == 'player';
   @override
   bool get isActive => status == 'active';
-
-  Duration newBadgeRemainingAt(DateTime now) {
-    final joined = joinedAt;
-    if (joined == null) return Duration.zero;
-    final remaining = const Duration(seconds: 30) - now.difference(joined);
-    return remaining > Duration.zero ? remaining : Duration.zero;
-  }
 }
 
 int? _timestampMillis(Object? value) => value is num ? value.toInt() : null;

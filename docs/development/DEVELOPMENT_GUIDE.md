@@ -91,9 +91,9 @@ UI를 추가하거나 변경한 작업은 저장소 루트의 `lib/preview/`에 
 저장소 루트에서 UI별 명령을 각각 실행합니다.
 
 ```bash
-flutter run -t lib/preview/tablet_room_panel.dart
-flutter run -t lib/preview/player_layout_editor.dart
-flutter run -t lib/preview/game_settings_dialog.dart
+flutter run -t lib/preview/new_gui_tablet_lobby_preview.dart
+flutter run -t lib/preview/player_layout_editor_preview.dart
+flutter run -t lib/preview/game_settings_dialog_preview.dart
 ```
 
 위 이름은 형식 예시입니다. 완료 보고에는 실제 생성한 모든 Preview 파일을 다음처럼 클릭

@@ -75,14 +75,12 @@ export type RoomProfileConflict = "nickname" | null;
  * @param {Record<string, RoomProfilePlayer>} players Current room players.
  * @param {string} uid Joining player UID.
  * @param {string} nickname Effective nickname.
- * @param {string} characterId Effective character ID.
  * @return {RoomProfileConflict} Highest-priority conflict, if any.
  */
 export function roomProfileConflict(
   players: Record<string, RoomProfilePlayer>,
   uid: string,
   nickname: string,
-  characterId: string,
   now = Date.now(),
 ): RoomProfileConflict {
   const peers = Object.entries(players).filter(
@@ -364,7 +362,7 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
           allowedCharacterId ?? existingCharacterId ??
           DEFAULT_ROOM_CHARACTER_ID;
         const profileConflict = roomProfileConflict(
-          players, uid, effectiveNickname, effectiveCharacterId, now,
+          players, uid, effectiveNickname, now,
         );
         if (profileConflict === "nickname") {
           rejection = new HttpsError(

@@ -65,13 +65,6 @@ export function parseSignupConsents(value: unknown):
   };
 }
 
-export type OnboardingDocument = {
-  uid: string;
-  status: OnboardingStatus;
-  provider: OnboardingProvider;
-  schemaVersion: number;
-};
-
 /**
  * Returns a supported onboarding status or undefined.
  * @param {unknown} value Candidate status value.

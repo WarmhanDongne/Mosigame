@@ -27,4 +27,4 @@
   - `test/word_wrap_rule_test.dart`가 `Text`를 그대로 쓴 곳을 찾아 실패로 알립니다.
 - 1~2줄짜리 제목처럼 줄 길이까지 맞추고 싶으면 `MosiBalancedText`를 씁니다.
 - 버튼·칩 라벨: `maxLines: 1` + `softWrap: false`, 부족하면 `FittedBox(fit: BoxFit.scaleDown)`.
-- 새 문구를 넣으면 `test/lobby_text_fit_test.dart` 같은 글자 맞춤 테스트로 작은 화면에서도 확인합니다.
+- 새 문구를 넣으면 `packages/game_kit/test/overflow_sweep_test.dart` 같은 넘침 검사로 작은 화면에서도 확인합니다.

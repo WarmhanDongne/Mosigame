@@ -102,7 +102,6 @@ abstract final class AppSounds {
   ];
   static const step = '${_show}step.mp3';
   static const stack = '${_show}stack.mp3';
-  static const catchPiece = '${_show}catch.mp3';
   static const goal = '${_show}goal.mp3';
   static const gong = '${_show}gong.mp3';
   static const again = '${_show}again.mp3';

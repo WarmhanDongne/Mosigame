@@ -38,9 +38,6 @@ class SignupConsents {
 
   bool get requiredAgreed => age14 && terms && privacy;
 
-  /// 아직 동의하지 않은 필수 항목 수입니다.
-  int get requiredLeft => [age14, terms, privacy].where((on) => !on).length;
-
   SignupConsents copyWith({bool? age14, bool? terms, bool? privacy}) =>
       SignupConsents(
         age14: age14 ?? this.age14,

@@ -155,27 +155,6 @@ String finalCallCardColorLabel(String color) => switch (color) {
   _ => GameLocale.select(ko: '빨강', en: 'Red', zhHans: '红色', zhHant: '紅色'),
 };
 
-String finalCallTeamLabel(FinalCallTeam team) => switch (team) {
-  FinalCallTeam.red => GameLocale.select(
-    ko: '레드팀',
-    en: 'Red Team',
-    zhHans: '红队',
-    zhHant: '紅隊',
-  ),
-  FinalCallTeam.blue => GameLocale.select(
-    ko: '블루팀',
-    en: 'Blue Team',
-    zhHans: '蓝队',
-    zhHant: '藍隊',
-  ),
-  FinalCallTeam.green => GameLocale.select(
-    ko: '그린팀',
-    en: 'Green Team',
-    zhHans: '绿队',
-    zhHant: '綠隊',
-  ),
-};
-
 // ---------------------------------------------------------------------------
 // 배경
 // ---------------------------------------------------------------------------
@@ -318,38 +297,6 @@ class FinalCallPopButton extends StatelessWidget {
     ),
     shadowColor: MosiPressShadow.color,
     child: child,
-  );
-}
-
-/// 상단 모서리의 정사각형 아이콘 버튼(규칙·나가기)입니다.
-class FinalCallPopIconButton extends StatelessWidget {
-  const FinalCallPopIconButton({
-    super.key,
-    required this.semanticLabel,
-    required this.onPressed,
-    required this.child,
-    this.size = 44,
-    this.color = Colors.white,
-  });
-
-  final String semanticLabel;
-  final VoidCallback onPressed;
-  final Widget child;
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: size,
-    child: FinalCallPopButton(
-      semanticLabel: semanticLabel,
-      onPressed: onPressed,
-      color: color,
-      height: size - 3,
-      radius: 14,
-      shadowDepth: 3,
-      child: child,
-    ),
   );
 }
 

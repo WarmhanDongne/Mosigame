@@ -27,9 +27,6 @@ abstract final class ElevenNoirColors {
   /// 아바타 크림: 휴대폰 상단 아바타 원.
   static const avatarCream = Color(0xFFE7DCCB);
 
-  /// 밝은 회크림: 태블릿 legend/note, P10/P11 하단 안내.
-  static const lightGreyCream = Color(0xFFE9E1D3);
-
   /// 회베이지: 빈 슬롯·빈 전적칸·대시 상자 점선, 잠긴 버튼 테두리, fhLabel, “—”.
   static const greyBeige = Color(0xFFB9AE9C);
 
@@ -106,12 +103,6 @@ abstract final class ElevenV2Colors {
 
   /// 비활성 제출 버튼 면 `#e7dccb`.
   static const buttonOff = ElevenNoirColors.avatarCream;
-
-  /// 결과 화면 어두운 칸 `#3a3734`.
-  static const resultSlot = Color(0xFF3A3734);
-
-  /// 최종 결과 글자 외곽 `#0a0a0a`.
-  static const resultOutline = Color(0xFF0A0A0A);
 
   /// 뽑기 카드·자리 그림자 `0 5px 0 rgba(0,0,0,.45)`.
   static const cardDrop = Color(0x73000000);
@@ -320,8 +311,4 @@ abstract final class ElevenNoirSpacing {
   static const guideSubTop = 4.0;
 
   // 태블릿
-  static const pillPadding = EdgeInsets.symmetric(horizontal: 20);
-
-  /// 점수 숫자와 `+1` 배지 사이(시안 T07 `.plus` 왼쪽 6px).
-  static const scorePlusGap = 6.0;
 }

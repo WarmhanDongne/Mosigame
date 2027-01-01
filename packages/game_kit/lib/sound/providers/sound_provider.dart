@@ -61,8 +61,6 @@ class SoundProvider extends ChangeNotifier {
   double get effectVolume => _effectVolume;
   double get bgmVolume => _bgmVolume;
 
-  bool get initialized => _initialized;
-
   /// 마스터 볼륨이 적용된 최종 효과음 볼륨입니다.
   ///
   /// 예:

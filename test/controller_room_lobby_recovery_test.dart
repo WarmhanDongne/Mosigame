@@ -24,7 +24,6 @@ import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/controller_presence.dart';
 import 'package:project00/platform/home/room/services/room_service.dart';
-import 'package:project00/platform/home/tablet/widgets/tablet_room_panel.dart';
 import 'package:project00/platform/home/tablet/screens/tablet_home.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_connector.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
@@ -475,37 +474,18 @@ void main() {
     },
   );
 
-  testWidgets(
-    'failed restore offers retry and close; confirmed close allows a new invite',
-    (tester) async {
-      // Shared stores were initialized outside FakeAsync; use their owning zone.
-      await tester.runAsync(provider.restoreControllerRoom);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 310,
-              height: 800,
-              child: TabletRoomPanel(provider: provider),
-            ),
-          ),
-        ),
-      );
-      expect(find.text('초대하기'), findsNothing);
-      expect(find.text('다시 시도'), findsOneWidget);
-      expect(find.byKey(const Key('close-unrestored-room')), findsOneWidget);
+  test(
+    'failed restore keeps the error; confirmed close allows a new invite',
+    () async {
+      await provider.restoreControllerRoom();
+      expect(provider.errorMessage, isNotNull);
 
-      await tester.runAsync(() async {
-        await tester.tap(find.byKey(const Key('close-unrestored-room')));
-        await Future<void>.delayed(Duration.zero);
-      });
-      await tester.pumpAndSettle();
+      await provider.closeRoom();
       expect(service.closedCodes, ['ABCDE']);
       expect(ControllerRoomSessionStore.instance.roomCode, isNull);
       expect(provider.errorMessage, isNull);
-      expect(find.text('초대하기'), findsOneWidget);
-      await tester.tap(find.text('초대하기'));
-      await tester.pumpAndSettle();
+
+      await provider.createRoom();
       expect(service.creates, 1);
       expect(provider.roomCode, 'NEW12');
     },

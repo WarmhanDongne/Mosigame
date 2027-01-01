@@ -57,14 +57,6 @@ abstract final class RouletteStageGeometry {
     return math.atan2(p.dy, p.dx);
   }
 
-  /// 중앙에서 [aim] 방향으로 뻗은 선이 타원과 만나는 점입니다.
-  static Offset alongAim(double aim, double rx, double ry) {
-    final c = math.cos(aim);
-    final s = math.sin(aim);
-    final r = 1 / math.sqrt(c * c / (rx * rx) + s * s / (ry * ry));
-    return center + Offset(c * r, s * r);
-  }
-
   /// [from]에서 시계 방향으로 [to]까지 가는 연속 각도로 바꿉니다.
   static double clockwiseFrom(double from, double to) {
     var value = to;
@@ -1293,55 +1285,6 @@ class _StagePainter extends CustomPainter {
 }
 
 //=======================회전 진행==============================
-/// 회전 단계에서 [elapsedMs]만큼 지났을 때 총구가 어디까지 왔는지입니다.
-@immutable
-class RouletteRotation {
-  const RouletteRotation({
-    required this.startUid,
-    required this.currentUid,
-    required this.done,
-    required this.total,
-  });
-
-  final String? startUid;
-  final String? currentUid;
-  final int done;
-  final int total;
-
-  /// 서버는 회전 단계에 들어가며 이미 최종 대상을 정해 두므로, 돌린 수만큼
-  /// 거꾸로 세어 출발 자리를 찾습니다. 탈락한 자리는 건너뜁니다.
-  factory RouletteRotation.of(
-    List<String> aliveUidsInSeatOrder,
-    String? finalUid,
-    int spinCount,
-    int elapsedMs,
-    int stepMs,
-  ) {
-    final n = aliveUidsInSeatOrder.length;
-    if (n == 0) {
-      return RouletteRotation(
-        startUid: finalUid,
-        currentUid: finalUid,
-        done: 0,
-        total: spinCount,
-      );
-    }
-    final finalIndex = math.max(
-      0,
-      aliveUidsInSeatOrder.indexOf(finalUid ?? ''),
-    );
-    final start = ((finalIndex - spinCount) % n + n) % n;
-    final done = spinCount == 0
-        ? 0
-        : math.min(spinCount, elapsedMs ~/ math.max(1, stepMs) + 1);
-    return RouletteRotation(
-      startUid: aliveUidsInSeatOrder[start],
-      currentUid: aliveUidsInSeatOrder[(start + done) % n],
-      done: done,
-      total: spinCount,
-    );
-  }
-}
 
 //=======================시안 키프레임 도우미==============================
 /// (진행, 값) 키프레임 사이를 직선으로 잇습니다. CSS keyframes와 같습니다.

@@ -40,7 +40,6 @@ abstract final class FinalCallCopy {
     '選擇要替換的牌\n即可預覽分數',
   );
   static String get myScore => _t('내 점수', 'My score', '我的分数', '我的分數');
-  static String get turnOrder => _t('차례 순서', 'Turn order', '行动顺序', '行動順序');
   static String get now => _t('지금', 'Now', '现在', '現在');
   static String get partner => _t('짝꿍', 'Partner', '队友', '隊友');
   static String get me => _t('나', 'Me', '我', '我');
@@ -66,7 +65,6 @@ abstract final class FinalCallCopy {
     '同色 = 對面的隊友',
   );
   static String get swapping => _t('교체 중', 'Swapping', '换牌中', '換牌中');
-  static String get turnBadge => _t('차례', 'Turn', '回合', '回合');
 
   static String turnOf(String nickname) =>
       _t('$nickname 차례예요', "$nickname's turn", '轮到 $nickname', '輪到 $nickname');
@@ -78,8 +76,6 @@ abstract final class FinalCallCopy {
   static const fourCardCall = 'FOUR CARD CALL!';
   static const fourCardStamp = 'FOUR CARD!';
   static String get fourCardBadge => _t('포카드', 'Four', '四条', '四條');
-  static String get fourCardReady =>
-      _t('포카드 완성!', 'Four of a kind!', '凑成四条！', '湊成四條！');
   static String get fourCardReplaceHint => _t(
     '이 카드를 바꾸면 포카드!',
     'Replace this card for four of a kind!',
@@ -91,16 +87,6 @@ abstract final class FinalCallCopy {
     'CALL right away\non your next turn',
     '下一轮到你时\n立刻 CALL',
     '下一輪到你時\n立刻 CALL',
-  );
-  static String get fourCardNextCall =>
-      _t('다음! CALL', 'Next: CALL', '下一个：CALL', '下一個：CALL');
-  static String get fourCardCallReady =>
-      _t('CALL 준비', 'CALL ready', '准备 CALL', '準備 CALL');
-  static String get fourCardOthersFirst => _t(
-    '다른 사람이 먼저 CALL하면\n포카드 효과 없이 점수로만 겨뤄요',
-    'If someone else calls first,\nyour four of a kind only counts as points',
-    '若别人先 CALL，\n四条只按分数比较',
-    '若別人先 CALL，\n四條只按分數比較',
   );
   static String get fourCardMyTurn => _t(
     '내 차례! 포카드로 바로 CALL',
@@ -120,19 +106,6 @@ abstract final class FinalCallCopy {
     '四条 · 对手全员 -1 心',
     '四條 · 對手全員 -1 心',
   );
-  static String fourCardCombo(int value) => _t(
-    '$value × 4 · 포카드',
-    '$value × 4 · Four of a kind',
-    '$value × 4 · 四条',
-    '$value × 4 · 四條',
-  );
-  static String fourCardSettle(String nickname) => _t(
-    '$nickname 포카드 CALL · 상대 팀 전원 하트 -1',
-    "$nickname's four of a kind · every rival loses a heart",
-    '$nickname 四条 CALL · 对手全员失去 1 颗心',
-    '$nickname 四條 CALL · 對手全員失去 1 顆心',
-  );
-  static String get fourCardSafe => _t('안전', 'Safe', '安全', '安全');
   static String get fourCardMine => _t(
     '상대 팀 전원 하트 -1',
     'Every rival loses a heart',
@@ -151,8 +124,6 @@ abstract final class FinalCallCopy {
   );
   static String get lookAtTablet =>
       _t('태블릿을 보세요', 'Look at the tablet', '请看平板', '請看平板');
-  static String callerOf(String nickname) =>
-      _t('$nickname의', "$nickname's", '$nickname 的', '$nickname 的');
   static String deckCount(int count) =>
       _t('덱 $count', 'Deck $count', '牌堆 $count', '牌堆 $count');
   static String roundCaption(int round) => _t(
@@ -176,13 +147,6 @@ abstract final class FinalCallCopy {
     final particle = vowelEnding.contains(value) ? '랑' : '이랑';
     return '$colorLabel $value$particle 바꾸기';
   }
-
-  static String teamWithPartner(String teamLabel, String partner) => _t(
-    '$teamLabel · 짝꿍 $partner',
-    '$teamLabel · Partner $partner',
-    '$teamLabel · 队友 $partner',
-    '$teamLabel · 隊友 $partner',
-  );
 
   /// 손패 아래 묶음 꼬리표 문구입니다(예: 7 + 7 = 14점, 7 × 3 = 21점).
   static String combinationEquation(FinalCallCombination combination) {
@@ -231,9 +195,6 @@ abstract final class FinalCallCopy {
   static String get discard => _t('버리기', 'Discard', '丢弃', '丟棄');
   static String get replace => _t('교체', 'Replace', '替换', '替換');
   static String get confirm => _t('확인', 'Confirm', '确认', '確認');
-  static String get cardChange =>
-      _t('카드\n교체', 'Replace\ncard', '替换\n卡牌', '替換\n卡牌');
-  static String get turnSuffix => _t('님 차례입니다', "'s turn", '的回合', '的回合');
 
   /// 태블릿 룰북과 휴대폰 규칙 화면이 함께 쓰는 전체 규칙입니다(Markdown).
   ///

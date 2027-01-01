@@ -6,7 +6,6 @@ import 'package:game_kit/recovery/models/game_recovery_context.dart';
 import 'package:game_kit/game_flow/game_screen_phase.dart';
 import 'package:game_kit/game_flow/phone_game_flow_config.dart';
 import 'package:game_kit/game_flow/phone_game_shell.dart';
-import 'package:game_kit/recovery/widgets/game_connecting_overlay.dart';
 import 'package:game_kit/recovery/widgets/game_interruption_layer.dart';
 import 'package:game_kit/recovery/widgets/game_recovery_layer.dart';
 import 'package:game_kit/recovery/widgets/game_request_notice.dart';
@@ -100,7 +99,6 @@ void main() {
 
     expect(find.text('게임 화면'), findsOneWidget);
     expect(find.byType(GameRequestNotice), findsNothing);
-    expect(find.byType(GameConnectingOverlay), findsNothing);
     await tester.pump(const Duration(seconds: 31));
     expect(find.text('게임 화면'), findsOneWidget);
     expect(find.text('게임 데이터를 다시 준비하고 있습니다.'), findsNothing);
@@ -240,7 +238,6 @@ void main() {
         expect(find.text('게임을 잠시 멈췄어요'), findsOneWidget);
         expect(find.text('모든 기기의 화면 준비를 확인하고 있어요.'), findsOneWidget);
       }
-      expect(find.byType(GameConnectingOverlay), findsNothing);
       expect(find.byType(TextButton), findsNothing);
       expect(find.byType(OutlinedButton), findsNothing);
       expect(session.canSend, false);
@@ -273,7 +270,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 31));
     expect(find.byKey(const ValueKey('game-background')), findsOneWidget);
-    expect(find.byType(GameConnectingOverlay), findsNothing);
     expect(find.byType(TextButton), findsNothing);
     expect(find.byType(OutlinedButton), findsNothing);
     expect(exits, 0);

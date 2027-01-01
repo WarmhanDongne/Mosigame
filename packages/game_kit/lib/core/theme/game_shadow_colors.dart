@@ -20,9 +20,6 @@ import 'package:flutter/painting.dart';
 /// `Colors.black.withValues(alpha: …)` 로 쓰지 않는 이유는 그 형태가 const가
 /// 아니어서, 상수 위젯 트리 안에서 쓸 수 없기 때문입니다.
 abstract final class GameShadowColors {
-  /// 60% — 모달 뒤를 덮거나, 가장 진한 그림자에 씁니다.
-  static const Color strongest = Color(0x99000000);
-
   /// 40% — 카드·버튼이 바닥에서 떠 보이게 하는 기본 그림자입니다.
   static const Color strong = Color(0x66000000);
 
@@ -31,7 +28,4 @@ abstract final class GameShadowColors {
 
   /// 25%
   static const Color soft = Color(0x40000000);
-
-  /// 20% — 가장 옅은 접지 그림자입니다.
-  static const Color faint = Color(0x33000000);
 }

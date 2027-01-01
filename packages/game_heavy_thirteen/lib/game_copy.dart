@@ -152,7 +152,6 @@ abstract final class HeavyCopy {
   static String get place => _t('놓기', 'Place', '放下', '放下');
   static String get placeLater =>
       _t('모두 놓은 뒤에 놓아요', 'Place after everyone', '等大家放完再放', '等大家放完再放');
-  static String get iPassed => _t('패스했어요', 'I passed', '我跳过了', '我跳過了');
   static String get iPlaced => _t('돌을 놓았어요', 'Stone placed', '石头放好了', '石頭放好了');
   static String get placedThisRound =>
       _t('나는 이번 라운드에 놓았어요', "I'm done this round", '我这轮放完了', '我這輪放完了');

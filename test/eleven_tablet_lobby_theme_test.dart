@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
-import 'package:project00/platform/home/tablet/widgets/tablet_room_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 double _contrast(Color a, Color b) {
@@ -58,34 +56,6 @@ void main() {
         final art = MosiGameArt.of(id);
         expect(art.shelfTheme.btnShadow, isNull, reason: id);
         expect(art.shelfTheme.panel, isNull, reason: id);
-        expect(
-          tabletRoomCoverGemColor(id, art.shelfTheme),
-          art.shelfTheme.ground == MosiColors.navy
-              ? art.shelfTheme.btnBg
-              : art.shelfTheme.ground,
-          reason: id,
-        );
-      }
-    });
-
-    test('흰 덮개 위 ELEVEN 마름모는 크림 대신 검정으로 보인다', () {
-      final gem = tabletRoomCoverGemColor('eleven', shelf.shelfTheme);
-      expect(gem, const Color(0xFF141414));
-      expect(_contrast(gem, Colors.white), greaterThan(7));
-    });
-
-    test('꺼진 시작 버튼은 밝은 글자만 남색으로 바꾸고 어두운 글자는 그대로 둔다', () {
-      expect(
-        tabletRoomStartForeground(shelf.shelfTheme.btnFg, enabled: false),
-        MosiColors.navy,
-      );
-      expect(
-        tabletRoomStartForeground(shelf.shelfTheme.btnFg, enabled: true),
-        const Color(0xFFF7F0E4),
-      );
-      for (final id in ['liars_poker', 'final_call', 'russian_roulette']) {
-        final fg = MosiGameArt.of(id).shelfTheme.btnFg;
-        expect(tabletRoomStartForeground(fg, enabled: false), fg, reason: id);
       }
     });
   });

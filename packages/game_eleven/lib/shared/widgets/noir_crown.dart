@@ -25,10 +25,6 @@ class ElevenNoirCrown extends StatelessWidget {
   /// 휴대폰(P10·P11) 76×44.
   static const phoneSize = Size(76, 44);
 
-  /// 왕관 아래 여백: 태블릿 `margin-bottom:-10px`, 휴대폰 `-16px`.
-  static const tabletOverlap = -10.0;
-  static const phoneOverlap = -16.0;
-
   final Size size;
 
   @override

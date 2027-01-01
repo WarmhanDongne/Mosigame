@@ -96,7 +96,6 @@ class TabletLobbyController extends ChangeNotifier {
   double _storeX = 0;
   double _storeY = 0;
   _Point? _storeTarget;
-  bool _bootDone = false;
 
   int _selected = 0;
   int _storeSelected = 0;
@@ -133,7 +132,6 @@ class TabletLobbyController extends ChangeNotifier {
   int get selected => _selected;
   int get storeSelected => _storeSelected;
   SeatArrangement get seatMode => _seatMode;
-  bool get bootFinished => _bootDone;
   bool get isBusy => _spin != null || _seatAnim != null;
   bool get dragging => _dragging;
 
@@ -249,7 +247,6 @@ class TabletLobbyController extends ChangeNotifier {
     _rotationX = 14 * (1 - e);
     if (p >= 0.7 && !boot.fading) {
       boot.fading = true;
-      _bootDone = true;
     }
     if (p >= 1) {
       _boot = null;
@@ -257,7 +254,6 @@ class TabletLobbyController extends ChangeNotifier {
       _rotationY = 0;
       _rotationX = 0;
       _joinLongitude = 0;
-      _bootDone = true;
       _phase = TabletLobbyPhase.join;
     }
     return true;
@@ -435,18 +431,6 @@ class TabletLobbyController extends ChangeNotifier {
       target += 360;
     }
     return target;
-  }
-
-  /// 첫 화면(부팅)을 건너뜁니다.
-  void skipBoot() {
-    if (_boot == null) return;
-    _boot = null;
-    _zoom = 0;
-    _rotationX = 0;
-    _rotationY = 0;
-    _joinLongitude = 0;
-    _bootDone = true;
-    _setPhase(TabletLobbyPhase.join);
   }
 
   void openJoin() {
@@ -674,25 +658,6 @@ class TabletLobbyController extends ChangeNotifier {
       zoomTo: 0,
       done: () => _setPhase(back),
     );
-  }
-
-  /// 설명 화면에서 옆 게임으로 넘깁니다.
-  void stepDetail(int direction) {
-    if (isBusy) return;
-    if (_phase == TabletLobbyPhase.detail) {
-      if (slotCount <= 1) return;
-      final next = (_selected + direction) % slotCount;
-      _goDetail(next < 0 ? next + slotCount : next);
-    } else if (_phase == TabletLobbyPhase.storeDetail) {
-      if (storeCount <= 1) return;
-      var next = (_storeSelected + direction) % storeCount;
-      if (next < 0) next += storeCount;
-      final angle = LobbySphereGeometry.storeAngles[next];
-      _storeSelected = next;
-      _storeTarget = _Point(-angle[0], -angle[1]);
-      if (reduceMotion) _tickStoreTarget(1);
-      notifyListeners();
-    }
   }
 
   void _goDetail(int index) {

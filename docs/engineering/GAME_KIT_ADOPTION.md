@@ -33,7 +33,7 @@
 | 화면 단계 | `game_flow/game_screen_phase.dart` | 연결→플레이→결과→종료 흐름을 그대로 쓰는 게임 |
 | 흐름 설정 | `game_flow/game_flow_config.dart` | GAME START·ROUND N 연출이 있는 게임 |
 | 자동 완료 | `game_flow/game_flow_auto_complete.dart` | 연출이 끝나면 서버에 알려야 하는 게임 |
-| 공용 모달 | `widgets/phone_exit_modal.dart` · `tablet_game_settings_dialog.dart` · `tablet_game_rulebook_dialog.dart` | 거의 모든 게임 |
+| 공용 모달 | `phone/widgets/game_menu.dart` · `tablet/widgets/game_menu.dart` · `tablet/widgets/game_settings_dialog.dart` | 거의 모든 게임 |
 
 권장 항목을 **쓰지 않기로 했다면 그 이유를 파일 맨 위 주석에 남긴다.** 라이어스
 포커가 `PhoneGameShell`을 쓰지 않는 이유가 `phone/phone_board.dart`와 내부 State에 적혀 있는 것이

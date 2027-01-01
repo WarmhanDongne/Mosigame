@@ -118,10 +118,6 @@ String? _supersededGameCommandMessage(Object error, UserErrorContext context) {
   );
 }
 
-/// 사용자에게 아무것도 표시하지 않아야 하는 오류인지입니다.
-bool isSilentUserError(Object? error, {required UserErrorContext context}) =>
-    userErrorMessage(error, context: context) == null;
-
 /// 읽기·쓰기 권한이 거부된 오류인지입니다.
 ///
 /// RTDB는 규칙에 막히면 `permission-denied`(Dart 코드) 또는

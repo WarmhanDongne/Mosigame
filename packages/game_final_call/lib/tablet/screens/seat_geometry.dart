@@ -13,33 +13,6 @@ import 'package:game_kit/player_layouts/models/player_layout.dart';
 
 // ============================================================
 
-Alignment finalCallSeatAlignment(int index, int count) {
-  if (count == 2) {
-    return index == 0 ? Alignment.bottomCenter : Alignment.topCenter;
-  }
-  if (count == 3) {
-    return const [
-      Alignment.bottomCenter,
-      Alignment.centerLeft,
-      Alignment.centerRight,
-    ][index];
-  }
-  return const [
-    Alignment.bottomCenter,
-    Alignment.centerRight,
-    Alignment.topCenter,
-    Alignment.centerLeft,
-  ][index];
-}
-
-double finalCallSeatRotation(int index, int count) {
-  final alignment = finalCallSeatAlignment(index, count);
-  if (alignment == Alignment.topCenter) return math.pi;
-  if (alignment == Alignment.centerLeft) return math.pi / 2;
-  if (alignment == Alignment.centerRight) return -math.pi / 2;
-  return 0;
-}
-
 /// 좌석이 가운데 테이블을 바라보도록 돌리는 각도입니다.
 ///
 /// 자리에서 테이블 중심 쪽이 프로필의 아래가 되게 돌려, 그 자리에 앉은 사람이
@@ -59,33 +32,6 @@ double finalCallSeatRotationForCenter({
 // ---------------------------------------------------------------------------
 // Party Pop 테이블 배치
 // ---------------------------------------------------------------------------
-/// 시안(1180×820)의 짧은 변 820px을 1로 둔 태블릿 배율입니다.
-double finalCallTabletScale(Size boardSize) => boardSize.shortestSide / 820;
-
-/// 가운데 둥근 테이블의 반지름입니다. 좌석 이름표 안쪽 가장자리보다 작습니다.
-double finalCallTableRadius(Size boardSize) => boardSize.shortestSide * 0.32;
-
-/// 테이블 가운데 덱·공개 카드 한 장의 폭입니다(시안 136).
-///
-/// 6인 + 4:3 태블릿(가장 좁은 배치)에서도 위 차례 알약과 좌석 프로필에
-/// 닿지 않는 최대 크기입니다.
-double finalCallCenterCardWidth(Size boardSize) =>
-    (136 * finalCallTabletScale(boardSize)).clamp(96.0, 180.0).toDouble();
-
-/// 덱과 공개 카드 사이 간격입니다(시안 36). 덱 숫자 스티커가 이 틈으로
-/// 조금 튀어나오므로 공개 카드와 붙지 않을 만큼 둡니다.
-double finalCallCenterCardGap(Size boardSize) =>
-    36 * finalCallTabletScale(boardSize);
-
-/// 공개 카드의 중심입니다. 버린 카드가 날아가 앉는 자리입니다.
-Offset finalCallPublicCardCenter(Size boardSize) =>
-    boardSize.center(Offset.zero) +
-    Offset(
-      (finalCallCenterCardWidth(boardSize) +
-              finalCallCenterCardGap(boardSize)) /
-          2,
-      0,
-    );
 
 // ---------------------------------------------------------------------------
 // 좌석 자리(A안)

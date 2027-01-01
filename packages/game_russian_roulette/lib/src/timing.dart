@@ -47,20 +47,11 @@ abstract final class RussianRouletteTiming {
   /// 격발 표시 후 피격 결과가 나오기 전 정지 시간입니다.
   static const firingHold = Duration(milliseconds: 1400);
 
-  /// 방패 충돌·흔들림 모션의 길이입니다.
-  static const shieldImpact = Duration(milliseconds: 650);
-
   /// 방패로 막은 결과를 보여 주는 시간입니다.
   static const blockedOutcome = Duration(milliseconds: 3200);
 
   /// 탈락, 생존 인원, 다음 타겟을 순서대로 보여 주는 시간입니다.
   static const eliminatedOutcome = Duration(milliseconds: 4200);
-
-  /// 휴대폰·태블릿에서 단계(화면)가 바뀔 때 겹쳐 넘어가는 시간입니다.
-  static const stageFade = Duration(milliseconds: 600);
-
-  /// 휴대폰 머리줄은 고정하고 아래 본문만 겹쳐 바꿀 때의 시간입니다.
-  static const bodyFade = Duration(milliseconds: 380);
 
   /// 태블릿이 연출이 끝나기 이만큼 전에 다음 단계를 미리 요청합니다.
   /// 서버 응답을 기다리는 동안 모든 화면이 멈춰 보이던 틈을 없앱니다.

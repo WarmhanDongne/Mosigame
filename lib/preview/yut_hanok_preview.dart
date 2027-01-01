@@ -180,10 +180,7 @@ class YutPreviewDevice extends StatelessWidget {
       overrides: [
         yutUidProvider.overrideWithValue(me),
         yutServiceProvider.overrideWithValue(
-          YutService(
-            command: YutPreviewCommands(server, me),
-            query: YutPreviewQueries(),
-          ),
+          YutService(command: YutPreviewCommands(server, me)),
         ),
         yutSessionProvider(
           args,

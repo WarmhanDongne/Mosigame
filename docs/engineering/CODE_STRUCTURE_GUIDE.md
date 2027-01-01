@@ -191,18 +191,13 @@ tutorial/                      튜토리얼
 연결한다. 전체를 쪼개는 일은 별도 작업으로 승인받는다.
 
 - `lib/platform/home/room/providers/room_provider.dart`
-- `lib/platform/home/tablet/widgets/tablet_room_panel.dart`
 - `packages/game_kit/lib/tutorial/game_tutorial.dart`
 
-### 쓰지 않는 옛 화면
+### 지운 옛 화면
 
-아래 파일은 새 로비(`newgui/`)로 바뀐 뒤 **앱에서는 쓰지 않고 Preview와 테스트에만 남아 있다.**
-고치거나 새 코드에서 import하지 않는다. 지우려면 딸린 Preview·테스트와 함께 별도 작업으로 승인받는다.
-
-- `lib/platform/home/tablet/widgets/`의 `tablet_game_shelf.dart`, `tablet_book_carousel.dart`,
-  `tablet_lobby_layout.dart`, `tablet_lobby_content_transition.dart`, `tablet_room_panel.dart`
-- `lib/platform/home/gamelist/widgets/game_metadata_badge.dart`
-- `packages/game_kit/lib/recovery/widgets/game_connecting_overlay.dart`
+옛 책 선반 로비(`tablet_game_shelf`, `tablet_book_carousel`, `tablet_lobby_layout`, `tablet_room_panel`),
+옛 프로필 설정 창과 옛 룰북 창은 2027-01-01에 Preview·테스트와 함께 지웠다. 다시 만들지 않는다.
+경로만 이어 주는 재수출 파일(`game_kit/lib/widgets/game_card_face.dart` 등)도 지웠으니 원래 위치를 바로 import한다.
 
 `newgui/phone/parts/phone_pay_request_dialog.dart`와 `store/services/game_purchase_gateway.dart`는 옛 파일이
 아니라 **결제를 붙일 때 쓸 준비 코드**다. 결제 작업에서는 새로 만들지 말고 이 파일을 연결한다.
@@ -216,8 +211,8 @@ tutorial/                      튜토리얼
 
 | 하는 일 | 파일 (`packages/game_kit/lib/`) |
 | --- | --- |
-| 앱 등록 | `session/game_play_registration.dart` |
-| 구독·명령·다시 하기·시간 초과 | `session/game_play_session.dart`, `game_turn_timeout.dart` |
+| 앱 등록(일레븐·윷놀이·러시안 룰렛도 같은 틀) | `session/game_play_registration.dart` |
+| 구독·명령·다시 하기·시간 초과(윷놀이·러시안 룰렛도 같은 세션) | `session/game_play_session.dart`, `game_turn_timeout.dart` |
 | 서버 값 읽기, 마감 계산 | `session/game_play_values.dart` |
 | 정해진 서버 시각에 화면 바꾸기 | `session/server_moment_builder.dart` |
 | 휴대폰 바깥 틀(끊김·나가기)과 390폭 화면 | `phone/widgets/show_frame.dart`, `show_canvas.dart`, `show_header.dart` |

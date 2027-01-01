@@ -38,9 +38,6 @@ abstract final class MosiTimeUpWarning {
 
   /// 화면 전체에 옅게 덮이는 빨강입니다.
   static const Color flash = MosiColors.red;
-
-  /// 가장자리 비네트 색입니다.
-  static const Color vignette = Color(0xFFA81B2C);
 }
 
 /// 경고 연출을 직접 그릴 때 쓰는 모양입니다.
@@ -65,9 +62,6 @@ class TimeUpWarningOverlay {
   bool _disposed = false;
   int _insertGeneration = 0;
   TimeUpWarningBuilder? _builder;
-
-  /// 켜져 있는지입니다.
-  bool get isShowing => _entry != null;
 
   /// 남은 시간을 반영합니다. [enabled]가 꺼져 있거나 [threshold]보다 많이
   /// 남았으면 연출을 뺍니다.

@@ -17,6 +17,5 @@ abstract final class ElevenColors {
   static const blackTile = Color(0xFF1C1C1C);
   static const whiteTile = Color(0xFFF3F1EC);
   static const ink = Color(0xFFF3F1EC);
-  static const inkMuted = Color(0xFF8A8A8A);
   static const accent = Color(0xFFD8B26A);
 }

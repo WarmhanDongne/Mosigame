@@ -95,15 +95,6 @@ export function assertRoomExists(room: unknown): void {
   }
 }
 
-export function assertGameExists(game: unknown): void {
-  if (!game) {
-    throw new HttpsError(
-      "failed-precondition",
-      "게임이 존재하지 않습니다.",
-    );
-  }
-}
-
 export function assertPlayerExists(player: unknown): void {
   if (!player) {
     throw new HttpsError(
@@ -144,29 +135,6 @@ export function assertGameStatus(
     throw new HttpsError(
       "failed-precondition",
       `현재 게임 상태는 '${expectedStatus}'가 아닙니다.`,
-    );
-  }
-}
-
-export function assertCardsNotEmpty(
-  cards: unknown[],
-): void {
-  if (!cards || cards.length === 0) {
-    throw new HttpsError(
-      "invalid-argument",
-      "제출할 카드가 없습니다.",
-    );
-  }
-}
-
-export function assertCardCount(
-  cards: unknown[],
-  maxCount = 3,
-): void {
-  if (cards.length > maxCount) {
-    throw new HttpsError(
-      "invalid-argument",
-      `카드는 최대 ${maxCount}장까지 제출 가능합니다.`,
     );
   }
 }

@@ -8,8 +8,6 @@
 // 있고, 칸 순서는 [CharacterMood]의 순서와 같다.
 import 'dart:math' as math;
 
-import 'package:game_kit/core/constants/room_character.dart';
-
 /// 캐릭터가 짓는 표정입니다. **순서를 바꾸면 그림 칸과 어긋납니다.**
 enum CharacterMood {
   happy,
@@ -121,7 +119,3 @@ class _Face {
   double until = -1;
   double? nextIdle;
 }
-
-/// 앞모습 표정 그림의 경로입니다. 그림이 없는 예전 캐릭터는 null입니다.
-String? characterMoodAsset(String characterId) =>
-    roomCharacterById(characterId).moodAssetPath;

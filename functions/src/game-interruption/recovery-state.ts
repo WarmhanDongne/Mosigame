@@ -259,19 +259,10 @@ export function assertRecoveryConnection(room: RecoveryRoom, input: {
   }
 }
 
-/** Legacy input retained while the forced-disconnect watchdog is phased out. */
+/** 예전에 저장된 준비 재연결 표식의 형태입니다. */
 export interface PreparationReconnectTarget {
   uid: string; role: "player" | "controller"; membershipId?: string;
   connectionId: string; connectionSeq: number;
-}
-
-export function requestPreparationReconnect(room: RecoveryRoom, input: PreparationReconnectTarget): boolean {
-  // Screen readiness is not proof of transport failure. The former startup
-  // watchdog used this helper to set a healthy connection false, which could
-  // strand released clients when their automatic reconnect also failed.
-  void room;
-  void input;
-  return false;
 }
 
 /** Failed reports deliberately do not require current public/private data. */

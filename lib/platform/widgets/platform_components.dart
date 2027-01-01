@@ -2,7 +2,6 @@ import 'package:project00/platform/theme/platform_ui_dimensions.dart';
 import 'package:game_kit/mosi_ui/mosi_ui_style.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 
@@ -213,82 +212,6 @@ class PlatformNotice extends StatelessWidget {
 }
 
 //=======================모바일 플랫폼 흐름 화면==============================
-class PlatformPhoneFlowScaffold extends StatelessWidget {
-  const PlatformPhoneFlowScaffold({
-    super.key,
-    required this.title,
-    required this.child,
-    this.bottom,
-    this.showBack = true,
-    this.actions = const [],
-    this.onBack,
-    this.centerTitle = false,
-  });
-
-  final String title;
-  final Widget child;
-  final Widget? bottom;
-  final bool showBack;
-  final List<Widget> actions;
-  final VoidCallback? onBack;
-  final bool centerTitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.platformColors;
-    return Scaffold(
-      appBar: AppBar(
-        centerTitle: centerTitle,
-        automaticallyImplyLeading: false,
-        leading: showBack
-            ? MosiPressSink(
-                child: IconButton(
-                  tooltip: '뒤로'.localized,
-                  onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-                ),
-              )
-            : null,
-        titleSpacing: showBack ? 0 : 20,
-        title: MosiText(title),
-        actions: actions,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(2),
-          child: MosiDashedDivider(color: context.mosiColor(MosiColors.navy)),
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-                child: child,
-              ),
-            ),
-            if (bottom != null)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.canvas,
-                  border: Border(
-                    top: BorderSide(
-                      color: MosiColors.resolve(context, MosiColors.navy),
-                      width: 2,
-                    ),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                  child: bottom,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 //=======================플랫폼 섹션 제목==============================
 class PlatformSectionTitle extends StatelessWidget {

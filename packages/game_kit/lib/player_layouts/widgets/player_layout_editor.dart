@@ -1579,8 +1579,6 @@ class _SeatCardMetrics {
   final double padding;
   final double gap;
 
-  double get avatarRadius => avatar * 0.25;
-
   /// 스킨이 정한 카드 크기만 바꿉니다. 안쪽 모양은 스킨이 그립니다.
   _SeatCardMetrics resized(Size value) => _SeatCardMetrics(
     size: value,

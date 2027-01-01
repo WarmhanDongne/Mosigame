@@ -12,7 +12,6 @@ enum ElevenTabletStage {
   result,
   closing;
 
-  bool get isDrawPick => this == firstDrawPick;
   bool get isDrawReveal => this == firstDrawReveal;
   bool get completesPhase => this == firstDrawReveal || this == roundResult;
   bool get hasDeadline => this == firstSubmit || this == secondSubmit;

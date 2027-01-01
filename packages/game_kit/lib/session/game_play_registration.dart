@@ -11,6 +11,7 @@ import 'package:game_kit/template_game.dart';
 
 typedef GamePlayPhoneEntry = ({
   String roomCode,
+  GameRoomContext provider,
   Future<bool> Function() onExitRoom,
 });
 typedef GamePlayTabletEntry = ({
@@ -19,13 +20,13 @@ typedef GamePlayTabletEntry = ({
   PlayerLayoutModel layout,
 });
 
-/// [GamePlayCommands]로 시작하고, 두 기기 화면을 끊김 안내로 감싸는 게임입니다.
+/// 두 기기 화면을 끊김 안내로 감싸고, 나갈 때 위에 뜬 창까지 함께 닫는 게임입니다.
 ///
-/// 게임은 이름·인원과 두 화면([phone], [tablet])만 채웁니다.
-abstract class GamePlayRegistration extends TemplateGame {
-  const GamePlayRegistration();
+/// 게임은 이름·인원·시작 명령과 두 화면([phone], [tablet])만 채웁니다. 시작 명령이
+/// 공용 형식이면 [GamePlayRegistration]을 씁니다.
+abstract class GuardedGameRegistration extends TemplateGame {
+  const GuardedGameRegistration();
 
-  GamePlayCommands get commands;
   Widget phone(GamePlayPhoneEntry entry);
   Widget tablet(GamePlayTabletEntry entry);
 
@@ -34,10 +35,6 @@ abstract class GamePlayRegistration extends TemplateGame {
   @override
   PhoneGameOrientation get phoneOrientation =>
       PhoneGameOrientation.portraitOnly;
-
-  @override
-  Future<void> startGame(String roomCode, {Map<String, Object?>? options}) =>
-      GamePlayCommandService().startGame(commands, roomCode);
 
   @override
   Stream<String?> watchStatus(String roomCode) => GamePlayQueries()
@@ -53,7 +50,11 @@ abstract class GamePlayRegistration extends TemplateGame {
     builder: (context) => CriticalNetworkGuard(
       provider: provider,
       onExit: () => exitGameRoute(context),
-      child: phone((roomCode: roomCode, onExitRoom: onExitRoom)),
+      child: phone((
+        roomCode: roomCode,
+        provider: provider,
+        onExitRoom: onExitRoom,
+      )),
     ),
   );
 
@@ -79,4 +80,15 @@ abstract class GamePlayRegistration extends TemplateGame {
       )),
     ),
   );
+}
+
+/// [GamePlayCommands]로 시작하는 게임입니다.
+abstract class GamePlayRegistration extends GuardedGameRegistration {
+  const GamePlayRegistration();
+
+  GamePlayCommands get commands;
+
+  @override
+  Future<void> startGame(String roomCode, {Map<String, Object?>? options}) =>
+      GamePlayCommandService().startGame(commands, roomCode);
 }

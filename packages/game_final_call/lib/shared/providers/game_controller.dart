@@ -380,11 +380,6 @@ class FinalCallController extends GameSessionController<FinalCallGameState> {
     state = state.copyWith(hand: reordered);
   }
 
-  void acknowledgeDiscardEvent(int version) {
-    if (discardEvent?.version != version) return;
-    state = state.copyWith(discardEvent: null);
-  }
-
   // ---------------------------------------------------------------------------
   // Cloud Function 게임 명령
   // ---------------------------------------------------------------------------
@@ -414,14 +409,4 @@ class FinalCallController extends GameSessionController<FinalCallGameState> {
       run(() => service.command.timeoutTurn(roomCode: roomCode));
   Future<bool> completeResultReveal() =>
       run(() => service.command.completeResultReveal(roomCode: roomCode));
-
-  /// 제한 시간이 끝난 턴은 덱에서 한 장을 가져와 그대로 버립니다.
-  Future<bool> completeTimedOutTurn() async {
-    if (!canAct) return false;
-    if (isFinalSubmitPhase) return timeoutTurn();
-    if (pendingDrawUid == uid) return completeTurn(null);
-    final drawn = await draw('deck');
-    if (!drawn) return false;
-    return completeTurn(null);
-  }
 }

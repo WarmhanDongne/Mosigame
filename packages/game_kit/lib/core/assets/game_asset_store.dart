@@ -154,29 +154,6 @@ class GameAssetStore {
   String? cacheableAssetPath(String assetPath) =>
       _remoteAsset(assetPath) == null ? assetPath : null;
 
-  /// 다운로드 게임의 사운드를 기존 [SoundService] 문자열 API에 전달할 핸들입니다.
-  static String remoteSoundReference({
-    required String gameId,
-    required int assetVersion,
-    required String logicalPath,
-  }) {
-    if (!isSafeGameId(gameId) ||
-        assetVersion < 0 ||
-        !isSafeLogicalAssetPath(logicalPath)) {
-      throw const FormatException('원격 사운드 경로가 올바르지 않습니다.');
-    }
-    return 'mosigame-asset://$gameId/$assetVersion/$logicalPath';
-  }
-
-  /// 예전 호출부와 호환을 위한 경로 보조 함수입니다.
-  static String stripAssetPrefix(String path) {
-    const assetPrefix = 'assets/';
-    if (path.startsWith(assetPrefix)) {
-      return path.substring(assetPrefix.length);
-    }
-    return path;
-  }
-
   String? _remoteAsset(String reference) {
     final uri = Uri.tryParse(reference);
     if (uri == null || uri.scheme != 'mosigame-asset') return null;

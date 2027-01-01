@@ -143,9 +143,8 @@ final ui = MosiUiStyle.of(context);
 ### 플랫폼 확인·상태 모달
 
 ```text
-PlatformConfirmCard / PlatformStatusCard
-└── MosiDialogFrame
-    └── MosiBox
+showPlatformConfirmDialog / PlatformStatusCard
+└── LobbyModalCard
 ```
 
 확인·취소·대기 상태가 필요한 플랫폼 모달은
@@ -216,7 +215,7 @@ reduced-motion 설정을 존중하고 `MosiMotion.of(context, duration)` 또는 
 | 질문 | 선택 |
 | --- | --- |
 | 플랫폼 로비 UI인가? | `PlatformButton`, `PlatformPanel`, `PlatformColors` |
-| 게임 공용 UI인가? | `MosiButton`, `MosiDialogFrame`, `MosiTypography` |
+| 게임 공용 UI인가? | `MosiButton`, `mosi_ui/mosi_game_modal.dart`의 공용 모달, `MosiTypography` |
 | 게임별 아트가 필요한가? | 기존 공용 프레임 + 게임별 테마/아트 파라미터 |
 | 두 화면 이상 반복되는가? | 공용 위젯으로 추출 |
 | 한 화면에서만 쓰이는가? | 화면 위젯에 두되 공용 토큰을 사용 |

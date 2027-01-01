@@ -145,19 +145,6 @@ class RoomService {
     'rooms/${identity.roomCode}/connections/${identity.uid}/${identity.connectionId}',
   );
 
-  Future<User> ensureAuthenticated() async {
-    final currentUser = FirebaseBackend.auth.currentUser;
-    if (currentUser != null) {
-      return currentUser;
-    }
-    final credential = await FirebaseBackend.auth.signInAnonymously();
-    final user = credential.user;
-    if (user == null) {
-      throw const RoomCommandException('사용자 인증에 실패했습니다.');
-    }
-    return user;
-  }
-
   //===================================[방 생성]=================================
   // 방 코드를 반환
   Future<String> createRoom({String? operationId}) async {
@@ -848,14 +835,6 @@ class RoomService {
       .ref('rooms/$roomCode/joinPreview/participants')
       .onValue
       .map((event) => _joinPreviewPlayersFromSnapshot(event.snapshot));
-
-  /// 참가 충돌 직후 서버가 다시 만든 최신 미리보기를 한 번 읽습니다.
-  Future<List<RoomPlayer>> getRoomJoinPreview(String roomCode) async {
-    final snapshot = await _readWithRetry(
-      realtime.ref('rooms/$roomCode/joinPreview/participants'),
-    );
-    return _joinPreviewPlayersFromSnapshot(snapshot);
-  }
 
   List<RoomPlayer> _joinPreviewPlayersFromSnapshot(DataSnapshot snapshot) {
     final value = snapshot.value;

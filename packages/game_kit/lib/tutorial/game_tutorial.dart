@@ -115,13 +115,6 @@ class TutorialTabletView {
 
   /// 그 플레이어가 이번 회차에 남겨 둔 값입니다(예: 낸 카드).
   String memoOf(String uid) => entries[uid]?.memo ?? '';
-
-  /// [stepOf] 단계에서 그 플레이어가 마친 연습 값입니다. 다른 단계면 빈 문자열입니다.
-  String valueAt(String uid, int stepOf) {
-    final entry = entries[uid];
-    if (entry == null || entry.step != stepOf || !entry.done) return '';
-    return entry.value;
-  }
 }
 
 //==========[ 휴대폰이 그릴 때 받는 값 ]==========

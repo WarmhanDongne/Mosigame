@@ -1732,50 +1732,6 @@ class _SpineBadge extends StatelessWidget {
   }
 }
 
-/// 아직 비어 있는 선반 칸입니다.
-class MosiEmptySpine extends StatelessWidget {
-  const MosiEmptySpine({super.key, required this.color, this.height = 266});
-
-  final Color color;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: '곧 나올 게임'.localized,
-      excludeSemantics: true,
-      child: MosiDashedBorder(
-        color: color,
-        radius: 4,
-        child: SizedBox(
-          width: 46,
-          height: height,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(Icons.add_rounded, size: 16, color: color),
-                RotatedBox(
-                  quarterTurns: 1,
-                  child: MosiText(
-                    'COMING SOON',
-                    style: MosiFonts.grotesk(
-                      size: 12,
-                      color: color,
-                      letterSpacing: 3,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 //=======================자리 배치 테마==============================
 /// 좌우 팀 자리배치에서 한 진영의 표시를 정의합니다.
 @immutable

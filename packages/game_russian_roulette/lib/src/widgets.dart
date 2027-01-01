@@ -7,7 +7,6 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_russian_roulette/src/gun_art.dart';
 import 'package:game_russian_roulette/src/theme.dart';
-import 'package:game_russian_roulette/src/timing.dart';
 import 'package:game_russian_roulette/src/view.dart';
 
 /// 네 언어 문구를 한 줄로 고릅니다.
@@ -421,96 +420,6 @@ class _ShieldTopPainter extends CustomPainter {
       (old.hit != hit || old.shadowOpacity != shadowOpacity);
 }
 
-/// 정면에서 본 방패입니다(크림 바탕, 가운데 붉은 띠). [locked]면 흐리게 그립니다.
-class RouletteShield extends StatelessWidget {
-  const RouletteShield({super.key, this.size = 72, this.locked = false});
-  final double size;
-  final bool locked;
-
-  @override
-  Widget build(BuildContext context) => Opacity(
-    opacity: locked ? .35 : 1,
-    child: CustomPaint(
-      size: Size(size * 80 / 94, size),
-      painter: _ShieldFrontPainter(mosiTheme: MosiColorTheme.of(context)),
-    ),
-  );
-}
-
-class _ShieldFrontPainter extends CustomPainter {
-  final MosiColorTheme mosiTheme;
-
-  const _ShieldFrontPainter({this.mosiTheme = MosiColorTheme.base});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 80, size.height / 94);
-    final shape = Path()
-      ..moveTo(40, 4)
-      ..lineTo(74, 14)
-      ..lineTo(74, 46)
-      ..cubicTo(74, 68, 58, 84, 40, 90)
-      ..cubicTo(22, 84, 6, 68, 6, 46)
-      ..lineTo(6, 14)
-      ..close();
-    canvas.drawPath(
-      shape,
-      Paint()
-        ..color = mosiTheme.pick(MosiColorRole.surface, RouletteColors.cream),
-    );
-    canvas.save();
-    canvas.clipPath(shape);
-    canvas.drawRect(
-      const Rect.fromLTWH(33, 0, 14, 94),
-      Paint()
-        ..color = mosiTheme.pick(MosiColorRole.primary, RouletteColors.red),
-    );
-    canvas.restore();
-    canvas.drawPath(
-      shape,
-      Paint()
-        ..color = mosiTheme.pick(MosiColorRole.text, RouletteColors.ink)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) =>
-      (oldDelegate as _ShieldFrontPainter).mosiTheme != mosiTheme || (false);
-}
-
-/// 피격 시 한 번 재생되는 방패 충돌 위젯입니다.
-class RouletteShieldImpact extends StatelessWidget {
-  const RouletteShieldImpact({super.key, this.size = 154});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: RussianRouletteTiming.shieldImpact,
-    curve: Curves.easeOut,
-    builder: (context, progress, child) {
-      final strength = 1 - progress;
-      final shake = math.sin(progress * math.pi * 6) * 11 * strength;
-      final tilt = math.sin(progress * math.pi * 5) * .09 * strength;
-      return Transform.translate(
-        offset: Offset(shake, 0),
-        child: Transform.rotate(
-          angle: tilt,
-          child: Transform.scale(
-            scale: .72 + Curves.easeOutBack.transform(progress) * .28,
-            child: child,
-          ),
-        ),
-      );
-    },
-    child: RouletteShield(size: size),
-  );
-}
-
 //=======================프로필==============================
 const _greyscale = ColorFilter.matrix(<double>[
   0.2126, 0.7152, 0.0722, 0, 0, //
@@ -605,38 +514,6 @@ class _CrossPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _CrossPainter old) =>
       old.mosiTheme != mosiTheme || (old.progress != progress);
-}
-
-/// 예전 둥근 아바타입니다. 다른 화면 호환용으로 남겨 둡니다.
-class RouletteAvatar extends StatelessWidget {
-  const RouletteAvatar({
-    super.key,
-    required this.player,
-    this.target = false,
-    this.action,
-    this.size = 64,
-  });
-  final RoulettePlayerView player;
-  final bool target;
-  final RouletteAction? action;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(3),
-    color: target
-        ? MosiColorTheme.of(
-            context,
-          ).pick(MosiColorRole.primary, RouletteColors.red)
-        : MosiColorTheme.of(
-            context,
-          ).pick(MosiColorRole.surface, RouletteColors.cream),
-    child: RouletteProfile(
-      characterId: player.characterId,
-      size: size,
-      gray: !player.alive,
-    ),
-  );
 }
 
 //=======================행동 아이콘·이름==============================

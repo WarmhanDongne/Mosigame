@@ -1,6 +1,6 @@
 // [game_play_session.dart] 는 공개·개인 상태를 그대로 받아 그리는 게임이 함께 쓰는 세션 파일이다.
 //
-// - [Package] : 공용(무거운 13·마피아)
+// - [Package] : 공용(무거운 13·마피아·윷놀이·러시안 룰렛)
 // - [Command] : 함수 이름([GamePlayCommands])과 보내기([GamePlayCommandService])
 // - [State]   : 서버에서 받은 공개·개인 상태([GamePlayState])
 // - [Provider] : 방·사용자·기기마다 하나인 세션([gamePlaySessionProvider])

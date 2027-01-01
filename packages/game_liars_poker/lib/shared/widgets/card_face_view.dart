@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 /// 카드 한 장의 종류입니다. [back]은 공개되지 않은 카드입니다.
 enum LiarsCardFace {
@@ -100,43 +99,6 @@ class LiarsPokerCardView extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 모든 제출은 진실 카드라고 주장한다는 고정 규칙을 안내하는 배지입니다.
-class LiarsPokerClaimBadge extends StatelessWidget {
-  const LiarsPokerClaimBadge({super.key, this.compact = false});
-
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = GameLocale.select(
-      ko: '진실을 주장',
-      en: 'CLAIM TRUTH',
-      zhHans: '宣称真话',
-      zhHant: '宣稱真話',
-    );
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 9 : 14,
-        vertical: compact ? 5 : 8,
-      ),
-      decoration: BoxDecoration(
-        color: _truth,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: _bone.withValues(alpha: .7)),
-        boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8)],
-      ),
-      child: MosiText(
-        label,
-        style: TextStyle(
-          color: _bone,
-          fontWeight: FontWeight.w800,
-          fontSize: compact ? 12 : 16,
         ),
       ),
     );

@@ -37,7 +37,6 @@ abstract final class LobbySeatSpec {
   static const double hop = 26;
   static const double hopSpeed = 8;
   static const double teamDot = 9;
-  static const double teamFont = 20;
 
   static double cardScale(int playerCount) => switch (playerCount) {
     <= 4 => 1,

@@ -93,13 +93,6 @@ abstract final class YardMap {
   /// 변 번호: 0 오른쪽, 1 아래, 2 왼쪽, 3 위. 값은 가운데에서 그 변을 향한 방향입니다.
   static const directions = [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)];
 
-  /// 자리 배치 화면(면 자리)과 같은 순서로 자리 번호를 변에 맞춥니다.
-  static List<int> sidesFor(int players) => switch (players) {
-    2 => const [3, 1],
-    3 => const [0, 1, 2],
-    _ => const [3, 0, 1, 2],
-  };
-
   static const big = {0, 5, 10, 15, 22};
 
   static final List<(double, double)> _nodes = [

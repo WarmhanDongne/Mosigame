@@ -23,7 +23,7 @@ test("disconnected profile is released after the 90 second reconnect grace", () 
     gone: {nickname: "팝콘", characterId: "cat", isConnected: false,
       lastSeen: now - ROOM_PROFILE_RECONNECT_GRACE_MS - 1},
   };
-  assert.equal(roomProfileConflict(players, "new-user", "팝콘", "cat", now), null);
+  assert.equal(roomProfileConflict(players, "new-user", "팝콘", now), null);
   assert.deepEqual(buildRoomJoinPreview(players, now).participants, []);
 });
 
@@ -34,7 +34,7 @@ test("disconnected profile remains visible and reserved during the grace", () =>
     reconnecting: {nickname: "팝콘", characterId: "cat", isConnected: false,
       lastSeen},
   };
-  assert.equal(roomProfileConflict(players, "new-user", "팝콘", "cat", now), "nickname");
+  assert.equal(roomProfileConflict(players, "new-user", "팝콘", now), "nickname");
   assert.deepEqual(buildRoomJoinPreview(players, now).participants, [{
     nickname: "팝콘", characterId: "cat",
     reservationExpiresAt: lastSeen + ROOM_PROFILE_RECONNECT_GRACE_MS,
@@ -47,19 +47,19 @@ test("profile images can repeat while nicknames remain reserved", () => {
   };
 
   assert.equal(
-    roomProfileConflict(players, "new-user", "팝콘", "cat"),
+    roomProfileConflict(players, "new-user", "팝콘"),
     "nickname",
   );
   assert.equal(
-    roomProfileConflict(players, "new-user", "다른이름", "cat"),
+    roomProfileConflict(players, "new-user", "다른이름"),
     null,
   );
   assert.equal(
-    roomProfileConflict(players, "new-user", "팝콘", "frog"),
+    roomProfileConflict(players, "new-user", "팝콘"),
     "nickname",
   );
   assert.equal(
-    roomProfileConflict(players, "existing", "팝콘", "cat"),
+    roomProfileConflict(players, "existing", "팝콘"),
     null,
   );
 });

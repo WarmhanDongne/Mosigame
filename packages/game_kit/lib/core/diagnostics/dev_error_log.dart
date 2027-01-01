@@ -32,8 +32,6 @@ class DevErrorLog extends ChangeNotifier with FrameSafeNotifier {
   /// 최근 오류가 앞에 오는 목록입니다.
   List<DevErrorEntry> get entries => List.unmodifiable(_entries);
 
-  /// 마지막으로 사용자가 확인한 뒤 새로 쌓인 오류 수입니다.
-  int get unseenCount => _unseenCount;
   int _unseenCount = 0;
 
   bool get isEmpty => _entries.isEmpty;

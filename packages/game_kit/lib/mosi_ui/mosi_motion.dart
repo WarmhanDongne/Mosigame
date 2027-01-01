@@ -352,34 +352,6 @@ class _MosiSelectPopState extends State<MosiSelectPop>
   );
 }
 
-/// 보일 때 톡 튀어나오는 작은 표식입니다(선택 체크 등).
-class MosiPopBadge extends StatelessWidget {
-  const MosiPopBadge({super.key, required this.visible, required this.child});
-
-  final bool visible;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => AnimatedOpacity(
-    // 통일안 등장 규칙: 0.92배에서 커지며 나타납니다.
-    opacity: visible ? 1 : 0,
-    duration: MosiMotion.of(
-      context,
-      visible ? MosiMotion.appear : MosiMotion.disappear,
-    ),
-    curve: MosiMotion.curve,
-    child: AnimatedScale(
-      scale: visible ? 1 : MosiMotion.appearScale,
-      duration: MosiMotion.of(
-        context,
-        visible ? MosiMotion.appear : MosiMotion.disappear,
-      ),
-      curve: MosiMotion.curve,
-      child: child,
-    ),
-  );
-}
-
 // ---------------------------------------------------------------------------
 // 3·10. 흔들림
 // ---------------------------------------------------------------------------

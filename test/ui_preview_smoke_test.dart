@@ -8,14 +8,12 @@ import 'package:project00/preview/game_tutorial_preview.dart';
 import 'package:project00/preview/game_rule_summary_preview.dart';
 import 'package:project00/preview/liars_quick_tutorial_preview.dart';
 import 'package:project00/preview/player_layout_editor_preview.dart';
-import 'package:project00/preview/tablet_room_panel_preview.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   final previews = <String, Widget Function()>{
-    '태블릿 방 패널': buildTabletRoomPanelPreview,
     'ELEVEN 선공 뽑기 → 본 게임 연결': buildElevenDrawToGamePreview,
     '자리 배치': buildPlayerLayoutEditorPreview,
     '게임 설정': buildGameSettingsDialogPreview,

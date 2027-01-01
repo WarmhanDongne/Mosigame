@@ -33,7 +33,6 @@ class PhoneHandCardStackController extends ChangeNotifier {
   List<int> _selectedIndexes = const [];
   bool _disposed = false;
 
-  List<int> get selectedIndexes => _selectedIndexes;
   bool get hasSelection => _selectedIndexes.isNotEmpty;
 
   Future<void> submitSelectedCards() async {

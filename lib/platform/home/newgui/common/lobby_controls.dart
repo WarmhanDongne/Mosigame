@@ -221,45 +221,6 @@ class LobbyPillButton extends StatelessWidget {
   }
 }
 
-/// 설명 넘기기에 쓰는 동그란 화살표 버튼입니다.
-class LobbyCircleButton extends StatelessWidget {
-  const LobbyCircleButton({
-    super.key,
-    required this.icon,
-    required this.onPressed,
-    this.semanticLabel,
-    this.diameter = 48,
-  });
-
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final String? semanticLabel;
-  final double diameter;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = LobbyMetrics.of(context);
-    final enabled = onPressed != null;
-    return Opacity(
-      opacity: enabled ? 1 : .35,
-      child: MosiPressable(
-        onPressed: onPressed,
-        semanticLabel: semanticLabel,
-        builder: (context, pressed) => Container(
-          width: m.px(diameter),
-          height: m.px(diameter),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: LobbyProtoStyle.surfaceA(.9),
-            border: Border.all(color: LobbyProtoStyle.primaryA(.16)),
-          ),
-          child: Icon(icon, size: m.px(20), color: LobbyProtoStyle.primary),
-        ),
-      ),
-    );
-  }
-}
-
 /// 유리판입니다. 상단 메뉴·요약 바·모달이 모두 이 모양을 씁니다.
 class LobbyGlassPanel extends StatelessWidget {
   const LobbyGlassPanel({

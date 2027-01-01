@@ -15,7 +15,6 @@ export const ELEVEN_TILES: readonly number[] = Object.freeze([0, 1, 2, 3, 4, 5, 
 export const ELEVEN_DRAW_TILES: readonly number[] = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
 export const ELEVEN_MAX_ROUNDS = 11;
 export const ELEVEN_TURN_MS = 60000;
-export const ELEVEN_PLAYER_COUNT = 2;
 
 export type ElevenColor = "black" | "white";
 export type ElevenOutcome = "first" | "second" | "tie";

@@ -155,6 +155,24 @@ class LobbyRoundIconButton extends StatelessWidget {
   }
 }
 
+/// 아래에서 올라오는 시트 맨 위의 손잡이입니다.
+class LobbySheetHandle extends StatelessWidget {
+  const LobbySheetHandle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return Container(
+      width: m.px(LobbySheetSpec.handleWidth),
+      height: m.px(LobbySheetSpec.handleHeight),
+      decoration: BoxDecoration(
+        color: LobbyProtoStyle.inkA(.18),
+        borderRadius: BorderRadius.circular(m.px(3)),
+      ),
+    );
+  }
+}
+
 /// 시트를 닫는 동그란 버튼입니다.
 class LobbySheetCloseButton extends StatelessWidget {
   const LobbySheetCloseButton({
@@ -261,14 +279,7 @@ class LobbySheetHeader extends StatelessWidget {
       padding: m.insets(left: 20, top: 12, right: 20, bottom: 12),
       child: Column(
         children: <Widget>[
-          Container(
-            width: m.px(LobbySheetSpec.handleWidth),
-            height: m.px(LobbySheetSpec.handleHeight),
-            decoration: BoxDecoration(
-              color: LobbyProtoStyle.inkA(.18),
-              borderRadius: BorderRadius.circular(m.px(3)),
-            ),
-          ),
+          const LobbySheetHandle(),
           SizedBox(height: m.px(8)),
           Row(
             children: <Widget>[

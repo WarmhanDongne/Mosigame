@@ -46,11 +46,6 @@ class PlatformColors extends ThemeExtension<PlatformColors> {
   Color get disabledText => textMuted.withValues(alpha: .7);
   Color get focus => primary;
 
-  /// 로비의 고정 내비게이션 판입니다. 배경과 같은 계열을 유지하면서
-  /// 본문 위에서 한 단계 더 짙게 보이도록 검정 방향으로만 살짝 깊게 합니다.
-  Color get navigationSurface => Color.lerp(canvas, Colors.black, .16)!;
-  Color get onNavigationSurface => _readableOn(navigationSurface);
-
   static Color _readableOn(Color background) =>
       background.computeLuminance() > .45 ? Colors.black : Colors.white;
 

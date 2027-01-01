@@ -10,7 +10,6 @@ abstract final class RouletteShowColors {
   static const hud = Color(0xB80E0D0D);
   static const hudEdge = Color(0x80ECE3D0);
   static const red = Color(0xFFB3201F);
-  static const hurt = Color(0xFFFF8A7A);
   static const gold = Color(0xFFFFD66B);
   static const targetRing = Color(0xFFFFD24D);
   static const shieldGold = Color(0xFFE7B64A);

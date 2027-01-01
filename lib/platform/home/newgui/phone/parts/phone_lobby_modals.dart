@@ -4,6 +4,7 @@ import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/collection/lobby_birthday.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_birthday_field.dart';
+import 'package:project00/platform/home/newgui/common/lobby_collection_parts.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
@@ -658,16 +659,7 @@ class PhoneLanguageSheet extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Center(
-                    child: Container(
-                      width: m.px(44),
-                      height: m.px(5),
-                      decoration: BoxDecoration(
-                        color: LobbyProtoStyle.inkA(.18),
-                        borderRadius: BorderRadius.circular(m.px(3)),
-                      ),
-                    ),
-                  ),
+                  const Center(child: LobbySheetHandle()),
                   SizedBox(height: m.px(10)),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -680,23 +672,9 @@ class PhoneLanguageSheet extends StatelessWidget {
                           locale: locale,
                         ),
                       ),
-                      MosiPressable(
+                      LobbySheetCloseButton(
+                        label: PhoneLobbyText.close,
                         onPressed: onClose,
-                        semanticLabel: PhoneLobbyText.close,
-                        builder: (context, pressed) => Container(
-                          width: m.px(44),
-                          height: m.px(44),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: LobbyProtoStyle.primaryA(.08),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: m.px(22),
-                            color: LobbyProtoStyle.ink,
-                          ),
-                        ),
                       ),
                     ],
                   ),
