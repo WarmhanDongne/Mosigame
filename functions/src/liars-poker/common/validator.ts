@@ -1,43 +1,12 @@
 /* eslint-disable valid-jsdoc, require-jsdoc */
 
-import {
-  CallableRequest,
-  HttpsError,
-} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 
 import {isSafeRecordKey} from "../../common/own-entry.js";
 import {assertControllerSession} from "../../room/controller-session.js";
 import {LiarsPokerGameState, RealtimeRoom} from "./types.js";
+import {CLIENT_ID_PATTERN} from "../../common/request-checks.js";
 
-export const REGION = "asia-northeast3";
-const ROOM_CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/;
-const COMMAND_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
-
-/** 인증된 호출자의 UID를 반환합니다. */
-export function requireUid(request: CallableRequest<unknown>): string {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  return uid;
-}
-
-/** 방 코드를 정규화하고 검증합니다. */
-export function parseRoomCode(value: unknown): string {
-  const roomCode = typeof value === "string" ?
-    value.trim().toUpperCase() : "";
-  if (!ROOM_CODE_PATTERN.test(roomCode)) {
-    throw new HttpsError("invalid-argument", "올바른 방 코드가 아닙니다.");
-  }
-  return roomCode;
-}
-
-/** 재시도 중복 처리를 위한 명령 ID를 검증합니다. */
-export function parseCommandId(value: unknown): string {
-  const commandId = typeof value === "string" ? value.trim() : "";
-  if (!COMMAND_ID_PATTERN.test(commandId) || !isSafeRecordKey(commandId)) {
-    throw new HttpsError("invalid-argument", "올바른 commandId가 필요합니다.");
-  }
-  return commandId;
-}
 
 /** 한 턴에 제출할 고유 카드 ID 1~3개를 검증합니다. */
 export function parseCardIds(value: unknown): string[] {
@@ -48,7 +17,7 @@ export function parseCardIds(value: unknown): string[] {
     );
   }
   const cardIds = value.map((cardId) => {
-    if (typeof cardId !== "string" || !COMMAND_ID_PATTERN.test(cardId) ||
+    if (typeof cardId !== "string" || !CLIENT_ID_PATTERN.test(cardId) ||
         !isSafeRecordKey(cardId)) {
       throw new HttpsError("invalid-argument", "올바르지 않은 카드 ID입니다.");
     }

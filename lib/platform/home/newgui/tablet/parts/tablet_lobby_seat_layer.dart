@@ -5,6 +5,7 @@ import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_seat_parts.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_controller.dart';
 import 'package:project00/platform/theme/lobby_seat_tokens.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 서버 없이 흐름만 보는 자리 배치입니다(시안 미리보기용).
 ///
@@ -68,7 +69,7 @@ class TabletLobbySeatLayer extends StatelessWidget {
         for (var i = 0; i < players.length && i < places.length; i++)
           AnimatedPositioned(
             key: ValueKey<String>('seat-${players[i].id}'),
-            duration: const Duration(milliseconds: 450),
+            duration: LobbyMotion.move,
             curve: Curves.easeOutCubic,
             left: m.centeredLeft(places[i].dx, LobbySeatSpec.card.width),
             top: m.centeredTop(places[i].dy, LobbySeatSpec.card.height),

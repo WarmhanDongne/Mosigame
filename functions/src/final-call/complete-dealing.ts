@@ -8,21 +8,17 @@ import {HttpsError, onCall} from "firebase-functions/v2/https";
 
 import {startTurn} from "./game.js";
 import {FinalCallRoom} from "./types.js";
-import {
-  assertFinalCallController,
-  FINAL_CALL_REGION,
-  finalCallRoomCode,
-  finalCallUid,
-  requireFinalCallGame,
-} from "./validation.js";
+import {assertFinalCallController, requireFinalCallGame} from "./validation.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
 type Data = {roomCode?: unknown; controllerSessionId?: unknown};
 
 export const game_final_call_complete_dealing = onCall<Data>(
-  {region: FINAL_CALL_REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = finalCallUid(request);
-    const roomCode = finalCallRoomCode(request.data?.roomCode);
+    const uid = requireUid(request.auth?.uid);
+    const roomCode = parseRoomCode(request.data?.roomCode);
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);
     let response: Record<string, unknown> | null = null;
     const transaction = await runGameCommandTransaction(roomRef, request, "game_final_call_complete_dealing", (raw, transactionNow) => {

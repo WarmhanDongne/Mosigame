@@ -137,7 +137,7 @@ class _Gauge extends StatelessWidget {
       child: SizedBox(
         height: 8,
         child: ColoredBox(
-          color: const Color(0x59000000),
+          color: HeavyColors.shadeDeep,
           child: LayoutBuilder(
             builder: (_, box) => Row(
               children: [

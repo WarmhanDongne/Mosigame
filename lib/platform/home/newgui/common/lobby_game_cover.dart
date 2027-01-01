@@ -8,6 +8,7 @@ import 'package:project00/platform/home/newgui/common/lobby_cover_motion.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/platform_ui_effects.dart';
 
 /// 시안의 정사각 표지입니다. 구체·대기 화면·결제 화면이 모두 이 표지를 씁니다.
 class LobbyGameCover extends StatelessWidget {
@@ -205,10 +206,7 @@ class LobbyCoverHeading extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.center,
-          colors: <Color>[
-            Colors.black.withValues(alpha: .6),
-            Colors.transparent,
-          ],
+          colors: <Color>[PlatformUiEffects.coverScrim, Colors.transparent],
         ),
       ),
       child: title == null
@@ -231,7 +229,7 @@ class LobbyCoverHeading extends StatelessWidget {
                       ).copyWith(
                         shadows: <Shadow>[
                           Shadow(
-                            color: Colors.black.withValues(alpha: .5),
+                            color: PlatformUiEffects.coverTextShadow,
                             blurRadius: m.px(6),
                             offset: Offset(0, m.px(2)),
                           ),

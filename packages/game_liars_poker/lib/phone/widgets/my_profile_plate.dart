@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:game_kit/core/theme/game_shadow_colors.dart';
 
 // ============================================================
 
@@ -100,7 +101,7 @@ class LiarsPokerMyProfilePlate extends StatelessWidget {
       boxShadow: const [
         BoxShadow(color: _gold, spreadRadius: 2.5),
         BoxShadow(
-          color: Color(0x66000000),
+          color: GameShadowColors.strong,
           blurRadius: 6,
           offset: Offset(0, 2),
         ),

@@ -37,7 +37,7 @@ class MafiaResultView extends StatelessWidget {
       textAlign: TextAlign.center,
       style: MafiaStyle.text(
         17,
-        const Color(0xFFFFF3DA),
+        MafiaColors.cream,
         weight: FontWeight.w700,
         height: 1.42,
       ),
@@ -161,7 +161,7 @@ class MafiaResultView extends StatelessWidget {
             color: bright ? MafiaColors.paper : const Color(0xFF2A1216),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x6B121C28),
+                color: MafiaColors.paperShadow,
                 offset: Offset(0, 12),
                 blurRadius: 24,
               ),
@@ -188,14 +188,14 @@ class MafiaResultView extends StatelessWidget {
                               width: 3,
                               color: won
                                   ? MafiaColors.stamp
-                                  : const Color(0xFFC9A79C),
+                                  : MafiaColors.faded,
                             ),
                           ),
                           child: MosiText(
                             MafiaCopy.result(won: won),
                             style: MafiaStyle.text(
                               18,
-                              won ? MafiaColors.stamp : const Color(0xFFC9A79C),
+                              won ? MafiaColors.stamp : MafiaColors.faded,
                             ),
                           ),
                         ),

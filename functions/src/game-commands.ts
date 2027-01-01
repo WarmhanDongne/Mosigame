@@ -36,6 +36,7 @@ import * as roulette from "./russian-roulette/callables.js";
 import * as heavyThirteen from "./heavy-thirteen/callables.js";
 import * as mafia from "./mafia/callables.js";
 import * as yut from "./yut/callables.js";
+import {DATABASE_REGION} from "./common/regions.js";
 
 // =========================================================================
 // 게임마다 하나씩 두는 묶음 함수입니다.
@@ -48,7 +49,7 @@ import * as yut from "./yut/callables.js";
 // 실행합니다. 옛 함수는 예전 앱이 계속 부르므로 index.ts에 남겨 둡니다.
 // 새 명령을 만들면 여기와 index.ts 양쪽에 넣습니다.
 // =========================================================================
-export const GAME_COMMAND_REGION = "asia-southeast1";
+export const GAME_COMMAND_REGION = DATABASE_REGION;
 
 type CommandHandler = {run: (request: never) => unknown};
 type Commands = Readonly<Record<string, CommandHandler>>;

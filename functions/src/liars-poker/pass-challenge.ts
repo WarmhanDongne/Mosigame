@@ -13,20 +13,22 @@ import {
   assertPlayerExists,
   assertPlayerTurn,
   assertRoomExists,
+  requireGame,
+} from "./common/validator.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {
   parseCommandId,
   parseRoomCode,
-  REGION,
-  requireGame,
   requireUid,
-} from "./common/validator.js";
+} from "../common/request-checks.js";
 
 type PassChallengeData = {roomCode?: unknown; commandId?: unknown};
 
 /** 마지막 카드를 의심하지 않고(FOLD) 대신 자신이 벌칙 룰렛을 받습니다. */
 export const game_liars_poker_pass_challenge = onCall<PassChallengeData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = requireUid(request);
+    const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
     const commandId = parseCommandId(request.data?.commandId);
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);

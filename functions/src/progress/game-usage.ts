@@ -2,6 +2,8 @@
 import {FieldValue, Firestore, getFirestore} from "firebase-admin/firestore";
 import {onValueWritten} from "firebase-functions/v2/database";
 import {SETTLED_REASONS} from "./play-record.js";
+import {DATABASE_REGION} from "../common/regions.js";
+import {KST_OFFSET_MS} from "../common/time.js";
 
 // =========================================================================
 // 서버가 직접 세는 하루 판 수입니다. 통계 동의와 상관없이 모든 판을 셉니다.
@@ -53,7 +55,7 @@ export function markGameUsage(room: UsageRoom, now: number, finished: boolean): 
 }
 
 export function koreanDate(at: number): string {
-  return new Date(at + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return new Date(at + KST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
 function ended(usage: GameUsage, state: "completed" | "abandoned", at: number): GameUsageChange {
@@ -106,7 +108,7 @@ export async function addGameUsage(
 }
 
 export const recordGameUsage = onValueWritten({
-  ref: "/rooms/{roomCode}/gameUsage", region: "asia-southeast1", retry: true,
+  ref: "/rooms/{roomCode}/gameUsage", region: DATABASE_REGION, retry: true,
 }, async (event) => {
   const at = Date.parse(event.time);
   await addGameUsage(getFirestore(), gameUsageChanges(

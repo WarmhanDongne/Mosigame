@@ -7,10 +7,10 @@ import {InterruptibleGameState} from "./types.js";
 import {runPrimedTransaction} from "../room/room-transaction.js";
 import {RecoveryRoom, registerRecoveryFailure} from "./recovery-state.js";
 import {currentPresence} from "../room/current-presence.js";
+import {DATABASE_REGION} from "../common/regions.js";
 
 // Realtime Database 트리거는 데이터베이스 인스턴스가 있는 리전에만 만들 수
 // 있습니다. 자세한 배경은 functions.ts 상단 주석을 보세요.
-const DATABASE_TRIGGER_REGION = "asia-southeast1";
 
 export type ControllerPauseOutcome = "paused" | "resumed" | "ignored";
 
@@ -110,7 +110,7 @@ export function reconcileControllerConnection(
 export const game_common_controller_presence_changed = onValueWritten(
   {
     ref: "/rooms/{roomCode}/controllerPresence/connected",
-    region: DATABASE_TRIGGER_REGION,
+    region: DATABASE_REGION,
   },
   async (event) => {
     const isConnected = event.data.after.val() === true;

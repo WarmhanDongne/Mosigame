@@ -253,7 +253,7 @@ class SeaBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(18 * unit),
         boxShadow: [
           BoxShadow(
-            color: const Color(0x4D000000),
+            color: HeavyColors.shadow,
             offset: Offset(0, 10 * unit),
             blurRadius: 26 * unit,
           ),

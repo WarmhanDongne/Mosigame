@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/shared/animations/curve_intervals.dart';
 import 'package:game_kit/tablet/animations/card_deal_animation.dart';
+import 'package:game_kit/core/theme/game_shadow_colors.dart';
 
 // ============================================================
 
@@ -655,7 +656,7 @@ class _DeckShowcaseShuffleAnimationState
           borderRadius: BorderRadius.circular(widget.cardRadius),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x66000000),
+              color: GameShadowColors.strong,
               blurRadius: 5,
               offset: Offset(0, 3),
             ),

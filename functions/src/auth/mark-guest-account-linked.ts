@@ -5,9 +5,10 @@ import {
   OnboardingProvider,
   parseOnboardingStatus,
 } from "./onboarding-types.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {requireAuth} from "../common/request-checks.js";
 
-const REGION = "asia-northeast3";
-const OPTIONS = {region: REGION};
+const OPTIONS = {region: FUNCTIONS_REGION};
 
 /**
  * Firebase Auth의 sign_in_provider 값을 온보딩 provider 이름으로 바꿉니다.
@@ -27,8 +28,7 @@ export function linkedProviderFromSignInProvider(
  * 같은 UID로 갱신합니다. 프로필·구매·방 기록은 UID가 유지되므로 이동하지 않습니다.
  */
 export const markGuestAccountLinked = onCall(OPTIONS, async (request) => {
-  const auth = request.auth;
-  if (!auth) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+  const auth = requireAuth(request.auth);
   const provider = linkedProviderFromSignInProvider(
     auth.token.firebase?.sign_in_provider,
   );

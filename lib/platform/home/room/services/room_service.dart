@@ -115,7 +115,7 @@ class RoomService {
       'callable:$name',
       () => owner != null
           ? owner.request(send)
-          : send().timeout(const Duration(seconds: 8)),
+          : send().timeout(FirebaseBackend.requestTimeout),
     );
   }
 
@@ -1121,7 +1121,7 @@ class RoomService {
     await _call(
       'game_common_interruption_report_stale_player',
       payload,
-    ).timeout(const Duration(seconds: 8));
+    ).timeout(FirebaseBackend.requestTimeout);
   }
 
   /// 휴대폰이 본 진행 기기 heartbeat 정체를 서버가 현재 접속과 다시 대조합니다.
@@ -1151,7 +1151,7 @@ class RoomService {
     await _call(
       'game_common_interruption_report_stale_controller',
       payload,
-    ).timeout(const Duration(seconds: 8));
+    ).timeout(FirebaseBackend.requestTimeout);
   }
 
   // ========================================================== phone ==================================================================

@@ -8,6 +8,7 @@ import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 로비 맨 위의 줄입니다. 로고 · 메뉴(상점·언어·이용 설명·음악) · 방 코드.
 ///
@@ -154,7 +155,7 @@ class _MenuIcon extends StatelessWidget {
         semanticLabel: label,
         onPressed: onPressed,
         builder: (context, pressed) => AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
+          duration: LobbyMotion.swap,
           width: m.px(50),
           height: m.px(50),
           decoration: BoxDecoration(

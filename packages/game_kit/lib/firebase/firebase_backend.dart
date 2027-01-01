@@ -16,6 +16,9 @@ abstract final class FirebaseBackend {
     defaultValue: 'test',
   );
 
+  /// 서버 응답을 기다리는 기본 한도입니다. 넘으면 실패로 보고 다시 시도하게 합니다.
+  static const requestTimeout = Duration(seconds: 8);
+
   /// 빌드할 때 서버를 직접 적었는지입니다.
   static const isExplicit = bool.hasEnvironment('MOSIGAME_BACKEND');
   static const isLocal = mode == 'local';

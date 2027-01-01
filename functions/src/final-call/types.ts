@@ -1,8 +1,9 @@
 /* eslint-disable max-len */
 
 import {PublicGameInterruption, ServerGameInterruption} from "../game-interruption/types.js";
+import {SECOND_MS} from "../common/time.js";
 
-export const FINAL_CALL_TURN_MS = 30000;
+export const FINAL_CALL_TURN_MS = 30 * SECOND_MS;
 export const FINAL_CALL_CARDS_PER_PLAYER = 4;
 
 export type FinalCallColor = "red" | "blue" | "yellow" | "green";

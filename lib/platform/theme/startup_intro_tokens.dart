@@ -24,6 +24,10 @@ abstract final class StartupIntroSpec {
   /// 시즌 색을 읽었을 때 바탕이 옮겨 가는 시간입니다.
   static const Duration recolor = Duration(milliseconds: 600);
 
+  /// 시즌 테마별 바탕색입니다. 기본은 앱의 보라입니다.
+  static const Color christmasBackdrop = Color(0xFF0F4D36);
+  static const Color newYearBackdrop = Color(0xFF0E0A3D);
+
   // 장면 시각
   static const double diceDrop = .1;
   static const double diceLand = .52;

@@ -7,6 +7,7 @@ import 'package:project00/platform/home/newgui/phone/parts/phone_room_steps.dart
 import 'package:project00/platform/home/newgui/phone/phone_room_wait_connector.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 태블릿이 자리를 맞추고 게임을 여는 동안 휴대폰이 보여 주는 화면입니다.
 ///
@@ -36,7 +37,7 @@ class NewGuiPhoneRoomSeat extends StatefulWidget {
 
 class _NewGuiPhoneRoomSeatState extends State<NewGuiPhoneRoomSeat> {
   static const Duration _introTime = Duration(milliseconds: 2400);
-  static const Duration _swap = Duration(milliseconds: 250);
+  static const Duration _swap = LobbyMotion.swap;
 
   /// 누른 뒤 '여기가 내 자리예요'를 보여 주는 시간입니다.
   static const Duration _foundTime = Duration(milliseconds: 2400);

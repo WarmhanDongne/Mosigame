@@ -47,6 +47,7 @@ const _violet = Color(0xFF5A3FF0);
 const _violetDeep = Color(0xFF3A22C8);
 const _muted = Color(0xFF55527A);
 const _cream = Color(0xFFF7F4EC);
+const _shade = Color(0xCC080418);
 
 /// 자동 진행 끝 화면에서 게임으로 들어가기 전 세는 시간입니다.
 const _autoEndCountdown = Duration(seconds: 5);
@@ -2284,7 +2285,7 @@ class _GameStartShade extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: const Color(0xCC080418),
+    color: _shade,
     child: Center(
       child: TutorialAppear(
         fromScale: .6,
@@ -2735,7 +2736,7 @@ class TutorialEndStyle {
     this.cream = _cream,
     this.accent = _sun,
     this.goBg = _lime,
-    this.shade = const Color(0xCC080418),
+    this.shade = _shade,
     this.numStyle,
     this.labelStyle,
     this.goStyle,

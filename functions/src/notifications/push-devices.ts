@@ -2,6 +2,9 @@
 import {createHash} from "node:crypto";
 import {getFirestore} from "firebase-admin/firestore";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {DAY_MS} from "../common/time.js";
+import {requireUid} from "../common/request-checks.js";
 
 export interface PushDevice {uid: string; token: string; locale: string; updatedAt: number}
 
@@ -18,9 +21,8 @@ export function pushDeviceId(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export const registerPushDevice = onCall({region: "asia-northeast3"}, async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+export const registerPushDevice = onCall({region: FUNCTIONS_REGION}, async (request) => {
+  const uid = requireUid(request.auth?.uid);
   const token = parsePushToken(request.data?.token);
   const locale = request.data?.locale;
   if (!["korean", "english", "simplifiedChinese", "traditionalChinese"].includes(locale)) {
@@ -30,9 +32,8 @@ export const registerPushDevice = onCall({region: "asia-northeast3"}, async (req
   return {success: true};
 });
 
-export const unregisterPushDevice = onCall({region: "asia-northeast3"}, async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+export const unregisterPushDevice = onCall({region: FUNCTIONS_REGION}, async (request) => {
+  const uid = requireUid(request.auth?.uid);
   const token = parsePushToken(request.data?.token);
   const ref = collection().doc(pushDeviceId(token));
   await getFirestore().runTransaction(async (transaction) => {
@@ -44,7 +45,7 @@ export const unregisterPushDevice = onCall({region: "asia-northeast3"}, async (r
 
 export async function devicesForUids(uids: string[]): Promise<PushDevice[]> {
   const results = await Promise.all(uids.map((uid) => collection().where("uid", "==", uid).get()));
-  const cutoff = Date.now() - 60 * 24 * 60 * 60 * 1000;
+  const cutoff = Date.now() - 60 * DAY_MS;
   return results.flatMap((snapshot) => snapshot.docs.map((doc) => doc.data() as PushDevice))
     .filter((device) => typeof device.token === "string" && typeof device.updatedAt === "number" && device.updatedAt > cutoff);
 }

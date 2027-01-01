@@ -12,20 +12,22 @@ import {
   assertPlayerExists,
   assertPlayerTurn,
   assertRoomExists,
+  requireGame,
+} from "./common/validator.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {
   parseCommandId,
   parseRoomCode,
-  REGION,
-  requireGame,
   requireUid,
-} from "./common/validator.js";
+} from "../common/request-checks.js";
 
 type ReadyTurnData = {roomCode?: unknown; commandId?: unknown};
 
 /** 사용자가 카드를 펼쳐 애니메이션을 끝냈을 때 최초 턴 타이머를 30초로 시작합니다. */
 export const game_liars_poker_ready_turn = onCall<ReadyTurnData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = requireUid(request);
+    const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
     const commandId = parseCommandId(request.data?.commandId);
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);

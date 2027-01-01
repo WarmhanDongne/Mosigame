@@ -25,6 +25,27 @@ abstract final class MafiaColors {
   static const nightInk = Color(0xFFE3E8FF);
   static const nightPanel = Color(0xFF12172F);
 
+  /// 어두운 방에서 읽는 밝은 글자입니다(머리글·마피아·시민).
+  static const cream = Color(0xFFFFF3DA);
+  static const mafiaText = Color(0xFFFFE3DF);
+  static const citizenText = Color(0xFFFFEFC2);
+
+  /// 소품의 색입니다.
+  static const blood = Color(0xFFE8494B);
+  static const bloodDeep = Color(0xFF3A0306);
+  static const bloodInk = Color(0xFF120102);
+  static const policeDeep = Color(0xFF13244A);
+  static const policeInk = Color(0xFF141C2C);
+  static const medicine = Color(0xFF0E8F5B);
+  static const brass = Color(0xFFE9BE5E);
+  static const photo = Color(0xFFF3F0E6);
+  static const faded = Color(0xFFC9A79C);
+
+  /// 종이와 소품이 떨구는 그림자입니다.
+  static const paperShadow = Color(0x6B121C28);
+  static const paperShadowDeep = Color(0x80121C28);
+  static const propShadow = Color(0x80000000);
+
   static const citizenWin = Color(0xFF1D4FA8);
   static const mafiaWin = Color(0xFFB3131E);
 
@@ -66,7 +87,7 @@ abstract final class MafiaColors {
 
 abstract final class MafiaStyle {
   static const header = ShowPhoneHeaderStyle(
-    foreground: Color(0xFFFFF3DA),
+    foreground: MafiaColors.cream,
     ring: Color(0xFFFFD24D),
     urgent: Color(0xFFFF5B45),
   );

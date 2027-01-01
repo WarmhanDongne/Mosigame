@@ -17,6 +17,7 @@ import 'package:game_kit/shared/animations/progress_sound_cue.dart';
 import 'package:game_kit/shared/widgets/game_card_face.dart';
 import 'package:game_kit/player_layouts/services/player_slot_positions.dart';
 import 'package:game_kit/game_assets.dart';
+import 'package:game_kit/core/theme/game_shadow_colors.dart';
 
 // ============================================================
 
@@ -669,7 +670,7 @@ class CardDealAnimationState extends State<CardDealAnimation>
           borderRadius: BorderRadius.circular(widget.cardRadius),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x66000000),
+              color: GameShadowColors.strong,
               blurRadius: 5,
               offset: Offset(0, 3),
             ),
@@ -684,7 +685,7 @@ class CardDealAnimationState extends State<CardDealAnimation>
       radius: widget.cardRadius,
       backgroundColor: null,
       shadow: const BoxShadow(
-        color: Color(0x66000000),
+        color: GameShadowColors.strong,
         blurRadius: 5,
         offset: Offset(0, 3),
       ),

@@ -615,8 +615,8 @@ class SeaPainter extends CustomPainter {
             Offset.zero,
             radius,
             [
-              const Color(0xFFFFD66B).withValues(alpha: .57 * zoom),
-              const Color(0xFFFFD66B).withValues(alpha: .36 * zoom),
+              HeavyColors.glow.withValues(alpha: .57 * zoom),
+              HeavyColors.glow.withValues(alpha: .36 * zoom),
               const Color(0x00FFD66B),
             ],
             const [.08, .45, 1],

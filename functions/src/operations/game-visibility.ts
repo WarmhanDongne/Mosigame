@@ -5,6 +5,8 @@ import {
   notifyOpenedGames, openedGameIds,
 } from "../notifications/release-notices.js";
 import {requireOperationsAdmin} from "./announcements.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {requireUid} from "../common/request-checks.js";
 
 type Visibility = {enabled: boolean; storeVisible: boolean};
 type GameChange = Visibility & {id: string; expected: Visibility};
@@ -46,9 +48,7 @@ export async function saveOperationsGameVisibility(
   db: Pick<Firestore, "collection" | "runTransaction">,
   projectId: string | undefined,
 ): Promise<{updated: number}> {
-  if (!request.auth?.uid) {
-    throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  }
+  requireUid(request.auth?.uid);
   requireOperationsAdmin(request);
   if (!["ban-pick-simulator", "project0000-ec01e"].includes(projectId ?? "")) {
     throw new HttpsError("failed-precondition", "허용되지 않은 프로젝트입니다.");
@@ -77,7 +77,7 @@ export async function saveOperationsGameVisibility(
 }
 
 export const updateOperationsGameVisibility = onCall(
-  {region: "asia-northeast3"},
+  {region: FUNCTIONS_REGION},
   async (request) => {
     const result = await saveOperationsGameVisibility(
       request, getFirestore(),

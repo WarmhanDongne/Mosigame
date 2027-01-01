@@ -107,7 +107,7 @@ class HeavyChipView extends StatelessWidget {
     required this.size,
     this.rim,
     this.shadow = const [
-      BoxShadow(color: Color(0x4D000000), offset: Offset(0, 4)),
+      BoxShadow(color: HeavyColors.shadow, offset: Offset(0, 4)),
     ],
     this.child,
   });

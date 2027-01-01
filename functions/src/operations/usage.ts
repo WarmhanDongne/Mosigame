@@ -2,6 +2,9 @@
 import {applicationDefault} from "firebase-admin/app";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {requireOperationsAdmin} from "./announcements.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {DAY_MS, KST_OFFSET_MS, MINUTE_MS} from "../common/time.js";
+import {requireUid} from "../common/request-checks.js";
 
 const projects = ["ban-pick-simulator", "project0000-ec01e"];
 /** 앱 `UsageTelemetry.games`, 운영페이지 `gameNames`와 같은 목록입니다. */
@@ -10,8 +13,8 @@ const games = ["final_call", "liars_poker", "russian_roulette", "eleven",
 const dimensions = ["deviceCategory", "operatingSystem",
   "operatingSystemVersion", "appVersion", "mobileDeviceModel"];
 const timeZone = "Asia/Seoul";
-const cacheMs = 300000;
-const rowLimit = 10000;
+const cacheMs = 5 * MINUTE_MS;
+const rowLimit = 10_000;
 
 type Request = {
   auth?: {uid?: string; token?: Record<string, unknown>}; data?: unknown;
@@ -35,10 +38,10 @@ export type UsageDependencies = {
 
 export function usageRanges(days: number, now: Date): Range[] {
   // Complete KST calendar days, excluding today's partial day.
-  const today = new Date(now.getTime() + 9 * 3600000)
+  const today = new Date(now.getTime() + KST_OFFSET_MS)
     .toISOString().slice(0, 10);
   const day = (offset: number) => new Date(
-    Date.parse(`${today}T00:00:00Z`) - offset * 86400000,
+    Date.parse(`${today}T00:00:00Z`) - offset * DAY_MS,
   ).toISOString().slice(0, 10);
   return [{startDate: day(days), endDate: day(1)},
     {startDate: day(days * 2), endDate: day(days + 1)}];
@@ -191,9 +194,7 @@ export function aggregateUsage(reports: Report[]) {
 export async function readOperationsUsage(
   request: Request, dependencies: UsageDependencies,
 ) {
-  if (!request.auth?.uid) {
-    throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  }
+  requireUid(request.auth?.uid);
   requireOperationsAdmin(request);
   const {projectId, propertyId, reader, now, query} = dependencies;
   if (!projects.includes(projectId ?? "")) {
@@ -321,7 +322,7 @@ async function queryGa(property: string, reader: string, queries: Query[]) {
 }
 
 export const getOperationsUsage = onCall(
-  {region: "asia-northeast3", timeoutSeconds: 60, maxInstances: 2},
+  {region: FUNCTIONS_REGION, timeoutSeconds: 60, maxInstances: 2},
   (request) => readOperationsUsage(request, {
     projectId: process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT,
     propertyId: process.env.ANALYTICS_PROPERTY_ID,

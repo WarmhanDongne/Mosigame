@@ -34,5 +34,6 @@ jobs:
           python3 tool/check_package_boundaries_test.py
           python3 tool/check_package_boundaries.py --max 0
           python3 tool/check_command_retry_contract.py
+          dart run tool/check_code_rules.dart
       - name: Run root, package, and Functions validation
         run: dart run :mosigame validate --full

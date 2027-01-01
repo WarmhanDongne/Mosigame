@@ -30,7 +30,7 @@ class MafiaGround extends StatelessWidget {
       colors: [
         Color(0xFFE01820),
         Color(0xFF8E0A11),
-        Color(0xFF3A0306),
+        MafiaColors.bloodDeep,
         Color(0xFF160102),
       ],
       stops: [0, .34, .7, 1],
@@ -196,11 +196,7 @@ class MafiaIdBar extends StatelessWidget {
                     nickname,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: MafiaStyle.text(
-                      20,
-                      const Color(0xFFFFF3DA),
-                      height: 1.25,
-                    ),
+                    style: MafiaStyle.text(20, MafiaColors.cream, height: 1.25),
                   ),
                   if (onPeek != null)
                     MosiText(
@@ -318,17 +314,12 @@ class MafiaButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final (fill, ink, radius, line) = switch (room) {
       MafiaRole.mafia => (
-        const Color(0xFF120102),
+        MafiaColors.bloodInk,
         Colors.white,
         14.0,
-        const Color(0xFFE8494B),
+        MafiaColors.blood,
       ),
-      MafiaRole.police => (
-        MafiaColors.gold,
-        const Color(0xFF141C2C),
-        12.0,
-        null,
-      ),
+      MafiaRole.police => (MafiaColors.gold, MafiaColors.policeInk, 12.0, null),
       MafiaRole.doctor => (
         const Color(0xFF12B877),
         const Color(0xFF03201A),
@@ -336,7 +327,7 @@ class MafiaButton extends StatelessWidget {
         null,
       ),
       MafiaRole.citizen => (
-        const Color(0xFFE9BE5E),
+        MafiaColors.brass,
         const Color(0xFF241804),
         10.0,
         null,
@@ -484,7 +475,7 @@ class MafiaPhoto extends StatelessWidget {
                       color: MafiaColors.paper,
                       boxShadow: [
                         BoxShadow(
-                          color: Color(0x6B121C28),
+                          color: MafiaColors.paperShadow,
                           offset: Offset(0, 8),
                           blurRadius: 13,
                         ),
@@ -569,7 +560,7 @@ class MafiaPin extends StatelessWidget {
       ),
       boxShadow: [
         BoxShadow(
-          color: const Color(0x80000000),
+          color: MafiaColors.propShadow,
           offset: Offset(size * .18, size * .3),
           blurRadius: size * .3,
         ),

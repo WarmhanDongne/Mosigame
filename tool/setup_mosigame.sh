@@ -66,7 +66,6 @@ before_status="$(git status --porcelain=v2 --branch --untracked-files=all)" || {
 
 required_files="
 AGENTS.md
-docs/engineering/ENGINEERING_CONTRACT.md
 docs/engineering/PROJECT_CLI.md
 pubspec.yaml
 .nvmrc

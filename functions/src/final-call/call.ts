@@ -14,8 +14,13 @@ import {
   resolveFinalCallRound,
 } from "./game.js";
 import {FinalCallRoom} from "./types.js";
-import {assertFinalCallTurn, FINAL_CALL_REGION, finalCallCommandId,
-  finalCallRoomCode, finalCallUid, requireFinalCallGame} from "./validation.js";
+import {assertFinalCallTurn, requireFinalCallGame} from "./validation.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {
+  parseCommandId,
+  parseRoomCode,
+  requireUid,
+} from "../common/request-checks.js";
 
 type Data = {
   roomCode?: unknown;
@@ -24,15 +29,15 @@ type Data = {
   warmup?: unknown;
 };
 
-export const game_final_call_declare = onCall<Data>({region: FINAL_CALL_REGION}, async (request) => {
+export const game_final_call_declare = onCall<Data>({region: FUNCTIONS_REGION}, async (request) => {
   // 예열 호출은 아무것도 하지 않고 즉시 돌아갑니다. 첫 조작이 느려지지 않게
   // 게임 진입 때 미리 한 번 부릅니다(라이어스 포커와 같은 방식).
   if (request.data?.warmup === true) {
     return {success: true, type: "warmup"};
   }
-  const uid = finalCallUid(request);
-  const roomCode = finalCallRoomCode(request.data?.roomCode);
-  const commandId = finalCallCommandId(request.data?.commandId);
+  const uid = requireUid(request.auth?.uid);
+  const roomCode = parseRoomCode(request.data?.roomCode);
+  const commandId = parseCommandId(request.data?.commandId);
   const roomRef = getDatabase().ref(`rooms/${roomCode}`);
   let response: Record<string, unknown> | null = null;
   const transaction = await runGameCommandTransaction(roomRef, request, "game_final_call_declare", (raw, transactionNow) => {

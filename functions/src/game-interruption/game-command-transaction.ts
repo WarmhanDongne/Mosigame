@@ -8,13 +8,13 @@ import {assertControllerSession} from "../room/controller-session.js";
 import {transactionRandomSeed, withTransactionRandom} from "../common/transaction-random.js";
 import {assertRecoveryConnection, RecoveryRoom} from "./recovery-state.js";
 import {finalizeGameMutation} from "./game-mutation.js";
+import {requireUid} from "../common/request-checks.js";
 
 const TRANSPORT_FIELDS = new Set(["controllerSessionId", "connectionId", "connectionSeq", "presenceProtocol"]);
 
 /** Reuses a room snapshot already needed for start-game validation. */
 export function replayGameCommandFromRoom(room: SessionRoom | null, request: CallableRequest<unknown>, kind: string): Record<string, unknown> | null {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+  const uid = requireUid(request.auth?.uid);
   const data = request.data as Record<string, unknown>;
   const commandId = parseSessionId(data.commandId ?? data.operationId, "명령 ID");
   if (!room) return null;
@@ -30,8 +30,7 @@ export async function runGameCommandTransaction(
   update: (raw: unknown, now: number) => unknown,
   response: () => Record<string, unknown> | null = () => ({success: true}),
 ): Promise<Awaited<ReturnType<Reference["transaction"]>> & {operationResult: Record<string, unknown> | null}> {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+  const uid = requireUid(request.auth?.uid);
   const data = request.data as Record<string, unknown>;
   const commandId = parseSessionId(data.commandId ?? data.operationId, "명령 ID");
   const newGameId = randomUUID();

@@ -7,22 +7,18 @@ import {getDatabase} from "firebase-admin/database";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 
 import {FinalCallRoom} from "./types.js";
-import {
-  assertFinalCallController,
-  FINAL_CALL_REGION,
-  finalCallRoomCode,
-  finalCallUid,
-  requireFinalCallGame,
-} from "./validation.js";
+import {assertFinalCallController, requireFinalCallGame} from "./validation.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
 type Data = {roomCode?: unknown; controllerSessionId?: unknown};
 
 /** 태블릿의 최종 공개 연출이 끝난 뒤 휴대폰 결과 화면을 해제합니다. */
 export const game_final_call_complete_result_reveal = onCall<Data>(
-  {region: FINAL_CALL_REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = finalCallUid(request);
-    const roomCode = finalCallRoomCode(request.data?.roomCode);
+    const uid = requireUid(request.auth?.uid);
+    const roomCode = parseRoomCode(request.data?.roomCode);
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);
     let response: Record<string, unknown> | null = null;
 

@@ -2,15 +2,15 @@
 import {randomInt} from "node:crypto";
 import {FieldValue, getFirestore} from "firebase-admin/firestore";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
-import {requireGameUid} from "../common/game-callable.js";
 import {runtimeGameId} from "../room/game-catalog.js";
 import {decideBirthdayChange, decideBirthdayGift, parseBirthday} from "./birthday.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {requireUid} from "../common/request-checks.js";
 
-const REGION = "asia-northeast3";
 
 /** 생일을 적거나 바꾸거나 지웁니다. */
-export const saveUserBirthday = onCall({region: REGION, invoker: "public"}, async (request) => {
-  const uid = requireGameUid(request.auth?.uid);
+export const saveUserBirthday = onCall({region: FUNCTIONS_REGION, invoker: "public"}, async (request) => {
+  const uid = requireUid(request.auth?.uid);
   const next = parseBirthday(request.data?.birthday);
   const db = getFirestore();
   const ref = db.collection("users").doc(uid);
@@ -38,8 +38,8 @@ export const saveUserBirthday = onCall({region: REGION, invoker: "public"}, asyn
  *
  * 답을 받지 못한 앱이 다시 불러도 같은 선물을 돌려줍니다(`already`).
  */
-export const claimBirthdayGift = onCall({region: REGION, invoker: "public"}, async (request) => {
-  const uid = requireGameUid(request.auth?.uid);
+export const claimBirthdayGift = onCall({region: FUNCTIONS_REGION, invoker: "public"}, async (request) => {
+  const uid = requireUid(request.auth?.uid);
   const guest = request.auth?.token.firebase?.sign_in_provider === "anonymous";
   const db = getFirestore();
   const ref = db.collection("users").doc(uid);

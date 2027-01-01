@@ -82,8 +82,8 @@ class MafiaRoleScene extends StatelessWidget {
       style: MafiaStyle.text(
         17,
         switch (role) {
-          MafiaRole.mafia => const Color(0xFFFFE3DF),
-          MafiaRole.citizen => const Color(0xFFFFEFC2),
+          MafiaRole.mafia => MafiaColors.mafiaText,
+          MafiaRole.citizen => MafiaColors.citizenText,
           MafiaRole.police => Colors.white,
           MafiaRole.doctor => const Color(0xFFE6FEFF),
         },
@@ -124,7 +124,7 @@ class MafiaRoleScene extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF24407A), Color(0xFF13244A)],
+            colors: [Color(0xFF24407A), MafiaColors.policeDeep],
           ),
           border: Border.all(
             color: Colors.white.withValues(alpha: .22),
@@ -153,7 +153,7 @@ class MafiaRoleScene extends StatelessWidget {
             Container(
               width: 212,
               height: 232,
-              color: const Color(0xFFF3F0E6),
+              color: MafiaColors.photo,
               padding: const EdgeInsets.all(6),
               child: ClipRect(
                 child: CustomPaint(

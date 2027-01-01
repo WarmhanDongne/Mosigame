@@ -4,16 +4,17 @@ import {CallableRequest, HttpsError, onCall} from "firebase-functions/v2/https";
 import {leaveSessionRequest} from "../game-interruption/leave-request.js";
 import {replayGameCommandFromRoom, runGameCommandTransaction} from "../game-interruption/game-command-transaction.js";
 import {assertControllerSession} from "../room/controller-session.js";
-import {parseGameRoomCode, requireGameUid, runRoomGameMutation} from "./game-callable.js";
+import {runRoomGameMutation} from "./game-callable.js";
 import {assertRestartPlayerCount, assertRoomCanRestart, compactSeatIndexes} from "./restart-players.js";
 import {assertStartGameSnapshot, startGameFingerprint} from "./start-game-transaction.js";
+import {FUNCTIONS_REGION} from "./regions.js";
+import {parseRoomCode, requireUid} from "./request-checks.js";
 
 // =========================================================================
 // 게임마다 똑같은 시작·종료·나가기와, 참가자/태블릿 명령의 권한 검사입니다.
 // 게임은 규칙(순수 함수)만 넘기고 자기만의 명령을 player·controller로 만듭니다.
 // =========================================================================
 
-const REGION = "asia-northeast3";
 
 export interface StartPlayer {
   uid: string;
@@ -72,8 +73,8 @@ export function defineRoomGame<Game extends PlayableGame>(rules: RoomGameRules<G
     request: CallableRequest<Data>, kind: string,
     action: (room: Room, uid: string, now: number, data: Data) => Record<string, unknown>,
   ) {
-    const uid = requireGameUid(request.auth?.uid);
-    const ref = getDatabase().ref(`rooms/${parseGameRoomCode(request.data?.roomCode)}`);
+    const uid = requireUid(request.auth?.uid);
+    const ref = getDatabase().ref(`rooms/${parseRoomCode(request.data?.roomCode)}`);
     const result = await runRoomGameMutation<Room>(ref, request, kind,
       (room, now) => action(room, uid, now, request.data ?? {}));
     return result.response;
@@ -81,22 +82,22 @@ export function defineRoomGame<Game extends PlayableGame>(rules: RoomGameRules<G
 
   /** 휴대폰 참가자의 명령입니다. */
   const player = (name: string, action: (game: Game, uid: string, now: number, data: Data) => Record<string, unknown> | void) =>
-    onCall<Data>({region: REGION}, (request) => mutate(request, `${prefix}_${name}`, (room, uid, now, data) => {
+    onCall<Data>({region: FUNCTIONS_REGION}, (request) => mutate(request, `${prefix}_${name}`, (room, uid, now, data) => {
       if (!room.players?.[uid]) throw new HttpsError("permission-denied", "방 참가자만 조작할 수 있습니다.");
       return action(requireGame(room), uid, now, data) ?? {success: true};
     }));
 
   /** 진행하는 태블릿의 명령입니다. */
   const controller = (name: string, action: (game: Game, now: number, data: Data) => Record<string, unknown> | void) =>
-    onCall<Data>({region: REGION}, (request) => mutate(request, `${prefix}_${name}`, (room, uid, now, data) => {
+    onCall<Data>({region: FUNCTIONS_REGION}, (request) => mutate(request, `${prefix}_${name}`, (room, uid, now, data) => {
       assertControllerSession(room, uid, data.controllerSessionId);
       return action(requireGame(room), now, data) ?? {success: true};
     }));
 
-  const start = onCall<Data>({region: REGION}, async (request) => {
+  const start = onCall<Data>({region: FUNCTIONS_REGION}, async (request) => {
     const kind = `${prefix}_start_game`;
-    const uid = requireGameUid(request.auth?.uid);
-    const roomCode = parseGameRoomCode(request.data?.roomCode);
+    const uid = requireUid(request.auth?.uid);
+    const roomCode = parseRoomCode(request.data?.roomCode);
     const ref = getDatabase().ref(`rooms/${roomCode}`);
     const snapshot = (await ref.get()).val() as Room | null;
     const replay = replayGameCommandFromRoom(snapshot as never, request, kind);
@@ -136,6 +137,6 @@ export function defineRoomGame<Game extends PlayableGame>(rules: RoomGameRules<G
     player,
     controller,
     end: controller("end_game", (game, now) => rules.finish(game, now)),
-    leave: onCall({region: REGION}, leaveSessionRequest),
+    leave: onCall({region: FUNCTIONS_REGION}, leaveSessionRequest),
   };
 }

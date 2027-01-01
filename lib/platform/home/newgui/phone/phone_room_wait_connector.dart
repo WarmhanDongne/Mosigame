@@ -23,6 +23,7 @@ import 'package:project00/platform/home/newgui/phone/phone_collection_session.da
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 방에 들어온 휴대폰이 태블릿을 기다리는 화면입니다(시안의 대기 화면).
 ///
@@ -50,7 +51,7 @@ class NewGuiPhoneRoomWait extends StatefulWidget {
   final ValueChanged<Rect?> onLeave;
 
   /// 화면이 바뀔 때 엇갈려 사라지고 나타나는 시간입니다(시안 값).
-  static const Duration _swap = Duration(milliseconds: 250);
+  static const Duration _swap = LobbyMotion.swap;
 
   @override
   State<NewGuiPhoneRoomWait> createState() => _NewGuiPhoneRoomWaitState();

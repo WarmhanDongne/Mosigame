@@ -44,7 +44,6 @@ if ($LASTEXITCODE -ne 0) {
 
 $requiredFiles = @(
     'AGENTS.md',
-    'docs/engineering/ENGINEERING_CONTRACT.md',
     'docs/engineering/PROJECT_CLI.md',
     'pubspec.yaml',
     '.nvmrc',

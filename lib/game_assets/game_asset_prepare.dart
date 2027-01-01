@@ -5,6 +5,7 @@ import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_game_art.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/template_game.dart';
+import 'package:project00/platform/theme/platform_ui_effects.dart';
 
 /// 게임 진입 직전에 캐시를 검증하고, 다운로드 게임이면 사용자 진입 동작을
 /// 계기로 필요한 파일을 설치한 뒤 다시 검증합니다.
@@ -41,7 +42,7 @@ Future<bool> prepareGameAssetsForRecovery(
   final repair = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    barrierColor: const Color(0x8C0E0A3D),
+    barrierColor: PlatformUiEffects.dialogBarrier,
     builder: (context) => _AssetRepairDialog(gameId: game.id),
   );
   if (repair != true || !context.mounted) return false;

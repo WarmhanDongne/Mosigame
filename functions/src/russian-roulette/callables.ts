@@ -1,8 +1,4 @@
-import {
-  requireGameUid as requireUid,
-  parseGameRoomCode as parseRoomCode,
-  runRoomGameMutation,
-} from "../common/game-callable.js";
+import {runRoomGameMutation} from "../common/game-callable.js";
 /* eslint-disable require-jsdoc, valid-jsdoc, max-len */
 import {getDatabase} from "firebase-admin/database";
 import {CallableRequest, HttpsError, onCall} from "firebase-functions/v2/https";
@@ -22,11 +18,12 @@ import {
   timeoutRussianRouletteTurn,
 } from "./game.js";
 import {RussianRouletteAction, RussianRouletteGameState, RussianRouletteRoom} from "./types.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
-const REGION = "asia-northeast3";
 type Data = {roomCode?: unknown; restart?: unknown; commandId?: unknown; action?: unknown; controllerSessionId?: unknown};
 
-export const game_russian_roulette_start_game = onCall<Data>({region: REGION}, async (request) => {
+export const game_russian_roulette_start_game = onCall<Data>({region: FUNCTIONS_REGION}, async (request) => {
   const uid = requireUid(request.auth?.uid);
   const roomCode = parseRoomCode(request.data?.roomCode);
   const ref = getDatabase().ref(`rooms/${roomCode}`);
@@ -70,38 +67,38 @@ export const game_russian_roulette_start_game = onCall<Data>({region: REGION}, a
   return transaction.operationResult ?? {success: true};
 });
 
-export const game_russian_roulette_submit_action = onCall<Data>({region: REGION}, (request) =>
+export const game_russian_roulette_submit_action = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   playerMutation(request, "game_russian_roulette_submit_action", (game, uid, now) => {
     const action = parseAction(request.data?.action);
     submitRussianRouletteAction(game, uid, action, now);
     return {success: true, submitted: true};
   }));
 
-export const game_russian_roulette_timeout_turn = onCall<Data>({region: REGION}, (request) =>
+export const game_russian_roulette_timeout_turn = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   controllerMutation(request, "game_russian_roulette_timeout_turn", (game, now) => {
     timeoutRussianRouletteTurn(game, now);
     return {success: true};
   }));
 
-export const game_russian_roulette_complete_intro = onCall<Data>({region: REGION}, (request) =>
+export const game_russian_roulette_complete_intro = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   controllerMutation(request, "game_russian_roulette_complete_intro", (game, now) => {
     const changed = completeRussianRouletteIntro(game, now);
     return {success: true, changed, turnDeadlineAt: game.public.turnDeadlineAt};
   }));
 
-export const game_russian_roulette_complete_phase = onCall<Data>({region: REGION}, (request) =>
+export const game_russian_roulette_complete_phase = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   controllerMutation(request, "game_russian_roulette_complete_phase", (game, now) => {
     completeRussianRoulettePhase(game, now);
     return {success: true, phase: game.public.phase};
   }));
 
-export const game_russian_roulette_end_game = onCall<Data>({region: REGION}, (request) =>
+export const game_russian_roulette_end_game = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   controllerMutation(request, "game_russian_roulette_end_game", (game, now) => {
     finishRussianRouletteGame(game, now);
     return {success: true};
   }));
 
-export const game_russian_roulette_leave_game = onCall({region: REGION}, leaveSessionRequest);
+export const game_russian_roulette_leave_game = onCall({region: FUNCTIONS_REGION}, leaveSessionRequest);
 
 function playerMutation(request: CallableRequest<Data>, kind: string, action: (game: RussianRouletteGameState, uid: string, now: number) => Record<string, unknown>) {
   return mutate(request, kind, (room, uid, now) => {

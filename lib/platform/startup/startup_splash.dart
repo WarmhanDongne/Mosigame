@@ -35,10 +35,6 @@ const _burstStart = 1.8;
 const _burstGap = 0.9;
 const _burstLife = 2.2;
 
-/// 시즌 테마별 바탕색입니다. 기본은 앱의 보라입니다.
-const _christmasBackdrop = Color(0xFF0F4D36);
-const _newYearBackdrop = Color(0xFF0E0A3D);
-
 //=======================시작 화면==============================
 /// 태블릿에 둘러앉은 휴대폰 네 대가 로고 막대로 맞물리는 시작 화면입니다.
 ///
@@ -238,11 +234,11 @@ class _StartupSplashState extends State<StartupSplash>
     'christmas' =>
       theme.enabled
           ? Color.lerp(theme.primary, theme.text, .35)!
-          : _christmasBackdrop,
+          : StartupIntroSpec.christmasBackdrop,
     'new-year' =>
       theme.enabled
           ? Color.lerp(theme.primary, theme.text, .35)!
-          : _newYearBackdrop,
+          : StartupIntroSpec.newYearBackdrop,
     _ => theme.enabled ? theme.primary : _iconViolet,
   };
 

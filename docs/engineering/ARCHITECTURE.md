@@ -1,8 +1,7 @@
 # Mosigame Architecture Reference
 
 이 문서는 구조, 게임, 플랫폼, Firebase, auth/session 작업에서만 읽는 on-demand
-reference다. 모든 작업의 공통 규칙은 [`ENGINEERING_CONTRACT.md`](ENGINEERING_CONTRACT.md)에
-있다. 이 설명과 코드가 다르면 코드를 먼저 조사하고 차이를 보고한다.
+reference다. 규칙은 모두 [`AGENTS.md`](../../AGENTS.md)에 있고 여기에는 배경만 적는다. 이 설명과 코드가 다르면 코드를 먼저 조사하고 차이를 보고한다.
 
 구조 확인 기준: 2026-11-18, `origin/develop`의 `cb13e579`. 제품 공개 계획은
 [`CURRENT_PROJECT.md`](../CURRENT_PROJECT.md)를 따른다.
@@ -35,7 +34,7 @@ Firebase Auth와 `completeOnboardingProfile`은 저장된 프로필의 source of
 
 ## Repository map
 
-파일을 놓을 위치와 이름의 기준은 [코드 구조 기준](CODE_STRUCTURE_GUIDE.md)이 소유한다. 아래는 큰 지도다.
+파일을 놓을 위치와 이름의 기준은 [`AGENTS.md`](../../AGENTS.md) 5절이 소유한다. 아래는 큰 지도다.
 
 새 게임을 실제로 추가하는 순서는 [새 게임 제작·연결 가이드](NEW_GAME_GUIDE.md)를 따른다.
 
@@ -80,7 +79,7 @@ Mosigame 정식 앱 바이너리
 ```
 
 - 플랫폼과 `game_kit`은 앱이 실행되기 전에 이미 바이너리에 포함된다.
-- workspace는 `game_kit`, `game_template`과 번들 게임 5종의 7개 패키지다.
+- workspace는 `game_kit`, `game_template`과 번들 게임 7종의 9개 패키지다.
   `game_template`은 앱 의존성에 없으며 복사용으로만 관리한다.
 - 게임 패키지는 내부 패키지 중 `game_kit`에만 의존하고 앱이나 다른 게임을
   참조하지 않는다. `game_kit`도 앱·게임 패키지를 참조하지 않는다.
@@ -141,8 +140,8 @@ Mosigame 정식 앱 바이너리
 - 휴대폰 공통 흐름은 `GameScreenPhase`와 `PhoneGameShell`을 먼저 확인한다. 태블릿
   상태 분기는 타입이 있는 enum과 exhaustive `switch`를 우선한다.
 - 공유 상단바, 사이드바, 결과, 퇴장 UI와 애니메이션은
-  `packages/game_kit/lib/widgets/`, `game_flow/`, `player_layouts/`를 먼저
-  확인한다.
+  `packages/game_kit/lib/`의 `phone/`, `tablet/`, `shared/`, `game_flow/`, `player_layouts/`를
+  먼저 확인한다.
 
 ## 게임 패키지 안에서 수정할 위치
 
@@ -151,7 +150,7 @@ Mosigame 정식 앱 바이너리
 상세 화면·위젯·애니메이션은 각 기기 폴더, DTO·세션·서버 통신은 `shared/`입니다.
 각 board의 private State는 `src/board_state.dart` part로 분리해 구독·타이머·재접속의
 수명을 유지합니다. 새 게임은 `game_template`의 같은 구조를 따릅니다.
-이름과 역할의 상세 규칙은 [game_kit 채택 규칙](GAME_KIT_ADOPTION.md#2-1-기기별-조율판)을 봅니다.
+이름과 역할의 상세 규칙은 [`AGENTS.md`](../../AGENTS.md) 5절을 봅니다.
 
 ## Data and compatibility boundaries
 

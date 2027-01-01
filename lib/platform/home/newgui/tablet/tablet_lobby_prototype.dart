@@ -36,6 +36,7 @@ import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_top_bar
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_controller.dart';
 import 'package:project00/platform/theme/lobby_float_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 시안 그대로의 태블릿 로비입니다.
 ///
@@ -875,7 +876,7 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
         ignoring: !visible,
         child: _FadeLayer(
           visible: visible,
-          duration: const Duration(milliseconds: 420),
+          duration: LobbyMotion.rise,
           child: child,
         ),
       ),

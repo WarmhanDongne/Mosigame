@@ -22,6 +22,7 @@ import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/timing.dart';
 import 'package:game_russian_roulette/src/view.dart';
 import 'package:game_russian_roulette/src/widgets.dart';
+import 'package:game_kit/core/theme/game_shadow_colors.dart';
 
 String rouletteShowActionName(RouletteAction action) => switch (action) {
   RouletteAction.spin => rouletteText('돌리기', 'Spin', '转动', '轉動'),
@@ -1065,7 +1066,7 @@ class _CueBody extends StatelessWidget {
           border: Border.all(width: 4, color: look.edge),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x4D000000),
+              color: GameShadowColors.medium,
               blurRadius: 30,
               offset: Offset(0, 14),
             ),

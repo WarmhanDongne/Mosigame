@@ -10,6 +10,7 @@ import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/home/newgui/common/lobby_welcome_strings.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 휴대폰 첫 사용 안내 한 화면입니다. 단계는 바깥이 정합니다.
 class PhoneFirstGuidePage extends StatelessWidget {
@@ -272,7 +273,7 @@ class _GuideShift extends StatelessWidget {
     final shown = place == 0;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : const Duration(milliseconds: 450);
+        : LobbyMotion.move;
     return ExcludeSemantics(
       excluding: !shown,
       child: IgnorePointer(
@@ -339,7 +340,7 @@ class _GuideDots extends StatelessWidget {
       children: <Widget>[
         for (var i = 0; i < PhoneFirstGuidePage.stepCount; i++) ...<Widget>[
           AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
+            duration: LobbyMotion.swap,
             width: m.px(i == index ? 28 : 10),
             height: m.px(9),
             decoration: BoxDecoration(

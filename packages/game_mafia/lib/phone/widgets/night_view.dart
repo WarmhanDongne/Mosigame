@@ -85,7 +85,7 @@ class MafiaNightView extends StatelessWidget {
             child: MosiText(
               title,
               style: role.isMafia && !locked
-                  ? MafiaStyle.brush(44, const Color(0xFFFFE3DF))
+                  ? MafiaStyle.brush(44, MafiaColors.mafiaText)
                   : MafiaStyle.text(34, Colors.white, spacing: -1),
             ),
           ),
@@ -148,7 +148,7 @@ class MafiaNightView extends StatelessWidget {
                       ]),
                 style: MafiaStyle.text(
                   16,
-                  const Color(0xFFFFE3DF),
+                  MafiaColors.mafiaText,
                   weight: FontWeight.w700,
                 ),
               ),

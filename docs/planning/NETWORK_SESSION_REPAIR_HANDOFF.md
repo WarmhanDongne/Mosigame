@@ -21,7 +21,7 @@
 
 ## 첫 행동과 Git 기준
 
-1. root AGENTS.md와 [Engineering Contract](../engineering/ENGINEERING_CONTRACT.md)를 읽는다.
+1. root AGENTS.md와 [`AGENTS.md`](../../AGENTS.md)를 읽는다.
 2. [Architecture](../engineering/ARCHITECTURE.md),
    [Network Session Contract](../engineering/NETWORK_SESSION_CONTRACT.md),
    [Project CLI](../engineering/PROJECT_CLI.md), 상세 조사의 마지막 두 절을 읽는다.

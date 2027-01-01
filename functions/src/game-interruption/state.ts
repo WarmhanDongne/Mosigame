@@ -5,9 +5,10 @@ import {
   InterruptibleGameState,
   PublicGameInterruption,
 } from "./types.js";
+import {MINUTE_MS, SECOND_MS} from "../common/time.js";
 
-export const GAME_INTERRUPTION_VOTE_MS = 60000;
-export const PLAYER_HEARTBEAT_STALE_MS = 20000;
+export const GAME_INTERRUPTION_VOTE_MS = MINUTE_MS;
+export const PLAYER_HEARTBEAT_STALE_MS = 20 * SECOND_MS;
 
 type RoomPlayer = Record<string, unknown>;
 

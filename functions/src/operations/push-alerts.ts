@@ -8,8 +8,10 @@ import {
   parseLocalizedCopy,
   requireOperationsAdmin,
 } from "./announcements.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {DAY_MS} from "../common/time.js";
+import {requireUid} from "../common/request-checks.js";
 
-const REGION = "asia-northeast3";
 const TEST_PROJECT_ID = "ban-pick-simulator";
 const PRODUCTION_PROJECT_ID = "project0000-ec01e";
 const OPERATIONS_PROJECT_IDS = new Set([
@@ -18,7 +20,7 @@ const OPERATIONS_PROJECT_IDS = new Set([
 ]);
 const DISPATCH_COLLECTION = "operationsPushDispatches";
 const DEVICE_COLLECTION = "pushDevices";
-const ACTIVE_DEVICE_AGE_MS = 60 * 24 * 60 * 60 * 1000;
+const ACTIVE_DEVICE_AGE_MS = 60 * DAY_MS;
 const COMMAND_ID = /^[A-Za-z0-9_-]{16,80}$/;
 
 const DEVICE_LOCALE_TO_COPY = {
@@ -97,11 +99,9 @@ function activeDevices(
 
 /** Sends an operator-confirmed push to recently registered phones. */
 export const sendOperationsPushNotification = onCall<SendOperationsPushData>(
-  {region: REGION, timeoutSeconds: 120},
+  {region: FUNCTIONS_REGION, timeoutSeconds: 120},
   async (request) => {
-    if (!request.auth?.uid) {
-      throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-    }
+    requireUid(request.auth?.uid);
     requireOperationsAdmin(request);
     assertOperationsProject(
       process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT,

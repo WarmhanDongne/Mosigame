@@ -20,6 +20,7 @@ import 'package:game_russian_roulette/src/stage.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/view.dart';
 import 'package:game_russian_roulette/src/widgets.dart';
+import 'package:game_kit/core/theme/game_shadow_colors.dart';
 
 const _gunAsset =
     'packages/game_russian_roulette/assets/games/russian_roulette/images/gun_top.webp';
@@ -406,7 +407,7 @@ class _SeatTag extends StatelessWidget {
                   shape: const StadiumBorder(),
                   shadows: const [
                     BoxShadow(
-                      color: Color(0x4D000000),
+                      color: GameShadowColors.medium,
                       blurRadius: 12,
                       offset: Offset(0, 4),
                     ),
@@ -741,7 +742,7 @@ class _ShowPainter extends CustomPainter {
         c + const Offset(10, 8),
         RouletteShowSpec.discOuter * _u * k,
         Paint()
-          ..color = const Color(0x4D000000)
+          ..color = GameShadowColors.medium
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
       )
       ..drawCircle(
@@ -1004,7 +1005,7 @@ class _ShowPainter extends CustomPainter {
     // 빛은 항상 왼쪽 위에서 오므로 그림자는 자리와 상관없이 같은 쪽으로 집니다.
     place(const Offset(.1, .11));
     canvas
-      ..drawPath(crest(1.02), Paint()..color = const Color(0x4D000000))
+      ..drawPath(crest(1.02), Paint()..color = GameShadowColors.medium)
       ..restore();
     place(Offset.zero);
     canvas

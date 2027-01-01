@@ -15,23 +15,22 @@ import {
   startTurn,
 } from "./game.js";
 import {FinalCallCard, FinalCallRoom} from "./types.js";
+import {assertFinalCallTurn, requireFinalCallGame} from "./validation.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
 import {
-  assertFinalCallTurn,
-  FINAL_CALL_REGION,
-  finalCallCommandId,
-  finalCallRoomCode,
-  finalCallUid,
-  requireFinalCallGame,
-} from "./validation.js";
+  parseCommandId,
+  parseRoomCode,
+  requireUid,
+} from "../common/request-checks.js";
 
 type Data = {roomCode?: unknown; commandId?: unknown; replaceCardId?: unknown};
 
 export const game_final_call_complete_turn = onCall<Data>(
-  {region: FINAL_CALL_REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = finalCallUid(request);
-    const roomCode = finalCallRoomCode(request.data?.roomCode);
-    const commandId = finalCallCommandId(request.data?.commandId);
+    const uid = requireUid(request.auth?.uid);
+    const roomCode = parseRoomCode(request.data?.roomCode);
+    const commandId = parseCommandId(request.data?.commandId);
     const replaceCardId = typeof request.data?.replaceCardId === "string" ?
       request.data.replaceCardId : null;
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);

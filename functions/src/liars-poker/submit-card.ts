@@ -25,12 +25,14 @@ import {
   assertPlayerTurn,
   assertRoomExists,
   parseCardIds,
+  requireGame,
+} from "./common/validator.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {
   parseCommandId,
   parseRoomCode,
-  REGION,
-  requireGame,
   requireUid,
-} from "./common/validator.js";
+} from "../common/request-checks.js";
 
 type SubmitCardsData = {
   roomCode?: unknown;
@@ -41,9 +43,9 @@ type SubmitCardsData = {
 
 /** 현재 플레이어의 손패에서 1~3장을 제출합니다. */
 export const game_liars_poker_submit_cards = onCall<SubmitCardsData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = requireUid(request);
+    const uid = requireUid(request.auth?.uid);
     if (request.data?.warmup === true) {
       return {success: true, type: "warmup"};
     }

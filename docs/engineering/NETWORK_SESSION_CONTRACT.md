@@ -5,7 +5,7 @@
 2026-10-09 E02~E12 및 2026-10-10 룰렛·시작 재시도 로컬 구현 후보의 계약이다. 배포 여부를 뜻하지 않는다.
 [채택한 A~C와 실행 계획](../planning/NETWORK_SESSION_IMPLEMENTATION_PLAN.md),
 [현재 검증과 한계](../planning/NETWORK_SESSION_E02_E12_IMPLEMENTATION.md),
-[Engineering Contract](ENGINEERING_CONTRACT.md)를 함께 따른다.
+[`AGENTS.md`](../../AGENTS.md)를 함께 따른다.
 
 ## 식별자와 권위
 

@@ -30,7 +30,7 @@ class _RopePainter extends CustomPainter {
     Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
-      ..color = const Color(0xFF120102),
+      ..color = MafiaColors.bloodInk,
   );
 
   @override
@@ -126,7 +126,7 @@ class MafiaBloodPhoto extends StatelessWidget {
           const Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: Color(0xFFE8494B),
+                color: MafiaColors.blood,
                 boxShadow: [
                   BoxShadow(
                     color: Color(0xA6140002),
@@ -148,7 +148,7 @@ class MafiaBloodPhoto extends StatelessWidget {
                   gradient: RadialGradient(
                     center: Alignment(0, -.2),
                     radius: .8,
-                    colors: [Color(0xFF7A0E13), Color(0xFF120102)],
+                    colors: [Color(0xFF7A0E13), MafiaColors.bloodInk],
                   ),
                 ),
                 child: OverflowBox(
@@ -239,7 +239,7 @@ class MafiaBadgePainter extends CustomPainter {
           ..strokeWidth = 2
           ..color = const Color(0xFFB98A12),
       )
-      ..drawPath(star..close(), Paint()..color = const Color(0xFF13244A));
+      ..drawPath(star..close(), Paint()..color = MafiaColors.policeDeep);
   }
 
   @override
@@ -323,7 +323,7 @@ class _HeartbeatPainter extends CustomPainter {
           ..strokeWidth = 5
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
-          ..color = const Color(0xFF0E8F5B),
+          ..color = MafiaColors.medicine,
       );
   }
 
@@ -382,7 +382,7 @@ class MafiaNightPhoto extends StatelessWidget {
               mates.join(', '),
               style: MafiaStyle.text(20, Colors.white).copyWith(
                 shadows: const [
-                  Shadow(color: Color(0xFF3A0306), blurRadius: 6),
+                  Shadow(color: MafiaColors.bloodDeep, blurRadius: 6),
                 ],
               ),
             ),
@@ -434,7 +434,7 @@ class MafiaNightPhoto extends StatelessWidget {
                   const Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Color(0xFFE8494B),
+                        color: MafiaColors.blood,
                         boxShadow: [
                           BoxShadow(
                             color: Color(0x99140002),
@@ -516,10 +516,10 @@ class MafiaNightPhoto extends StatelessWidget {
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3F0E6),
+                  color: MafiaColors.photo,
                   boxShadow: [
                     const BoxShadow(
-                      color: Color(0x80000000),
+                      color: MafiaColors.propShadow,
                       offset: Offset(0, 10),
                       blurRadius: 16,
                     ),
@@ -552,7 +552,7 @@ class MafiaNightPhoto extends StatelessWidget {
               right: 6,
               bottom: 5,
               height: 28,
-              child: MafiaPhotoName(name, color: const Color(0xFF141C2C)),
+              child: MafiaPhotoName(name, color: MafiaColors.policeInk),
             ),
             const Positioned(left: 56, top: -7, child: MafiaPin()),
           ],
@@ -661,7 +661,7 @@ class _Cross extends StatelessWidget {
     height: 62,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: const Color(0xFF0E8F5B),
+      color: MafiaColors.medicine,
       border: Border.all(color: Colors.white, width: 5),
     ),
     child: const Icon(Icons.add_rounded, size: 46, color: Colors.white),

@@ -39,7 +39,7 @@ class _BigCard extends StatelessWidget {
               color: MafiaColors.paper,
               boxShadow: [
                 BoxShadow(
-                  color: Color(0x80121C28),
+                  color: MafiaColors.paperShadowDeep,
                   offset: Offset(0, 18),
                   blurRadius: 34,
                 ),
@@ -142,7 +142,7 @@ class MafiaNewsView extends StatelessWidget {
                 color: MafiaColors.paper,
                 boxShadow: [
                   BoxShadow(
-                    color: Color(0x80121C28),
+                    color: MafiaColors.paperShadowDeep,
                     offset: Offset(0, 18),
                     blurRadius: 34,
                   ),
@@ -587,7 +587,7 @@ class MafiaCountView extends StatelessWidget {
               color: MafiaColors.paper,
               boxShadow: [
                 BoxShadow(
-                  color: Color(0x6B121C28),
+                  color: MafiaColors.paperShadow,
                   offset: Offset(0, 14),
                   blurRadius: 26,
                 ),

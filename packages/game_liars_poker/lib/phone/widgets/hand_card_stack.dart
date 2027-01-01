@@ -533,7 +533,7 @@ class _PhoneHandCardStackState extends State<PhoneHandCardStack> {
                   cardBuilder: (context, index, front) => GameCardFace(
                     radius: 8,
                     shadow: const BoxShadow(
-                      color: Color(0x66000000),
+                      color: GameShadowColors.strong,
                       blurRadius: 7,
                       offset: Offset(0, 5),
                     ),

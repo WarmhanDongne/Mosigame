@@ -37,6 +37,7 @@ import 'package:project00/platform/home/newgui/tablet/tablet_lobby_connector.dar
 import 'package:project00/platform/widgets/app_startup_surface.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_host.dart';
 import 'package:project00/platform/theme/special_day_theme_widgets.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 //=======================태블릿 플랫폼 홈==============================
 class TabletHome extends StatefulWidget {
@@ -535,7 +536,7 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
           canPop: !_isStarting,
           child: TweenAnimationBuilder<Color?>(
             tween: ColorTween(end: lobbyGround),
-            duration: const Duration(milliseconds: 450),
+            duration: LobbyMotion.move,
             curve: Curves.easeOut,
             builder: (context, ground, child) => ListenableBuilder(
               listenable: roomProvider,

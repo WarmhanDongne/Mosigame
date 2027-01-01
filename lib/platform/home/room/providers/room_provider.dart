@@ -650,7 +650,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
     try {
       await _service
           .heartbeatController(code)
-          .timeout(const Duration(seconds: 8));
+          .timeout(FirebaseBackend.requestTimeout);
       _controllerHeartbeatFailures = 0;
       _controllerHeartbeatRecoveryStarted = false;
     } catch (error) {
@@ -965,7 +965,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
       await (isController
               ? _service.heartbeatController(code)
               : _service.heartbeatPlayer(code))
-          .timeout(const Duration(seconds: 8));
+          .timeout(FirebaseBackend.requestTimeout);
       valid = true;
     } catch (_) {
       // 아래에서 전체 복구로 넘깁니다.
@@ -1711,7 +1711,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
     try {
       final exists = await _service
           .roomExists(expectedRoomCode)
-          .timeout(const Duration(seconds: 8));
+          .timeout(FirebaseBackend.requestTimeout);
       if (_isDisposed ||
           roomCode != expectedRoomCode ||
           _sessionEpoch != sessionEpoch ||
@@ -1755,7 +1755,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
       final results = await Future.wait<bool>([
         _service.roomExists(expectedRoomCode),
         _service.hasActivePlayerNode(expectedRoomCode),
-      ]).timeout(const Duration(seconds: 8));
+      ]).timeout(FirebaseBackend.requestTimeout);
       final roomStillExists = results[0];
       final playerStillExists = results[1];
       if (checkId != _playerRemovalCheckId ||
@@ -2388,7 +2388,7 @@ class RoomProvider extends GameRoomContext with WidgetsBindingObserver {
           nickname: nickname,
           characterId: characterId,
         )
-        .timeout(const Duration(seconds: 8));
+        .timeout(FirebaseBackend.requestTimeout);
   }
 
   /// 썸네일·설명 같은 화면용 Firestore 정보는 게임 시작 신호와 분리해 불러옵니다.

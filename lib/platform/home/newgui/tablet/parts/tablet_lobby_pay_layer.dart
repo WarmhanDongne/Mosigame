@@ -14,6 +14,7 @@ import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/theme/lobby_collection_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 고른 게임을 누가 결제할지 정하고 그 사람 휴대폰으로 요청을 보내는 화면입니다.
 ///
@@ -48,7 +49,7 @@ class TabletLobbyPayLayer extends StatefulWidget {
 
   /// 닫힐 때 표지가 제자리로 돌아오는 시간입니다.
   static const Duration closeDuration = Duration(milliseconds: 650);
-  static const Duration _fade = Duration(milliseconds: 450);
+  static const Duration _fade = LobbyMotion.move;
   static const Cubic _curve = Cubic(.65, 0, .35, 1);
 
   @override

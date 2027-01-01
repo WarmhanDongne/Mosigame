@@ -49,12 +49,8 @@ import {
 import {
   assertPlatformMaintenanceInactive,
 } from "../operations/announcements.js";
-
-const REGION = "asia-northeast3";
-
-
-const ROOM_CODE_PATTERN =
-  /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/;
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
 /**
  * `나`는 화면에서 현재 사용자를 가리키는 공용 표기이므로, 방 참가 닉네임으로
@@ -159,19 +155,13 @@ export {createRealtimeRoom} from "./create-room.js";
 
 /** 플레이어를 생성하지 않고 방 코드와 현재 입장 가능 상태만 검증합니다. */
 export const validateRealtimeRoom = onCall<ValidateRealtimeRoomData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = request.auth?.uid;
-    if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+    const uid = requireUid(request.auth?.uid);
     await assertOnboardingComplete(uid);
     await assertPlatformMaintenanceInactive();
 
-    const rawRoomCode = request.data?.roomCode;
-    const roomCode = typeof rawRoomCode === "string" ?
-      rawRoomCode.trim().toUpperCase() : "";
-    if (!ROOM_CODE_PATTERN.test(roomCode)) {
-      throw new HttpsError("invalid-argument", "올바른 방 코드가 아닙니다.");
-    }
+    const roomCode = parseRoomCode(request.data?.roomCode);
 
     const snapshot = await getDatabase().ref(`rooms/${roomCode}`).get();
     if (!snapshot.exists()) {
@@ -226,27 +216,13 @@ export const validateRealtimeRoom = onCall<ValidateRealtimeRoomData>(
  * 기존 UID는 좌석과 게임 데이터를 유지하고 연결 상태만 복구합니다.
  */
 export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = request.auth?.uid;
-    if (!uid) {
-      throw new HttpsError(
-        "unauthenticated",
-        "로그인이 필요합니다.",
-      );
-    }
+    const uid = requireUid(request.auth?.uid);
     const user = await assertOnboardingComplete(uid);
     await assertPlatformMaintenanceInactive();
 
-    const rawRoomCode = request.data?.roomCode;
-    const roomCode = typeof rawRoomCode === "string" ?
-      rawRoomCode.trim().toUpperCase() : "";
-    if (!ROOM_CODE_PATTERN.test(roomCode)) {
-      throw new HttpsError(
-        "invalid-argument",
-        "올바른 방 코드가 아닙니다.",
-      );
-    }
+    const roomCode = parseRoomCode(request.data?.roomCode);
 
     const rawNickname = request.data?.nickname;
     const nickname = typeof rawNickname === "string" ?
@@ -472,31 +448,12 @@ export const joinRealtimeRoom = onCall<JoinRealtimeRoomData>(
  */
 export const saveRealtimePlayerSeatIndexes =
   onCall<SaveSeatIndexesData>(
-    {region: REGION},
+    {region: FUNCTIONS_REGION},
     async (request) => {
-      const requesterUid = request.auth?.uid;
-
-      if (!requesterUid) {
-        throw new HttpsError(
-          "unauthenticated",
-          "로그인이 필요합니다.",
-        );
-      }
+      const requesterUid = requireUid(request.auth?.uid);
 
       // 방 코드 확인
-      const rawRoomCode = request.data?.roomCode;
-
-      const roomCode =
-        typeof rawRoomCode === "string" ?
-          rawRoomCode.trim().toUpperCase() :
-          "";
-
-      if (!ROOM_CODE_PATTERN.test(roomCode)) {
-        throw new HttpsError(
-          "invalid-argument",
-          "올바른 방 코드가 아닙니다.",
-        );
-      }
+      const roomCode = parseRoomCode(request.data?.roomCode);
 
       // 좌석 정보 확인
       const rawSeatIndexes =

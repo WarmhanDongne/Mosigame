@@ -59,7 +59,7 @@ class HeavyPlaceView extends StatelessWidget {
               rim: 9,
               shadow: const [
                 BoxShadow(
-                  color: Color(0x59000000),
+                  color: HeavyColors.shadeDeep,
                   offset: Offset(0, 12),
                   blurRadius: 26,
                 ),

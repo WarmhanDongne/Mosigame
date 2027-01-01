@@ -1,10 +1,11 @@
 /* eslint-disable require-jsdoc, valid-jsdoc, max-len */
 import {currentPresence} from "./current-presence.js";
 import type {SessionRoom} from "./session-contract.js";
+import {HOUR_MS, MINUTE_MS} from "../common/time.js";
 
-export const ABANDONED_ROOM_RETENTION_MS = 30 * 60 * 1000;
-export const ABANDONED_PLAYING_RETENTION_MS = 2 * 60 * 60 * 1000;
-export const FINISHED_ROOM_RETENTION_MS = 15 * 60 * 1000;
+export const ABANDONED_ROOM_RETENTION_MS = 30 * MINUTE_MS;
+export const ABANDONED_PLAYING_RETENTION_MS = 2 * HOUR_MS;
+export const FINISHED_ROOM_RETENTION_MS = 15 * MINUTE_MS;
 
 export interface CleanupSignal {
   roomInstanceId: string; allocationGeneration: number; revision: number;

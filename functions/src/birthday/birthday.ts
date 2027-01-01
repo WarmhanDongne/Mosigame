@@ -1,5 +1,6 @@
 /* eslint-disable require-jsdoc, valid-jsdoc, max-len */
 import {HttpsError} from "firebase-functions/v2/https";
+import {DAY_MS, KST_OFFSET_MS} from "../common/time.js";
 
 // =========================================================================
 // 생일과 생일 선물의 규칙입니다. 저장·호출은 `birthday-functions.ts`가 맡습니다.
@@ -20,13 +21,10 @@ export interface BirthdayEdits {
   changedAt: number;
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** 생일은 1년에 한 번만 바꿀 수 있습니다. */
 export const BIRTHDAY_EDIT_INTERVAL_MS = 365 * DAY_MS;
 /** 선물은 1년에 하나입니다. 날짜를 당겨 적어 한 해에 두 번 받지 못하게 간격으로 막습니다. */
 export const BIRTHDAY_GIFT_INTERVAL_MS = 330 * DAY_MS;
-/** 생일은 한국 날짜로 봅니다. */
-const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 export function parseBirthday(value: unknown): Birthday | null {

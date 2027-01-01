@@ -9,17 +9,14 @@ import {HttpsError, onCall} from "firebase-functions/v2/https";
 
 import {createFinalCallPlayers, createInitialFinalCallGame} from "./game.js";
 import {FinalCallRoom} from "./types.js";
-import {
-  assertFinalCallController,
-  FINAL_CALL_REGION,
-  finalCallRoomCode,
-  finalCallUid,
-} from "./validation.js";
+import {assertFinalCallController} from "./validation.js";
 import {
   assertStartGameSnapshot,
   startGameFingerprint,
 } from "../common/start-game-transaction.js";
 import {assertRoomCanRestart} from "../common/restart-players.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
 type StartData = {
   roomCode?: unknown;
@@ -28,10 +25,10 @@ type StartData = {
 };
 
 export const game_final_call_start_game = onCall<StartData>(
-  {region: FINAL_CALL_REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = finalCallUid(request);
-    const roomCode = finalCallRoomCode(request.data?.roomCode);
+    const uid = requireUid(request.auth?.uid);
+    const roomCode = parseRoomCode(request.data?.roomCode);
     const restart = request.data?.restart === true;
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);
     const room = (await roomRef.get()).val() as FinalCallRoom | null;

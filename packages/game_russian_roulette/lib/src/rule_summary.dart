@@ -16,6 +16,9 @@ import 'package:game_kit/rulebook/game_rule_summary.dart';
 import 'package:game_russian_roulette/src/theme.dart';
 import 'package:game_russian_roulette/src/tutorial.dart';
 
+/// 맞은 자리를 알리는 빨강입니다.
+const _hitRed = Color(0xFFE0243A);
+
 // ============================================================
 
 /// 러시안 룰렛 요약판 색입니다.
@@ -419,9 +422,7 @@ class _SeatRing extends StatelessWidget {
                   boxShadow: [
                     if (i == aim)
                       BoxShadow(
-                        color: MosiColorTheme.of(
-                          context,
-                        ).resolve(const Color(0xFFE0243A)),
+                        color: MosiColorTheme.of(context).resolve(_hitRed),
                         spreadRadius: 2.5,
                       ),
                     if (stop != null && i == stop)
@@ -527,11 +528,7 @@ class _GunPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
-    canvas.drawCircle(
-      c,
-      3,
-      Paint()..color = mosiTheme.resolve(const Color(0xFFE0243A)),
-    );
+    canvas.drawCircle(c, 3, Paint()..color = mosiTheme.resolve(_hitRed));
   }
 
   @override

@@ -18,7 +18,7 @@ final class FirebaseLobbyCollectionGateway
       await FirebaseBackend.functions
           .httpsCallable('claimChallengeCharacter')
           .call<void>({'challenge': challenge.name})
-          .timeout(const Duration(seconds: 8));
+          .timeout(FirebaseBackend.requestTimeout);
       return LobbyCollectionResult.done;
     } on Object {
       return LobbyCollectionResult.failed;
@@ -31,7 +31,7 @@ final class FirebaseLobbyCollectionGateway
       await FirebaseBackend.functions
           .httpsCallable('saveUserBirthday')
           .call<void>({'birthday': birthday?.toMap()})
-          .timeout(const Duration(seconds: 8));
+          .timeout(FirebaseBackend.requestTimeout);
       return LobbyBirthdaySave.done;
     } on FirebaseFunctionsException catch (error) {
       final details = error.details;

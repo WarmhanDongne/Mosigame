@@ -1,5 +1,6 @@
 /* eslint-disable max-len */
 import {gameRandomInt} from "../common/transaction-random.js";
+import {MINUTE_MS} from "../common/time.js";
 
 /**
  * ELEVEN(일레븐) 순수 규칙입니다.
@@ -14,7 +15,7 @@ export const ELEVEN_TILES: readonly number[] = Object.freeze([0, 1, 2, 3, 4, 5, 
 /** 첫 선공을 정하는 공용 뽑기 묶음입니다. 개인 손패와 별개입니다. */
 export const ELEVEN_DRAW_TILES: readonly number[] = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
 export const ELEVEN_MAX_ROUNDS = 11;
-export const ELEVEN_TURN_MS = 60000;
+export const ELEVEN_TURN_MS = MINUTE_MS;
 
 export type ElevenColor = "black" | "white";
 export type ElevenOutcome = "first" | "second" | "tie";

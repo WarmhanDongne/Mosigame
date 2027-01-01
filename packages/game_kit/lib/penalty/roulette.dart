@@ -462,7 +462,7 @@ class _PenaltyRouletteState extends State<PenaltyRoulette>
                           border: Border.all(
                             color: MosiColorTheme.of(
                               context,
-                            ).resolve(const Color(0xFFF2E14C)),
+                            ).resolve(MosiColors.sun),
                             width: 3,
                           ),
                         ),
@@ -599,6 +599,9 @@ class _SaloonWheelPainter extends CustomPainter {
   static const _k = _WheelGeometry.k;
   static const _gold = Color(0xFFC9A25B);
   static const _goldLight = Color(0xFFFFF1C2);
+  static const _goldSoft = Color(0xFFE2C27E);
+  static const _line = Color(0xFF17110F);
+  static const _safeGlow = Color(0xFF6BBF3A);
   static const _goldDeep = Color(0xFF7A5A22);
   static const _abyss = Color(0xFF0D0912);
   static const _neon = Color(0xFFFF3B4E);
@@ -620,11 +623,7 @@ class _SaloonWheelPainter extends CustomPainter {
     final goldShader = RadialGradient(
       center: Alignment(-.3, -.5),
       radius: .9,
-      colors: [
-        _theme(_goldLight),
-        _theme(const Color(0xFFE2C27E)),
-        _theme(_goldDeep),
-      ],
+      colors: [_theme(_goldLight), _theme(_goldSoft), _theme(_goldDeep)],
       stops: [0, .4, 1],
     ).createShader(outerRect);
 
@@ -706,7 +705,7 @@ class _SaloonWheelPainter extends CustomPainter {
     canvas.drawPath(
       pointer,
       Paint()
-        ..color = _theme(const Color(0xFF17110F))
+        ..color = _theme(_line)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 6 * _k
         ..strokeJoin = StrokeJoin.round,
@@ -721,7 +720,7 @@ class _SaloonWheelPainter extends CustomPainter {
       bulbCenter,
       18 * _k,
       Paint()
-        ..color = _theme(const Color(0xFF17110F))
+        ..color = _theme(_line)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3 * _k,
     );
@@ -761,7 +760,7 @@ class _SaloonWheelPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 7 * _k;
     if (done) {
-      final glowColor = out ? _theme(_neon) : _theme(const Color(0xFFA4D65E));
+      final glowColor = out ? _theme(_neon) : _theme(MosiColors.lime);
       canvas.drawCircle(
         Offset.zero,
         _WheelGeometry.hub,
@@ -778,11 +777,7 @@ class _SaloonWheelPainter extends CustomPainter {
           RadialGradient(
             center: Alignment(-.3, -.5),
             radius: .9,
-            colors: [
-              _theme(_goldLight),
-              _theme(const Color(0xFFE2C27E)),
-              _theme(_goldDeep),
-            ],
+            colors: [_theme(_goldLight), _theme(_goldSoft), _theme(_goldDeep)],
             stops: [0, .4, 1],
           ).createShader(
             Rect.fromCircle(center: Offset.zero, radius: _WheelGeometry.hub),
@@ -817,7 +812,7 @@ class _SaloonWheelPainter extends CustomPainter {
         const Offset(0, -2 * _k),
         size: 54 * _k,
         color: _theme(const Color(0xFFC8F08A)),
-        glow: _theme(const Color(0xFF6BBF3A)),
+        glow: _theme(_safeGlow),
         family: 'BlackHanSans',
       );
       _text(
@@ -825,9 +820,9 @@ class _SaloonWheelPainter extends CustomPainter {
         'SAFE',
         const Offset(0, 40 * _k),
         size: 16 * _k,
-        color: _theme(const Color(0xFFA4D65E)),
+        color: _theme(MosiColors.lime),
         letterSpacing: 3 * _k,
-        glow: _theme(const Color(0xFF6BBF3A)),
+        glow: _theme(_safeGlow),
       );
     } else {
       _text(
@@ -835,7 +830,7 @@ class _SaloonWheelPainter extends CustomPainter {
         'LIAR',
         const Offset(0, -6 * _k),
         size: 38 * _k,
-        color: _theme(const Color(0xFFE2C27E)),
+        color: _theme(_goldSoft),
       );
       _text(
         canvas,
@@ -1145,7 +1140,7 @@ class _SwipePainter extends CustomPainter {
       34 * _k * math.max(.4, tap),
       Paint()
         ..color = _theme(
-          const Color(0xFFF2E14C),
+          MosiColors.sun,
         ).withValues(alpha: .35 * opacity * (tap > 0 ? 1 : 0)),
     );
     final icon = TextPainter(

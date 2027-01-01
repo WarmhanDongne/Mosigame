@@ -9,6 +9,7 @@ import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/theme/lobby_modal_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 익명 사용 통계 동의를 바꾸고 개인정보처리방침을 여는 칸입니다.
 ///
@@ -182,7 +183,7 @@ class LobbySwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = LobbyMetrics.of(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final duration = reduce ? Duration.zero : const Duration(milliseconds: 250);
+    final duration = reduce ? Duration.zero : LobbyMotion.swap;
     final width = m.px(LobbySheetSpec.switchWidth);
     final height = m.px(LobbySheetSpec.switchHeight);
     final knob = height - m.px(6);

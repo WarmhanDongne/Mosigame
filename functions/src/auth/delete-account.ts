@@ -5,8 +5,9 @@ import {getStorage} from "firebase-admin/storage";
 import {logger} from "firebase-functions";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {closeAccountHostedRoom} from "./account-room-cleanup.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {requireUid} from "../common/request-checks.js";
 
-const REGION = "asia-northeast3";
 
 export type AccountDeletionResult = {
   /** 함께 닫은 대기방 코드. 진행 중인 방이 없으면 null입니다. */
@@ -118,11 +119,10 @@ function adminPorts(): AccountDeletionPorts {
 }
 
 /** 로그인한 사용자가 자신의 계정과 데이터를 지웁니다. */
-export const deleteAccount = onCall({region: REGION}, async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) {
-    throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  }
+export const deleteAccount = onCall({
+  region: FUNCTIONS_REGION,
+}, async (request) => {
+  const uid = requireUid(request.auth?.uid);
 
   try {
     const result = await deleteAccountResources(uid, Date.now(), adminPorts());

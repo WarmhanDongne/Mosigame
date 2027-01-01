@@ -12,6 +12,12 @@ import {ROOM_MAX_PLAYERS} from "./room-seating-policy.js";
 import {currentPresence} from "./current-presence.js";
 import {decorateRecoveryCauses} from "../game-interruption/game-adapters.js";
 import {RecoveryRoom, registerRecoveryFailure} from "../game-interruption/recovery-state.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {
+  requireUid,
+  ROOM_CODE_ALPHABET,
+  ROOM_CODE_LENGTH,
+} from "../common/request-checks.js";
 
 type ControllerMapping = {roomCode?: string; roomInstanceId?: string; allocationGeneration?: number};
 type CreationSlot = {operationId?: string; status?: string; roomInstanceId?: string; allocationGeneration?: number};
@@ -87,14 +93,12 @@ async function abandonReservation(code: string, reservation: RoomReservation, ui
   });
   await reconcileTerminal(code, target);
 }
-const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function newCode(): string {
-  return Array.from({length: 5}, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
+  return Array.from({length: ROOM_CODE_LENGTH}, () => ROOM_CODE_ALPHABET[randomInt(ROOM_CODE_ALPHABET.length)]).join("");
 }
 
-export const createRealtimeRoom = onCall({region: "asia-northeast3"}, async (request) => traceRoomAction("createRealtimeRoom", async (timing) => {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+export const createRealtimeRoom = onCall({region: FUNCTIONS_REGION}, async (request) => traceRoomAction("createRealtimeRoom", async (timing) => {
+  const uid = requireUid(request.auth?.uid);
   await assertPlatformMaintenanceInactive();
   if (request.data?.presenceProtocol !== 2) {
     throw new HttpsError("failed-precondition", "앱 업데이트가 필요합니다.", {reason: "upgradeRequired"});

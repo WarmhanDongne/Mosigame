@@ -7,8 +7,9 @@ import {
   RussianRoulettePhase,
   RussianRoulettePlayer,
 } from "./types.js";
+import {SECOND_MS} from "../common/time.js";
 
-export const RUSSIAN_ROULETTE_TURN_MS = 30000;
+export const RUSSIAN_ROULETTE_TURN_MS = 30 * SECOND_MS;
 export const RUSSIAN_ROULETTE_MIN_PLAYERS = 2;
 export const RUSSIAN_ROULETTE_MAX_PLAYERS = 8;
 
@@ -16,7 +17,7 @@ export const RUSSIAN_ROULETTE_MAX_PLAYERS = 8;
  * 시간 초과 요청을 마감 직전에도 받아 주는 여유입니다. 태블릿의 서버 시각 보정은
  * 수백 ms 어긋날 수 있어, 마감 직전에 도착한 요청을 거절하면 턴이 멈춥니다.
  */
-export const RUSSIAN_ROULETTE_TIMEOUT_GRACE_MS = 1000;
+export const RUSSIAN_ROULETTE_TIMEOUT_GRACE_MS = 1 * SECOND_MS;
 
 /**
  * 첫 턴 시작 연출(총 등장 → 프로필 점등 → 붉은 조준선) 길이입니다.
@@ -35,7 +36,7 @@ export function russianRouletteIntroMs(alive: number): number {
  * [completeRussianRouletteIntro]가 마감을 "지금 + 30초"로 당깁니다. 태블릿이
  * 알리지 못한 경우에만 이 여유까지 포함한 마감이 그대로 쓰입니다.
  */
-export const RUSSIAN_ROULETTE_INTRO_SLACK_MS = 10000;
+export const RUSSIAN_ROULETTE_INTRO_SLACK_MS = 10 * SECOND_MS;
 
 /** 첫 턴 마감까지의 시간입니다(시작 연출 + 준비 여유 + 선택 시간). */
 export function russianRouletteFirstTurnMs(alive: number): number {

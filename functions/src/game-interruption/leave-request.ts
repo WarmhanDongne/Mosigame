@@ -1,6 +1,6 @@
 /* eslint-disable require-jsdoc, valid-jsdoc, max-len */
 import {getDatabase} from "firebase-admin/database";
-import {CallableRequest, HttpsError} from "firebase-functions/v2/https";
+import {CallableRequest} from "firebase-functions/v2/https";
 import {leaveRoomMembership, parseSessionId} from "../room/session-contract.js";
 import {runPrimedTransaction} from "../room/room-transaction.js";
 import {RecoveryRoom} from "./recovery-state.js";
@@ -8,14 +8,13 @@ import {excludeRecoveryPlayer} from "./game-adapters.js";
 import {finalizeGameMutation} from "./game-mutation.js";
 import {transactionRandomSeed, withTransactionRandom} from "../common/transaction-random.js";
 import {isRoomShowingResult, returnFinishedRoomIfInsufficient} from "../room/finished-room-return.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
 
 /** Self leave is scoped to membership, independent of screen or transport readiness. */
 export async function leaveSessionRequest(request: CallableRequest<Record<string, unknown>>): Promise<Record<string, unknown>> {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+  const uid = requireUid(request.auth?.uid);
   const data = request.data;
-  const code = typeof data.roomCode === "string" ? data.roomCode.trim().toUpperCase() : "";
-  if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(code)) throw new HttpsError("invalid-argument", "올바른 방 코드가 아닙니다.");
+  const code = parseRoomCode(data.roomCode);
   const roomInstanceId = parseSessionId(data.roomInstanceId, "방 세션");
   const membershipId = parseSessionId(data.membershipId, "참가 세션");
   const operationId = parseSessionId(data.operationId, "작업 ID");

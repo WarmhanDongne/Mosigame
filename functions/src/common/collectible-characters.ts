@@ -1,5 +1,10 @@
 import {DocumentData} from "firebase-admin/firestore";
 
+// 누구나 처음부터 프로필로 고를 수 있는 캐릭터입니다.
+export const BASIC_CHARACTER_IDS = new Set([
+  "cat", "bear", "bee", "kindbear", "hedgehog", "elephant", "shark", "owl",
+]);
+
 // 도전과제로 풀거나 상점에서 산 사람만 쓸 수 있는 캐릭터입니다. 보유 목록은
 // `users/{uid}`의 `unlockedCharacters`·`ownedCharacters`이며 서버만 씁니다.
 export const COLLECTIBLE_CHARACTER_IDS = new Set([

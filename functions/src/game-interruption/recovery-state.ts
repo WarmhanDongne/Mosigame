@@ -2,6 +2,11 @@
 import {HttpsError} from "firebase-functions/v2/https";
 import {assertRoomTarget, SessionRoom} from "../room/session-contract.js";
 import {turnLimitMs} from "./turn-limits.js";
+import {GAME_INTERRUPTION_VOTE_MS, PLAYER_HEARTBEAT_STALE_MS} from "./state.js";
+import {SECOND_MS} from "../common/time.js";
+
+/** "조금 더 기다리기"를 누르면 늘어나는 시간입니다. */
+const RECOVERY_EXTENSION_MS = 30 * SECOND_MS;
 
 export interface GameContext {
   gameInstanceId: string;
@@ -178,7 +183,7 @@ export function registerRecoveryFailure(
     recovery.causes[key] = {
       uid, role, reason, incidentId: `${recovery.pauseId}-${role}-${uid}-${now}`,
       startedAt: now, extended: false, awaitingDecision: false,
-      ...(role === "player" ? {deadlineAt: now + 60000} : {}),
+      ...(role === "player" ? {deadlineAt: now + GAME_INTERRUPTION_VOTE_MS} : {}),
     };
     touch(game, now);
   }
@@ -207,7 +212,7 @@ export function reportStaleController(
       (room.controllerPresence?.connected === false || room.controllerConnected === false))) {
     return {status: "alreadyDisconnected"};
   }
-  if (now - (observedLastSeen as number) <= 20000) return {status: "notStale"};
+  if (now - (observedLastSeen as number) <= PLAYER_HEARTBEAT_STALE_MS) return {status: "notStale"};
   connection.connected = false;
   room.controllerConnected = false;
   room.controllerPresence = {connected: false, lastSeen: observedLastSeen as number};
@@ -364,7 +369,7 @@ export function extendRecoveryCause(room: RecoveryRoom, targetUid: string, incid
     return {status: "notAllowed", deadlineAt: cause.deadlineAt};
   }
   cause.extended = true;
-  cause.deadlineAt = now + 30000;
+  cause.deadlineAt = now + RECOVERY_EXTENSION_MS;
   cause.awaitingDecision = false;
   touch(room.game!, now);
   return {status: "extended", deadlineAt: cause.deadlineAt};

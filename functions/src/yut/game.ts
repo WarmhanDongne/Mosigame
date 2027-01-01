@@ -6,25 +6,26 @@ import {
   YutFate, YutGameId, YutGameState, YutMovePreview, YutPiece, YutPlayer, YutPoolEntry, YutPrivatePlayer,
   YutPublicState, YutResultName, YutRoll, YutTeam,
 } from "./types.js";
+import {SECOND_MS} from "../common/time.js";
 
 /** Time for one throw, one hidden choice round or one tablet move. */
-export const YUT_TURN_MS = 30000;
+export const YUT_TURN_MS = 30 * SECOND_MS;
 /** Board node 0 is the start corner; a piece that leaves it goes home. */
 export const YUT_START_NODE = 0;
 export const YUT_HOME = 29;
 
 /** 태블릿 연출(윷이 날아와 멈추고, 말이 걷는 시간)만큼 다음 제한 시간을 늘립니다. */
-export const YUT_REVEAL_MS = 5000;
-export const YUT_MOVE_ANIMATION_MS = 2000;
+export const YUT_REVEAL_MS = 5 * SECOND_MS;
+export const YUT_MOVE_ANIMATION_MS = 2 * SECOND_MS;
 /** 이 시간을 넘게 흔들거나 누르고 있으면 낙입니다. */
-export const YUT_FALL_MS = 3000;
+export const YUT_FALL_MS = 3 * SECOND_MS;
 /** 전략판의 특별한 칸: 멈추면 바로 나는 천국과, 처음부터 다시 나가는 지옥입니다. */
 export const YUT_HEAVEN_NODE = 13;
 export const YUT_HELL_NODE = 28;
 /** 천국·지옥에 멈춘 장면을 태블릿이 다 보여 줄 시간입니다. */
-export const YUT_FATE_ANIMATION_MS = 4000;
+export const YUT_FATE_ANIMATION_MS = 4 * SECOND_MS;
 /** 휴대폰과 서버 사이의 지연을 감안한 여유입니다. */
-const YUT_FALL_GRACE_MS = 2000;
+const YUT_FALL_GRACE_MS = 2 * SECOND_MS;
 
 /** 이만큼 말이 나면(집에 들어오면) 완주입니다. */
 export const YUT_WIN_PIECES = 2;

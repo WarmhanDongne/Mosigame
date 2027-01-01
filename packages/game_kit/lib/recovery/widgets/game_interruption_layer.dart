@@ -9,6 +9,9 @@ import 'package:game_kit/mosi_ui/mosi_text.dart';
 
 enum GameInterruptionPresentation { player, tabletController }
 
+/// 끊김 안내의 보조 글자색입니다.
+const _noticeText = Color(0xFFD9D3FF);
+
 /// 실제 복구 중단은 원인이 해소된 준비 barrier까지 기존 안내로 표시합니다.
 class GameInterruptionLayer extends StatefulWidget {
   const GameInterruptionLayer({
@@ -160,7 +163,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
             zhHans: '不会自动移除玩家或结束游戏。',
             zhHant: '不會自動移除玩家或結束遊戲。',
           ),
-          const Color(0xFFD9D3FF),
+          _noticeText,
         ),
       if (showPlayerActions && !current.canContinue)
         (
@@ -170,7 +173,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
             zhHans: '移除该玩家后，剩余人数无法继续游戏。',
             zhHant: '移除該玩家後，剩餘人數無法繼續遊戲。',
           ),
-          const Color(0xFFD9D3FF),
+          _noticeText,
         ),
       if (_failed || widget.failureMessage != null)
         (
@@ -308,10 +311,7 @@ class _GameInterruptionLayerState extends State<GameInterruptionLayer> {
                                     zhHant: '正在等待連線與畫面準備。',
                                   ),
                             maxLines: 3,
-                            style: MosiFonts.sans(
-                              size: 15,
-                              color: const Color(0xFFD9D3FF),
-                            ),
+                            style: MosiFonts.sans(size: 15, color: _noticeText),
                           ),
                           if (decisions.isNotEmpty) ...[
                             const SizedBox(height: 12),
@@ -530,7 +530,7 @@ class _CountdownRing extends StatelessWidget {
                 style: MosiFonts.sans(
                   size: 12,
                   weight: FontWeight.w700,
-                  color: const Color(0xFFD9D3FF),
+                  color: _noticeText,
                 ),
               ),
             ],

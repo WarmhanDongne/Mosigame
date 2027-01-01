@@ -167,8 +167,9 @@ TextSpan _rich(String text, TextStyle base, {Color? boldColor}) {
   );
 }
 
+const _textShade = Color(0xCC000000);
 const _textShadow = [
-  Shadow(color: Color(0xCC000000), offset: Offset(0, 2), blurRadius: 10),
+  Shadow(color: _textShade, offset: Offset(0, 2), blurRadius: 10),
 ];
 
 TextStyle _captionStyle(double size, {FontWeight weight = FontWeight.w700}) =>
@@ -522,10 +523,7 @@ class _ArrowPainter extends CustomPainter {
         (to - dir * 22 - normal * 15).dy,
       )
       ..close();
-    for (final (color, extra) in [
-      (const Color(0xCC000000), 4.0),
-      (_cream, 0.0),
-    ]) {
+    for (final (color, extra) in [(_textShade, 4.0), (_cream, 0.0)]) {
       canvas.drawLine(
         from,
         to - dir * 18,

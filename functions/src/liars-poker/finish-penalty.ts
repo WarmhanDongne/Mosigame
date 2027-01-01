@@ -17,14 +17,16 @@ import {
   assertPlayerAlive,
   assertPlayerExists,
   assertRoomExists,
-  parseCommandId,
-  parseRoomCode,
-  REGION,
   requireGame,
-  requireUid,
 } from "./common/validator.js";
 import {finishGame} from "./finish-game.js";
 import {restartRound} from "./restart-round.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {
+  parseCommandId,
+  parseRoomCode,
+  requireUid,
+} from "../common/request-checks.js";
 
 type ResolvePenaltyData = {
   roomCode?: unknown;
@@ -41,9 +43,9 @@ type PreparePenaltyData = {
 
 /** 서버가 벌칙 결과를 먼저 추첨하고 태블릿 연출 완료까지 보관합니다. */
 export const game_liars_poker_prepare_penalty = onCall<PreparePenaltyData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = requireUid(request);
+    const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
     const commandId = parseCommandId(request.data?.commandId);
     const roomRef = getDatabase().ref(`rooms/${roomCode}`);
@@ -102,9 +104,9 @@ export const game_liars_poker_prepare_penalty = onCall<PreparePenaltyData>(
 
 /** 태블릿 룰렛 연출이 끝난 뒤 서버가 보관한 결과를 게임에 반영합니다. */
 export const game_liars_poker_resolve_penalty = onCall<ResolvePenaltyData>(
-  {region: REGION},
+  {region: FUNCTIONS_REGION},
   async (request) => {
-    const uid = requireUid(request);
+    const uid = requireUid(request.auth?.uid);
     const roomCode = parseRoomCode(request.data?.roomCode);
     const commandId = parseCommandId(request.data?.commandId);
     const resolutionId = parseCommandId(request.data?.resolutionId);

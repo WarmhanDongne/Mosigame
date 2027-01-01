@@ -24,19 +24,16 @@ import {
 import {finalizeGameMutation} from "./game-mutation.js";
 import {currentPresence} from "../room/current-presence.js";
 import {traceRecoveryReport} from "./recovery-report-diagnostics.js";
+import {DATABASE_REGION, FUNCTIONS_REGION} from "../common/regions.js";
+import {parseRoomCode, requireUid} from "../common/request-checks.js";
+import {PLAYER_HEARTBEAT_STALE_MS} from "./state.js";
 
-const REGION = "asia-northeast3";
 type Data = Record<string, unknown>;
-function roomCodeOf(value: unknown): string {
-  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
-  if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(code)) throw new HttpsError("invalid-argument", "올바른 방 코드가 아닙니다.");
-  return code;
-}
 
-async function execute(uid: string | undefined, data: Data, kind: string, controllerOnly: boolean,
+async function execute(callerUid: string | undefined, data: Data, kind: string, controllerOnly: boolean,
   reduce: (room: RecoveryRoom, uid: string, now: number) => Record<string, unknown>): Promise<Record<string, unknown>> {
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
-  const code = roomCodeOf(data.roomCode);
+  const uid = requireUid(callerUid);
+  const code = parseRoomCode(data.roomCode);
   const operationId = parseSessionId(data.commandId ?? data.operationId, "작업 ID");
   const payload = Object.fromEntries(Object.entries(data).filter(([key]) =>
     !["controllerSessionId", "connectionId", "connectionSeq", "presenceProtocol"].includes(key)));
@@ -69,7 +66,7 @@ async function execute(uid: string | undefined, data: Data, kind: string, contro
   return response;
 }
 
-export const game_common_recovery_report = onCall<Data>({region: REGION}, (request) =>
+export const game_common_recovery_report = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   traceRecoveryReport(request.data, () => execute(request.auth?.uid, request.data, "report", false, (room, uid, now) => {
     if (request.data.state !== "ready" && request.data.state !== "failed") {
       throw new HttpsError("invalid-argument", "준비 결과가 필요합니다.");
@@ -78,7 +75,7 @@ export const game_common_recovery_report = onCall<Data>({region: REGION}, (reque
       role: request.data.role === "controller" ? "controller" : "player"} as RecoveryReportInput, now);
   })));
 
-export const game_common_interruption_expire = onCall<Data>({region: REGION}, (request) =>
+export const game_common_interruption_expire = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   execute(request.auth?.uid, request.data, "expire", false, (room, _uid, now) => {
     const cause = Object.values(room.game?.public.recovery?.causes ?? {})
       .find((entry) => entry.incidentId === request.data.incidentId);
@@ -87,11 +84,11 @@ export const game_common_interruption_expire = onCall<Data>({region: REGION}, (r
     return {status: cause.awaitingDecision ? "awaitingDecision" : "notExpired"};
   }));
 
-export const game_common_interruption_wait_more = onCall<Data>({region: REGION}, (request) =>
+export const game_common_interruption_wait_more = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   execute(request.auth?.uid, request.data, "waitMore", true, (room, _uid, now) =>
     extendRecoveryCause(room, request.data.playerUid as string, request.data.incidentId as string, now)));
 
-export const game_common_interruption_exclude_player = onCall<Data>({region: REGION}, (request) =>
+export const game_common_interruption_exclude_player = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   execute(request.auth?.uid, request.data, "exclude", true, (room, _uid, now) => {
     const uid = request.data.playerUid as string;
     const cause = room.game?.public.recovery?.causes?.[`player:${uid}`];
@@ -108,7 +105,7 @@ export const game_common_interruption_exclude_player = onCall<Data>({region: REG
     return {status: "excluded", finished: room.game?.public.status === "finished"};
   }));
 
-export const game_common_interruption_report_stale_player = onCall<Data>({region: REGION}, (request) =>
+export const game_common_interruption_report_stale_player = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   execute(request.auth?.uid, request.data, "stalePlayer", true, (room, _uid, now) => {
     const uid = request.data.playerUid as string;
     const player = room.players?.[uid];
@@ -118,20 +115,20 @@ export const game_common_interruption_report_stale_player = onCall<Data>({region
       return {status: "staleContext"};
     }
     if (connection.connected !== true) return {status: "alreadyDisconnected"};
-    if (now - connection.lastSeen <= 20000) return {status: "notStale"};
+    if (now - connection.lastSeen <= PLAYER_HEARTBEAT_STALE_MS) return {status: "notStale"};
     connection.connected = false;
     player.isConnected = false;
     registerRecoveryFailure(room, uid, "player", now, "disconnected", connection.lastSeen);
     return {status: "disconnected"};
   }));
 
-export const game_common_interruption_report_stale_controller = onCall<Data>({region: REGION}, (request) =>
+export const game_common_interruption_report_stale_controller = onCall<Data>({region: FUNCTIONS_REGION}, (request) =>
   execute(request.auth?.uid, request.data, "staleController", false, (room, _uid, now) =>
     reportStaleController(room, request.data.observedLastSeen, now, request.data.controllerConnectionId, request.data.controllerConnectionSeq)));
 
 /** Presence is a loss signal; connected=true never supplies readiness. */
 export const game_common_interruption_on_connection_changed = onValueWritten({
-  ref: "/rooms/{roomCode}/players/{uid}/isConnected", region: "asia-southeast1",
+  ref: "/rooms/{roomCode}/players/{uid}/isConnected", region: DATABASE_REGION,
 }, async (event) => {
   if (event.data.after.val() !== false) return;
   const now = Date.now();

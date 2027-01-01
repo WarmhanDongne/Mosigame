@@ -138,7 +138,7 @@ lib/game_assets/firebase_game_asset_source.dart
 
 ### 0단계 — 저장소 계약
 
-1. [`ENGINEERING_CONTRACT.md`](ENGINEERING_CONTRACT.md)
+1. [`AGENTS.md`](../../AGENTS.md)
 2. [`ARCHITECTURE.md`](ARCHITECTURE.md)
 3. [`PACKAGE_MIGRATION.md`](PACKAGE_MIGRATION.md)
 4. [`tool/check_package_boundaries.py`](../../tool/check_package_boundaries.py)

@@ -16,6 +16,7 @@ import 'package:project00/platform/home/newgui/common/lobby_party.dart';
 import 'package:project00/platform/home/newgui/common/lobby_welcome_strings.dart';
 import 'package:project00/platform/theme/lobby_birthday_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 생일 축하 화면을 띄웁니다. 선물은 이미 서버에 저장된 뒤라, 도중에 닫아도
 /// '내 게임'에 남아 있습니다.
@@ -27,7 +28,7 @@ Future<void> showPhoneBirthday(
   LobbyGameView? game,
 }) => Navigator.of(context, rootNavigator: true).push<void>(
   PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 420),
+    transitionDuration: LobbyMotion.rise,
     pageBuilder: (_, _, _) => PhoneBirthdayScreen(
       nickname: nickname,
       characterId: characterId,
@@ -197,7 +198,7 @@ class _PhoneBirthdayScreenState extends State<PhoneBirthdayScreen>
                     height: m.px(330),
                     child: Center(
                       child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 420),
+                        duration: LobbyMotion.rise,
                         switchInCurve: Curves.easeOutBack,
                         switchOutCurve: Curves.easeIn,
                         transitionBuilder: (child, animation) =>

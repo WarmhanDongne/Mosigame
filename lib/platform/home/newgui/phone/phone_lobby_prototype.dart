@@ -26,6 +26,7 @@ import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_modals.da
 import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_room_steps.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
+import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 휴대폰 시안의 화면 단계입니다.
 enum PhoneLobbyStep {
@@ -213,8 +214,8 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
     2: privacyPolicy,
   };
 
-  static const Duration _fadeOut = Duration(milliseconds: 250);
-  static const Duration _swap = Duration(milliseconds: 450);
+  static const Duration _fadeOut = LobbyMotion.swap;
+  static const Duration _swap = LobbyMotion.move;
 
   @override
   void initState() {

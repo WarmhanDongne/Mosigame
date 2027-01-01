@@ -87,7 +87,7 @@ class _MafiaQuizViewState extends State<MafiaQuizView> {
             child: MosiText(
               MafiaCopy.quiz,
               textAlign: TextAlign.center,
-              style: MafiaStyle.brush(54, const Color(0xFFFFEFC2)),
+              style: MafiaStyle.brush(54, MafiaColors.citizenText),
             ),
           ),
           Positioned(
@@ -109,7 +109,7 @@ class _MafiaQuizViewState extends State<MafiaQuizView> {
                     color: Color(0xFFE6D7AC),
                     boxShadow: [
                       BoxShadow(
-                        color: Color(0x80000000),
+                        color: MafiaColors.propShadow,
                         offset: Offset(0, 12),
                         blurRadius: 22,
                       ),
@@ -157,7 +157,7 @@ class _MafiaQuizViewState extends State<MafiaQuizView> {
               decoration: BoxDecoration(
                 color: const Color(0xDB140D04),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE9BE5E), width: 2),
+                border: Border.all(color: MafiaColors.brass, width: 2),
               ),
               child: Row(
                 children: [
@@ -232,7 +232,7 @@ class _MafiaQuizViewState extends State<MafiaQuizView> {
                     text,
                     style: MafiaStyle.text(
                       22,
-                      good || bad ? Colors.white : const Color(0xFFFFEFC2),
+                      good || bad ? Colors.white : MafiaColors.citizenText,
                       spacing: -.4,
                     ),
                   ),

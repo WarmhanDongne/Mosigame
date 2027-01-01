@@ -2,6 +2,8 @@
 import {FieldValue, Firestore, getFirestore} from "firebase-admin/firestore";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {parsePlayStats, PlayStats} from "./play-record.js";
+import {FUNCTIONS_REGION} from "../common/regions.js";
+import {requireUid} from "../common/request-checks.js";
 
 type Challenge = {characterId: string; goal: number; progress: (stats: PlayStats) => number};
 
@@ -46,8 +48,7 @@ export async function claimChallenge(
   return {success: true, characterId};
 }
 
-export const claimChallengeCharacter = onCall({region: "asia-northeast3"}, async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
+export const claimChallengeCharacter = onCall({region: FUNCTIONS_REGION}, async (request) => {
+  const uid = requireUid(request.auth?.uid);
   return claimChallenge(getFirestore(), uid, request.data?.challenge);
 });
