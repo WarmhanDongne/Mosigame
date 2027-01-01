@@ -17,6 +17,7 @@ import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/widgets/character_act.dart';
 import 'package:game_eleven/shared/widgets/desk_art.dart';
+import 'package:game_eleven/shared/widgets/torch_art.dart';
 import 'package:game_kit/characters/character_top_art.dart';
 
 // ============================================================
@@ -261,6 +262,32 @@ class ElevenRoomPainter extends CustomPainter {
   @override
   bool shouldRepaint(ElevenRoomPainter old) =>
       old.ended != ended || old.memos != memos;
+}
+
+/// 시작 인트로의 어둠과 손전등. 844×390 좌표이고 가장자리까지([bounds]) 덮습니다.
+class ElevenRoomIntroPainter extends CustomPainter {
+  ElevenRoomIntroPainter({required this.show, required this.bounds})
+    : super(repaint: show);
+
+  final ElevenRoomShow show;
+  final Rect bounds;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = show.introTime;
+    if (t == null) return;
+    paintElevenIntroDark(
+      canvas,
+      bounds,
+      t,
+      path: ElevenIntroMotion.roomTorch,
+      sway: 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(ElevenRoomIntroPainter old) =>
+      old.show != show || old.bounds != bounds;
 }
 
 /// 밀기의 한순간: 카드 자리와 그 뒤에서 미는 캐릭터 자세입니다.

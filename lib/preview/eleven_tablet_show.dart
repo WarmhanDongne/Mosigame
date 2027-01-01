@@ -1,8 +1,8 @@
 // ELEVEN 태블릿 원목 책상 화면과 모든 연출 Preview.
 //
 // 실제 ElevenTabletBoardView와 장면 재생기(ElevenDeskShow)를 Firebase 없이 그립니다.
-// - 장면: 카드 깔기·뽑기, 선공 공개, 판 새기기, 끙끙 밀기, 시간 초과 밀기, 부딪치기(승·패·동점),
-//   다음 라운드, 종료(승리·조기 종료·무승부), 10초 경고
+// - 장면: 시작 인트로(손전등 수색), 카드 깔기·뽑기, 선공 공개, 판 새기기, 끙끙 밀기,
+//   시간 초과 밀기, 부딪치기(승·패·동점), 다음 라운드, 종료(승리·조기 종료·무승부), 10초 경고
 // - 0.25배속·멈춤으로 자세를 확인하고, 캐릭터와 동작 줄이기를 바꿉니다.
 //
 // 실행: flutter run -t lib/preview/eleven_tablet_show.dart
@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
+import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/tablet/animations/desk_show.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
 import 'package:game_kit/core/constants/room_character.dart';
@@ -24,6 +25,7 @@ Widget buildElevenTabletShowPreview() => const MosigamePreviewApp(
 );
 
 enum _Scene {
+  intro('시작 인트로'),
   deal('카드 깔기'),
   pickA('첫 사람 뽑기'),
   reveal('둘째 뽑기 → 공개'),
@@ -53,7 +55,7 @@ class _TabletShowPreview extends StatefulWidget {
 class _TabletShowPreviewState extends State<_TabletShowPreview>
     with SingleTickerProviderStateMixin {
   late ElevenDeskShow _show = ElevenDeskShow();
-  late final Ticker _ticker = createTicker(_tick)..start();
+  late final Ticker _ticker;
   Duration _last = Duration.zero;
   _Scene _scene = _Scene.push;
   late ElevenGameState _game;
@@ -64,6 +66,8 @@ class _TabletShowPreviewState extends State<_TabletShowPreview>
   @override
   void initState() {
     super.initState();
+    // 선언부에서 만들면 처음 쓰일 때까지 만들어지지 않아 시간이 흐르지 않는다.
+    _ticker = createTicker(_tick)..start();
     _play(_scene);
   }
 
@@ -137,7 +141,7 @@ class _TabletShowPreviewState extends State<_TabletShowPreview>
       winner: 'a',
     );
     return switch (scene) {
-      _Scene.deal => (null, _sample('drawPick')),
+      _Scene.intro || _Scene.deal => (null, _sample('drawPick')),
       _Scene.pickA => (
         _sample('drawPick'),
         _sample('drawPick', picks: {'a': 7}),
@@ -184,6 +188,8 @@ class _TabletShowPreviewState extends State<_TabletShowPreview>
     _show = ElevenDeskShow();
     if (before != null) _show.sync(before, animate: false);
     _show.sync(after, animate: !_still);
+    // 새 판은 인트로부터 시작하므로, 카드 깔기만 볼 때는 인트로를 흘려보낸다.
+    if (scene == _Scene.deal) _show.advance(ElevenIntroMotion.length);
     setState(() {
       _scene = scene;
       _game = after;
@@ -259,7 +265,7 @@ class _TabletShowPreviewState extends State<_TabletShowPreview>
               onPick: (_) => _play(_Scene.pickA),
               onRules: () {},
               onSettings: () {},
-              onRestart: () => _play(_Scene.deal),
+              onRestart: () => _play(_Scene.intro),
               onHome: () {},
             ),
           ),

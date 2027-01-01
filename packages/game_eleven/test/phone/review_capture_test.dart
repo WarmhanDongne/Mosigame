@@ -142,6 +142,26 @@ void main() {
     }
   }
 
+  // 시작 인트로의 한순간들입니다. 태블릿과 같은 시각입니다.
+  for (final (size, tag) in const [
+    (Size(844, 390), ''),
+    (Size(667, 375), '-small'),
+  ]) {
+    for (final at in [.2, .6, 1.2, 1.5, 2.15, 2.75, 3.3, 3.6, 4.2]) {
+      testWidgets('intro$tag $at review', (tester) async {
+        await capture(
+          tester,
+          phoneCases.firstWhere((item) => item.id == 'G1'),
+          'intro$tag-${(at * 100).round().toString().padLeft(3, '0')}',
+          size: size,
+          show: ElevenRoomShow()
+            ..startIntro()
+            ..advance(at),
+        );
+      }, skip: !elevenReviewEnabled);
+    }
+  }
+
   // 끙끙 밀기·시간 초과 밀기·내려오기의 한순간들입니다.
   final p02 = phoneCases.firstWhere((item) => item.id == 'P02');
   for (final at in [.05, .3, .55, .75, 1.0, 1.35, 1.6, 1.7]) {

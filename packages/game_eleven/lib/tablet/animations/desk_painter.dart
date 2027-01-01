@@ -19,6 +19,7 @@ import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 import 'package:game_eleven/shared/widgets/character_act.dart';
 import 'package:game_eleven/shared/widgets/desk_art.dart';
+import 'package:game_eleven/shared/widgets/torch_art.dart';
 import 'package:game_eleven/tablet/animations/desk_show.dart';
 
 // ============================================================
@@ -207,6 +208,8 @@ class _Moment {
     final from = item.before.light, to = item.after.light;
     const none = ElevenDeskLight.none;
     switch (item.kind) {
+      case ElevenDeskBeatKind.intro:
+        return const _Light(none, none, 1);
       case ElevenDeskBeatKind.deal:
         return _Light(none, to, seg(.15, 1));
       case ElevenDeskBeatKind.pick:
@@ -249,6 +252,21 @@ class _Moment {
             ? _Light(from, none, seg(0, ElevenDeskMotion.endHold))
             : _Light(none, to, seg(at, at + ElevenDeskMotion.turnWave));
     }
+  }
+
+  /// 인트로에서 불이 켜지는 순간 화면이 잠깐 흔들리는 만큼입니다.
+  Offset get shake {
+    if (kind != ElevenDeskBeatKind.intro || t < ElevenIntroMotion.lightsOn) {
+      return Offset.zero;
+    }
+    final left =
+        1 -
+        seg(
+          ElevenIntroMotion.lightsOn,
+          ElevenIntroMotion.lightsOn + ElevenIntroMotion.shake,
+        );
+    return Offset(math.sin(t * 71), math.cos(t * 83)) *
+        (ElevenDeskLayout.introShake * left);
   }
 
   /// 큰 칸이 놓인 라운드(옮겨 가는 중이면 소수).
@@ -326,10 +344,14 @@ class ElevenDeskBoardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bounds = bleed.inflateRect(Offset.zero & ElevenDeskLayout.size);
+    final screen = bleed.inflateRect(Offset.zero & ElevenDeskLayout.size);
+    final shake = show.state == null ? Offset.zero : _Moment(show).shake;
     canvas
       ..save()
-      ..clipRect(bounds);
+      ..clipRect(screen)
+      ..translate(shake.dx, shake.dy);
+    // 흔들려도 가장자리가 비지 않도록 조금 넓게 칠한다.
+    final bounds = screen.inflate(ElevenDeskLayout.introShake);
     _plank(canvas, bounds, wood.brown, ElevenDeskColors.brown);
     if (show.state != null) {
       final now = _Moment(show);
@@ -548,7 +570,8 @@ class ElevenDeskBoardPainter extends CustomPainter {
         ? now.seg(0, ElevenDeskMotion.revealWave)
         : 0.0;
     if (sweep >= 1) return;
-    for (var slot = 0; slot < elevenDrawSlotCount; slot++) {
+    // 인트로 동안에는 가운데 더미로 쌓여 있다가 펼쳐진다. 펼쳐지는 동안에는 왼쪽 카드가 더미 위에 있다.
+    for (var slot = elevenDrawSlotCount - 1; slot >= 0; slot--) {
       if (state.picks.contains(slot)) continue;
       if (now.kind == ElevenDeskBeatKind.pick &&
           now.beat!.after.picks.contains(slot)) {
@@ -557,18 +580,25 @@ class ElevenDeskBoardPainter extends CustomPainter {
       final home = elevenDeckCenter(slot);
       final (shift, fade) = _swept(home.dx, sweep, _spread);
       if (fade <= 0) continue;
-      final drop = now.kind == ElevenDeskBeatKind.deal
-          ? ElevenEase.outCubic(now.seg(slot * .045, slot * .045 + .45))
-          : 1.0;
-      final center = home + Offset(shift, 0);
+      final out = (slot - elevenDrawSlotCount ~/ 2).abs();
+      final spread = switch (now.kind) {
+        ElevenDeskBeatKind.intro => 0.0,
+        ElevenDeskBeatKind.deal => ElevenEase.smooth(
+          now.seg(.1 + out * .03, .65 + out * .05),
+        ),
+        _ => 1.0,
+      };
+      final center =
+          Offset.lerp(ElevenDeskLayout.center, home, spread)! +
+          Offset(shift, 0);
       ElevenTileArt.paint(
         canvas,
         center: center,
-        size: ElevenDeskLayout.deckTile * (1 + (1 - drop) * .5),
+        size: ElevenDeskLayout.deckTile,
         side: _side(center),
         rotation: shift * .0022,
-        lift: 1 - drop,
-        opacity: fade * drop,
+        lift: ElevenEase.hump(spread) * .5,
+        opacity: fade,
       );
     }
   }
@@ -647,13 +677,25 @@ class ElevenDeskActorPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (show.state == null) return;
+    final screen = bleed.inflateRect(Offset.zero & ElevenDeskLayout.size);
     canvas
       ..save()
-      ..clipRect(bleed.inflateRect(Offset.zero & ElevenDeskLayout.size));
+      ..clipRect(screen);
     final now = _Moment(show);
     switch (now.kind) {
-      case null || ElevenDeskBeatKind.deal:
+      case null:
         _rest(canvas, now.state!);
+      case ElevenDeskBeatKind.intro:
+        _intro(canvas, now, screen);
+      case ElevenDeskBeatKind.deal:
+        for (var seat = 0; seat < 2; seat++) {
+          _home(
+            canvas,
+            seat,
+            ring: now.state!.light.lights(seat),
+            ringProgress: now.seg(.4, ElevenDeskMotion.deal),
+          );
+        }
       case ElevenDeskBeatKind.pick:
         _pick(canvas, now);
       case ElevenDeskBeatKind.reveal:
@@ -801,6 +843,94 @@ class ElevenDeskActorPainter extends CustomPainter {
         turnFrom: 0,
         turnTo: 0,
       ),
+    );
+  }
+
+  // ---- 게임 시작 인트로 ----
+  /// 손전등 수색: 살금살금 걷던 둘이 차례로 들키고, 가운데에서 ELEVEN을 찾으면 불이 켜진다.
+  void _intro(Canvas canvas, _Moment now, Rect screen) {
+    final shake = now.shake;
+    canvas
+      ..save()
+      ..translate(shake.dx, shake.dy);
+    if (now.t > ElevenIntroMotion.titleFrom) {
+      const on = ElevenIntroMotion.lightsOn;
+      for (var seat = 0; seat < 2; seat++) {
+        ElevenStampArt.paintTitle(
+          canvas,
+          text: ElevenScreenCopy.introTitle,
+          center: _seat(seat, ElevenDeskLayout.introTitle),
+          size:
+              ElevenDeskLayout.introTitleSize *
+              (1 + .07 * ElevenEase.hump(now.seg(on, on + .3))),
+          color: ElevenIntroColors.title,
+          rotation: _turn(seat),
+          opacity:
+              1 -
+              now.seg(
+                ElevenIntroMotion.titleOutFrom,
+                ElevenIntroMotion.titleOutTo,
+              ),
+        );
+      }
+    }
+    for (var seat = 0; seat < 2; seat++) {
+      _character(canvas, seat, _sneaking(seat, now));
+    }
+    canvas.restore();
+    paintElevenIntroDark(
+      canvas,
+      screen,
+      now.t,
+      path: ElevenIntroMotion.deskTorch,
+      sway: 7 - 4 * now.seg(1, 1.2),
+    );
+  }
+
+  /// 어둠 속을 걷다가, 들키면 펄쩍 뛰고 얼었다가, 제자리로 달려갑니다.
+  ElevenCharacterPose _sneaking(int seat, _Moment now) {
+    final t = now.t;
+    final caught = ElevenIntroMotion.caught[seat];
+    final free = caught + ElevenIntroMotion.freeze;
+    final cheer = ElevenIntroMotion.lightsOn + .02 + seat * .05;
+    final walking = t < caught;
+    final frozen = t >= caught && t < free;
+    final back = ElevenEase.smooth(
+      now.seg(free, free + ElevenIntroMotion.runHome),
+    );
+    final running = back > 0 && back < 1;
+    final away =
+        ElevenEase.mix(
+          ElevenDeskLayout.introSneakFrom,
+          ElevenDeskLayout.introCaughtAt,
+          now.seg(0, caught),
+        ) *
+        (1 - back);
+    final step = walking
+        ? 5 * math.sin(t * 11).abs()
+        : running
+        ? 9 * math.sin((t - free) * 16).abs()
+        : 0.0;
+    return ElevenCharacterPose(
+      foot: _seat(seat, _homeFoot - Offset(away, 0)),
+      height: ElevenDeskLayout.characterHeight,
+      up: _up(seat, 0),
+      hop:
+          step +
+          30 * ElevenEase.hump(now.seg(caught + .02, caught + .32)) +
+          (seat == 0 ? 21 : 14) * ElevenEase.hump(now.seg(cheer, cheer + .42)),
+      squash:
+          .14 * ElevenEase.hump(now.seg(caught + .32, caught + .52)) +
+          .1 * ElevenEase.hump(now.seg(cheer + .42, cheer + .62)),
+      lean: walking
+          ? .12 * math.sin(t * 11)
+          : running
+          ? -.16
+          : 0,
+      blink: frozen
+          ? t > caught + ElevenIntroMotion.gulpFrom &&
+                t < caught + ElevenIntroMotion.gulpTo
+          : null,
     );
   }
 

@@ -120,7 +120,13 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
                 ),
               ),
             ),
-            _screenMenu(_designScale(constraints)),
+            // 시작 인트로에서는 불이 켜질 때 버튼이 나타난다.
+            ListenableBuilder(
+              listenable: _show.board,
+              builder: (context, menu) =>
+                  _show.dark ? const SizedBox.shrink() : menu!,
+              child: _screenMenu(_designScale(constraints)),
+            ),
           ],
         );
       },
@@ -167,6 +173,7 @@ class _ElevenTabletBoardViewState extends State<ElevenTabletBoardView> {
             ),
           ),
           if (state.mode == ElevenDeskMode.draw &&
+              show.beat?.kind != ElevenDeskBeatKind.intro &&
               show.beat?.kind != ElevenDeskBeatKind.toBoard) ...[
             for (final seat in [1, 0]) ?_drawTicket(show, state, seat),
             ..._drawSlots(show, state),

@@ -118,6 +118,26 @@ void main() {
     }, skip: !elevenReviewEnabled);
   }
 
+  // 시작 인트로(시안 A0)와 이어지는 카드 펼치기입니다.
+  testWidgets('연출 intro', (tester) async {
+    final game = deskGame(phase: 'drawPick', picker: 'a');
+    final show = ElevenDeskShow()..sync(game, animate: true);
+    addTearDown(show.dispose);
+    await pumpDesk(tester, game, show: show);
+    var now = 0.0;
+    for (final at in const [
+      .1, .2, .6, 1.2, 1.5, 2.15, 2.75, 3.3, 3.6, 4.2, 4.6, 4.9, 5.39, //
+    ]) {
+      show.advance(at - now);
+      now = at;
+      await tester.pump();
+      await shoot(
+        tester,
+        'm_intro_${(at * 100).round().toString().padLeft(4, '0')}',
+      );
+    }
+  }, skip: !elevenReviewEnabled);
+
   final motions = <String, (ElevenGameState, ElevenGameState, List<double>)>{
     'pick': (
       deskGame(phase: 'drawPick', picker: 'a'),

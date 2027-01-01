@@ -309,7 +309,7 @@ abstract final class ElevenEase {
 
 /// 태블릿 장면별 길이(초)와 안쪽 시점입니다.
 abstract final class ElevenDeskMotion {
-  /// 엎은 카드 11장이 깔린다.
+  /// 가운데 더미에서 엎은 카드 11장이 양옆으로 펼쳐진다.
   static const deal = 1.0;
 
   /// 뽑기: 캐릭터가 뛰어가 카드를 낚아채 자기 땅으로 가져온다. 뒤이어 차례가 넘어간다.
@@ -372,6 +372,106 @@ abstract final class ElevenDeskMotion {
   static Duration time(double seconds) => Duration(
     microseconds: (seconds * Duration.microsecondsPerSecond).round(),
   );
+}
+
+/// 손전등 빛이 지나는 한 지점입니다.
+@immutable
+class ElevenTorchKey {
+  const ElevenTorchKey(this.at, this.center, this.radius);
+
+  final double at;
+  final Offset center;
+  final double radius;
+}
+
+/// 게임 시작 인트로 '손전등 수색'(시안 A0)입니다. 태블릿과 휴대폰이 같은 시각표를 쓴다.
+abstract final class ElevenIntroMotion {
+  static const length = 4.4;
+
+  /// 불이 꺼지고, 손전등이 켜졌다가 한 번 깜박인다.
+  static const lightsOut = 0.2;
+  static const torchOn = 0.3;
+  static const flickerFrom = 0.36;
+  static const flickerTo = 0.41;
+
+  /// 좌석별로 손전등에 들키는 때, 얼어 있는 시간, 제자리로 달려가는 시간.
+  static const caught = [1.15, 2.05];
+  static const freeze = 0.62;
+  static const runHome = 0.6;
+
+  /// 얼어 있는 동안 눈을 한 번 깜박인다(들킨 뒤).
+  static const gulpFrom = 0.42;
+  static const gulpTo = 0.5;
+
+  /// ELEVEN 글자가 보이기 시작하는 때와 사라지는 구간.
+  static const titleFrom = 2.5;
+  static const titleOutFrom = 4.05;
+  static const titleOutTo = 4.35;
+
+  /// 켜지기 직전 한 번 깜박이고 불이 켜진다.
+  static const flashFrom = 3.38;
+  static const flashTo = 3.44;
+  static const lightsOn = 3.5;
+  static const glowOut = 0.2;
+  static const shake = 0.3;
+
+  /// 태블릿(1194×834): 왼쪽 → 아래 사람 → 위 사람 → 가운데에서 커진다.
+  static const deskTorch = [
+    ElevenTorchKey(torchOn, Offset(103, 664), 125),
+    ElevenTorchKey(.72, Offset(232, 452), 125),
+    ElevenTorchKey(1.15, Offset(397, 717), 142),
+    ElevenTorchKey(1.62, Offset(403, 714), 142),
+    ElevenTorchKey(2.05, Offset(797, 120), 142),
+    ElevenTorchKey(2.52, Offset(791, 123), 142),
+    ElevenTorchKey(2.95, Offset(597, 417), 142),
+    ElevenTorchKey(3.4, Offset(597, 417), 309),
+  ];
+
+  /// 휴대폰(844×390): 종이를 훑다가 안내 전체를 비춘다.
+  static const roomTorch = [
+    ElevenTorchKey(torchOn, Offset(60, 330), 70),
+    ElevenTorchKey(.62, Offset(190, 160), 78),
+    ElevenTorchKey(1.35, Offset(650, 150), 78),
+    ElevenTorchKey(1.8, Offset(422, 152), 277),
+    ElevenTorchKey(2.95, Offset(422, 152), 277),
+    ElevenTorchKey(3.4, Offset(422, 165), 341),
+  ];
+
+  /// 방 불이 켜져 있는지(켜지기 직전의 깜박임 포함).
+  static bool lit(double t) => t >= lightsOn || (t > flashFrom && t < flashTo);
+
+  /// 화면을 덮는 어둠의 진하기(0이면 그리지 않는다).
+  static double darkness(double t) {
+    if (t >= lightsOn) {
+      return ElevenIntroColors.afterglow *
+          (1 - ElevenEase.seg(t, lightsOn, lightsOn + glowOut));
+    }
+    if (lit(t)) return ElevenIntroColors.flickerShade;
+    return ElevenIntroColors.darkness * ElevenEase.seg(t, 0, lightsOut);
+  }
+
+  /// 손전등 빛의 자리와 크기. 꺼져 있으면 null이다.
+  static (Offset, double)? torch(List<ElevenTorchKey> path, double t) {
+    if (t < torchOn || lit(t) || (t > flickerFrom && t < flickerTo)) {
+      return null;
+    }
+    var from = path.first;
+    for (final to in path.skip(1)) {
+      if (t < to.at) {
+        final k = ElevenEase.smooth(ElevenEase.seg(t, from.at, to.at));
+        return (
+          Offset.lerp(from.center, to.center, k)!,
+          ElevenEase.mix(from.radius, to.radius, k),
+        );
+      }
+      from = to;
+    }
+    return (from.center, from.radius);
+  }
+
+  /// 손에 든 빛이 흔들리는 만큼([reach]는 가장 멀리 벗어나는 거리).
+  static Offset sway(double t, double reach) =>
+      Offset(math.sin(t * 9), math.cos(t * 7)) * reach;
 }
 
 /// 휴대폰 장면 길이(초)입니다.

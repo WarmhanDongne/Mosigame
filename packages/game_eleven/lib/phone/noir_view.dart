@@ -23,6 +23,7 @@ import 'package:game_eleven/phone/widgets/sort_menu.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
 import 'package:game_eleven/phone/widgets/turn_timer_chip.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
+import 'package:game_eleven/shared/models/timing.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_text.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
@@ -171,6 +172,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
     final animate =
         !_still && old != null && old.screen != ElevenPhoneScreen.connecting;
     CharacterTopArt.instance.preload([_characterId], turn: true);
+    _introduce(old);
     if (_ended(screen)) {
       _show.startEnd(animate: animate);
       return;
@@ -198,6 +200,24 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
     } else if (animate && !_choosing(old.screen)) {
       _announce = true;
       _tellTurn();
+    }
+  }
+
+  /// 막 시작한 판이면 태블릿과 같은 시각표의 인트로를 틉니다. 이미 뽑은 판에 다시 들어왔거나
+  /// 인트로가 도는 사이 뽑기가 진행되면 틀지 않습니다.
+  void _introduce(ElevenPhoneNoirView? old) {
+    final untouched =
+        _pub.phase == 'drawPick' && (_pub.draw?.picks.isEmpty ?? true);
+    if (!untouched) {
+      _show.endIntro();
+      return;
+    }
+    final opened =
+        old != null &&
+        (old.screen == ElevenPhoneScreen.connecting ||
+            old.game.public.startedAt != _pub.startedAt);
+    if (opened && !_still && ElevenTiming.justStarted(_pub.startedAt)) {
+      _show.startIntro();
     }
   }
 
@@ -319,6 +339,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
   }
 
   (String, String) get _status {
+    if (_show.introducing) return (ElevenScreenCopy.watchTablet, '');
     final round = _pub.round;
     String ask(String message) => _waiting
         ? ''
@@ -375,6 +396,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
   /// 코르크판 종이에 쓸 말. 내가 고르는 동안과 미는 동안은 없습니다.
   String? get _note {
     if (_busy) return null;
+    if (_show.introducing) return ElevenScreenCopy.watchTablet;
     return switch (widget.screen) {
       ElevenPhoneScreen.p01DrawWait ||
       ElevenPhoneScreen.g1DrawMyTurn => ElevenScreenCopy.drawOnTablet,
@@ -398,7 +420,7 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
 
   /// 위쪽 안내 칸이 빨간색인지: 지금 내가 할 일이 있거나 내 타일을 내는 동안.
   bool get _hot => switch (widget.screen) {
-    ElevenPhoneScreen.g1DrawMyTurn => true,
+    ElevenPhoneScreen.g1DrawMyTurn => !_show.introducing,
     _ => (_choosing(widget.screen) && !_waiting) || _show.pushing,
   };
 
@@ -427,7 +449,11 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
                     clipBehavior: Clip.none,
                     children: ended
                         ? [_verdict()]
-                        : _playing(note, _shift(constraints.biggest)),
+                        : _playing(
+                            note,
+                            _shift(constraints.biggest),
+                            ElevenRoomFrame(constraints.biggest).visible,
+                          ),
                   ),
                 ),
               ),
@@ -461,7 +487,8 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
     );
   }
 
-  List<Widget> _playing(String? note, (double, double) shift) {
+  /// [visible]은 844×390 좌표로 나타낸 화면 전체입니다.
+  List<Widget> _playing(String? note, (double, double) shift, Rect visible) {
     final screen = widget.screen;
     final chosen = _chosen;
     final canSort = switch (screen) {
@@ -513,6 +540,15 @@ class _ElevenPhoneNoirViewState extends State<ElevenPhoneNoirView>
           ),
         ),
       ),
+      if (_show.introducing)
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              key: const ValueKey('eleven-room-intro'),
+              painter: ElevenRoomIntroPainter(show: _show, bounds: visible),
+            ),
+          ),
+        ),
       _topBar(),
       if (canSort) _sortMenu(shift.$1),
       if (_canSend && chosen != null) _submitButton(chosen, shift.$2),

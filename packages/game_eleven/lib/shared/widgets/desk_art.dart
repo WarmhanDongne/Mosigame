@@ -309,19 +309,81 @@ abstract final class ElevenStampArt {
             ),
       maxWidth: w * .8,
     );
-    // 덜 묻은 자국. 글자마다 같은 자리에 찍히도록 고정된 난수를 씁니다.
-    final random = math.Random(text.hashCode);
+    _patchy(canvas, size, text.hashCode);
+    canvas
+      ..restore()
+      ..restore();
+  }
+
+  /// 덜 묻은 자국. 글자마다 같은 자리에 찍히도록 고정된 난수를 씁니다.
+  static void _patchy(Canvas canvas, Size size, int seed) {
+    final random = math.Random(seed);
     final gap = Paint()..blendMode = BlendMode.dstOut;
     for (var i = 0; i < 34; i++) {
       gap.color = ElevenDeskColors.shadow.withValues(
         alpha: .45 + random.nextDouble() * .5,
       );
       canvas.drawCircle(
-        Offset((random.nextDouble() - .5) * w, (random.nextDouble() - .5) * h),
-        h * (.006 + random.nextDouble() * .014),
+        Offset(
+          (random.nextDouble() - .5) * size.width,
+          (random.nextDouble() - .5) * size.height,
+        ),
+        size.height * (.006 + random.nextDouble() * .014),
         gap,
       );
     }
+  }
+
+  /// 나무에 찍힌 큰 제목. 곧은 두 겹 테두리 안을 글자가 꽉 채웁니다.
+  static void paintTitle(
+    Canvas canvas, {
+    required String text,
+    required Offset center,
+    required Size size,
+    required Color color,
+    double rotation = 0,
+    double opacity = 1,
+  }) {
+    if (opacity <= 0) return;
+    final h = size.height;
+    final box = Rect.fromCenter(
+      center: Offset.zero,
+      width: size.width,
+      height: h,
+    );
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = color;
+    void frame(double inset, double radius, double width) => canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        box.deflate(h * inset),
+        Radius.circular(h * radius),
+      ),
+      stroke..strokeWidth = h * width,
+    );
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..rotate(rotation)
+      ..saveLayer(
+        box.inflate(h * .05),
+        Paint()..color = color.withValues(alpha: opacity),
+      );
+    frame(.045, .1, .05);
+    frame(.105, .065, .015);
+    ElevenInk.text(
+      canvas,
+      text,
+      Offset(h * .03, h * .08),
+      ElevenNoirText.number(
+        h * .675,
+        color: color,
+        letterSpacing: h * .065,
+        height: 1,
+      ),
+      maxWidth: size.width * .86,
+    );
+    _patchy(canvas, size, text.hashCode);
     canvas
       ..restore()
       ..restore();

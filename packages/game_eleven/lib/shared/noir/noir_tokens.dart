@@ -349,6 +349,22 @@ abstract final class ElevenDeskColors {
   ];
 }
 
+/// 게임 시작 인트로(손전등 수색)의 어둠·손전등 빛·제목 색과 진하기입니다. 두 기기가 같은 값을 씁니다.
+abstract final class ElevenIntroColors {
+  static const dark = Color(0xFF0B0705);
+  static const beam = Color(0xFFFFDB94);
+  static const title = Color(0xFFF7EAD0);
+
+  /// 어둠, 켜지기 직전 깜박일 때, 켜진 직후에 남은 어둠.
+  static const darkness = .93;
+  static const flickerShade = .25;
+  static const afterglow = .3;
+
+  /// 손전등 빛의 안쪽과 가장자리 띠.
+  static const beamCore = .07;
+  static const beamRim = .16;
+}
+
 /// 휴대폰 '탐정의 방' 색입니다.
 abstract final class ElevenRoomColors {
   static const wall = Color(0xFF3B2C26);
@@ -444,6 +460,13 @@ abstract final class ElevenDeskLayout {
   static const seatRing = Offset(597, 755);
   static const seatRingRadius = 65.0;
   static const characterHeight = 117.0;
+
+  /// 게임 시작 인트로: 나무 위 ELEVEN 글자와, 캐릭터가 숨어 걷기 시작하는 곳·들키는 곳(가운데에서 떨어진 거리).
+  static const introTitle = Offset(597, 564);
+  static const introTitleSize = Size(453, 129);
+  static const introSneakFrom = 376.0;
+  static const introCaughtAt = 200.0;
+  static const introShake = 2.7;
 
   /// 종이 표: 오른쪽 아래.
   static const ticketRight = 1170.0;

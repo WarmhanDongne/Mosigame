@@ -24,12 +24,15 @@ enum ElevenTabletSoundCue {
 ///
 /// [previous]가 null이면 처음 받은 상태입니다. 처음 받은 상태는 보통 이미
 /// 진행 중인 판(재접속 등)이라 소리를 내지 않고, 막 시작한 첫 뽑기만 인트로를 냅니다.
+/// 시작한 지 오래된 판의 첫 뽑기에 다시 들어오면 [justStarted]가 false입니다.
 List<ElevenTabletSoundCue> resolveElevenTabletSoundCues({
   required ElevenPublicSnapshot? previous,
   required ElevenPublicSnapshot next,
   required ElevenTabletStage stage,
+  bool justStarted = true,
 }) {
   final freshStart =
+      justStarted &&
       stage == ElevenTabletStage.firstDrawPick &&
       (next.draw?.picks.isEmpty ?? true);
   if (previous == null || previous.startedAt != next.startedAt) {

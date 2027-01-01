@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/phone/animations/room_painter.dart';
 import 'package:game_eleven/phone/animations/room_show.dart';
 import 'package:game_eleven/phone/noir_view.dart';
+import 'package:game_eleven/phone/providers/game_stage.dart';
 import 'package:game_eleven/phone/providers/hand_order.dart';
 import 'package:game_eleven/phone/widgets/cork_note.dart';
 import 'package:game_eleven/phone/widgets/tile_rack.dart';
 import 'package:game_eleven/phone/widgets/turn_timer_chip.dart';
+import 'package:game_eleven/shared/models/game_state.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
 
@@ -368,6 +371,98 @@ void main() {
     await tester.pump(const Duration(seconds: 9));
     expect(actorOf(tester).actor, ElevenRoomActor.here);
     expect(submit, findsOneWidget);
+  });
+
+  group('시작 인트로', () {
+    final dark = find.byKey(const ValueKey('eleven-room-intro'));
+    PhoneCase draw(int startedAt, {Map<String, int> picks = const {}}) =>
+        altered(
+          caseOf('G1'),
+          public: {
+            'startedAt': startedAt,
+            'draw': {
+              'purpose': 'firstPlayer',
+              'order': ['a', 'b'],
+              'picks': picks,
+              'nextPickerUid': picks.isEmpty ? 'a' : 'b',
+            },
+          },
+        );
+    Future<void> open(WidgetTester tester, {bool still = false}) async {
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Widget view(ElevenGameState game, ElevenPhoneScreen screen) =>
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: const Size(844, 390),
+                disableAnimations: still,
+              ),
+              child: Scaffold(
+                body: ElevenPhoneNoirView(
+                  game: game,
+                  uid: 'a',
+                  screen: screen,
+                  stage: resolveElevenPhoneStage(game, uid: 'a'),
+                  selected: null,
+                  submitting: false,
+                  onSelect: (_) {},
+                  onSubmit: () {},
+                  onExit: () {},
+                  onRules: () {},
+                ),
+              ),
+            ),
+          );
+      await tester.pumpWidget(
+        view(ElevenGameState.initial(), ElevenPhoneScreen.connecting),
+      );
+      await tester.pumpWidget(view(draw(1).game, draw(1).screen));
+      await tester.pump();
+    }
+
+    final watch = find.descendant(
+      of: find.byType(ElevenCorkNote),
+      matching: find.text(ElevenScreenCopy.watchTablet),
+    );
+    final guide = find.descendant(
+      of: find.byType(ElevenCorkNote),
+      matching: find.text(ElevenScreenCopy.drawOnTablet),
+    );
+
+    testWidgets('새 판이 열리면 태블릿을 보라고 하고, 끝나면 뽑기 안내로 바뀐다', (tester) async {
+      await open(tester);
+      expect(dark, findsOneWidget);
+      expect(watch, findsOneWidget);
+      expect(guide, findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 1));
+      expect(dark, findsNothing);
+      expect(watch, findsNothing);
+      expect(guide, findsOneWidget);
+    });
+
+    testWidgets('동작 줄이기에서는 인트로 없이 뽑기 안내부터 보인다', (tester) async {
+      await open(tester, still: true);
+      expect(dark, findsNothing);
+      expect(guide, findsOneWidget);
+    });
+
+    testWidgets('다시 하기에서 틀고, 도는 사이 뽑으면 바로 접는다', (tester) async {
+      await render(tester, draw(1));
+      // 화면이 처음부터 뽑기였으면(다시 들어옴) 틀지 않는다.
+      expect(dark, findsNothing);
+      await render(tester, draw(2));
+      await tester.pump(const Duration(seconds: 1));
+      expect(dark, findsOneWidget);
+      await render(tester, draw(2, picks: {'a': 3}));
+      await tester.pump();
+      expect(dark, findsNothing);
+      expect(watch, findsNothing);
+    });
   });
 
   testWidgets('밀던 중 서버가 다른 타일을 냈으면 서버를 따른다', (tester) async {

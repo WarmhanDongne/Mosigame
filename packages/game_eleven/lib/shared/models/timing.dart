@@ -4,7 +4,19 @@
 // 사용한다. 연출 시간은 서버 deadline을 늦추지 않는다(계약 3절). 화면 연출의 시간은
 // shared/noir/noir_motion.dart의 ElevenDeskMotion·ElevenRoomMotion이 가진다.
 
+import 'package:game_kit/core/time/server_clock.dart';
+
 abstract final class ElevenTiming {
+  /// 시작한 지 이보다 오래된 판에 들어오면 막 시작한 판으로 보지 않는다(재접속).
+  static const freshStart = Duration(seconds: 15);
+
+  /// 막 시작한 판인지. 두 기기가 시작 인트로를 틀지 정할 때 쓴다. 서버 시각을 아직 모르면 막
+  /// 시작한 것으로 본다.
+  static bool justStarted(int? startedAt) =>
+      startedAt == null ||
+      !ServerClock.hasSynced ||
+      ServerClock.nowMillis() - startedAt < freshStart.inMilliseconds;
+
   /// 태블릿이 마감 뒤 `timeout_turn`을 보내기까지의 여유(계약 5절 "약 1초").
   static const controllerTimeoutGrace = Duration(seconds: 1);
 

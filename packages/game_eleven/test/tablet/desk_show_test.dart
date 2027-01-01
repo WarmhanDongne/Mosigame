@@ -20,9 +20,13 @@ void main() {
     return kinds;
   }
 
-  test('막 시작한 판만 카드를 깔고, 진행 중인 판에 들어오면 바로 그린다', () {
+  test('막 시작한 판만 인트로와 카드 깔기를 보여 주고, 진행 중인 판은 바로 그린다', () {
     show.sync(deskGame(phase: 'drawPick', picker: 'a'), animate: true);
-    expect(show.beat?.kind, ElevenDeskBeatKind.deal);
+    expect(
+      show.remaining,
+      ElevenDeskMotion.time(ElevenIntroMotion.length + ElevenDeskMotion.deal),
+    );
+    expect(drain(), [ElevenDeskBeatKind.intro, ElevenDeskBeatKind.deal]);
 
     final joined = ElevenDeskShow()
       ..sync(
@@ -33,6 +37,53 @@ void main() {
     expect(joined.playing, isFalse);
     expect(joined.state!.away, 1);
     expect(joined.state!.light, ElevenDeskLight.top);
+  });
+
+  test('인트로는 불이 켜질 때까지 어둡고, 다시 하기에서도 처음부터 튼다', () {
+    show
+      ..sync(deskGame(phase: 'drawPick', picker: 'a'), animate: true)
+      ..advance(ElevenIntroMotion.lightsOn - .01);
+    expect(show.dark, isTrue);
+    show.advance(.02);
+    expect(show.dark, isFalse);
+    expect(show.beat!.kind, ElevenDeskBeatKind.intro);
+
+    // 같은 판의 상태가 다시 와도 처음으로 돌아가지 않는다.
+    final at = show.beatTime;
+    show.sync(deskGame(phase: 'drawPick', picker: 'a'), animate: true);
+    expect(show.beatTime, at);
+
+    show
+      ..advance(10)
+      ..sync(
+        deskGame(phase: 'drawPick', picker: 'b', startedAt: 2000),
+        animate: true,
+      );
+    expect(show.dark, isTrue);
+  });
+
+  test('인트로가 도는 사이 뽑은 것이 오면 인트로를 접고 카드부터 펼친다', () {
+    show
+      ..sync(deskGame(phase: 'drawPick', picker: 'a'), animate: true)
+      ..advance(1)
+      ..sync(
+        deskGame(phase: 'drawPick', picks: {'a': 3}, picker: 'b'),
+        animate: true,
+      );
+    expect(show.beatTime, 0);
+    expect(drain(), [ElevenDeskBeatKind.deal, ElevenDeskBeatKind.pick]);
+  });
+
+  test('동작 줄이기에서는 인트로가 없고, 도중에 켜면 바로 끝난다', () {
+    show.sync(deskGame(phase: 'drawPick', picker: 'a'), animate: false);
+    expect(show.playing, isFalse);
+    final running = ElevenDeskShow()
+      ..sync(deskGame(phase: 'drawPick', picker: 'a'), animate: true)
+      ..advance(1)
+      ..finish();
+    addTearDown(running.dispose);
+    expect(running.playing, isFalse);
+    expect(running.dark, isFalse);
   });
 
   test('뽑기: 첫 사람 → 둘째 사람 → 공개. 공개 전에는 숫자가 없다', () {
@@ -218,7 +269,7 @@ void main() {
       deskGame(phase: 'drawPick', picker: 'a', startedAt: 2000),
       animate: true,
     );
-    expect(show.beat!.kind, ElevenDeskBeatKind.deal);
+    expect(show.beat!.kind, ElevenDeskBeatKind.intro);
     show.finish();
     expect(show.playing, isFalse);
   });

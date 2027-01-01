@@ -49,6 +49,7 @@ class ElevenCharacterPose {
     this.hop = 0,
     this.opacity = 1,
     this.turn = 0,
+    this.blink,
     this.hands = const [],
     this.handSize = 34,
   });
@@ -76,6 +77,9 @@ class ElevenCharacterPose {
 
   /// 돌아선 정도(0 앞모습, 1 뒷모습). 카드를 밀거나 맞댈 때는 등을 보인다.
   final double turn;
+
+  /// 눈을 감았는지. null이면 동작에 맞춰 스스로 깜박인다. 깜짝 놀라 얼어 있을 때만 정한다.
+  final bool? blink;
 
   /// 장갑 자리(왼손, 오른손). 비어 있으면 장갑을 그리지 않는다.
   /// 앞을 보면 몸 위에, 등을 보이면 몸에 가려지게 그린다.
@@ -201,7 +205,7 @@ abstract final class ElevenCharacterArt {
       lean: lean,
       stretch: stretch.clamp(-.4, .4),
       opacity: pose.opacity,
-      blink: blink,
+      blink: pose.blink ?? blink,
       turn: pose.turn,
     );
     if (pose.act == ElevenCharacterAct.nervous) {

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
 import 'package:game_eleven/shared/noir/noir_tokens.dart';
+import 'package:game_eleven/tablet/animations/desk_painter.dart';
 import 'package:game_eleven/tablet/animations/desk_show.dart';
 import 'package:game_eleven/tablet/widgets/noir_board.dart';
 
@@ -91,6 +92,33 @@ void main() {
     await tester.pump();
     await tester.tap(slot(7));
     expect(picks, [7]);
+  });
+
+  testWidgets('시작 인트로에서는 불이 켜질 때 메뉴가 나오고, 끝나야 카드를 누를 수 있다', (tester) async {
+    final picks = <int>[];
+    final game = deskGame(phase: 'drawPick', picker: 'a');
+    final show = ElevenDeskShow()..sync(game, animate: true);
+    addTearDown(show.dispose);
+    await pump(tester, game, show: show, onPick: picks.add);
+    final menu = find.byKey(const ValueKey('eleven-tablet-menu'));
+    expect(menu, findsNothing);
+    expect(find.text(ElevenScreenCopy.ticketPick), findsNothing);
+    // 들킨 뒤 얼어 있는 때, 글자가 드러난 때도 오류 없이 그려진다.
+    for (final step in const [1.3, 1.5]) {
+      show.advance(step);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(menu, findsNothing);
+    }
+    show.advance(1);
+    await tester.pump();
+    expect(menu, findsOneWidget);
+    await tester.tapAt(elevenDeckCenter(5));
+    expect(picks, isEmpty);
+    show.advance(10);
+    await tester.pump();
+    await tester.tap(slot(5));
+    expect(picks, [5]);
   });
 
   testWidgets('공개되면 좌석마다 누가 선공인지 종이 표로 알린다', (tester) async {

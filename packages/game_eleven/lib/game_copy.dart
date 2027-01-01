@@ -290,6 +290,18 @@ abstract final class ElevenScreenCopy {
     zhHant: '提前結束',
   );
 
+  // --- 게임 시작 인트로 ---------------------------------------------------------
+  /// 태블릿 나무 위에 나타나는 제목. 언어와 상관없이 같은 글자다(시안 A0).
+  static const introTitle = 'ELEVEN';
+
+  /// 인트로 동안 휴대폰 안내 종이와 안내 칸: “태블릿을 보세요”.
+  static String get watchTablet => GameLocale.select(
+    ko: '태블릿을 보세요',
+    en: 'Watch the tablet',
+    zhHans: '请看平板',
+    zhHant: '請看平板',
+  );
+
   // --- P01 / G1 뽑기 내 차례 (결정 9: 같은 화면) ---------------------------------
 
   /// 제목: P01·G1 “태블릿에서 카드를 뽑아요”.

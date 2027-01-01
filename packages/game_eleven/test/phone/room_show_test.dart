@@ -10,6 +10,44 @@ import 'package:game_eleven/tablet/animations/desk_show.dart';
 void main() {
   const push = ElevenRoomPush(value: 7, from: Offset(700, 329));
 
+  test('인트로는 정해진 시간 뒤 스스로 끝나고 한 번 알린다', () {
+    final show = ElevenRoomShow()..startIntro();
+    var turns = 0;
+    show.changed.addListener(() => turns++);
+    show.advance(ElevenIntroMotion.length - .1);
+    expect(show.introducing && show.moving, isTrue);
+    expect(turns, 0);
+    show.advance(.2);
+    expect(show.introducing || show.moving, isFalse);
+    expect(turns, 1);
+  });
+
+  test('두 기기의 손전등은 같은 순간에 켜지고 꺼진다', () {
+    for (var t = 0.0; t < ElevenIntroMotion.length; t += .01) {
+      final desk = ElevenIntroMotion.torch(ElevenIntroMotion.deskTorch, t);
+      final room = ElevenIntroMotion.torch(ElevenIntroMotion.roomTorch, t);
+      expect(desk == null, room == null, reason: '$t초');
+      if (t >= ElevenIntroMotion.lightsOn) expect(desk, isNull);
+    }
+    expect(ElevenIntroMotion.darkness(0), 0);
+    expect(ElevenIntroMotion.darkness(1), ElevenIntroColors.darkness);
+    expect(ElevenIntroMotion.darkness(ElevenIntroMotion.length), 0);
+    // 들키는 순간 빛이 그 사람 자리를 비춘다.
+    for (final (seat, at) in ElevenIntroMotion.caught.indexed) {
+      final (center, radius) = ElevenIntroMotion.torch(
+        ElevenIntroMotion.deskTorch,
+        at + .1,
+      )!;
+      final foot = Offset(
+        597 - (seat == 0 ? 1 : -1) * ElevenDeskLayout.introCaughtAt,
+        seat == 0
+            ? ElevenDeskLayout.seatFoot
+            : ElevenDeskLayout.size.height - ElevenDeskLayout.seatFoot,
+      );
+      expect((center - foot).distance, lessThan(radius));
+    }
+  });
+
   test('기다렸다가 내려오고, 밀고 나면 휴대폰에 없다', () {
     final show = ElevenRoomShow()
       ..sync(here: true, arriveAfter: 2, animate: true);

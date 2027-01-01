@@ -92,6 +92,27 @@ void main() {
     );
   });
 
+  testWidgets('ELEVEN 태블릿 연출 Preview는 시간이 흘러 인트로가 끝난다', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(buildElevenTabletShowPreview());
+    await tester.pump();
+    await tester.tap(find.text('끙끙 밀기').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('시작 인트로').last);
+    await tester.pump();
+    // 불이 켜지기 전에는 메뉴 버튼이 없고, 시간이 흐르면 나타난다.
+    final menu = find.byKey(const ValueKey('eleven-tablet-menu'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(menu, findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump();
+    expect(menu, findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('자리 바꾸기 안내는 카드 색을 바꾸지 않고 위치만 이동한다', (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;

@@ -57,11 +57,12 @@ class ElevenRoomShow extends ChangeNotifier {
   double _clock = 0;
   ElevenRoomPush? _push;
   double? _endTime;
+  double? _introTime;
 
   /// 이번 차례에 이미 밀었는지. 서버 응답이 오기 전에 다시 나타나지 않게 한다.
   bool _sent = false;
 
-  /// 내려오기·도착·밀기의 시작과 끝, 종료 화면의 마디가 바뀔 때만 알립니다(위젯 다시 그리기용).
+  /// 인트로·내려오기·도착·밀기의 시작과 끝, 종료 화면의 마디가 바뀔 때만 알립니다(위젯 다시 그리기용).
   final ElevenRoomSignal changed = ElevenRoomSignal();
 
   ElevenRoomActor get actor => _actor;
@@ -87,11 +88,29 @@ class ElevenRoomShow extends ChangeNotifier {
       (_endTime ?? 0) >=
       ElevenRoomMotion.endFooter - ElevenRoomMotion.endRollAt;
 
+  /// 시작 인트로가 시작된 뒤 흐른 시간(초). 인트로가 아니면 null입니다.
+  double? get introTime => _introTime;
+  bool get introducing => _introTime != null;
+
   /// 움직이는 것이 남아 있는지. 없으면 Ticker를 멈춰도 됩니다.
   bool get moving =>
+      introducing ||
       _actor != ElevenRoomActor.away ||
       (_endTime != null &&
           _endTime! < ElevenRoomMotion.end - ElevenRoomMotion.endRollAt);
+
+  /// 시작 인트로(손전등 수색)를 처음부터 틉니다. 태블릿과 같은 시각표입니다.
+  void startIntro() {
+    _introTime = 0;
+    _tell();
+  }
+
+  /// 인트로가 남아 있으면 바로 접습니다(벌써 뽑기가 진행된 때).
+  void endIntro() {
+    if (!introducing) return;
+    _introTime = null;
+    _tell();
+  }
 
   /// 캐릭터가 휴대폰에 있어야 하는지([here])를 알립니다.
   void sync({
@@ -156,6 +175,7 @@ class ElevenRoomShow extends ChangeNotifier {
     if (_actor == ElevenRoomActor.arriving) _set(ElevenRoomActor.here);
     if (pushing) _set(ElevenRoomActor.away);
     if (_endTime != null) _endTime = ElevenRoomMotion.end;
+    _introTime = null;
     _clock = 0;
     _tell();
   }
@@ -181,6 +201,11 @@ class ElevenRoomShow extends ChangeNotifier {
       final (revealed, footer) = (endRevealed, endFooter);
       _endTime = before + seconds;
       turned |= revealed != endRevealed || footer != endFooter;
+    }
+    if (_introTime case final before?) {
+      final now = before + seconds;
+      _introTime = now < ElevenIntroMotion.length ? now : null;
+      turned |= _introTime == null;
     }
     if (turned) changed.send();
     notifyListeners();

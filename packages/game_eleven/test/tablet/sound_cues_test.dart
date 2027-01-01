@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_eleven/shared/models/timing.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/src/sound_cues.dart';
+import 'package:game_kit/core/time/server_clock.dart';
 
 ElevenPublicSnapshot _snapshot(Map<String, Object?> value) =>
     ElevenPublicSnapshot.fromValue({
@@ -39,6 +41,28 @@ void main() {
       _cues(freshDraw, freshDraw, ElevenTabletStage.firstDrawPick),
       isEmpty,
     );
+  });
+
+  test('coming back to an old untouched draw does not replay the intro', () {
+    expect(
+      resolveElevenTabletSoundCues(
+        previous: null,
+        next: freshDraw,
+        stage: ElevenTabletStage.firstDrawPick,
+        justStarted: false,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('only a game that began moments ago counts as just started', () {
+    addTearDown(ServerClock.stop);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    // 서버 시각을 아직 모르면 막 시작한 것으로 본다.
+    expect(ElevenTiming.justStarted(1000), isTrue);
+    ServerClock.debugSetOffset(0);
+    expect(ElevenTiming.justStarted(now - 3000), isTrue);
+    expect(ElevenTiming.justStarted(now - 60000), isFalse);
   });
 
   test('joining a game already in progress stays silent', () {

@@ -228,6 +228,7 @@ ElevenDeskState? elevenDeskStateOf(ElevenGameState game) {
 }
 
 enum ElevenDeskBeatKind {
+  intro,
   deal,
   pick,
   reveal,
@@ -436,6 +437,11 @@ class ElevenDeskShow extends ChangeNotifier {
   double get clock => _clock;
   bool get playing => _queue.isNotEmpty;
 
+  /// 시작 인트로에서 아직 불이 켜지지 않았는지.
+  bool get dark =>
+      beat?.kind == ElevenDeskBeatKind.intro &&
+      _beatTime < ElevenIntroMotion.lightsOn;
+
   /// 장면이 없을 때의 상판. 재생 중이면 그 장면이 시작할 때의 모습입니다.
   ElevenDeskState? get state => beat?.before ?? _settled;
 
@@ -470,14 +476,19 @@ class ElevenDeskShow extends ChangeNotifier {
           next.picks.every((pick) => pick == null);
       _settled = next;
       if (fresh) {
-        _queue.add(
-          ElevenDeskBeat(
-            kind: ElevenDeskBeatKind.deal,
-            before: next,
-            after: next,
-            length: ElevenDeskMotion.deal,
-          ),
-        );
+        for (final (kind, length) in const [
+          (ElevenDeskBeatKind.intro, ElevenIntroMotion.length),
+          (ElevenDeskBeatKind.deal, ElevenDeskMotion.deal),
+        ]) {
+          _queue.add(
+            ElevenDeskBeat(
+              kind: kind,
+              before: next,
+              after: next,
+              length: length,
+            ),
+          );
+        }
       }
       notifyListeners();
       return;
@@ -501,6 +512,11 @@ class ElevenDeskShow extends ChangeNotifier {
       // 색·차례는 같고 기록만 늦게 온 경우입니다. 보이는 모습에 바로 채웁니다.
       _refreshHistory(next.history);
     } else {
+      // 인트로가 도는 사이 벌써 뽑았으면 인트로를 접고 카드부터 펼친다.
+      if (beat?.kind == ElevenDeskBeatKind.intro) {
+        _queue.removeFirst();
+        _beatTime = 0;
+      }
       _queue.addAll(beats);
       _settled = beats.last.after;
       _refreshHistory(next.history);

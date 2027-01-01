@@ -146,6 +146,7 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
       previous: _soundSnapshot,
       next: game.public,
       stage: stage,
+      justStarted: ElevenTiming.justStarted(game.public.startedAt),
     );
     _soundSnapshot = game.public;
     for (final cue in cues) {
@@ -260,8 +261,9 @@ class _ElevenTabletGameState extends ConsumerState<ElevenTabletGame>
   void _syncShow(ElevenGameState game, ElevenTabletStage stage) {
     if (game.loading || stage == ElevenTabletStage.closing) return;
     // 처음 받은 상태는 보통 이미 진행 중인 판이라 연출을 건너뛴다. 단, 아직 아무도 뽑지
-    // 않은 첫 선공 뽑기는 막 시작한 판이므로 카드 깔기를 보여 준다.
+    // 않은 첫 선공 뽑기는 막 시작한 판이므로 시작 인트로와 카드 깔기를 보여 준다.
     final freshDraw =
+        ElevenTiming.justStarted(game.public.startedAt) &&
         stage == ElevenTabletStage.firstDrawPick &&
         (game.public.draw?.picks.isEmpty ?? true);
     final animate = !_reduceMotion && (_seenSnapshot || freshDraw);
