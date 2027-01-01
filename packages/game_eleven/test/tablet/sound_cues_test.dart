@@ -1,6 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_eleven/game_sounds.dart';
 import 'package:game_eleven/shared/models/timing.dart';
+import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/shared/services/public_state_mapper.dart';
+import 'package:game_eleven/tablet/animations/desk_show.dart';
 import 'package:game_eleven/tablet/providers/game_stage.dart';
 import 'package:game_eleven/tablet/src/sound_cues.dart';
 import 'package:game_kit/core/time/server_clock.dart';
@@ -31,6 +36,29 @@ List<ElevenTabletSoundCue> _cues(
 ) => resolveElevenTabletSoundCues(previous: previous, next: next, stage: stage);
 
 void main() {
+  test('모든 장면 소리가 서로 다른 파일이고, 미리 준비되며, 번들에 있다', () {
+    final sounds = ElevenDeskCue.values.map(elevenDeskCueSound).toList();
+    expect(sounds.toSet(), hasLength(ElevenDeskCue.values.length));
+    expect(ElevenSounds.preloadTargets, containsAll(sounds));
+    final bundled = {
+      for (final file in Directory('assets/games/eleven/sounds').listSync())
+        'packages/game_eleven/${file.path}',
+    };
+    // 안 쓰는 파일도, 빠진 파일도 없어야 한다.
+    expect(bundled, {
+      ...ElevenSounds.preloadTargets,
+      ElevenSounds.timer,
+      ElevenSounds.background,
+    });
+  });
+
+  test('배경음악은 인트로에서 불이 켜지는 순간에 시작한다', () {
+    expect(
+      ElevenSounds.backgroundAfterIntro,
+      ElevenDeskMotion.time(ElevenIntroMotion.lightsOn),
+    );
+  });
+
   final freshDraw = _snapshot({'phase': 'drawPick', 'draw': _draw({})});
 
   test('a freshly started game plays the intro once', () {

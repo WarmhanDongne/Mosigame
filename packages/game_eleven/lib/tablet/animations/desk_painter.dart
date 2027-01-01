@@ -245,7 +245,14 @@ class _Moment {
       case ElevenDeskBeatKind.bump:
         return _Light(from, none, seg(.05, ElevenDeskMotion.bumpWaveEnd));
       case ElevenDeskBeatKind.nextRound:
-        return _Light(none, to, seg(.35, .35 + ElevenDeskMotion.turnWave));
+        return _Light(
+          none,
+          to,
+          seg(
+            ElevenDeskMotion.nextRoundWave,
+            ElevenDeskMotion.nextRoundWave + ElevenDeskMotion.turnWave,
+          ),
+        );
       case ElevenDeskBeatKind.end:
         const at = ElevenDeskMotion.endHold + ElevenDeskMotion.endLight;
         return t < at
@@ -1505,7 +1512,7 @@ class ElevenDeskActorPainter extends CustomPainter {
     }
     final label = seg(hold + 1.1, hold + 1.5);
     final roll = seg(
-      hold + ElevenDeskMotion.endRollAt - .5,
+      hold + ElevenDeskMotion.endRollAt - ElevenDeskMotion.endRollLead,
       hold + ElevenDeskMotion.endReveal - .15,
     );
     final press = ElevenEase.inCubic(
@@ -1608,7 +1615,7 @@ class ElevenDeskActorPainter extends CustomPainter {
       _character(canvas, seat, pose);
       if (won && open && characters[seat] != null) {
         final fall = seg(
-          hold + ElevenDeskMotion.endReveal + .1,
+          hold + ElevenDeskMotion.endReveal + ElevenDeskMotion.endCrownDelay,
           hold + ElevenDeskMotion.endReveal + .55,
         );
         final bounce = math.sin(fall * math.pi * 1.5).abs() * (1 - fall) * 30;

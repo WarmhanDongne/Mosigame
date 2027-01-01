@@ -15,8 +15,9 @@ S4 앱 골격이다. 모든 서버 phase가 실제 화면 단계로 연결되어
 - 서버 명령/조회: `shared/services/command_service.dart`, `query_service.dart`
 - 연출 시간(계약 6절): `shared/models/timing.dart`
 - 문구: `game_copy.dart` (zh 문구는 S7에서 확정)
-- 소리(태블릿만): 경로 `game_sounds.dart`, 시점 판정 `tablet/src/sound_cues.dart`, 재생·BGM `tablet/src/board_state.dart`,
-  음원 `assets/games/eleven/sounds/`(m4a, 새 음원은 Shorebird 패치로 전달되지 않음)
+- 소리(태블릿만): 경로·출처 `game_sounds.dart`, 소리 나는 시각 `tablet/animations/desk_show.dart`의 `elevenDeskCues`,
+  순간별 소리 `tablet/src/sound_cues.dart`, 재생·BGM·초읽기 `tablet/src/board_state.dart`,
+  음원 `assets/games/eleven/sounds/`(음악 m4a·효과음 mp3, 새 음원은 Shorebird 패치로 전달되지 않음)
 
 판정·점수·승패는 서버(`functions/src/eleven/`)가 정한다. 휴대폰은 본인 개인 상태만,
 태블릿은 공개 상태와 `game/controller/history`만 구독한다.

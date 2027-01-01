@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_eleven/shared/models/game_state.dart';
 import 'package:game_eleven/shared/models/tiles.dart';
 import 'package:game_eleven/shared/noir/noir_motion.dart';
 import 'package:game_eleven/tablet/animations/desk_painter.dart';
@@ -285,29 +286,139 @@ void main() {
     expect(show.playing, isFalse);
   });
 
-  test('카드가 놓이고 뒤집히고 도장이 찍히는 순간을 한 번씩 알린다', () {
-    final cues = <ElevenDeskCue>[];
-    show
-      ..onCue = cues.add
-      ..sync(deskGame(phase: 'secondSubmit', colorA: 'black'), animate: false)
-      ..sync(
+  /// [steps]를 차례로 보여 주며 (장면, 그 장면 안의 시각, 소리)를 모읍니다.
+  List<(ElevenDeskBeatKind, double, ElevenDeskCue)> heard(
+    List<ElevenGameState> steps, {
+    bool fresh = false,
+  }) {
+    final cues = <(ElevenDeskBeatKind, double, ElevenDeskCue)>[];
+    const frame = 1 / 120;
+    final show = ElevenDeskShow();
+    addTearDown(show.dispose);
+    show.onCue = (cue) => cues.add((show.beat!.kind, show.beatTime, cue));
+    for (final (index, step) in steps.indexed) {
+      show.sync(step, animate: fresh || index > 0);
+    }
+    while (show.playing) {
+      show.advance(frame);
+    }
+    return cues;
+  }
+
+  void expectCues(
+    List<(ElevenDeskBeatKind, double, ElevenDeskCue)> actual,
+    List<(ElevenDeskBeatKind, double, ElevenDeskCue)> expected,
+  ) {
+    expect(
+      [for (final (kind, _, cue) in actual) (kind, cue)],
+      [for (final (kind, _, cue) in expected) (kind, cue)],
+    );
+    for (final (index, (_, at, _)) in expected.indexed) {
+      // 알림은 한 프레임 안에서 온다. beatTime은 그 프레임이 시작한 시각이다.
+      expect(actual[index].$2, closeTo(at, .02), reason: '$index번째 소리');
+    }
+  }
+
+  test('시작하면 카드가 펼쳐지는 소리가 한 번 나고 인트로에는 장면 소리가 없다', () {
+    expectCues(heard([deskGame(phase: 'drawPick', picker: 'a')], fresh: true), [
+      (ElevenDeskBeatKind.deal, 0, ElevenDeskCue.deal),
+    ]);
+  });
+
+  test('뽑기: 첫 사람 뒤에만 물결이 지나가고, 공개는 뒤집기와 도장이다', () {
+    expectCues(
+      heard([
+        deskGame(phase: 'drawPick', picker: 'a'),
+        deskGame(phase: 'drawPick', picks: {'a': 0}, picker: 'b'),
+        deskGame(
+          phase: 'drawReveal',
+          picks: {'a': 0, 'b': 10},
+          revealed: {'a': 7, 'b': 11},
+          drawWinner: 'b',
+        ),
+      ]),
+      [
+        (ElevenDeskBeatKind.pick, 2, ElevenDeskCue.place),
+        (ElevenDeskBeatKind.pick, 2.4, ElevenDeskCue.wave),
+        (ElevenDeskBeatKind.pick, 2, ElevenDeskCue.place),
+        (ElevenDeskBeatKind.reveal, 1.6, ElevenDeskCue.flip),
+        (ElevenDeskBeatKind.reveal, 3.2, ElevenDeskCue.stamp),
+      ],
+    );
+  });
+
+  test('밀기 세 번 → 쿵 → 물결, 마지막 사람은 물결 없이 부딪치기로 이어진다', () {
+    expectCues(
+      heard([
+        deskGame(phase: 'firstSubmit'),
+        deskGame(phase: 'secondSubmit', colorA: 'black'),
         deskGame(
           phase: 'roundResult',
           history: 1,
           colorA: 'black',
-          colorB: 'black',
-          tie: true,
+          colorB: 'white',
+          resultWinner: 'a',
         ),
-        animate: true,
-      );
-    while (show.playing) {
-      show.advance(1 / 60);
-    }
-    expect(cues, [
-      ElevenDeskCue.place,
-      ElevenDeskCue.place,
-      ElevenDeskCue.stamp,
-    ]);
+      ]),
+      [
+        (ElevenDeskBeatKind.push, 1.2, ElevenDeskCue.pushFirst),
+        (ElevenDeskBeatKind.push, 1.92, ElevenDeskCue.pushSecond),
+        (ElevenDeskBeatKind.push, 3.3, ElevenDeskCue.pushLast),
+        (ElevenDeskBeatKind.push, 3.7, ElevenDeskCue.slam),
+        (ElevenDeskBeatKind.push, 4.4, ElevenDeskCue.wave),
+        (ElevenDeskBeatKind.push, 1.2, ElevenDeskCue.pushFirst),
+        (ElevenDeskBeatKind.push, 1.92, ElevenDeskCue.pushSecond),
+        (ElevenDeskBeatKind.push, 3.3, ElevenDeskCue.pushLast),
+        (ElevenDeskBeatKind.push, 3.7, ElevenDeskCue.slam),
+        (ElevenDeskBeatKind.bump, 1.45, ElevenDeskCue.bump),
+        (ElevenDeskBeatKind.bump, 2.17, ElevenDeskCue.stamp),
+      ],
+    );
+  });
+
+  test('시간 초과로 급하게 밀 때는 두 번만 밀고 쿵 놓인다', () {
+    expectCues(
+      heard([
+        deskGame(phase: 'firstSubmit'),
+        deskGame(phase: 'secondSubmit', colorA: 'black', auto: {'a'}),
+      ]),
+      [
+        (ElevenDeskBeatKind.push, .6, ElevenDeskCue.pushFirst),
+        (ElevenDeskBeatKind.push, 1.25, ElevenDeskCue.pushLast),
+        (ElevenDeskBeatKind.push, 1.65, ElevenDeskCue.slam),
+        (ElevenDeskBeatKind.push, 2.35, ElevenDeskCue.wave),
+      ],
+    );
+  });
+
+  test('다음 라운드는 물결, 종료는 룰렛 → 도장 → 승리. 무승부에는 승리 소리가 없다', () {
+    final result = deskGame(
+      phase: 'roundResult',
+      round: 3,
+      history: 3,
+      colorA: 'black',
+      colorB: 'white',
+      resultWinner: 'a',
+    );
+    expectCues(
+      heard([result, deskGame(phase: 'firstSubmit', round: 4, history: 3)]),
+      [(ElevenDeskBeatKind.nextRound, .35, ElevenDeskCue.wave)],
+    );
+    const ending = [
+      (ElevenDeskBeatKind.end, 1.85, ElevenDeskCue.roll),
+      (ElevenDeskBeatKind.end, 3.52, ElevenDeskCue.stamp),
+    ];
+    expectCues(
+      heard([result, deskGame(phase: 'finished', round: 3, winner: 'a')]),
+      [...ending, (ElevenDeskBeatKind.end, 3.62, ElevenDeskCue.win)],
+    );
+    expectCues(
+      heard([
+        result,
+        deskGame(phase: 'finished', round: 3, scores: {'a': 5, 'b': 5}),
+      ]),
+      ending,
+    );
   });
 
   test('11칸이 겹치지 않고 화면 안에 한 줄로 선다', () {

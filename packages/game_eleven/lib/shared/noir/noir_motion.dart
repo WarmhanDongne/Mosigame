@@ -337,6 +337,10 @@ abstract final class ElevenDeskMotion {
   static const autoSlam = 1.05;
   static const pushRest = 0.7;
 
+  /// 미는 소리: 두 번째로 힘주는 때(밀기 시작 기준)와, 마지막 밀기가 쿵보다 앞서는 시간.
+  static const pushSecondAt = 0.72;
+  static const pushLastLead = 0.4;
+
   /// 차례가 넘어갈 때 물결이 왼쪽에서 오른쪽으로 지나가는 시간.
   static const turnWave = 0.9;
 
@@ -353,6 +357,7 @@ abstract final class ElevenDeskMotion {
 
   /// 다음 라운드: 큰 칸이 옮겨 가고 선공 쪽만 밝아진다.
   static const nextRoundMove = 0.7;
+  static const nextRoundWave = 0.35;
   static const nextRound = 1.6;
 
   /// 종료: 도장이 찍힌 뒤 2.5초를 채우고 물결 → 점수 룰렛 → 승패 → 버튼.
@@ -360,9 +365,15 @@ abstract final class ElevenDeskMotion {
   static const endWave = 1.3;
   static const endRollAt = 1.9;
 
+  /// 숫자는 소리의 첫 톡에 맞춰 이만큼 먼저 굴러가기 시작한다.
+  static const endRollLead = 0.5;
+
   /// 이긴 쪽이 밝아지기 시작하는 때. 도장이 찍힐 즈음 물결이 지나간다.
   static const endLight = 2.75;
   static const endReveal = 3.07;
+
+  /// 도장 뒤 왕관이 내려오기 시작할 때까지.
+  static const endCrownDelay = 0.1;
   static const endButtons = 4.13;
   static const end = 4.7;
 
