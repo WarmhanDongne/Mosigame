@@ -192,11 +192,18 @@ class MafiaIdBar extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  MosiText(
-                    nickname,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: MafiaStyle.text(20, MafiaColors.cream, height: 1.25),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: MosiText(
+                      nickname,
+                      maxLines: 1,
+                      style: MafiaStyle.text(
+                        20,
+                        MafiaColors.cream,
+                        height: 1.25,
+                      ),
+                    ),
                   ),
                   if (onPeek != null)
                     MosiText(
@@ -262,30 +269,22 @@ class MafiaNote extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: MosiText(
-                title,
-                textAlign: TextAlign.center,
-                style: MafiaStyle.text(
-                  big ? 28 : 23,
-                  MafiaColors.ink,
-                  spacing: -.7,
-                ),
+            MosiFitText(
+              title,
+              style: MafiaStyle.text(
+                big ? 28 : 23,
+                MafiaColors.ink,
+                spacing: -.7,
               ),
             ),
             if (body.isNotEmpty)
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: MosiText(
-                  body,
-                  textAlign: TextAlign.center,
-                  style: MafiaStyle.text(
-                    big ? 16 : 14,
-                    MafiaColors.ink,
-                    weight: FontWeight.w500,
-                    height: 1.45,
-                  ),
+              MosiFitText(
+                body,
+                style: MafiaStyle.text(
+                  big ? 16 : 14,
+                  MafiaColors.ink,
+                  weight: FontWeight.w500,
+                  height: 1.45,
                 ),
               ),
           ],

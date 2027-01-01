@@ -631,12 +631,15 @@ class MafiaCountView extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         SizedBox(
-          width: 92,
-          child: MosiText(
-            player.nickname,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: MafiaStyle.text(19, color),
+          width: 126,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: MosiText(
+              player.nickname,
+              maxLines: 1,
+              style: MafiaStyle.text(19, color),
+            ),
           ),
         ),
         Expanded(

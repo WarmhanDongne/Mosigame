@@ -8,7 +8,8 @@ import 'package:game_kit/mosi_ui/mosi_text.dart';
 /// Flutter의 기본 한글 줄바꿈은 글자 사이에서도 줄을 나눌 수 있어 마지막 한두
 /// 글자만 다음 줄에 남을 수 있습니다. 이 위젯은 한 줄에 들어가지 않는 짧은 안내
 /// 문구에만 명시적인 줄바꿈을 넣어, 가능한 한 단어를 함께 유지합니다. 주어진
-/// 줄 수 안에서 균형 잡힌 배치가 불가능하면 글자 크기도 조금 줄입니다.
+/// 줄 수 안에서 균형 잡힌 배치가 불가능하면 글자 크기도 조금 줄입니다. 그래도 넘치면
+/// 글이 잘리지 않을 때까지 더 줄입니다.
 class MosiBalancedText extends StatelessWidget {
   const MosiBalancedText(
     this.data, {
@@ -47,8 +48,16 @@ class MosiBalancedText extends StatelessWidget {
   Widget _buildForWidth(BuildContext context, double width) {
     final effectiveStyle = DefaultTextStyle.of(context).style.merge(style);
     final fitted = width.isFinite && width > 0
-        ? _fitForWidth(
-            data,
+        ? _shrinkToFit(
+            _fitForWidth(
+              data,
+              maxWidth: width,
+              maxLines: maxLines,
+              style: effectiveStyle,
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              locale: Localizations.maybeLocaleOf(context),
+            ),
             maxWidth: width,
             maxLines: maxLines,
             style: effectiveStyle,
@@ -87,6 +96,46 @@ class MosiBalancedText extends StatelessWidget {
 // 문장이 정해진 줄 수에 들어오지 않을 때만 최대 15%까지 줄입니다.
 const _minimumFontScalePercent = 85;
 const _fontScaleStepPercent = 1;
+
+// 긴 닉네임처럼 나눌 수 없는 글이 잘리지 않게 줄이는 마지막 한도입니다.
+const _smallestFontScalePercent = 40;
+
+/// [fit]이 여전히 칸을 넘치면 잘리지 않는 크기까지 더 줄입니다.
+_BalancedFit _shrinkToFit(
+  _BalancedFit fit, {
+  required double maxWidth,
+  required int maxLines,
+  required TextStyle style,
+  required TextDirection textDirection,
+  required TextScaler textScaler,
+  required Locale? locale,
+}) {
+  final fontSize = style.fontSize;
+  if (fontSize == null || fontSize <= 0) return fit;
+  final text = mosiWrapWords(fit.text);
+  bool fits(double scale) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: style.copyWith(fontSize: fontSize * scale),
+      ),
+      textDirection: textDirection,
+      textScaler: textScaler,
+      locale: locale,
+      maxLines: maxLines,
+    )..layout(maxWidth: maxWidth);
+    final fits =
+        !painter.didExceedMaxLines && painter.minIntrinsicWidth <= maxWidth - 1;
+    painter.dispose();
+    return fits;
+  }
+
+  var percent = (fit.scale * 100).round();
+  while (percent > _smallestFontScalePercent && !fits(percent / 100)) {
+    percent -= _fontScaleStepPercent;
+  }
+  return _BalancedFit(fit.text, percent / 100, wrap: fit.wrap);
+}
 
 _BalancedFit _fitForWidth(
   String text, {

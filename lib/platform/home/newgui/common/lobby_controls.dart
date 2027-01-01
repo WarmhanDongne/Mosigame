@@ -73,15 +73,17 @@ class LobbyPrimaryButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               if (icon != null) ...<Widget>[icon!, SizedBox(width: m.px(10))],
-              MosiText(
-                label,
-                style: LobbyProtoStyle.text(
-                  m.px(fontSize),
-                  weight: fontWeight,
-                  color: LobbyProtoStyle.surface,
-                  letterSpacing: letterSpacing == null
-                      ? null
-                      : m.px(letterSpacing!),
+              Flexible(
+                child: MosiFitText(
+                  label,
+                  style: LobbyProtoStyle.text(
+                    m.px(fontSize),
+                    weight: fontWeight,
+                    color: LobbyProtoStyle.surface,
+                    letterSpacing: letterSpacing == null
+                        ? null
+                        : m.px(letterSpacing!),
+                  ),
                 ),
               ),
               if (trailingIcon != null) ...<Widget>[

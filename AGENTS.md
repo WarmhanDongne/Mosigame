@@ -261,13 +261,14 @@ tutorial/                      튜토리얼
 | 로비 팝업·아래 시트 | `showLobbyModal`, `LobbyModalCard`, `LobbySheetHandle`, `LobbySheetCloseButton` |
 | 게임 모달 | `mosi_ui/mosi_game_modal.dart` + 게임별 `MosiGameModalTheme` |
 | 잠깐 뜨는 알림 / 이어지는 알림 | `mosi_ui/mosi_alert.dart` / `mosi_connection_alert.dart` |
-| 글 | `Text` 대신 `MosiText`(단어 단위 줄바꿈), 균형 줄은 `MosiBalancedText` |
+| 글 | `Text` 대신 `MosiText`(단어 단위 줄바꿈), 균형 줄은 `MosiBalancedText`, 닉네임·짧은 제목은 ‘…’ 대신 `MosiFitText` |
 | 게임 룰북 | [`GAME_RULEBOOK_GUIDE.md`](docs/design/GAME_RULEBOOK_GUIDE.md) |
 
 - 누르는 버튼의 그림자는 모양과 바탕에 상관없이 **오른쪽 아래 먹색 단단한 그림자**다. 못 누르거나 끝난
   상태는 그림자를 지운다. 색은 `MosiPressShadow.color`, 바탕이 투명한 버튼은 `MosiPressShadow`로 감싼다.
 - 로비 팝업은 아래에서 올라온다. 모달에는 접근성 이름, 바깥을 눌러 닫히는지, SafeArea를 정한다.
 - 움직임 줄이기 설정을 지킨다. `MosiMotion.of(context, duration)`을 쓴다.
+- 새 화면은 `test/layout/`의 `sweepLayouts`에 넣는다. 기기 크기와 네 언어마다 그려 버튼이 글을 가리거나 글이 잘리면 실패한다.
 - 기본·활성·비활성·로딩·오류, 네 언어의 긴 글, 휴대폰·태블릿을 확인한다. 한 글자나 짧은 단어만 다음
   줄에 남지 않게 한다([`KOREAN_LINE_BREAK.md`](docs/design/KOREAN_LINE_BREAK.md)).
 - 화면 흐름, 공용 위젯, 파일 위치, 함수, 데이터가 바뀌면 담당 브랜치에서

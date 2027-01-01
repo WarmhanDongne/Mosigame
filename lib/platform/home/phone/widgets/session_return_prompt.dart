@@ -106,7 +106,13 @@ class _SessionReturnPromptState extends State<SessionReturnPrompt> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
-          LobbyBrandMark(height: 26),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: LobbyBrandMark(height: 26),
+            ),
+          ),
+          SizedBox(width: m.px(8)),
           if (code != null && code.isNotEmpty) _RoomCodePill(code: code),
         ],
       ),

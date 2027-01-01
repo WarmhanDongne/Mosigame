@@ -347,12 +347,11 @@ class _NameTag extends StatelessWidget {
         children: <Widget>[
           ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: m.px(LobbyFloatSpec.nameMaxWidth),
+              // '연결 끊김'이 붙으면 옆 사람 이름표와 닿지 않게 이름을 줄입니다.
+              maxWidth: m.px(LobbyFloatSpec.nameMaxWidth) * (gray ? .6 : 1),
             ),
-            child: MosiText(
+            child: MosiFitText(
               player.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: LobbyProtoStyle.text(
                 m.px(LobbyFloatSpec.nameFont),
                 weight: FontWeight.w700,

@@ -1635,26 +1635,29 @@ class _QPhone extends StatelessWidget {
     ],
   );
 
-  Widget _caseRow(String faces, bool truth) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      _qCard(faces[0], 40),
-      const SizedBox(width: 8),
-      _qCard(faces[1], 40),
-      const SizedBox(width: 8),
-      const _QArrow(),
-      const SizedBox(width: 8),
-      Transform.rotate(
-        angle: _qRad(-6),
-        child: _QStamp(
-          truth: truth,
-          fontSize: 18,
-          border: 0,
-          radius: 8,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+  Widget _caseRow(String faces, bool truth) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _qCard(faces[0], 40),
+        const SizedBox(width: 8),
+        _qCard(faces[1], 40),
+        const SizedBox(width: 8),
+        const _QArrow(),
+        const SizedBox(width: 8),
+        Transform.rotate(
+          angle: _qRad(-6),
+          child: _QStamp(
+            truth: truth,
+            fontSize: 18,
+            border: 0,
+            radius: 8,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 
   Widget _mini() {
@@ -1770,32 +1773,38 @@ class _QPhone extends StatelessWidget {
         ]);
       case 5:
         return _panel([
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _qCard('t', 40),
-              const SizedBox(width: 10),
-              _qCard('l', 40),
-              const SizedBox(width: 10),
-              const _QArrow(),
-              const SizedBox(width: 10),
-              _penaltyFace(0),
-            ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _qCard('t', 40),
+                const SizedBox(width: 10),
+                _qCard('l', 40),
+                const SizedBox(width: 10),
+                const _QArrow(),
+                const SizedBox(width: 10),
+                _penaltyFace(0),
+              ],
+            ),
           ),
         ]);
       default:
         return _panel([
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _qCard('t', 40),
-              const SizedBox(width: 10),
-              _qCard('t', 40),
-              const SizedBox(width: 10),
-              const _QArrow(),
-              const SizedBox(width: 10),
-              _penaltyFace(1),
-            ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _qCard('t', 40),
+                const SizedBox(width: 10),
+                _qCard('t', 40),
+                const SizedBox(width: 10),
+                const _QArrow(),
+                const SizedBox(width: 10),
+                _penaltyFace(1),
+              ],
+            ),
           ),
         ]);
     }

@@ -1,3 +1,5 @@
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'dart:async';
 
@@ -64,6 +66,7 @@ class _FirstLaunchGuideState extends State<FirstLaunchGuide>
       return;
     }
     unawaited(HapticFeedback.selectionClick());
+    SoundEffects.play(context, AppSounds.page);
     setState(() => _index = next);
   }
 

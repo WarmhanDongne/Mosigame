@@ -93,7 +93,7 @@ class _PhoneSettleViewState extends State<PhoneSettleView> {
           ? AppSounds.statUp
           : ready
           ? AppSounds.unlock
-          : AppSounds.count,
+          : AppSounds.statUp,
     );
     if (_step < LobbySettleSpec.steps) {
       _timer = Timer(LobbySettleSpec.step, _advance);
@@ -566,20 +566,24 @@ class _Tile extends StatelessWidget {
               ),
               child: child,
             ),
-            child: MosiText(
-              '${shown ? after : before}',
+            child: Padding(
               key: ValueKey<int>(shown ? after : before),
-              style: LobbyProtoStyle.text(
-                m.px(landscape ? 27 : 32),
-                weight: FontWeight.w900,
-                height: 1.2,
+              // 네 자리부터는 카드 끝에 닿지 않게 작게 씁니다.
+              padding: m.insets(left: 8, right: 8),
+              child: MosiFitText(
+                '${shown ? after : before}',
+                style: LobbyProtoStyle.text(
+                  m.px(landscape ? 27 : 32),
+                  weight: FontWeight.w900,
+                  height: 1.2,
+                ),
               ),
             ),
           ),
           SizedBox(
             height: m.px(22),
             child: changed
-                ? MosiText(
+                ? MosiFitText(
                     '${gap > 0 ? '+' : '-'}${gap.abs()}',
                     style: LobbyProtoStyle.text(
                       m.px(16),
@@ -636,10 +640,9 @@ class _GoalCard extends StatelessWidget {
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: MosiText(
+                      child: MosiFitText(
                         challenge.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        alignment: Alignment.centerLeft,
                         style: LobbyProtoStyle.text(
                           m.px(17),
                           weight: FontWeight.w900,
@@ -659,7 +662,7 @@ class _GoalCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                MosiText(
+                MosiFitText(
                   ready
                       ? GameLocale.select(
                           ko: '새 캐릭터를 열 수 있어요',
@@ -668,8 +671,7 @@ class _GoalCard extends StatelessWidget {
                           zhHant: '可以解鎖新角色',
                         )
                       : challenge.goalText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  alignment: Alignment.centerLeft,
                   style: LobbyProtoStyle.text(
                     m.px(15),
                     color: ready ? fore : LobbySettleSpec.label,

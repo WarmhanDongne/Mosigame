@@ -1721,11 +1721,8 @@ class _RankChip extends StatelessWidget {
         const SizedBox(height: 6),
         SizedBox(
           width: 76,
-          child: MosiText(
+          child: MosiFitText(
             player.nickname,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
             style: RouletteType.body(
               12,
               win

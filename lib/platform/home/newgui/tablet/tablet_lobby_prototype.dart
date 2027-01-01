@@ -356,10 +356,10 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
     final sound = from == phase
         ? (moved && phase == TabletLobbyPhase.lobby) ||
                   (shelf && phase == TabletLobbyPhase.store)
-              ? AppSounds.select
+              ? AppSounds.page
               : null
         : switch (phase) {
-            TabletLobbyPhase.toSeat => AppSounds.start,
+            TabletLobbyPhase.toSeat => AppSounds.seat,
             TabletLobbyPhase.toJoin ||
             TabletLobbyPhase.toStore ||
             TabletLobbyPhase.toLang ||
@@ -385,7 +385,10 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
       reverseTransitionDuration: MosiMotion.of(context, MosiMotion.exit),
       pageBuilder: (context, _, _) => FirstLaunchGuide(
         forTablet: true,
-        onFinished: () => Navigator.of(context).pop(),
+        onFinished: () {
+          SoundEffects.play(context, AppSounds.close);
+          Navigator.of(context).pop();
+        },
       ),
       transitionsBuilder: (_, animation, _, child) =>
           FadeTransition(opacity: animation, child: child),
@@ -503,6 +506,7 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
     final game = _selectedStoreGame;
     if (game == null) return;
     _payTimer?.cancel();
+    SoundEffects.play(context, AppSounds.open);
     setState(() {
       _payGame = game;
       _payRaised = false;
@@ -514,6 +518,7 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
 
   /// 표지가 제자리로 돌아온 뒤 화면을 치웁니다.
   void _closePay() {
+    SoundEffects.play(context, AppSounds.close);
     setState(() => _payRaised = false);
     _payTimer?.cancel();
     _payTimer = Timer(TabletLobbyPayLayer.closeDuration, () {
@@ -855,7 +860,10 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
               () => TabletLobbyLanguagePanel(
                 options: widget.languages,
                 selected: widget.languageCode ?? widget.languages.first.code,
-                onSelect: (option) => widget.onLanguage?.call(option),
+                onSelect: (option) {
+                  SoundEffects.play(context, AppSounds.select);
+                  widget.onLanguage?.call(option);
+                },
               ),
             ),
           ),

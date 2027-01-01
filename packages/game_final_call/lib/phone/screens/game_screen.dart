@@ -685,16 +685,13 @@ class _FinalSubmitActionState extends State<_FinalSubmitAction> {
           ),
         ),
         const SizedBox(height: 4),
-        MosiText(
+        MosiFitText(
           hasSelection
               ? FinalCallCopy.combinationName(
                   combination,
                   finalCallCardColorLabel,
                 )
               : FinalCallCopy.selectFinalCombination,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: finalCallPopText(16, mosiTheme: MosiColorTheme.of(context)),
         ),
         if (isPreset && !submitted) ...[

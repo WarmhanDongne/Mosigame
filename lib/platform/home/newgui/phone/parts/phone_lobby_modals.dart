@@ -411,10 +411,9 @@ class _BackChip extends StatelessWidget {
             ),
             SizedBox(width: m.px(4)),
             Flexible(
-              child: MosiText(
+              child: MosiFitText(
                 '${PhoneLobbyText.pBack} · $name',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                alignment: Alignment.centerLeft,
                 style: LobbyProtoStyle.text(
                   m.px(14),
                   locale: Localizations.maybeLocaleOf(context),

@@ -138,14 +138,16 @@ class PhoneGameStartLoading extends StatelessWidget {
     final players = _players;
     final many = players.length > 4;
     final cell = m.px(many ? 50 : 60), face = m.px(many ? 44 : 52);
+    // 긴 닉네임은 칸을 조금 넓히고, 그래도 길면 작게 씁니다.
+    final widest = m.px(many ? 76 : 96);
     return Wrap(
       alignment: alignment,
       spacing: m.px(many ? 8 : 16),
       runSpacing: m.px(8),
       children: [
         for (final player in players)
-          SizedBox(
-            width: cell,
+          ConstrainedBox(
+            constraints: BoxConstraints(minWidth: cell, maxWidth: widest),
             child: AnimatedOpacity(
               opacity: _online(player) ? 1 : .45,
               duration: GameStartSpec.state,
@@ -166,11 +168,8 @@ class PhoneGameStartLoading extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: m.px(5)),
-                  MosiText(
+                  MosiFitText(
                     player.nickname,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
                     style: LobbyProtoStyle.text(
                       m.px(14),
                       weight: FontWeight.w700,

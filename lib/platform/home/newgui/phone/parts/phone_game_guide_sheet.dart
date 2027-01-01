@@ -247,15 +247,33 @@ class PhoneGameGuideSheet extends StatelessWidget {
   }
 }
 
-/// 창은 그대로 둔 채 게임이 바뀌면 안쪽만 겹쳐 바꾸고 높이를 부드럽게 맞춥니다.
+/// 창은 그대로 둔 채 게임이 바뀌면 안쪽만 살짝 밀며 겹쳐 바꾸고 높이를 부드럽게
+/// 맞춥니다.
 class _GuideSwap extends StatelessWidget {
   const _GuideSwap({required this.child});
 
   final Widget child;
 
+  /// 새 내용은 오른쪽에서 들어오고 앞 내용은 왼쪽으로 나갑니다(너비의 비율).
+  static const Offset _shift = Offset(.08, 0);
+
+  Widget _transition(Widget page, Animation<double> animation) {
+    final incoming = page.key == child.key;
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: incoming ? _shift : -_shift,
+          end: Offset.zero,
+        ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
+        child: page,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final duration = MosiMotion.of(context, MosiMotion.fade);
+    final duration = MosiMotion.of(context, MosiMotion.enter);
     if (duration == Duration.zero) return child;
     return AnimatedSize(
       duration: duration,
@@ -263,6 +281,7 @@ class _GuideSwap extends StatelessWidget {
       alignment: Alignment.topCenter,
       child: AnimatedSwitcher(
         duration: duration,
+        transitionBuilder: _transition,
         layoutBuilder: (current, previous) => Stack(
           alignment: Alignment.topCenter,
           children: <Widget>[

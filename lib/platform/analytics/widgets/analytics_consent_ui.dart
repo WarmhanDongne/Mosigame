@@ -321,11 +321,9 @@ class _PrivacyPolicyView extends StatelessWidget {
               SizedBox(width: m.px(spec.buttonGap)),
             ],
             Expanded(
-              child: MosiText(
+              child: MosiFitText(
                 '개인정보처리방침',
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
+                alignment: Alignment.centerLeft,
                 style: LobbyProtoStyle.text(
                   m.px(spec.headerTitle),
                   weight: FontWeight.w900,
@@ -562,11 +560,9 @@ class _AnalyticsConsentSettingsRowState
                     ],
                   ),
                   const SizedBox(height: 2),
-                  MosiText(
+                  MosiFitText(
                     text,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
+                    alignment: Alignment.centerLeft,
                     style: MosiFonts.sans(
                       size: widget.compact ? 10 : 11,
                       color: muted,

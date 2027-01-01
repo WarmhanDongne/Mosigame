@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:flutter/material.dart';
 import 'package:project00/platform/home/collection/firebase_lobby_collection_gateway.dart';
@@ -62,6 +64,7 @@ class _PhoneSettleScreenState extends State<PhoneSettleScreen> {
 
   Future<void> _unlock(LobbyChallenge challenge) async {
     if (_unlocked.contains(challenge.characterId)) return;
+    SoundEffects.play(context, AppSounds.unlock);
     setState(() => _unlocked.add(challenge.characterId));
     _say(
       LobbyChallengeText.opened(challenge.character.localizedLabel),

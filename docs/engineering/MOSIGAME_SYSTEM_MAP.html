@@ -1748,6 +1748,13 @@ return nextInt(totalSections) < eliminatedSections ?
   <p>2026-12-16 · 이슈 <a href="https://github.com/WarmhanDongne/Mosigame/issues/353">#353</a> · 휴대폰 방 입장 닉네임 화면에서 버튼 강조색과 하단 배경 스크림의 색상 역할을 분리했습니다. 입장 버튼은 특별일 키 컬러를 유지하지만, 하단 안전영역까지 이어지는 그라데이션은 시즌별 배경 기본색을 사용합니다. 크리스마스에서는 빨강 대신 로비 배경과 연결되는 짙은 남색이며 일반 테마는 기존 보라 그라데이션을 유지합니다. 시즌 원본 사진·눈송이·전구는 유지하고 그 위에 추가로 덮던 규칙적인 흰 점 격자는 제거했습니다. 닉네임·캐릭터 선택·입장 요청과 Firebase·Functions 경계는 변경하지 않습니다.</p>
   <div class="sources"><a class="source" href="../../lib/platform/theme/seasonal_theme_art.dart">시즌 스크림 토큰</a></div>
 </section>
+<section class="panel pad" style="margin:24px" aria-label="화면 겹침·잘림 검사">
+  <h2>버튼이 글을 가리거나 글이 잘리는 곳을 모든 화면에서 고치고 자동 검사로 막음</h2>
+  <p>2027-01-01 · 담당 jinsung. 마피아 역할 화면에서 아래 단추가 글을 가리던 문제를 고치면서 로비·게임·규칙·튜토리얼을 기기 크기와 네 언어별로 그려 확인했습니다. 닉네임과 짧은 제목은 ‘…’로 자르지 않고 <code>MosiFitText</code>로 칸에 맞춰 작게 씁니다. <code>MosiBalancedText</code>도 줄을 나눠도 넘치면 글자를 줄입니다.</p>
+  <p>기기의 ‘글자 크기’ 설정은 앱 전체에서 <code>MosiTypography.maxTextScale</code>(1.1배)까지만 따릅니다. 일레븐 튜토리얼의 건너뛰기는 제출 단추를 가리지 않게 오른쪽 위로, 단계 표시는 가운데 왼쪽으로 옮겼습니다. 서버와 데이터 경계는 바뀌지 않았습니다.</p>
+  <p>검사는 <code>test/layout/</code>에 있습니다. 평소에는 잘리기 쉬운 끝 크기만 보고, <code>SWEEP_ALL=1</code>이면 모든 기기, <code>SWEEP_TEXT=1.1</code>이면 큰 글자로 봅니다.</p>
+  <div class="sources"><a class="source" href="../../test/layout/layout_sweep.dart">검사 도우미</a><a class="source" href="../../packages/game_kit/test/support/overflow_sweep.dart">겹침·잘림 찾기</a><a class="source" href="../../packages/game_kit/lib/mosi_ui/mosi_text.dart">칸에 맞추는 글</a><a class="source" href="../../packages/game_mafia/lib/phone/widgets/role_scene.dart">마피아 역할 화면</a></div>
+</section>
 <section class="panel pad" style="margin:24px" aria-label="코드 규칙과 하드코딩 자동 검사">
   <h2>규칙 문서는 AGENTS.md 하나 · 새 하드코딩은 자동 검사가 막음</h2>
   <p>2027-01-01 · 담당 jinsung. 구조·화면·서버·검증 규칙을 <code>AGENTS.md</code> 하나로 합쳤습니다. <code>tool/check_code_rules.dart</code>는 새 파일에 색·글자 크기·모서리·시간을 직접 적거나, 화면에서 서버를 직접 부르거나, 서버 파일에 지역·시간·로그인 검사를 다시 적으면 실패합니다. 예전 코드에 남은 값은 <code>tool/code_rules/baseline.json</code>의 파일별 수보다 늘 수 없습니다. 앱 테스트·FULL·PR 검사에서 함께 돕니다.</p>
@@ -1759,6 +1766,12 @@ return nextInt(totalSections) < eliminatedSections ?
   <p>2027-01-01 · 담당 jinsung. 앱이 쓰지 않던 옛 책 선반 로비(<code>TabletGameShelf</code>·<code>TabletBookCarousel</code>·<code>TabletLobbyLayout</code>·<code>TabletRoomPanel</code>), 옛 프로필 설정 창, 옛 룰북 창, 경로만 이어 주던 파일과 쓰이지 않는 선언을 딸린 Preview·테스트와 함께 지웠습니다. 이 지도에서 ‘2027-01-01 삭제’가 붙은 이름은 과거 기록입니다.</p>
   <p>윷놀이·러시안 룰렛은 공용 세션(<code>GamePlayController</code>)을, 일레븐까지 세 게임은 공용 등록 틀(<code>GuardedGameRegistration</code>)을 씁니다. 일레븐은 설정 같은 창이 떠 있을 때 끊김 안내에서 나가면 그 창만 닫히고 게임 화면이 남던 문제가 함께 고쳐졌습니다. 서버 함수 이름, 보내는 값, 데이터 경계는 바뀌지 않았습니다.</p>
   <div class="sources"><a class="source" href="../../packages/game_kit/lib/session/game_play_registration.dart">공용 등록 틀</a><a class="source" href="../../packages/game_kit/lib/session/game_play_session.dart">공용 세션</a><a class="source" href="../../lib/platform/home/newgui/common/lobby_collection_parts.dart">시트 손잡이·닫기 버튼</a><a class="source" href="../../packages/game_kit/test/session/guarded_game_registration_test.dart">나가기 검사</a></div>
+</section>
+<section class="panel pad" style="margin:24px" aria-label="로비 효과음">
+  <h2>로비 효과음 24가지를 새로 고른 소리로</h2>
+  <p>2027-01-01 · 담당 jinsung. 디자인 캔버스 <code>로비 효과음</code>에서 고른 번호를 <code>show_*.mp3</code>로 넣었습니다. 열기 12 · 닫기 1 · 넘기기 15 · 고르기 1 · 캐릭터 바꾸기 3 · 자리 바꾸기 9 · 자리로 넘어가기 12 · 게임 시작 13 · 입장 1 · 퇴장 1 · 안 돼요 12 · 보내기 1 · 알림 1 · 구매 완료 14 · 해금 1 · 선물 열기 6 · 숫자 오르기 3 · 캐릭터가 뛰어요 7 · 결제할 사람 뽑기 2 · 뽑혔어요 1 · 결제 안 함 5 · 이겼어요 2 · 비겼어요 3 · 졌어요 10. 게임 안의 소리는 그대로입니다.</p>
+  <p>창을 열고 닫는 소리는 <code>showLobbyModal</code>, <code>showLobbySheet</code>, <code>LobbyModalPresence</code>가 냅니다. 새 창을 만들 때 따로 부르지 않습니다. 나머지는 일이 일어나는 곳에서 <code>SoundEffects.play</code>로 냅니다.</p>
+  <div class="sources"><a class="source" href="../../packages/game_kit/lib/sound/app_sounds.dart">소리 이름</a><a class="source" href="../../lib/platform/home/newgui/common/lobby_modal.dart">로비 창</a><a class="source" href="../../test/lobby_sounds_test.dart">소리 검사</a></div>
 </section>
 <section class="panel pad" style="margin:24px" aria-label="작은 알림 통일">
   <h2>누른 결과·소식·인터넷 알림을 가운데 작은 창 하나로</h2>
@@ -1781,7 +1794,7 @@ return nextInt(totalSections) < eliminatedSections ?
 <section class="panel pad" style="margin:24px" aria-label="해금 즉시 반영과 설명 창·내 자리 보기">
   <h2>해금은 바로 풀림 · 게임 설명 창은 한 번만 올라옴 · 내 자리 보기는 크게 뜀</h2>
   <p>2026-12-31 · 담당 jinsung. <code>해금하기</code>를 누르면 화면에서 먼저 풀고 <code>claimChallengeCharacter</code>는 뒤에서 저장합니다. 실패하면 서버 기록을 확인해 정말 풀리지 않았을 때만 다시 잠급니다. 저장 중에 <code>사용하기</code>를 누르면 프로필 저장은 해금이 끝난 뒤에 보냅니다. 목표 확인은 그대로 서버가 합니다.</p>
-  <p>태블릿에서 게임을 고른 뒤 구를 밀어도 <code>rooms/{code}/view</code>의 <code>detail</code>을 끄지 않아, 휴대폰의 설명 창은 그대로 있고 내용만 바뀝니다. 휴대폰에서 직접 닫은 창은 태블릿이 설명을 닫았다가 새로 열 때까지 다시 올라오지 않습니다. <code>내 자리 보기</code>를 누르면 태블릿의 그 캐릭터가 3초 동안 커지며 통통 뜁니다.</p>
+  <p>태블릿에서 게임을 고른 뒤 구를 밀어도 <code>rooms/{code}/view</code>의 <code>detail</code>을 끄지 않아, 휴대폰의 설명 창은 그대로 있고 내용만 바뀝니다. 휴대폰에서 직접 닫은 창은 태블릿이 설명을 닫았다가 새로 열 때까지 다시 올라오지 않습니다. 2027-01-01부터는 태블릿이 설명을 닫거나 오래 밀어 찾아도 휴대폰 창이 스스로 내려가지 않고, 보고 있는 게임으로 내용만 살짝 밀리며 바뀝니다. 휴대폰에서 직접 닫거나 태블릿이 상점으로 갈 때만 닫힙니다. <code>내 자리 보기</code>를 누르면 태블릿의 그 캐릭터가 3초 동안 커지며 통통 뜁니다.</p>
   <div class="sources"><a class="source" href="../../lib/platform/home/collection/lobby_collection_controller.dart">먼저 푼 기록</a><a class="source" href="../../lib/platform/home/newgui/phone/phone_collection_session.dart">해금 저장·되돌리기</a><a class="source" href="../../lib/platform/home/newgui/phone/phone_room_wait_connector.dart">휴대폰 설명 창</a><a class="source" href="../../lib/platform/home/newgui/tablet/tablet_lobby_prototype.dart">태블릿이 보는 게임</a><a class="source" href="../../lib/platform/home/newgui/tablet/parts/tablet_lobby_seat_parts.dart">자리 캐릭터</a><a class="source" href="../../test/lobby_instant_feedback_test.dart">회귀 검사</a></div>
 </section>
 <section class="panel pad" style="margin:24px" aria-label="휴대폰 첫 프로필 닉네임 확인과 내 게임 대체 그림">

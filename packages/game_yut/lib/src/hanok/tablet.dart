@@ -301,6 +301,9 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
             _Result(
               title: celebrating ? HanokCopy.victory : HanokCopy.gameOver,
               unit: unit,
+              lift: shown.players.values.any((p) => _stage.spotOf(p.uid) == 2)
+                  ? 36 * unit
+                  : 0,
               onRestart: () =>
                   unawaited(UsageTelemetry.replay(widget.gameId, _restart)),
               onHome: () => _endAndExit(shown),
@@ -352,7 +355,7 @@ class _HanokTabletScreenState extends ConsumerState<HanokTabletScreen> {
 
   /// 이름표의 가운데입니다. 띠의 한가운데이거나 모서리 안쪽입니다.
   Offset _anchor(Size size, double unit, int spot) {
-    final inset = (spot.isEven ? 35 : 51) * unit;
+    final inset = (spot.isEven ? 35 : 58) * unit;
     double along(int at, double length) => switch (at) {
       1 => length - inset,
       -1 => inset,
@@ -500,7 +503,10 @@ class _SeatNameState extends State<_SeatName>
             AnimatedContainer(
               duration: MosiMotion.state,
               height: 34 * unit,
-              constraints: BoxConstraints(maxWidth: 150 * unit),
+              constraints: BoxConstraints(
+                // 모서리에서는 비스듬히 놓여 더 길면 화면 밖으로 나갑니다.
+                maxWidth: (widget.corner ? 132 : 150) * unit,
+              ),
               padding: EdgeInsets.symmetric(horizontal: 14 * unit),
               decoration: BoxDecoration(
                 color: widget.turn
@@ -510,10 +516,8 @@ class _SeatNameState extends State<_SeatName>
               ),
               child: Center(
                 widthFactor: 1,
-                child: MosiText(
+                child: MosiFitText(
                   player.nickname,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: HanokText.body(
                     17 * unit,
                     height: 1,
@@ -804,7 +808,8 @@ class _Versus extends StatelessWidget {
     final face = size.height * .354;
     // 1180×820 시안의 얼굴 자리입니다.
     final x = (isLeft ? .042 : .576) + index * .136;
-    final y = index == 0 ? .158 : .488;
+    // 앞사람 이름표가 뒷사람 얼굴에 가려지지 않게 벌립니다.
+    final y = index == 0 ? .125 : .505;
     return Positioned(
       left: size.width * x,
       top: size.height * y,
@@ -1046,11 +1051,15 @@ class _Result extends StatelessWidget {
   const _Result({
     required this.title,
     required this.unit,
+    required this.lift,
     required this.onRestart,
     required this.onHome,
   });
   final String title;
   final double unit;
+
+  /// 아래쪽에 앉은 사람의 이름표를 피해 올리는 높이입니다.
+  final double lift;
   final VoidCallback onRestart;
   final VoidCallback onHome;
 
@@ -1081,7 +1090,7 @@ class _Result extends StatelessWidget {
       Positioned(
         left: 24 * unit,
         right: 24 * unit,
-        bottom: 122 * unit,
+        bottom: 122 * unit + lift,
         child: _Late(
           delay: .55,
           child: FittedBox(
@@ -1100,7 +1109,7 @@ class _Result extends StatelessWidget {
       Positioned(
         left: 0,
         right: 0,
-        bottom: 38 * unit,
+        bottom: 38 * unit + lift,
         child: _Late(
           delay: .75,
           child: Row(

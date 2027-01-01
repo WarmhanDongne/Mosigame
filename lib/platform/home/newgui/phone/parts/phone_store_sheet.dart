@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -131,12 +133,16 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
   void _pick(int index) {
     if (_count == 0) return;
     final next = index.clamp(0, _count - 1);
+    if (next != (_showGames ? _game : _character)) {
+      SoundEffects.play(context, AppSounds.page);
+    }
     setState(() => _showGames ? _game = next : _character = next);
     _rollTo(_base + next);
   }
 
   void _selectTab(bool games) {
     if (games == _showGames) return;
+    SoundEffects.play(context, AppSounds.page);
     setState(() => _showGames = games);
     final int index = games
         ? math.min(_game, math.max(0, _games.length - 1))
@@ -175,6 +181,7 @@ class _PhoneStoreSheetState extends State<PhoneStoreSheet>
     setState(() => _buying = false);
     switch (result) {
       case LobbyCollectionResult.done:
+        SoundEffects.play(context, AppSounds.buy);
         _say(PhoneStoreText.bought, MosiAlertKind.done);
       case LobbyCollectionResult.unavailable:
         _say(PhoneStoreText.buyLater, MosiAlertKind.news);

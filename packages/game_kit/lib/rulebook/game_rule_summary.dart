@@ -683,16 +683,15 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: MosiText(
+          child: MosiFitText(
             GameRuleCopy.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: MosiFonts.sans(
               size: fontSize,
               weight: FontWeight.w700,
               color: palette.fg,
               letterSpacing: -1,
             ),
+            alignment: Alignment.centerLeft,
           ),
         ),
       ],
@@ -1306,15 +1305,14 @@ class _TutorialButton extends StatelessWidget {
               ),
               const SizedBox(width: 9),
               Flexible(
-                child: MosiText(
+                child: MosiFitText(
                   GameRuleCopy.replay,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: MosiFonts.sans(
                     size: fontSize,
                     weight: FontWeight.w700,
                     color: palette.tutorialFg,
                   ),
+                  alignment: Alignment.centerLeft,
                 ),
               ),
             ],

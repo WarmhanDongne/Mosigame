@@ -577,6 +577,10 @@ abstract final class MosiFonts {
 /// 현재 번들 글꼴과 기본값을 사용합니다.
 @immutable
 class MosiTypography extends ThemeExtension<MosiTypography> {
+  /// 기기의 '글자 크기' 설정을 따르는 한도입니다. 이보다 크면 정해진 칸을 넘쳐
+  /// 글이 잘리거나 버튼과 겹칩니다.
+  static const double maxTextScale = 1.1;
+
   const MosiTypography({
     required this.display,
     required this.screenTitle,

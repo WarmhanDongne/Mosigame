@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
@@ -381,9 +383,17 @@ class _LobbySeatCharacterState extends State<LobbySeatCharacter>
     with SingleTickerProviderStateMixin {
   final LobbyFloatImages _images = LobbyFloatImages();
   final ValueNotifier<double> _clock = ValueNotifier<double>(0);
-  late final Ticker _ticker = createTicker(
-    (elapsed) => _clock.value = elapsed.inMicroseconds / 1e6,
-  );
+  late final Ticker _ticker = createTicker((elapsed) {
+    final now = elapsed.inMicroseconds / 1e6;
+    if (widget.calling && _hops(now) != _hops(_clock.value)) {
+      SoundEffects.play(context, AppSounds.step);
+    }
+    _clock.value = now;
+  });
+
+  /// 지금까지 발이 땅에 닿은 횟수입니다. 뛰는 높이(사인)가 0이 될 때마다 늘어납니다.
+  static int _hops(double now) => now * LobbySeatSpec.hopSpeed ~/ math.pi;
+
   double _lift = 0;
   double _last = 0;
 

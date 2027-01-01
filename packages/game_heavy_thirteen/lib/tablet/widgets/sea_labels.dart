@@ -137,10 +137,8 @@ class SeaNameTag extends StatelessWidget {
                     8,
                     0,
                   ),
-                  child: MosiText(
+                  child: MosiFitText(
                     name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: MosiFonts.sans(
                       size: 18,
                       weight: FontWeight.w900,

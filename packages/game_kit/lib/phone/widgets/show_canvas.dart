@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:flutter/material.dart';
 
 /// 휴대폰 시안(390 폭)을 화면 크기에 맞춰 그대로 키우거나 줄여 보여 줍니다.
@@ -33,7 +34,7 @@ class ShowPhoneCanvas extends StatelessWidget {
               child: SizedBox.fromSize(
                 size: size,
                 child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.1,
+                  maxScaleFactor: MosiTypography.maxTextScale,
                   child: Builder(builder: (context) => builder(context, size)),
                 ),
               ),

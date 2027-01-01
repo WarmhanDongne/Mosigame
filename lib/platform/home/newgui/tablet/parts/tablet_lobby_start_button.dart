@@ -1,3 +1,5 @@
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
@@ -89,6 +91,9 @@ class _TabletLobbyStartButtonState extends State<TabletLobbyStartButton>
 
   void _tap() {
     final state = widget.state;
+    if (_look != _Look.ready && _look != _Look.starting) {
+      SoundEffects.play(context, AppSounds.deny);
+    }
     switch (_look) {
       case _Look.ready:
         widget.onStart();

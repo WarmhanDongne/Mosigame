@@ -737,11 +737,10 @@ class _ScorePreview extends StatelessWidget {
             ],
           ),
         ),
-        MosiText(
+        MosiFitText(
           FinalCallCopy.combinationName(after, finalCallCardColorLabel),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: finalCallPopText(13, mosiTheme: MosiColorTheme.of(context)),
+          alignment: Alignment.centerLeft,
         ),
       ],
     );

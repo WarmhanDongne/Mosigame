@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -199,6 +201,7 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
         if (_character == character) _character = _savedCharacter;
         _saving = false;
       });
+      SoundEffects.play(context, AppSounds.select);
       _say(PhoneAccountText.saved, MosiAlertKind.done);
     } on Object catch (error) {
       if (!mounted) return;
@@ -296,7 +299,10 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
       } on Object catch (error) {
         debugPrint('연결한 계정을 새로 읽지 못했습니다: $error');
       }
-      if (mounted) setState(() => _emailOpen = false);
+      if (mounted) {
+        SoundEffects.play(context, AppSounds.select);
+        setState(() => _emailOpen = false);
+      }
     } on AuthServiceException catch (error) {
       if (!mounted) return;
       setState(
@@ -588,7 +594,11 @@ class _PhoneAccountSheetState extends State<PhoneAccountSheet> {
           _CharacterChoice(
             character: character,
             selected: character.id == _character,
-            onTap: () => setState(() => _character = character.id),
+            onTap: () {
+              if (character.id == _character) return;
+              SoundEffects.play(context, AppSounds.pick);
+              setState(() => _character = character.id);
+            },
           ),
       ],
     );

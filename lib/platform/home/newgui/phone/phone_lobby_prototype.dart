@@ -231,9 +231,13 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
   void didUpdateWidget(PhoneLobbyPrototype oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.step != widget.step) _animateTo(widget.step);
-    if (oldWidget.enterStatus != widget.enterStatus &&
-        widget.enterStatus == PhoneEnterStatus.error) {
-      SoundEffects.play(context, AppSounds.deny);
+    if (oldWidget.enterStatus != widget.enterStatus) {
+      final sound = switch (widget.enterStatus) {
+        PhoneEnterStatus.finding => AppSounds.send,
+        PhoneEnterStatus.error => AppSounds.deny,
+        _ => null,
+      };
+      if (sound != null) SoundEffects.play(context, sound);
     }
     // 창이 떠 있는 동안에는 사람이 적은 이름을 바꾸지 않습니다.
     final untouched = !_profileTouched && _draftNickname.isEmpty;
@@ -328,6 +332,7 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
       if (error == null) _profileStep = 2;
     });
     if (error == null) {
+      SoundEffects.play(context, AppSounds.select);
       _nickFocus.unfocus();
     } else {
       SoundEffects.play(context, AppSounds.deny);
@@ -428,8 +433,11 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
                             _draftNickname = value;
                             _profileTouched = true;
                           }),
-                          onCharacter: (character) =>
-                              setState(() => _draftCharacter = character.id),
+                          onCharacter: (character) {
+                            if (character.id == _draftCharacter) return;
+                            SoundEffects.play(context, AppSounds.pick);
+                            setState(() => _draftCharacter = character.id);
+                          },
                           onNext: () => unawaited(_nextProfileStep()),
                           onBack: () => setState(() => _profileStep = 1),
                           birthday: _draftBirthday,
@@ -483,6 +491,7 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
                               widget.languages.first.code,
                           onSelect: (option) {
                             setState(() => _languageOpen = false);
+                            SoundEffects.play(context, AppSounds.select);
                             widget.onLanguage?.call(option);
                           },
                           onClose: () => setState(() => _languageOpen = false),
@@ -583,6 +592,9 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
                   ],
                   onChanged: (value) {
                     if (value == _code) return;
+                    if (value.length == widget.codeLength) {
+                      SoundEffects.play(context, AppSounds.select);
+                    }
                     setState(() => _code = value);
                     widget.onCodeChanged?.call();
                   },
@@ -655,8 +667,15 @@ class _TopBar extends StatelessWidget {
           ),
           SizedBox(width: m.px(12)),
         ],
-        LobbyBrandMark(height: 26, label: PhoneLobbyText.logoAlt),
-        const Spacer(),
+        // 단추 글자가 긴 언어에서는 로고가 남은 폭에 맞춰 작아집니다.
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: LobbyBrandMark(height: 26, label: PhoneLobbyText.logoAlt),
+          ),
+        ),
+        SizedBox(width: m.px(8)),
         // 홈에는 아래에 큰 도전과제 카드가 있어 대기 화면에만 버튼을 둡니다.
         if (step == PhoneLobbyStep.wait && onChallenges != null) ...<Widget>[
           LobbyRoundIconButton(

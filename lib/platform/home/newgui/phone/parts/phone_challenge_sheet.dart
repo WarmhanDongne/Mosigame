@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/mosi_ui/mosi_alert.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -67,10 +69,9 @@ class PhoneChallengeCard extends StatelessWidget {
                     Row(
                       children: <Widget>[
                         Flexible(
-                          child: MosiText(
+                          child: MosiFitText(
                             LobbyChallengeText.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            alignment: Alignment.centerLeft,
                             style: LobbyProtoStyle.text(
                               m.px(17),
                               weight: FontWeight.w900,
@@ -182,6 +183,7 @@ class _PhoneChallengeSheetState extends State<PhoneChallengeSheet> {
   Future<void> _claim(LobbyChallenge challenge) async {
     if (!_claiming.add(challenge)) return;
     // 서버 답을 기다리지 않고 바로 축하합니다. 저장하지 못했을 때만 되돌립니다.
+    SoundEffects.play(context, AppSounds.unlock);
     setState(() => _fresh = challenge);
     _say(
       LobbyChallengeText.opened(challenge.character.localizedLabel),
@@ -498,10 +500,9 @@ class _ChallengeTile extends StatelessWidget {
               ),
             ),
             SizedBox(height: m.px(10)),
-            MosiText(
+            MosiFitText(
               challenge.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              alignment: Alignment.centerLeft,
               style: LobbyProtoStyle.text(
                 m.px(16),
                 weight: FontWeight.w900,

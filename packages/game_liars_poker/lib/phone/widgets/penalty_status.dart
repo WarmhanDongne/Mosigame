@@ -163,7 +163,7 @@ class _PhonePenaltyStatusState extends State<PhonePenaltyStatus>
                       const SizedBox(height: 12),
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 240),
-                        child: MosiText(
+                        child: MosiFitText(
                           widget.player?.nickname ??
                               GameLocale.select(
                                 ko: '플레이어',
@@ -171,9 +171,6 @@ class _PhonePenaltyStatusState extends State<PhonePenaltyStatus>
                                 zhHans: '玩家',
                                 zhHant: '玩家',
                               ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 21,

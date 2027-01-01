@@ -410,6 +410,7 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
         _slotPositions.length != _playerCount) {
       return;
     }
+    _play(AppSounds.swap);
     _layoutTransitionFrom = List<Offset>.unmodifiable(_slotPositions);
     final nextMode = _seatLayoutMode == SeatLayoutMode.corners
         ? SeatLayoutMode.sides
@@ -1137,25 +1138,23 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
             opacity: opacity,
             child: Column(
               children: [
-                MosiText(
+                MosiFitText(
                   '◆ ${side.name}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: MosiFonts.sans(
                     color: side.accent,
                     size: (boardSize.width / 1280 * 27).clamp(18.0, 27.0),
                     weight: FontWeight.w800,
                   ),
+                  alignment: Alignment.centerLeft,
                 ),
-                MosiText(
+                MosiFitText(
                   subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: MosiFonts.sans(
                     color: const Color(0xFFC1BFDB),
                     size: (boardSize.width / 1280 * 12).clamp(10.0, 12.0),
                     weight: FontWeight.w700,
                   ),
+                  alignment: Alignment.centerLeft,
                 ),
               ],
             ),

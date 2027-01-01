@@ -1,3 +1,4 @@
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
@@ -19,6 +20,7 @@ Future<bool> showPhonePayRequest(
       context: context,
       builder: (_) => PhonePayRequestDialog(game: game),
       barrierDismissible: false,
+      openSound: AppSounds.notify,
     ) ??
     false;
 

@@ -308,11 +308,15 @@ class _Person extends StatelessWidget {
           ),
           SizedBox(
             height: 21,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: MosiText(
-                player.nickname,
-                style: MafiaStyle.text(16, color, height: 1.25),
+            // 긴 닉네임이 옆 사람과 붙지 않게 양옆을 비웁니다.
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: MosiText(
+                  player.nickname,
+                  style: MafiaStyle.text(16, color, height: 1.25),
+                ),
               ),
             ),
           ),

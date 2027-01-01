@@ -939,11 +939,8 @@ class RouletteSeatPlate extends StatelessWidget {
     }
   }
 
-  static Widget _line(String text, Color color, double size) => MosiText(
+  static Widget _line(String text, Color color, double size) => MosiFitText(
     text,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    textAlign: TextAlign.center,
     style: RouletteType.body(size, color, weight: FontWeight.w700, height: 1.2),
   );
 }

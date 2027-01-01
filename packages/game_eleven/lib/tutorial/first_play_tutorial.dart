@@ -190,6 +190,7 @@ class ElevenFirstPlayTutorial extends GameTutorial {
             _Board(from: from, to: to),
             if (!submitted)
               _TabletBanner(
+                area: _TabletBanner.submitArea,
                 text: actor == 0
                     ? _t(
                         '선공 **${nameOf(0)}**가 먼저 · 휴대폰에서 **제출하기**를 눌러 보세요',
@@ -320,6 +321,7 @@ class _DrawPracticeState extends State<_DrawPractice> {
         _Board(from: from, to: to),
         if (!_drawn) ...[
           _TabletBanner(
+            area: _TabletBanner.drawArea,
             text: a
                 ? _t(
                     '**$name** 차례 · 뒤집힌 카드 중 한 장을 눌러 보세요',

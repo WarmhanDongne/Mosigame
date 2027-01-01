@@ -1,3 +1,4 @@
+import 'package:game_kit/sound/sound_effects.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
@@ -207,13 +208,15 @@ class PhoneFirstGuidePage extends StatelessWidget {
 }
 
 /// 안내를 처음부터 다시 봅니다('이용 설명'). 마지막 단계나 닫기로 돌아옵니다.
-Future<void> showPhoneGuide(BuildContext context) =>
-    Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (_) => const _PhoneGuideAgain(),
-      ),
-    );
+Future<void> showPhoneGuide(BuildContext context) {
+  SoundEffects.play(context, AppSounds.open);
+  return Navigator.of(context, rootNavigator: true).push<void>(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => const _PhoneGuideAgain(),
+    ),
+  );
+}
 
 class _PhoneGuideAgain extends StatefulWidget {
   const _PhoneGuideAgain();
@@ -225,11 +228,17 @@ class _PhoneGuideAgain extends StatefulWidget {
 class _PhoneGuideAgainState extends State<_PhoneGuideAgain> {
   int _index = 0;
 
+  void _close() {
+    SoundEffects.play(context, AppSounds.close);
+    Navigator.of(context).pop();
+  }
+
   void _go(int delta) {
     final next = _index + delta;
     if (next >= PhoneFirstGuidePage.stepCount) {
-      Navigator.of(context).pop();
+      _close();
     } else if (next >= 0) {
+      SoundEffects.play(context, AppSounds.page);
       setState(() => _index = next);
     }
   }
@@ -249,7 +258,7 @@ class _PhoneGuideAgainState extends State<_PhoneGuideAgain> {
           index: _index,
           onPrev: _index == 0 ? null : () => _go(-1),
           onNext: () => _go(1),
-          onClose: () => Navigator.of(context).pop(),
+          onClose: _close,
         ),
       ),
     ),

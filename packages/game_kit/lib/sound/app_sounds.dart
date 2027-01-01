@@ -61,9 +61,17 @@ abstract final class AppSounds {
   static const _show = 'packages/game_kit/assets/sounds/show_';
 
   static const tap = '${_show}tap.mp3';
+
+  /// 다른 캐릭터를 누를 때입니다.
   static const pick = '${_show}pick.mp3';
+
+  /// 자리를 맞바꿀 때입니다.
   static const swap = '${_show}swap.mp3';
+
+  /// 언어·로그인·이름처럼 하나를 정했을 때입니다.
   static const select = '${_show}select.mp3';
+
+  /// 게임이나 쪽을 넘길 때입니다.
   static const page = '${_show}page.mp3';
   static const open = '${_show}open.mp3';
   static const close = '${_show}close.mp3';
@@ -72,7 +80,6 @@ abstract final class AppSounds {
   static const leave = '${_show}leave.mp3';
   static const deny = '${_show}deny.mp3';
   static const statUp = '${_show}stat_up.mp3';
-  static const count = '${_show}count.mp3';
   static const unlock = '${_show}unlock.mp3';
   static const win = '${_show}win.mp3';
   static const lose = '${_show}lose.mp3';
@@ -110,6 +117,19 @@ abstract final class AppSounds {
   static const notify = '${_show}notify.mp3';
   static const buy = '${_show}buy.mp3';
   static const reveal = '${_show}reveal.mp3';
+
+  /// 로비에서 자리 배치로 펼쳐질 때입니다.
+  static const seat = '${_show}seat.mp3';
+
+  /// 방 코드나 결제 요청을 보낼 때입니다.
+  static const send = '${_show}send.mp3';
+
+  /// 결제할 사람을 뽑는 동안 이름이 하나씩 넘어갈 때입니다.
+  static const spin = '${_show}spin.mp3';
+
+  /// 결제할 사람이 뽑혔을 때와, 그 사람이 결제하지 않을 때입니다.
+  static const picked = '${_show}picked.mp3';
+  static const declined = '${_show}declined.mp3';
 }
 
 /// 이 아래에서 누르는 버튼(`MosiPressable`)에 짧은 소리를 붙입니다.

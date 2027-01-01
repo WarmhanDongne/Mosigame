@@ -619,9 +619,15 @@ class _QuickTablet extends StatelessWidget {
                 ),
               ),
             Positioned(
+              // 위쪽은 상대가 보는 타일 수 자리라 비어 있는 가운데 줄에 둡니다.
               left: 20 / _preview,
-              top: 18 / _preview,
-              child: _StepBadge(text: '${step + 1}/${_quickSteps.length + 1}'),
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: _StepBadge(
+                  text: '${step + 1}/${_quickSteps.length + 1}',
+                ),
+              ),
             ),
             Positioned(
               left: 0,
@@ -668,9 +674,13 @@ class _QuickPhone extends StatelessWidget {
                 height: 8,
                 child: _ProgressBar(value: _quickProgress(step, e)),
               ),
+              // 설명 중에 쓰지 않는 '?'·나가기 단추 자리입니다. 아래에 두면 제출
+              // 단추와 안내 글을 가립니다.
               Positioned(
-                right: 20,
-                bottom: 20,
+                left: 700,
+                right: 8,
+                top: 13,
+                height: 62,
                 child: _SkipToggle(on: view.skipOn, onPressed: view.toggleSkip),
               ),
             ],
@@ -740,8 +750,7 @@ class _SkipToggle extends StatelessWidget {
     behavior: HitTestBehavior.opaque,
     onTap: onPressed,
     child: Container(
-      constraints: const BoxConstraints(minHeight: 72),
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: on ? _cream : const Color(0xFF2A2826),
@@ -752,12 +761,10 @@ class _SkipToggle extends StatelessWidget {
         ),
         boxShadow: const [BoxShadow(color: Colors.black, offset: Offset(0, 5))],
       ),
-      child: MosiText(
+      child: MosiFitText(
         on
             ? _t('건너뛰는 중', 'Skipping', '跳过中', '跳過中')
             : _t('건너뛰기', 'Skip', '跳过', '跳過'),
-        maxLines: 1,
-        softWrap: false,
         style: ElevenNoirText.body(
           26,
           weight: FontWeight.w900,

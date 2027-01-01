@@ -148,11 +148,8 @@ class _WinnerText extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        MosiText(
+        MosiFitText(
           nickname,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
           style: TextStyle(
             color: Colors.white,
             fontSize: isLandscape ? 22 : 26,

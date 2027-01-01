@@ -655,16 +655,15 @@ class _GamePlayerRow extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          MosiText(
+                          MosiFitText(
                             player.nickname,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: GameMenuStyle.text(
                               17,
                               weight: FontWeight.w700,
                             ),
+                            alignment: Alignment.centerLeft,
                           ),
-                          MosiText(
+                          MosiFitText(
                             connected
                                 ? '연결됨'.localized
                                 : GameLocale.select(
@@ -673,14 +672,13 @@ class _GamePlayerRow extends StatelessWidget {
                                     zhHans: '连接已断开，座位会保留',
                                     zhHant: '連線已中斷，座位會保留',
                                   ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: GameMenuStyle.text(
                               14,
                               color: connected
                                   ? GameMenuStyle.muted
                                   : GameMenuStyle.dangerText,
                             ),
+                            alignment: Alignment.centerLeft,
                           ),
                         ],
                       ),

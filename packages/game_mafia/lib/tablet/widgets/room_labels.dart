@@ -14,6 +14,7 @@ class RoomNameTag extends StatelessWidget {
     required this.role,
     required this.votes,
     required this.voted,
+    this.maxWidth = 260,
   });
 
   final String name;
@@ -23,6 +24,9 @@ class RoomNameTag extends StatelessWidget {
 
   /// 투표를 마쳤는지입니다.
   final bool voted;
+
+  /// 옆 사람 이름표와 닿지 않는 폭입니다.
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +48,7 @@ class RoomNameTag extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 400),
         height: 36,
-        constraints: const BoxConstraints(maxWidth: 260),
+        constraints: BoxConstraints(maxWidth: maxWidth),
         padding: const EdgeInsets.symmetric(horizontal: 5),
         decoration: BoxDecoration(
           color: mafia ? MafiaColors.role(MafiaRole.mafia) : MafiaColors.note,
@@ -56,10 +60,8 @@ class RoomNameTag extends StatelessWidget {
             Flexible(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 7),
-                child: MosiText(
+                child: MosiFitText(
                   name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style:
                       MafiaStyle.text(
                         21,

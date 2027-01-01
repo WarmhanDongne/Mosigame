@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/characters/character_mood.dart';
 import 'package:game_kit/characters/character_mood_view.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:game_kit/phone/widgets/show_canvas.dart';
 import 'package:game_mafia/game_copy.dart';
 import 'package:game_mafia/game_theme.dart';
 import 'package:game_mafia/phone/widgets/night_props.dart';
@@ -30,50 +31,93 @@ class MafiaRoleScene extends StatelessWidget {
   final List<String> mates;
   final Widget footer;
 
+  /// 사진이 시작되는 높이와, 줄이지 않았을 때 사진 자리의 높이입니다.
+  static const _pictureTop = 96.0;
+  static const _pictureHeight = 444.0;
+
   @override
   Widget build(BuildContext context) => Stack(
     clipBehavior: Clip.none,
     children: [
-      switch (role) {
-        MafiaRole.mafia => _mafia(),
-        MafiaRole.police => _police(),
-        MafiaRole.doctor => _doctor(),
-        MafiaRole.citizen => _citizen(),
-      },
-      Positioned(
-        left: 0,
-        right: 0,
-        top: 540,
-        child: Column(
-          children: [
-            MosiText(
-              MafiaCopy.role(role),
-              style: switch (role) {
-                MafiaRole.mafia => MafiaStyle.brush(92, Colors.white),
-                MafiaRole.citizen => MafiaStyle.brush(
-                  92,
-                  const Color(0xFFFFD98A),
+      if (role.isMafia)
+        const Positioned(left: 0, top: _pictureTop, child: MafiaRope()),
+      // 화면이 낮으면 사진만 줄입니다. 글은 언제나 버튼 위에 놓입니다.
+      Positioned.fill(
+        child: Padding(
+          padding: const EdgeInsets.only(top: _pictureTop, bottom: 26),
+          child: Column(
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: ShowPhoneCanvas.width,
+                          height: _pictureHeight,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                top: -_pictureTop,
+                                height: _pictureTop + _pictureHeight,
+                                child: _picture(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    MosiText(
+                      MafiaCopy.role(role),
+                      style: switch (role) {
+                        MafiaRole.mafia => MafiaStyle.brush(92, Colors.white),
+                        MafiaRole.citizen => MafiaStyle.brush(
+                          92,
+                          const Color(0xFFFFD98A),
+                        ),
+                        MafiaRole.police => MafiaStyle.text(
+                          66,
+                          MafiaColors.gold,
+                        ),
+                        MafiaRole.doctor => MafiaStyle.text(
+                          66,
+                          const Color(0xFF7DF0C0),
+                        ),
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    _line(MafiaCopy.act(role, withMates: mates.isNotEmpty)),
+                    _line(MafiaCopy.goal(role)),
+                    if (mates.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      _line(MafiaCopy.mates(mates), weight: FontWeight.w900),
+                    ],
+                  ],
                 ),
-                MafiaRole.police => MafiaStyle.text(66, MafiaColors.gold),
-                MafiaRole.doctor => MafiaStyle.text(
-                  66,
-                  const Color(0xFF7DF0C0),
-                ),
-              },
-            ),
-            const SizedBox(height: 8),
-            _line(MafiaCopy.act(role, withMates: mates.isNotEmpty)),
-            _line(MafiaCopy.goal(role)),
-            if (mates.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              _line(MafiaCopy.mates(mates), weight: FontWeight.w900),
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: SizedBox(width: double.infinity, child: footer),
+              ),
             ],
-          ],
+          ),
         ),
       ),
-      Positioned(left: 20, right: 20, bottom: 26, child: footer),
     ],
   );
+
+  Widget _picture() => switch (role) {
+    MafiaRole.mafia => _mafia(),
+    MafiaRole.police => Stack(clipBehavior: Clip.none, children: [_police()]),
+    MafiaRole.doctor => _doctor(),
+    MafiaRole.citizen => _citizen(),
+  };
 
   Widget _line(String text, {FontWeight weight = FontWeight.w500}) => FittedBox(
     fit: BoxFit.scaleDown,
@@ -96,7 +140,6 @@ class MafiaRoleScene extends StatelessWidget {
   Widget _mafia() => Stack(
     clipBehavior: Clip.none,
     children: [
-      const Positioned(left: 0, top: 96, child: MafiaRope()),
       Positioned(
         left: 55,
         top: 110,

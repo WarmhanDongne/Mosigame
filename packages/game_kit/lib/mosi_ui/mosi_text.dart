@@ -119,6 +119,31 @@ class MosiText extends Text {
         );
 }
 
+/// 한 줄로 두는 글입니다. 칸보다 길면 줄임표로 자르지 않고 작게 그립니다.
+///
+/// 닉네임이나 짧은 제목처럼 끝까지 보여야 하는 글에 씁니다.
+class MosiFitText extends StatelessWidget {
+  const MosiFitText(
+    this.data, {
+    super.key,
+    this.style,
+    this.alignment = Alignment.center,
+  });
+
+  final String data;
+  final TextStyle? style;
+
+  /// 작아진 글을 칸의 어느 쪽에 붙일지입니다.
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: alignment,
+    child: MosiText(data, maxLines: 1, softWrap: false, style: style),
+  );
+}
+
 const String _joiner = '\u2060';
 const TextStyle _noSpacing = TextStyle(letterSpacing: 0);
 

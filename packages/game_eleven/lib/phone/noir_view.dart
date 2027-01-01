@@ -94,64 +94,71 @@ class ElevenPhoneNoirView extends StatelessWidget {
       turnColor,
       MediaQuery.disableAnimationsOf(context) ? 1 : turnProgress,
     )!;
-    return LayoutBuilder(
-      builder: (context, constraints) => ColoredBox(
-        color: isTurnStage && !isEnd
-            ? turnBackground
-            : MosiColorTheme.of(
-                context,
-              ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.contain,
-            child: SizedBox(
-              width: 844,
-              height: 390,
-              child: ElevenNoirStage(
-                child: Stack(
-                  children: [
-                    if (isTurnStage && !isEnd)
-                      Positioned.fill(child: ColoredBox(color: turnBackground)),
-                    // 게임 종료 화면(P08·P09·P10)은 시안대로 상단 줄(점수 칩·?·나가기)이
-                    // 없습니다. 휴대폰은 결과 화면에서 스스로 나가지 않는 것이 다른
-                    // 게임과 같은 정책입니다(#365).
-                    if (!isEnd)
-                      _topBar(
-                        mySeat: mySeat,
-                        opponentUid: opponentUid,
-                        myScore: myScore,
-                        theirScore: theirScore,
-                        status: status,
-                        reducedMotion: MediaQuery.disableAnimationsOf(context),
-                      ),
-                    if (screen == ElevenPhoneScreen.p10Draw) ...[
-                      ..._drawConfetti(mosiTheme: MosiColorTheme.of(context)),
-                      _drawEnd(
-                        myScore,
-                        theirScore,
-                        opponentUid,
-                        mosiTheme: MosiColorTheme.of(context),
-                      ),
-                    ] else if (isEnd)
-                      _winner(
-                        pub.winnerUid,
-                        myScore,
-                        theirScore,
-                        MediaQuery.disableAnimationsOf(context),
-                        mosiTheme: MosiColorTheme.of(context),
-                      )
-                    else if (_isGuide)
-                      _guide(
-                        myScore,
-                        theirScore,
-                        mosiTheme: MosiColorTheme.of(context),
-                      )
-                    else
-                      ..._playArea(
-                        MediaQuery.disableAnimationsOf(context),
-                        mosiTheme: MosiColorTheme.of(context),
-                      ),
-                  ],
+    // 태블릿처럼 고정 시안을 통째로 줄이고 늘리므로 기기 글자 크기는 곱하지 않습니다.
+    return MediaQuery.withNoTextScaling(
+      child: LayoutBuilder(
+        builder: (context, constraints) => ColoredBox(
+          color: isTurnStage && !isEnd
+              ? turnBackground
+              : MosiColorTheme.of(
+                  context,
+                ).pick(MosiColorRole.darkSurface, ElevenNoirColors.table),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.contain,
+              child: SizedBox(
+                width: 844,
+                height: 390,
+                child: ElevenNoirStage(
+                  child: Stack(
+                    children: [
+                      if (isTurnStage && !isEnd)
+                        Positioned.fill(
+                          child: ColoredBox(color: turnBackground),
+                        ),
+                      // 게임 종료 화면(P08·P09·P10)은 시안대로 상단 줄(점수 칩·?·나가기)이
+                      // 없습니다. 휴대폰은 결과 화면에서 스스로 나가지 않는 것이 다른
+                      // 게임과 같은 정책입니다(#365).
+                      if (!isEnd)
+                        _topBar(
+                          mySeat: mySeat,
+                          opponentUid: opponentUid,
+                          myScore: myScore,
+                          theirScore: theirScore,
+                          status: status,
+                          reducedMotion: MediaQuery.disableAnimationsOf(
+                            context,
+                          ),
+                        ),
+                      if (screen == ElevenPhoneScreen.p10Draw) ...[
+                        ..._drawConfetti(mosiTheme: MosiColorTheme.of(context)),
+                        _drawEnd(
+                          myScore,
+                          theirScore,
+                          opponentUid,
+                          mosiTheme: MosiColorTheme.of(context),
+                        ),
+                      ] else if (isEnd)
+                        _winner(
+                          pub.winnerUid,
+                          myScore,
+                          theirScore,
+                          MediaQuery.disableAnimationsOf(context),
+                          mosiTheme: MosiColorTheme.of(context),
+                        )
+                      else if (_isGuide)
+                        _guide(
+                          myScore,
+                          theirScore,
+                          mosiTheme: MosiColorTheme.of(context),
+                        )
+                      else
+                        ..._playArea(
+                          MediaQuery.disableAnimationsOf(context),
+                          mosiTheme: MosiColorTheme.of(context),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -515,6 +522,8 @@ class ElevenPhoneNoirView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(ElevenNoirSpacing.phonePanelPadding),
       child: Stack(
+        // 기울인 '제출 완료' 배지가 위쪽에서 잘리지 않게 합니다.
+        clipBehavior: Clip.none,
         children: [
           if (isChoosing || isPreselect || isSubmitted)
             Positioned(
@@ -647,13 +656,10 @@ class ElevenPhoneNoirView extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              child: MosiText(
+              child: MosiFitText(
                 isPreselect
                     ? ElevenScreenCopy.myTurnAfter
                     : ElevenScreenCopy.submitIsFinal,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: ElevenNoirText.small(mosiTheme: mosiTheme),
               ),
             ),
@@ -683,14 +689,15 @@ class ElevenPhoneNoirView extends StatelessWidget {
           borderRadius: BorderRadius.circular(ElevenNoirRadius.phoneButton),
           boxShadow: ElevenNoirShadow.regular,
         ),
-        child: MosiText(
-          preselect ? ElevenScreenCopy.submitLocked : ElevenScreenCopy.submit,
-          style: ElevenNoirText.submitButton(
-            locked: preselect,
-            mosiTheme: mosiTheme,
-          ).copyWith(color: preselect ? ElevenV2Colors.mutedOnDim : null),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: MosiFitText(
+            preselect ? ElevenScreenCopy.submitLocked : ElevenScreenCopy.submit,
+            style: ElevenNoirText.submitButton(
+              locked: preselect,
+              mosiTheme: mosiTheme,
+            ).copyWith(color: preselect ? ElevenV2Colors.mutedOnDim : null),
+          ),
         ),
       ),
     ),
@@ -772,11 +779,10 @@ class ElevenPhoneNoirView extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              MosiText(
+              MosiFitText(
                 title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: ElevenNoirText.guideTitle(),
+                alignment: Alignment.centerLeft,
               ),
               const SizedBox(height: ElevenNoirSpacing.guideImageTop),
               SizedBox(
@@ -841,18 +847,16 @@ class ElevenPhoneNoirView extends StatelessWidget {
                     ElevenNoirSpacing.guideImageBottom +
                     ElevenNoirSpacing.guideBodyTop,
               ),
-              MosiText(
+              MosiFitText(
                 body,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: ElevenNoirText.guideBody(mosiTheme: mosiTheme),
+                alignment: Alignment.centerLeft,
               ),
               const SizedBox(height: ElevenNoirSpacing.guideSubTop),
-              MosiText(
+              MosiFitText(
                 sub,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: ElevenNoirText.guideSub(mosiTheme: mosiTheme),
+                alignment: Alignment.centerLeft,
               ),
             ],
           ),
@@ -959,16 +963,13 @@ class ElevenPhoneNoirView extends StatelessWidget {
             const SizedBox(height: 6),
             SizedBox(
               width: 400,
-              child: MosiText(
+              child: MosiFitText(
                 // 휴대폰은 상대 닉네임을 표시하지 않아요.
                 winner == null
                     ? ''
                     : winnerUid == uid
                     ? winner.nickname
                     : ElevenScreenCopy.opponentLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
                 style: ElevenNoirText.winnerName(mosiTheme: mosiTheme),
               ),
             ),
@@ -1084,10 +1085,8 @@ class ElevenPhoneNoirView extends StatelessWidget {
           const ElevenNoirCrown(size: Size(68, 40)),
           _endAvatar(seat, characterId, 96, mosiTheme: mosiTheme),
           const SizedBox(height: 4),
-          MosiText(
+          MosiFitText(
             name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: ElevenNoirText.winnerName(mosiTheme: mosiTheme),
           ),
         ],

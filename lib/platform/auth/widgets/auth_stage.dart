@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:game_kit/core/layout/device_layout.dart';
@@ -295,6 +297,7 @@ class _AuthStageState extends State<AuthStage> {
           onClose: close,
           onSelect: (option) {
             close();
+            SoundEffects.play(context, AppSounds.select);
             if (settings == null) return;
             unawaited(settings.save(option.language, settings.region));
           },

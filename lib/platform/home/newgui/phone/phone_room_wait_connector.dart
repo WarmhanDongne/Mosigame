@@ -81,8 +81,7 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
   GameInfo? _guideGame;
   Timer? _guideClose;
 
-  /// 태블릿이 설명을 닫은 뒤 창을 내리기까지 기다리는 시간입니다. 게임을 바꾸면
-  /// 닫힘과 열림이 이어서 오므로, 그 사이에 창이 내려갔다 올라오지 않게 합니다.
+  /// 태블릿이 상점으로 가거나 방을 비운 뒤 창을 내리기까지 기다리는 시간입니다.
   static const Duration _guideCloseDelay = Duration(milliseconds: 900);
 
   RoomProvider get provider => widget.provider;
@@ -115,6 +114,12 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
         !(before?.detail == true && before?.gameId == next.gameId) &&
         // 직접 닫은 창은 태블릿이 게임을 바꿔도 다시 올리지 않습니다.
         !(before?.detail == true && !_guideOpen);
+    // 아직 닫지 않은 창은 내리지 않고, 태블릿이 보는 게임으로 내용만 바꿉니다.
+    final follows =
+        _guideOpen &&
+        _guideByTablet &&
+        next != null &&
+        (next.detail || !next.store);
     setState(() {
       _view = next;
       if (opened) {
@@ -126,9 +131,12 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
         _guideOpen = true;
         _guideByTablet = true;
         _guideId = next.gameId;
+      } else if (follows) {
+        _guideClose?.cancel();
+        _guideId = next.gameId;
       }
     });
-    if (next?.detail != true && _guideOpen && _guideByTablet) {
+    if (!opened && !follows && _guideOpen && _guideByTablet) {
       _guideClose?.cancel();
       _guideClose = Timer(_guideCloseDelay, () {
         if (mounted && _guideByTablet) setState(() => _guideOpen = false);

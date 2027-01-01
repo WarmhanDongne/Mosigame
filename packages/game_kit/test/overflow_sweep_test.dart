@@ -42,6 +42,7 @@ void main() {
       );
       await _settle(tester);
       sweep.scanText(tester);
+      sweep.scanOverlap(tester);
       await tester.pumpWidget(const SizedBox.shrink());
     }
     sweep.stop();
@@ -77,6 +78,7 @@ void main() {
         );
         await _settle(tester);
         sweep.scanText(tester);
+        sweep.scanOverlap(tester);
       }
       sweep.where = '태블릿 $device 다시 접속';
       await tester.pumpWidget(
@@ -90,6 +92,7 @@ void main() {
       );
       await _settle(tester);
       sweep.scanText(tester);
+      sweep.scanOverlap(tester);
       await tester.pumpWidget(const SizedBox.shrink());
     }
     sweep.stop();

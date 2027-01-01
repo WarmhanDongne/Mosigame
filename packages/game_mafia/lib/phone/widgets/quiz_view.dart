@@ -138,11 +138,13 @@ class _MafiaQuizViewState extends State<MafiaQuizView> {
             left: 20,
             right: 20,
             top: 338,
+            // 화면이 낮으면 답 줄을 함께 낮춰 점수판에 가려지지 않게 합니다.
+            bottom: 26 + 66 + 12,
             child: Column(
               children: [
-                for (final answer in answers) ...[
-                  _answer(answer, answer == trivia.$2.first),
-                  const SizedBox(height: 12),
+                for (final (i, answer) in answers.indexed) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  Flexible(child: _answer(answer, answer == trivia.$2.first)),
                 ],
               ],
             ),

@@ -68,13 +68,17 @@ GameRuleSummaryContent mafiaRuleContent(GameRuleSize size) {
   return GameRuleSummaryContent(
     start: GameRuleStep(
       label: tablet ? GameRuleCopy.start : null,
-      art: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          person('cat', MafiaRole.mafia, .8),
-          person('bee', MafiaRole.police, .8),
-          person('hedgehog', MafiaRole.doctor, .8),
-        ],
+      // 칸이 좁은 언어에서는 그림을 줄입니다.
+      art: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            person('cat', MafiaRole.mafia, .8),
+            person('bee', MafiaRole.police, .8),
+            person('hedgehog', MafiaRole.doctor, .8),
+          ],
+        ),
       ),
       title: GameLocale.select(
         ko: '몰래 역할 받기',

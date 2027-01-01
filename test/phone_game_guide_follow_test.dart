@@ -52,12 +52,11 @@ void main() {
     final top = tester.getTopLeft(_done).dy;
 
     // 태블릿은 앞 게임을 닫고, 옆 게임으로 넘긴 뒤, 새 게임을 엽니다.
-    views.show('final_call');
     for (final next in <String>['final_call', 'liars_poker']) {
       views.show(next);
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 80));
-        expect(_sheet(tester).game.id, 'final_call');
+        expect(_sheet(tester).game.id, next);
         expect(tester.getTopLeft(_done).dy, top);
       }
     }
@@ -97,9 +96,18 @@ void main() {
     expect(_sheet(tester).game.id, 'final_call');
   });
 
-  testWidgets('태블릿이 설명을 닫으면 잠시 뒤 함께 닫힌다', (tester) async {
+  testWidgets('태블릿이 설명을 닫아도 직접 닫기 전까지 남아 있다', (tester) async {
     await open(tester);
     views.show('final_call');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(_sheet(tester).game.id, 'final_call');
+  });
+
+  testWidgets('태블릿이 상점으로 가면 잠시 뒤 닫힌다', (tester) async {
+    await open(tester);
+    views.show('liars_poker', store: true);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 950));
     await tester.pump(const Duration(milliseconds: 600));
@@ -126,8 +134,8 @@ class _Views extends RoomViewService {
   final StreamController<RoomGameView?> _stream =
       StreamController<RoomGameView?>(sync: true);
 
-  void show(String gameId, {bool detail = false}) =>
-      _stream.add(RoomGameView(gameId: gameId, detail: detail));
+  void show(String gameId, {bool detail = false, bool store = false}) =>
+      _stream.add(RoomGameView(gameId: gameId, detail: detail, store: store));
 
   @override
   Stream<RoomGameView?> watch(String roomCode) => _stream.stream;

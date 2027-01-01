@@ -78,12 +78,14 @@ class PorterCards extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Expanded(
-                  child: MosiText(
-                    HeavyCopy.porter(porter),
-                    textAlign: TextAlign.right,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _style(15),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: MosiText(
+                      HeavyCopy.porter(porter),
+                      maxLines: 1,
+                      style: _style(15),
+                    ),
                   ),
                 ),
               ],

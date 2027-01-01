@@ -232,11 +232,8 @@ class _WinnerCard extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 46),
                 child: player == null
                     ? null
-                    : MosiText(
+                    : MosiFitText(
                         player.nickname,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: _bone,
                           fontSize: 34,

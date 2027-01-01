@@ -446,7 +446,7 @@ class PhoneParticipantCard extends StatelessWidget {
           ),
           SizedBox(height: m.px(12)),
           SizedBox(
-            height: m.px(72),
+            height: m.px(76),
             child: ListView.separated(
               key: const Key('waiting-players-scroll'),
               scrollDirection: Axis.horizontal,
@@ -454,9 +454,13 @@ class PhoneParticipantCard extends StatelessWidget {
               separatorBuilder: (_, _) => SizedBox(width: m.px(6)),
               itemBuilder: (context, index) {
                 final player = players[index];
-                return SizedBox(
+                return Container(
                   key: ValueKey<String>('waiting-player-${player.id}'),
-                  width: m.px(66),
+                  // 옆으로 넘기는 목록이라 긴 닉네임은 칸을 넓힙니다.
+                  constraints: BoxConstraints(
+                    minWidth: m.px(66),
+                    maxWidth: m.px(120),
+                  ),
                   child: Column(
                     children: <Widget>[
                       LobbyAvatar(
@@ -465,12 +469,10 @@ class PhoneParticipantCard extends StatelessWidget {
                         showAwayBadge: true,
                       ),
                       SizedBox(height: m.px(6)),
-                      MosiText(
+                      MosiFitText(
                         player.isMe
                             ? '${player.name}${PhoneLobbyText.meTag}'
                             : player.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: LobbyProtoStyle.text(
                           m.px(13),
                           weight: player.isMe

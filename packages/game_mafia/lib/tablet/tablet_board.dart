@@ -33,6 +33,9 @@ import 'package:game_mafia/tablet/src/room_director.dart';
 import 'package:game_mafia/tablet/widgets/room_labels.dart';
 import 'package:game_mafia/tablet/widgets/room_painter.dart';
 
+/// 이름표의 가장 넓은 폭입니다. 일곱 명부터는 옆 사람과 가까워 좁힙니다.
+const _roomyTag = 260.0, _crowdedTag = 162.0;
+
 class MafiaTabletGame extends StatelessWidget {
   const MafiaTabletGame({
     super.key,
@@ -233,6 +236,7 @@ class _MafiaTabletBoardState extends State<MafiaTabletBoard>
               role: shown.roles[person.uid],
               votes: shown.votes[person.uid] ?? 0,
               voted: shown.voted.contains(person.uid),
+              maxWidth: people.length > 6 ? _crowdedTag : _roomyTag,
             ),
           ),
       if (shown.banner.isNotEmpty)

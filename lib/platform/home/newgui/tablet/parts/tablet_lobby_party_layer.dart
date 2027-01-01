@@ -23,6 +23,7 @@ class TabletLobbyPartyLayer extends StatelessWidget {
     return IgnorePointer(
       child: LobbyModalPresence(
         visible: name != null,
+        sounds: false,
         child: name == null
             ? const SizedBox.shrink()
             : Stack(

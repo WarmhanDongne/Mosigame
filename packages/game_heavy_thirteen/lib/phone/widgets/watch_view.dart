@@ -223,10 +223,9 @@ class _RankRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: MosiText(
+            child: MosiFitText(
               name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              alignment: Alignment.centerLeft,
               style: style(FontWeight.w700),
             ),
           ),

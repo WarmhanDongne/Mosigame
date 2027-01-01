@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
@@ -121,6 +123,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
     if (_drawing || people.isEmpty) return;
     final winner = _random.nextInt(people.length);
     if (people.length == 1 || MediaQuery.disableAnimationsOf(context)) {
+      SoundEffects.play(context, AppSounds.picked);
       setState(() {
         _payerId = people[winner].id;
         _drawn = true;
@@ -143,6 +146,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
       }
       final player = current[(start + step) % current.length];
       final last = step == steps.length - 1;
+      SoundEffects.play(context, last ? AppSounds.picked : AppSounds.spin);
       setState(() {
         _hotId = last ? null : player.id;
         if (last) {
@@ -167,6 +171,7 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
   void _send() {
     final payer = _payer;
     if (payer == null || _drawing) return;
+    SoundEffects.play(context, AppSounds.send);
     setState(() {
       _status = LobbyPayRequestStatus.sent;
       _notice = '';
@@ -183,9 +188,13 @@ class _TabletLobbyPayLayerState extends State<TabletLobbyPayLayer> {
   void _onStatus(LobbyPlayerView payer, LobbyPayRequestStatus status) {
     if (!mounted) return;
     if (status.waiting || status == LobbyPayRequestStatus.done) {
+      if (status == LobbyPayRequestStatus.done && _status != status) {
+        SoundEffects.play(context, AppSounds.buy);
+      }
       setState(() => _status = status);
       return;
     }
+    SoundEffects.play(context, AppSounds.declined);
     _backToPicking(
       status == LobbyPayRequestStatus.declined
           ? LobbyPayerText.declined(payer.name)
@@ -560,10 +569,8 @@ class _PayerChoice extends StatelessWidget {
                 ),
               ),
               SizedBox(height: m.px(18 * scale)),
-              MosiText(
+              MosiFitText(
                 player.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: LobbyProtoStyle.text(
                   m.px(LobbyCollectionSpec.payerFont * scale),
                   weight: selected ? FontWeight.w900 : FontWeight.w500,
@@ -573,7 +580,7 @@ class _PayerChoice extends StatelessWidget {
               SizedBox(
                 height: m.px(20),
                 child: player.offline
-                    ? MosiText(
+                    ? MosiFitText(
                         LobbyPayerText.offline,
                         style: LobbyProtoStyle.text(
                           m.px(14),

@@ -204,14 +204,13 @@ class PhoneSpectator extends StatelessWidget {
                     ),
                     SizedBox(width: 12.w),
                     Expanded(
-                      child: MosiText(
+                      child: MosiFitText(
                         player.nickname,
                         style: TextStyle(
                           fontSize: 16.sp,
                           color: Colors.black87,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        alignment: Alignment.centerLeft,
                       ),
                     ),
                   ],

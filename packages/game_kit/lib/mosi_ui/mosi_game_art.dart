@@ -1496,15 +1496,14 @@ class MosiGameSpine extends StatelessWidget {
     final englishTitleValue = englishName?.trim().isNotEmpty == true
         ? englishName!.trim()
         : art.englishName;
-    final englishTitle = MosiText(
+    final englishTitle = MosiFitText(
       englishTitleValue,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
       style: MosiFonts.playfair(
         size: 18,
         color: art.spineText,
         letterSpacing: 1,
       ),
+      alignment: Alignment.centerLeft,
     );
     if (gameId == 'final_call') {
       return Semantics(

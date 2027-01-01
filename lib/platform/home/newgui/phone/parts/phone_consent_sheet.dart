@@ -1,3 +1,5 @@
+import 'package:game_kit/sound/sound_effects.dart';
+import 'package:game_kit/sound/app_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
@@ -137,6 +139,7 @@ class _PhoneConsentFormState extends State<PhoneConsentForm> {
     for (var i = 1; i <= _items.length; i++) {
       if (!still) await Future<void>.delayed(_step);
       if (!mounted) return;
+      SoundEffects.play(context, AppSounds.select);
       setState(() => _on = i);
     }
     if (!still) await Future<void>.delayed(_step * 2);

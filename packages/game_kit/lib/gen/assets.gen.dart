@@ -86,12 +86,13 @@ class $AssetsSoundsGen {
   /// File path: assets/sounds/show_cock.mp3
   String get showCock => 'packages/game_kit/assets/sounds/show_cock.mp3';
 
-  /// File path: assets/sounds/show_count.mp3
-  String get showCount => 'packages/game_kit/assets/sounds/show_count.mp3';
-
   /// File path: assets/sounds/show_countdown.mp3
   String get showCountdown =>
       'packages/game_kit/assets/sounds/show_countdown.mp3';
+
+  /// File path: assets/sounds/show_declined.mp3
+  String get showDeclined =>
+      'packages/game_kit/assets/sounds/show_declined.mp3';
 
   /// File path: assets/sounds/show_deny.mp3
   String get showDeny => 'packages/game_kit/assets/sounds/show_deny.mp3';
@@ -150,6 +151,9 @@ class $AssetsSoundsGen {
   /// File path: assets/sounds/show_pick.mp3
   String get showPick => 'packages/game_kit/assets/sounds/show_pick.mp3';
 
+  /// File path: assets/sounds/show_picked.mp3
+  String get showPicked => 'packages/game_kit/assets/sounds/show_picked.mp3';
+
   /// File path: assets/sounds/show_place.mp3
   String get showPlace => 'packages/game_kit/assets/sounds/show_place.mp3';
 
@@ -159,8 +163,14 @@ class $AssetsSoundsGen {
   /// File path: assets/sounds/show_score.mp3
   String get showScore => 'packages/game_kit/assets/sounds/show_score.mp3';
 
+  /// File path: assets/sounds/show_seat.mp3
+  String get showSeat => 'packages/game_kit/assets/sounds/show_seat.mp3';
+
   /// File path: assets/sounds/show_select.mp3
   String get showSelect => 'packages/game_kit/assets/sounds/show_select.mp3';
+
+  /// File path: assets/sounds/show_send.mp3
+  String get showSend => 'packages/game_kit/assets/sounds/show_send.mp3';
 
   /// File path: assets/sounds/show_shield_up.mp3
   String get showShieldUp =>
@@ -171,6 +181,9 @@ class $AssetsSoundsGen {
 
   /// File path: assets/sounds/show_slam.mp3
   String get showSlam => 'packages/game_kit/assets/sounds/show_slam.mp3';
+
+  /// File path: assets/sounds/show_spin.mp3
+  String get showSpin => 'packages/game_kit/assets/sounds/show_spin.mp3';
 
   /// File path: assets/sounds/show_stack.mp3
   String get showStack => 'packages/game_kit/assets/sounds/show_stack.mp3';
@@ -232,8 +245,8 @@ class $AssetsSoundsGen {
     showCharge,
     showClose,
     showCock,
-    showCount,
     showCountdown,
+    showDeclined,
     showDeny,
     showDraw,
     showDrum,
@@ -253,13 +266,17 @@ class $AssetsSoundsGen {
     showOpen,
     showPage,
     showPick,
+    showPicked,
     showPlace,
     showReveal,
     showScore,
+    showSeat,
     showSelect,
+    showSend,
     showShieldUp,
     showShuffle,
     showSlam,
+    showSpin,
     showStack,
     showStart,
     showStatUp,

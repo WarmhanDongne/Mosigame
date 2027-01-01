@@ -202,6 +202,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('FOUR CARD!'), findsOneWidget, reason: '$device');
       sweep.scanText(tester);
+      sweep.scanOverlap(tester);
       final error = tester.takeException();
       if (error != null) sweep.problems.add('${sweep.where} | $error');
     }

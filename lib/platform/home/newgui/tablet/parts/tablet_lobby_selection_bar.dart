@@ -152,10 +152,9 @@ class _TabletLobbySelectionBarState extends State<TabletLobbySelectionBar> {
                     ),
                   ),
                   SizedBox(height: m.px(2)),
-                  MosiText(
+                  MosiFitText(
                     game.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    alignment: Alignment.centerLeft,
                     style: LobbyProtoStyle.title(m.px(52), locale: locale),
                   ),
                   SizedBox(height: m.px(10)),

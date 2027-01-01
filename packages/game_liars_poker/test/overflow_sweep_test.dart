@@ -268,6 +268,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 250));
         }
         sweep.scanText(tester);
+        sweep.scanOverlap(tester);
         await sweep.shot(tester, sweep.where);
         await tester.pumpWidget(const SizedBox.shrink());
         container.dispose();
@@ -304,6 +305,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 250));
       }
       sweep.scanText(tester);
+      sweep.scanOverlap(tester);
       await sweep.shot(tester, sweep.where);
       await tester.pumpWidget(const SizedBox.shrink());
     }
@@ -401,6 +403,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 250));
         }
         sweep.scanText(tester);
+        sweep.scanOverlap(tester);
         await sweep.shot(tester, sweep.where);
         await tester.pumpWidget(const SizedBox.shrink());
       }

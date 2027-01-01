@@ -65,13 +65,17 @@ GameRuleSummaryContent heavyRuleContent(GameRuleSize size) {
   return GameRuleSummaryContent(
     start: GameRuleStep(
       label: tablet ? GameRuleCopy.start : null,
-      art: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          HeavyStoneView(0, size: stone * .8),
-          HeavyStoneView(3, size: stone * .8),
-          HeavyStoneView(6, size: stone * .8),
-        ],
+      // 칸이 좁은 언어에서는 그림을 줄입니다.
+      art: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            HeavyStoneView(0, size: stone * .8),
+            HeavyStoneView(3, size: stone * .8),
+            HeavyStoneView(6, size: stone * .8),
+          ],
+        ),
       ),
       title: GameLocale.select(
         ko: '돌 일곱, 칩 일곱',

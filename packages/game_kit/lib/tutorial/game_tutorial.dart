@@ -420,6 +420,10 @@ Future<void> closeStaleRoomTutorial(String roomCode) async {
 bool isStaleRoomTutorial(TutorialSession? session, {required bool hosting}) =>
     !hosting && session != null && session.running;
 
+/// 장면은 정해진 크기의 시안을 통째로 줄이고 늘립니다. 기기 글자 크기까지 곱하면
+/// 칸을 넘쳐 잘리므로 시안 크기 그대로 그립니다.
+Widget _fixedText(Widget scene) => MediaQuery.withNoTextScaling(child: scene);
+
 class GameTutorialStandalonePage extends StatefulWidget {
   const GameTutorialStandalonePage({
     super.key,
@@ -639,7 +643,7 @@ class _GameTutorialStandalonePageState
                 size: _tutorial.phoneDesignSize,
                 child: KeyedSubtree(
                   key: ValueKey('standalone-phone-$_step'),
-                  child: _tutorial.buildPhone(context, view),
+                  child: _fixedText(_tutorial.buildPhone(context, view)),
                 ),
               ),
             ),
@@ -671,7 +675,7 @@ class _GameTutorialStandalonePageState
               size: size,
               child: KeyedSubtree(
                 key: ValueKey('standalone-tablet-$_step'),
-                child: _tutorial.buildTablet(context, view),
+                child: _fixedText(_tutorial.buildTablet(context, view)),
               ),
             ),
           ),
@@ -1492,7 +1496,9 @@ class _GameTutorialTabletHostState extends State<GameTutorialTabletHost> {
                           key: ValueKey(
                             'tablet-${session.round}-${ended ? 'end' : step}',
                           ),
-                          child: _tutorial.buildTablet(context, view),
+                          child: _fixedText(
+                            _tutorial.buildTablet(context, view),
+                          ),
                         ),
                       ),
                     if (info && session != null)
@@ -1954,7 +1960,9 @@ class _GameTutorialPhoneGateState extends State<GameTutorialPhoneGate> {
                                                 '教學已完成',
                                               ),
                                             )
-                                    : tutorial.buildPhone(context, view),
+                                    : _fixedText(
+                                        tutorial.buildPhone(context, view),
+                                      ),
                               ),
                             ),
                             if (!endMode && !auto)
