@@ -242,6 +242,24 @@ void main() {
                 ),
                 settle: const [100, 300, 600, 900, 900, 900],
               ),
+      // TV에서는 이름표를 모두 바로 세웁니다.
+      for (final count in const [5, 8])
+        for (final corners in const [true, false])
+          for (final MapEntry(key: name, value: scene) in _scenes(
+            count,
+          ).entries)
+            if (const {'회의', '투표', '표 공개', '결과 mafia'}.contains(name))
+              'TV $count명 ${corners ? '모서리' : '면'} $name': LayoutScene(
+                () => MafiaTabletBoard(
+                  view: MafiaView.fromPublic(scene.pub),
+                  corners: corners,
+                  sameSide: true,
+                  settings: (_) => const SizedBox(),
+                  onRestart: () {},
+                  onLobby: () {},
+                ),
+                settle: const [100, 300, 600, 900, 900, 900],
+              ),
       '규칙': LayoutScene(() => const MafiaTabletRules()),
     },
   );

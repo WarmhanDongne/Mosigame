@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:project00/generated/l10n/app_localizations.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
@@ -12,7 +13,7 @@ import 'package:project00/platform/localization/locale_settings.dart';
 import 'package:project00/platform/theme/lobby_season.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 
-/// 새 태블릿 로비(시안) 미리보기입니다.
+/// 새 태블릿 로비(시안) 미리보기입니다. 방향키·Enter·Esc로 TV 리모컨 조작도 확인합니다.
 ///
 /// ```bash
 /// flutter run -t lib/preview/new_gui_tablet_lobby_preview.dart
@@ -46,6 +47,7 @@ class _NewGuiTabletLobbyPreviewState extends State<NewGuiTabletLobbyPreview> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       theme: PlatformTheme.light(),
+      builder: (context, child) => MosiRemoteControl(child: child!),
       home: Scaffold(
         // 생일인 사람이 들어오면 색종이와 노래가 나옵니다. 다시 누르면 나갑니다.
         floatingActionButton: Row(

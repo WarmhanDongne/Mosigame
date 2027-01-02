@@ -250,16 +250,10 @@ abstract final class LobbySheetSpec {
   static const double radius = 32;
   static const double handleWidth = 44;
   static const double handleHeight = 5;
-  static const EdgeInsets bodyPadding = EdgeInsets.fromLTRB(16, 4, 16, 28);
   static const double titleSize = 22;
   static const double closeSize = 44;
-  static const double sectionGap = 12;
   static const double sectionRadius = 24;
-  static const EdgeInsets sectionPadding = EdgeInsets.all(16);
   static const double avatar = 72;
-  static const double fieldHeight = 50;
-  static const double fieldRadius = 16;
-  static const double fieldText = 18;
   static const double labelText = 13;
   static const double smallText = 12;
   static const double bodyText = 15;
@@ -267,9 +261,6 @@ abstract final class LobbySheetSpec {
   static const double rowHeight = 56;
   static const double switchWidth = 52;
   static const double switchHeight = 32;
-  static const double gridGap = 12;
-  static const double providerHeight = 50;
-  static const double providerMark = 30;
   static const double buttonHeight = 54;
   static const double buttonRadius = 16;
   static const double buttonFont = 16;

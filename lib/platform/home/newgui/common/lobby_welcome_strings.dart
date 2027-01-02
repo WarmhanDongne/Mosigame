@@ -304,493 +304,180 @@ abstract final class PhoneNicknameText {
   );
 }
 
-/// '내 게임'의 문구입니다.
-abstract final class PhoneMyGamesText {
-  static String get title => GameLocale.select(
-    ko: '내 게임',
-    en: 'My games',
-    zhHans: '我的游戏',
-    zhHant: '我的遊戲',
-  );
-  static String get close => GameLocale.select(
-    ko: '내 게임 닫기',
-    en: 'Close my games',
-    zhHans: '关闭我的游戏',
-    zhHant: '關閉我的遊戲',
-  );
-  static String count(int count) => GameLocale.select(
-    ko: '$count개',
-    en: '$count',
-    zhHans: '$count款',
-    zhHant: '$count款',
-  );
-  static String get included => GameLocale.select(
-    ko: '기본 게임',
-    en: 'Included',
-    zhHans: '基础游戏',
-    zhHant: '基本遊戲',
-  );
-  static String get purchased => GameLocale.select(
-    ko: '구매한 게임',
-    en: 'Purchased',
-    zhHans: '已购买',
-    zhHant: '已購買',
-  );
-  static String get gift => GameLocale.select(
-    ko: '생일 선물',
-    en: 'Birthday gift',
-    zhHans: '生日礼物',
-    zhHant: '生日禮物',
-  );
-  static String get more => GameLocale.select(
-    ko: '더 만나 볼 게임',
-    en: 'More games',
-    zhHans: '更多游戏',
-    zhHant: '更多遊戲',
-  );
-}
-
 /// 게임 한 판을 한눈에 설명하는 문구입니다.
 class LobbyGameGuide {
-  const LobbyGameGuide({required this.goal, required this.steps});
+  const LobbyGameGuide({
+    required this.start,
+    required this.turn,
+    required this.win,
+  });
 
-  final String goal;
-
-  /// (할 일, 설명) 세 단계입니다.
-  final List<(String, String)> steps;
-
-  static String get title => GameLocale.select(
-    ko: '게임 설명',
-    en: 'Game guide',
-    zhHans: '游戏说明',
-    zhHant: '遊戲說明',
-  );
-  static String get live => GameLocale.select(
-    ko: '태블릿에서 고른 게임이에요',
-    en: 'Picked on the tablet',
-    zhHans: '平板上选中的游戏',
-    zhHant: '平板上選中的遊戲',
-  );
-  static String get done =>
-      GameLocale.select(ko: '알겠어요', en: 'Got it', zhHans: '知道了', zhHant: '知道了');
+  /// 시작할 때, 내 차례에, 이기려면 무엇을 하는지입니다.
+  final String start;
+  final String turn;
+  final String win;
 
   /// [gameId]의 설명입니다. 아직 써 두지 않은 게임은 null입니다.
   static LobbyGameGuide? of(String gameId) => switch (gameId) {
     'final_call' => LobbyGameGuide(
-      goal: GameLocale.select(
-        ko: '팀과 함께 마지막까지 하트를 지키세요!',
-        en: 'Protect your hearts to the end with your team!',
-        zhHans: '和队友一起守护爱心到最后！',
-        zhHant: '和隊友一起守護愛心到最後！',
+      start: GameLocale.select(
+        ko: '맞은편 짝꿍과 한 팀이 돼요.',
+        en: 'You team up with the player across from you.',
+        zhHans: '和对面的人组成一队。',
+        zhHant: '和對面的人組成一隊。',
       ),
-      steps: <(String, String)>[
-        (
-          GameLocale.select(
-            ko: '4장씩 받아요',
-            en: 'Get 4 cards each',
-            zhHans: '各拿 4 张牌',
-            zhHant: '各拿 4 張牌',
-          ),
-          GameLocale.select(
-            ko: '하트 3개로 시작하고, 마주 앉은 사람이 내 팀이에요.',
-            en: 'Start with 3 hearts. The player across from you is your teammate.',
-            zhHans: '以 3 颗爱心开始，对面的人是你的队友。',
-            zhHant: '以 3 顆愛心開始，對面的人是你的隊友。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '한 장 가져오기 또는 CALL!',
-            en: 'Draw a card or CALL!',
-            zhHans: '拿一张牌，或者 CALL！',
-            zhHant: '拿一張牌，或者 CALL！',
-          ),
-          GameLocale.select(
-            ko: '카드를 바꿔 점수를 높이고, 자신 있으면 CALL을 외쳐요.',
-            en: 'Swap cards to raise your score, then call when you feel sure.',
-            zhHans: '换牌提高分数，有信心就喊 CALL。',
-            zhHant: '換牌提高分數，有信心就喊 CALL。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '점수가 가장 낮으면 하트를 잃어요',
-            en: 'Lowest score loses hearts',
-            zhHans: '分数最低者失去爱心',
-            zhHant: '分數最低者失去愛心',
-          ),
-          GameLocale.select(
-            ko: '팀원 한 명이라도 하트를 다 잃으면 둘 다 탈락이에요.',
-            en: 'If either teammate runs out, you are both out.',
-            zhHans: '只要一名队员失去全部爱心，两人一起淘汰。',
-            zhHant: '只要一名隊員失去全部愛心，兩人一起淘汰。',
-          ),
-        ),
-      ],
+      turn: GameLocale.select(
+        ko: '한 장 가져오기, 또는 자신 있으면 CALL!',
+        en: 'Draw a card, or CALL if you feel sure!',
+        zhHans: '拿一张牌，有信心就喊 CALL！',
+        zhHant: '拿一張牌，有信心就喊 CALL！',
+      ),
+      win: GameLocale.select(
+        ko: '팀과 함께 마지막까지 하트를 지키세요.',
+        en: 'Protect your hearts to the end with your team.',
+        zhHans: '和队友一起守护爱心到最后。',
+        zhHant: '和隊友一起守護愛心到最後。',
+      ),
     ),
     'liars_poker' => LobbyGameGuide(
-      goal: GameLocale.select(
-        ko: '상대를 속여 마지막까지 살아남으세요!',
-        en: 'Fool everyone and be the last one standing!',
-        zhHans: '骗过对手，活到最后！',
-        zhHant: '騙過對手，活到最後！',
+      start: GameLocale.select(
+        ko: '진실 ○ 카드와 거짓 ✕ 카드를 섞어 5장씩 받아요.',
+        en: 'Truth ○ and Lie ✕ cards are mixed. You get 5 each.',
+        zhHans: '混合真话 ○ 和谎言 ✕，每人拿 5 张牌。',
+        zhHant: '混合真話 ○ 和謊言 ✕，每人拿 5 張牌。',
       ),
-      steps: <(String, String)>[
-        (
-          GameLocale.select(
-            ko: '5장씩 받아요',
-            en: 'Get 5 cards each',
-            zhHans: '各拿 5 张牌',
-            zhHant: '各拿 5 張牌',
-          ),
-          GameLocale.select(
-            ko: '진실과 거짓이 섞인 카드예요.',
-            en: 'The deck mixes Truth and Lie.',
-            zhHans: '牌里混着真话与谎言。',
-            zhHant: '牌裡混著真話與謊言。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '카드 내기 또는 LIAR!',
-            en: 'Play cards or call LIAR!',
-            zhHans: '出牌，或者喊 LIAR！',
-            zhHant: '出牌，或者喊 LIAR！',
-          ),
-          GameLocale.select(
-            ko: '1~3장을 뒷면으로 내거나, 앞 사람 카드를 의심해요.',
-            en: 'Play 1–3 cards face down, or doubt the last play.',
-            zhHans: '背面打出 1–3 张，或怀疑上一家的牌。',
-            zhHant: '背面打出 1–3 張，或懷疑上一家的牌。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '틀린 쪽이 벌칙을 받아요',
-            en: 'Whoever is wrong is penalized',
-            zhHans: '猜错的一方受罚',
-            zhHant: '猜錯的一方受罰',
-          ),
-          GameLocale.select(
-            ko: '끝까지 남은 한 명이 이겨요.',
-            en: 'The last one standing wins.',
-            zhHans: '最后留下的一人获胜。',
-            zhHant: '最後留下的一人獲勝。',
-          ),
-        ),
-      ],
+      turn: GameLocale.select(
+        ko: '카드를 뒷면으로 내기, 또는 의심되면 LIAR!',
+        en: 'Play cards face down, or call LIAR if you doubt it!',
+        zhHans: '背面出牌，怀疑时就喊 LIAR！',
+        zhHant: '背面出牌，懷疑時就喊 LIAR！',
+      ),
+      win: GameLocale.select(
+        ko: '상대를 속여 마지막까지 살아남으세요.',
+        en: 'Fool everyone and be the last one standing.',
+        zhHans: '骗过对手，活到最后。',
+        zhHant: '騙過對手，活到最後。',
+      ),
     ),
     'russian_roulette' => LobbyGameGuide(
-      goal: GameLocale.select(
-        ko: '총구를 피해 마지막 1명으로 살아남으세요!',
-        en: 'Dodge the gun and be the last one alive!',
-        zhHans: '躲开枪口，活到最后！',
-        zhHant: '躲開槍口，活到最後！',
+      start: GameLocale.select(
+        ko: '총을 가운데 두고 둘러앉아요.',
+        en: 'Sit around the gun in the middle.',
+        zhHans: '围着中间的枪坐下。',
+        zhHant: '圍著中間的槍坐下。',
       ),
-      steps: <(String, String)>[
-        (
-          GameLocale.select(
-            ko: '총구가 한 명을 겨눠요',
-            en: 'The gun picks a target',
-            zhHans: '枪口对准一人',
-            zhHant: '槍口對準一人',
-          ),
-          GameLocale.select(
-            ko: '첫 대상은 무작위로 정해져요.',
-            en: 'The first target is random.',
-            zhHans: '首个目标随机决定。',
-            zhHant: '首個目標隨機決定。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '돌리기, 방패, 안 하기 중 하나',
-            en: 'Spin, Shield, or Do nothing',
-            zhHans: '转动、护盾、不行动',
-            zhHant: '轉動、護盾、不行動',
-          ),
-          GameLocale.select(
-            ko: '30초 안에 휴대폰으로 몰래 골라요.',
-            en: 'Choose in secret on your phone within 30 seconds.',
-            zhHans: '30 秒内用手机秘密选择。',
-            zhHant: '30 秒內用手機秘密選擇。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '멈춘 자리가 맞아요',
-            en: 'Where it stops is shot',
-            zhHans: '停下的人中弹',
-            zhHant: '停下的人中彈',
-          ),
-          GameLocale.select(
-            ko: '돌리기를 고른 수만큼 총구가 움직여요. 방패를 들면 살아요.',
-            en: 'The gun moves once per Spin. A shield saves you.',
-            zhHans: '按选择转动的人数移动，举起护盾就能活。',
-            zhHant: '按選擇轉動的人數移動，舉起護盾就能活。',
-          ),
-        ),
-      ],
+      turn: GameLocale.select(
+        ko: '총 돌리기, 방패, 아무것도 안 하기 중 하나를 몰래 골라요.',
+        en: 'Secretly choose Spin, Shield, or Do nothing.',
+        zhHans: '秘密选择转动、护盾或不行动。',
+        zhHant: '秘密選擇轉動、護盾或不行動。',
+      ),
+      win: GameLocale.select(
+        ko: '총구를 피해 마지막 1명으로 살아남으세요.',
+        en: 'Dodge the gun and be the last one alive.',
+        zhHans: '躲开枪口，成为最后活下来的人。',
+        zhHant: '躲開槍口，成為最後活下來的人。',
+      ),
     ),
     'mafia' => LobbyGameGuide(
-      goal: GameLocale.select(
-        ko: '숨은 마피아를 찾아내세요!',
-        en: 'Find the hidden mafia!',
-        zhHans: '找出隐藏的黑手党！',
-        zhHant: '找出隱藏的黑手黨！',
+      start: GameLocale.select(
+        ko: '마피아, 경찰, 의사, 시민 중 하나를 몰래 받아요.',
+        en: 'Secretly become mafia, police, doctor, or citizen.',
+        zhHans: '秘密拿到黑手党、警察、医生或市民身份。',
+        zhHant: '秘密拿到黑手黨、警察、醫生或市民身分。',
       ),
-      steps: <(String, String)>[
-        (
-          GameLocale.select(
-            ko: '역할을 몰래 받아요',
-            en: 'Get a secret role',
-            zhHans: '秘密拿到身份',
-            zhHant: '秘密拿到身分',
-          ),
-          GameLocale.select(
-            ko: '내 역할은 휴대폰에서 나만 확인해요.',
-            en: 'Only you can see it, on your phone.',
-            zhHans: '只有自己能在手机上查看。',
-            zhHant: '只有自己能在手機上查看。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '밤에는 몰래 움직여요',
-            en: 'Act in secret at night',
-            zhHans: '夜里悄悄行动',
-            zhHant: '夜裡悄悄行動',
-          ),
-          GameLocale.select(
-            ko: '마피아와 특별한 역할이 휴대폰으로 대상을 골라요.',
-            en: 'The mafia and special roles pick targets on their phones.',
-            zhHans: '黑手党和特殊身份用手机选择目标。',
-            zhHant: '黑手黨和特殊身分用手機選擇目標。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '낮에는 이야기하고 투표해요',
-            en: 'Talk and vote by day',
-            zhHans: '白天讨论并投票',
-            zhHant: '白天討論並投票',
-          ),
-          GameLocale.select(
-            ko: '마피아를 모두 찾으면 시민이 이겨요.',
-            en: 'Citizens win once every mafia is found.',
-            zhHans: '找出所有黑手党，市民获胜。',
-            zhHant: '找出所有黑手黨，市民獲勝。',
-          ),
-        ),
-      ],
+      turn: GameLocale.select(
+        ko: '밤에는 역할대로 움직이고, 낮에는 이야기한 뒤 투표해요.',
+        en: 'Act on your role at night, then talk and vote by day.',
+        zhHans: '夜里按身份行动，白天讨论后投票。',
+        zhHant: '夜裡按身分行動，白天討論後投票。',
+      ),
+      win: GameLocale.select(
+        ko: '시민은 마피아를 모두 찾고, 마피아는 시민과 수가 같아지면 이겨요.',
+        en: 'Citizens win by finding every mafia. Mafia win by matching the citizens in number.',
+        zhHans: '市民找出所有黑手党即获胜，黑手党与市民人数相同即获胜。',
+        zhHant: '市民找出所有黑手黨即獲勝，黑手黨與市民人數相同即獲勝。',
+      ),
     ),
     'yut' => LobbyGameGuide(
-      goal: GameLocale.select(
-        ko: '윷을 던져 내 말을 먼저 내보내세요!',
-        en: 'Throw the sticks and get your pieces home first!',
-        zhHans: '掷柶让自己的棋子最先回家！',
-        zhHant: '擲柶讓自己的棋子最先回家！',
+      start: GameLocale.select(
+        ko: '말을 2개씩 받고 출발점 밖에서 시작해요.',
+        en: 'Get 2 pieces each and start off the board.',
+        zhHans: '每人拿 2 枚棋子，从起点外出发。',
+        zhHant: '每人拿 2 枚棋子，從起點外出發。',
       ),
-      steps: <(String, String)>[
-        (
-          GameLocale.select(
-            ko: '휴대폰을 흔들어 윷을 던져요',
-            en: 'Shake your phone to throw',
-            zhHans: '摇动手机掷柶',
-            zhHant: '搖動手機擲柶',
-          ),
-          GameLocale.select(
-            ko: '도, 개, 걸, 윷, 모만큼 움직여요.',
-            en: 'Move as many steps as the throw shows.',
-            zhHans: '按掷出的结果前进。',
-            zhHant: '按擲出的結果前進。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '움직일 말을 골라요',
-            en: 'Pick a piece to move',
-            zhHans: '选择要走的棋子',
-            zhHant: '選擇要走的棋子',
-          ),
-          GameLocale.select(
-            ko: '도착할 칸이 태블릿에 미리 보여요.',
-            en: 'The tablet shows where it will land.',
-            zhHans: '平板会提前显示落点。',
-            zhHant: '平板會提前顯示落點。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '상대 말을 잡으면 한 번 더',
-            en: 'Catch a piece, throw again',
-            zhHans: '吃掉对方棋子再掷一次',
-            zhHant: '吃掉對方棋子再擲一次',
-          ),
-          GameLocale.select(
-            ko: '말을 먼저 모두 내보내면 이겨요.',
-            en: 'Get all your pieces home first to win.',
-            zhHans: '最先让棋子全部回家的人获胜。',
-            zhHant: '最先讓棋子全部回家的人獲勝。',
-          ),
-        ),
-      ],
+      turn: GameLocale.select(
+        ko: '휴대폰을 흔들거나 꾹 눌러 윷을 던지고, 나온 만큼 말을 옮겨요.',
+        en: 'Shake or hold your phone to throw, then move that many steps.',
+        zhHans: '摇动或长按手机掷柶，按结果移动棋子。',
+        zhHant: '搖動或長按手機擲柶，按結果移動棋子。',
+      ),
+      win: GameLocale.select(
+        ko: '말 2개를 먼저 내보내세요.',
+        en: 'Get both of your pieces home first.',
+        zhHans: '最先让 2 枚棋子都回家。',
+        zhHant: '最先讓 2 枚棋子都回家。',
+      ),
     ),
     'eleven' => LobbyGameGuide(
-      goal: GameLocale.select(
-        ko: '숫자를 읽어 11라운드를 앞서세요!',
-        en: 'Read the numbers and lead after 11 rounds!',
-        zhHans: '读懂数字，在 11 回合中领先！',
-        zhHant: '讀懂數字，在 11 回合中領先！',
+      start: GameLocale.select(
+        ko: '숫자 타일 11개를 똑같이 받아요.',
+        en: 'Both players get the same 11 number tiles.',
+        zhHans: '双方拿到相同的 11 张数字牌。',
+        zhHant: '雙方拿到相同的 11 張數字牌。',
       ),
-      steps: <(String, String)>[
-        (
-          GameLocale.select(
-            ko: '숫자 타일 11개로 겨뤄요',
-            en: 'Play with 11 number tiles',
-            zhHans: '用 11 张数字牌对决',
-            zhHant: '用 11 張數字牌對決',
-          ),
-          GameLocale.select(
-            ko: '타일마다 한 번씩만 쓸 수 있어요.',
-            en: 'Each tile can be used only once.',
-            zhHans: '每张牌只能用一次。',
-            zhHant: '每張牌只能用一次。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '한 장씩 몰래 내요',
-            en: 'Play one in secret',
-            zhHans: '每次秘密出一张',
-            zhHant: '每次秘密出一張',
-          ),
-          GameLocale.select(
-            ko: '상대에게는 흑인지 백인지만 보여요.',
-            en: 'Your rival sees only black or white.',
-            zhHans: '对手只能看到黑或白。',
-            zhHant: '對手只能看到黑或白。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '합이 10보다 작으면 큰 수가 이겨요',
-            en: 'Under 10 in total, the higher wins',
-            zhHans: '总和小于 10，大的赢',
-            zhHant: '總和小於 10，大的贏',
-          ),
-          GameLocale.select(
-            ko: '10 이상이면 작은 수가 이겨요.',
-            en: 'At 10 or more, the lower wins.',
-            zhHans: '10 以上则小的赢。',
-            zhHant: '10 以上則小的贏。',
-          ),
-        ),
-      ],
+      turn: GameLocale.select(
+        ko: '한 장씩 몰래 내요. 상대에게는 흑인지 백인지만 보여요.',
+        en: 'Play one in secret. Your rival sees only black or white.',
+        zhHans: '每次秘密出一张，对手只能看到黑或白。',
+        zhHant: '每次秘密出一張，對手只能看到黑或白。',
+      ),
+      win: GameLocale.select(
+        ko: '합이 10보다 작으면 큰 수가, 10 이상이면 작은 수가 이겨요.',
+        en: 'Under 10 in total, the higher wins. At 10 or more, the lower wins.',
+        zhHans: '总和小于 10 时大的赢，10 以上时小的赢。',
+        zhHant: '總和小於 10 時大的贏，10 以上時小的贏。',
+      ),
     ),
     'strategy_yut' => LobbyGameGuide(
-      goal: GameLocale.select(
-        ko: '팀과 힘을 합쳐 말 2개를 먼저 내보내세요!',
-        en: 'Work as a team and bring two pieces home first!',
-        zhHans: '与队友合作，先让2枚棋子到家！',
-        zhHant: '與隊友合作，先讓2枚棋子到家！',
+      start: GameLocale.select(
+        ko: '마주 앉은 둘이 한 팀이 돼요.',
+        en: 'Players facing each other are a team.',
+        zhHans: '相对而坐的两人为一队。',
+        zhHant: '相對而坐的兩人為一隊。',
       ),
-      steps: <(String, String)>[
-        (
-          GameLocale.select(
-            ko: '마주 앉은 둘이 한 팀',
-            en: 'Teams sit face to face',
-            zhHans: '对坐两人为一队',
-            zhHant: '對坐兩人為一隊',
-          ),
-          GameLocale.select(
-            ko: '팀마다 말 4개를 함께 써요.',
-            en: 'Each team shares four pieces.',
-            zhHans: '每队共用4枚棋子。',
-            zhHant: '每隊共用4枚棋子。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '네 명이 몰래 앞·뒤를 골라요',
-            en: 'All four secretly pick a side',
-            zhHans: '四人秘密选择正反面',
-            zhHant: '四人秘密選擇正反面',
-          ),
-          GameLocale.select(
-            ko: '뒷면이 나온 수만큼 말이 움직여요.',
-            en: 'Pieces move by the number of backs.',
-            zhHans: '按反面数量移动。',
-            zhHant: '按反面數量移動。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '천국은 바로 도착, 지옥은 처음부터',
-            en: 'Heaven goes home, Hell starts over',
-            zhHans: '天堂直接到家，地狱重新出发',
-            zhHant: '天堂直接到家，地獄重新出發',
-          ),
-          GameLocale.select(
-            ko: '상대 말을 잡으면 한 번 더 해요.',
-            en: 'Catch a piece to go again.',
-            zhHans: '吃掉对方棋子可再来一次。',
-            zhHant: '吃掉對方棋子可再來一次。',
-          ),
-        ),
-      ],
+      turn: GameLocale.select(
+        ko: '네 명 모두 윷의 앞뒤를 몰래 골라요. 뒷면 수만큼 움직여요.',
+        en: 'All four secretly pick a side. Move by the number of backs.',
+        zhHans: '四人秘密选择柶的正反面，按背面数移动。',
+        zhHant: '四人秘密選擇柶的正反面，按背面數移動。',
+      ),
+      win: GameLocale.select(
+        ko: '말 2개를 먼저 내보내세요.',
+        en: 'Get both of your pieces home first.',
+        zhHans: '最先让 2 枚棋子都回家。',
+        zhHant: '最先讓 2 枚棋子都回家。',
+      ),
     ),
     'heavy_thirteen' => LobbyGameGuide(
-      goal: GameLocale.select(
-        ko: '돌을 싣고, 벌점을 가장 적게 받으세요!',
-        en: 'Load your stones and take the fewest penalties!',
-        zhHans: '装上石头，尽量少受罚！',
-        zhHant: '裝上石頭，盡量少受罰！',
+      start: GameLocale.select(
+        ko: '0부터 6까지 적힌 돌과 칩을 일곱 개씩 받아요.',
+        en: 'Get seven stones and seven chips, numbered 0 to 6.',
+        zhHans: '每人拿到 0 到 6 的石头和筹码各七个。',
+        zhHant: '每人拿到 0 到 6 的石頭和籌碼各七個。',
       ),
-      steps: <(String, String)>[
-        (
-          GameLocale.select(
-            ko: '돌 하나와 칩 하나를 골라요',
-            en: 'Pick a stone and a chip',
-            zhHans: '选一块石头和一枚筹码',
-            zhHant: '選一塊石頭和一枚籌碼',
-          ),
-          GameLocale.select(
-            ko: '숫자가 적힌 돌을 어느 짐꾼에 실을지 몰래 정해요.',
-            en: 'Secretly choose which porter carries your stone.',
-            zhHans: '秘密决定把石头交给哪位搬运工。',
-            zhHant: '秘密決定把石頭交給哪位搬運工。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '한꺼번에 공개하고 차례로 실어요',
-            en: 'Reveal together, then load',
-            zhHans: '同时公开并依次装载',
-            zhHant: '同時公開並依次裝載',
-          ),
-          GameLocale.select(
-            ko: '짐이 무거워질수록 가라앉기 쉬워요.',
-            en: 'The heavier the load, the closer it is to sinking.',
-            zhHans: '越重越容易沉下去。',
-            zhHant: '越重越容易沉下去。',
-          ),
-        ),
-        (
-          GameLocale.select(
-            ko: '합이 13이 되면 가라앉아요',
-            en: 'At 13 the porter sinks',
-            zhHans: '总和到13就会沉没',
-            zhHant: '總和到13就會沉沒',
-          ),
-          GameLocale.select(
-            ko: '실려 있던 돌 수만큼 벌점이에요. 14라운드 뒤 가장 적으면 이겨요.',
-            en: 'Each stone on board is a penalty. Fewest after 14 rounds wins.',
-            zhHans: '船上每块石头算1分罚分，14轮后最少者获胜。',
-            zhHant: '船上每塊石頭算1分罰分，14輪後最少者獲勝。',
-          ),
-        ),
-      ],
+      turn: GameLocale.select(
+        ko: '돌과 칩을 몰래 내고, 내 차례에 짐꾼에게 놓거나 패스해요.',
+        en: 'Play a stone and a chip in secret, then load a porter or pass.',
+        zhHans: '秘密出石头和筹码，轮到时放给挑夫或跳过。',
+        zhHant: '秘密出石頭和籌碼，輪到時放給挑夫或跳過。',
+      ),
+      win: GameLocale.select(
+        ko: '합이 13이 되면 벌점! 14라운드 뒤 벌점이 가장 적으면 이겨요.',
+        en: 'Hit 13 and you take penalties. Fewest after 14 rounds wins.',
+        zhHans: '合计到 13 就扣分！14 回合后扣分最少者获胜。',
+        zhHant: '合計到 13 就扣分！14 回合後扣分最少者獲勝。',
+      ),
     ),
     _ => null,
   };

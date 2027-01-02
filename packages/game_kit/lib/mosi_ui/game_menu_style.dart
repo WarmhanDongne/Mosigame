@@ -197,8 +197,10 @@ class GameMenuItem extends StatelessWidget {
     this.height = 56,
     this.gap = 12,
     this.scale = 1,
+    this.focusNode,
   });
 
+  final FocusNode? focusNode;
   final GameMenuGlyph glyph;
   final String label;
   final VoidCallback onPressed;
@@ -211,6 +213,7 @@ class GameMenuItem extends StatelessWidget {
   Widget build(BuildContext context) => MosiPressable(
     semanticLabel: label,
     onPressed: onPressed,
+    focusNode: focusNode,
     builder: (_, pressed) => AnimatedContainer(
       duration: MosiMotion.press,
       height: height * scale,

@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/phone/widgets/screen_fit.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:project00/generated/l10n/app_localizations.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
@@ -76,7 +78,14 @@ class LayoutScene {
   final bool? home;
 }
 
+/// 화면이 시안만큼 긴 세로 휴대폰인지입니다. 이런 기기끼리는 줄도 같아야 합니다.
+bool _sameShape(SweepDevice device) =>
+    device.size.shortestSide < DeviceLayout.tabletBreakpoint &&
+    device.size.height / device.size.width > 2.14;
+
 /// [scenes]를 모든 기기와 언어로 그려 겹치거나 잘린 곳이 없는지 확인합니다.
+///
+/// 긴 휴대폰끼리는 줄이 바뀌는 곳도 같은지 봅니다([PhoneScreenFit]).
 ///
 /// [allow]는 일부러 겹친 그림(부채처럼 편 카드, 로비 뒤쪽의 표지 등)입니다.
 void sweepLayouts(
@@ -98,6 +107,7 @@ void sweepLayouts(
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final sound = PreviewSoundProvider();
       final sweep = OverflowSweep()..start();
+      final shapes = <(String, String), (SweepDevice, String)>{};
       // 중간에 멈춰도 오류 처리기를 돌려놓아야 테스트가 끝납니다.
       try {
         for (final device in _picked(devices)) {
@@ -109,20 +119,22 @@ void sweepLayouts(
             final child = scene.build();
             await tester.pumpWidget(
               RepaintBoundary(
-                child: scene.home ?? false
-                    ? child
-                    : ChangeNotifierProvider<SoundProvider>.value(
-                        value: sound,
-                        child: MaterialApp(
-                          debugShowCheckedModeBanner: false,
-                          locale: locale,
-                          localizationsDelegates:
-                              AppLocalizations.localizationsDelegates,
-                          supportedLocales: AppLocalizations.supportedLocales,
-                          theme: PlatformTheme.light(locale: locale),
-                          home: Material(child: child),
+                child: PhoneScreenFit(
+                  child: scene.home ?? false
+                      ? child
+                      : ChangeNotifierProvider<SoundProvider>.value(
+                          value: sound,
+                          child: MaterialApp(
+                            debugShowCheckedModeBanner: false,
+                            locale: locale,
+                            localizationsDelegates:
+                                AppLocalizations.localizationsDelegates,
+                            supportedLocales: AppLocalizations.supportedLocales,
+                            theme: PlatformTheme.light(locale: locale),
+                            home: Material(child: child),
+                          ),
                         ),
-                      ),
+                ),
               ),
             );
             for (final ms in scene.settle) {
@@ -132,6 +144,21 @@ void sweepLayouts(
             sweep
               ..scanText(tester)
               ..scanOverlap(tester);
+            if (_sameShape(device)) {
+              for (final MapEntry(:key, :value)
+                  in sweep.textLines(tester).entries) {
+                final first = shapes.putIfAbsent((
+                  name,
+                  key,
+                ), () => (device, value));
+                if (first.$2 != value) {
+                  sweep.problems.add(
+                    '${sweep.where} | 기기마다 줄이 다름 | "$value" '
+                    '↔ ${first.$1} "${first.$2}"',
+                  );
+                }
+              }
+            }
             await sweep.shot(tester, '$label ${sweep.where} $locale');
             await tester.pumpWidget(const SizedBox());
             // 남은 타이머를 끝까지 흘려 다음 장면에 섞이지 않게 합니다.

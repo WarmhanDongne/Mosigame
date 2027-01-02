@@ -669,13 +669,13 @@ void main() {
     expect(content, findsOneWidget);
     expect(find.byType(PhoneRotateLandscapeHint), findsNothing);
     expect(find.text(PhoneLobbyText.seatTitle), findsOneWidget);
-    expect(find.byKey(const Key('waiting-players-bar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-find-seat')), findsOneWidget);
     expect(tester.getTopLeft(content).dy, greaterThanOrEqualTo(0));
     expect(tester.getBottomRight(content).dy, lessThanOrEqualTo(320));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('고른 게임 대기에서 자리 배치로 가면 같은 바탕의 자리 화면으로 바뀐다', (tester) async {
+  testWidgets('고른 게임 대기에서 자리 배치로 가면 같은 화면이 이어져 자리 화면으로 바뀐다', (tester) async {
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -686,7 +686,7 @@ void main() {
     await tester.pumpWidget(_app(provider));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    // 대기 화면은 시즌 장면·배경 전환 없이 밝은 바탕을 스스로 그립니다.
+    // 대기 화면은 시즌 장면·배경 전환 없이 짙은 바탕을 스스로 그립니다.
     expect(
       find.byKey(const ValueKey('new-gui-phone-room-wait')),
       findsOneWidget,
@@ -806,8 +806,7 @@ void main() {
       find.byKey(const ValueKey('phone-game-details-yut')),
       findsOneWidget,
     );
-    // 표지에 그린 제목과 그 아래 게임 이름입니다.
-    expect(find.text('윷놀이'), findsNWidgets(2));
+    expect(find.text('윷놀이'), findsOneWidget);
 
     provider
       ..selectedGameId = 'eleven'
@@ -921,74 +920,98 @@ void main() {
     provider.dispose();
   });
 
-  testWidgets('대기 화면 참여자 카드는 실제 입장·퇴장을 반영하고 방 코드를 보여 준다', (tester) async {
+  testWidgets('대기 화면의 친구들은 실제 입장·퇴장을 반영하고 내가 맨 앞에 선다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final provider = _provider()
       ..players = [
-        _player(0),
         _player(1, connected: false),
+        _player(0),
         _player(2, role: 'spectator'),
         _player(3, status: 'left'),
       ];
+    Finder person(int i) =>
+        find.byKey(ValueKey<String>('phone-room-player-player-$i'));
     await tester.pumpWidget(_app(provider));
     await tester.pump();
-    expect(find.text('2명 참여 중'), findsOneWidget);
-    // 방 코드는 위쪽 줄이 아니라 참여자 카드 오른쪽 위에 둡니다.
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('waiting-players-bar')),
-        matching: find.byKey(const ValueKey('phone-room-code')),
-      ),
-      findsOneWidget,
-    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('phone-room-code')), findsOneWidget);
     expect(find.text('ABCDE'), findsOneWidget);
-    // 연결이 끊긴 참가자도 목록에 남습니다(아바타의 주황 점으로 표시).
     expect(
-      find.byKey(const ValueKey('waiting-player-player-1')),
-      findsOneWidget,
+      tester.getCenter(person(0)).dx,
+      lessThan(tester.getCenter(person(1)).dx),
     );
-    expect(find.text('친구0(나)'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('waiting-player-player-0')),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey('waiting-player-player-2')), findsNothing);
+    // 연결이 끊긴 참가자도 남고, 관전자와 나간 사람은 서지 않습니다.
+    expect(person(2), findsNothing);
+    expect(person(3), findsNothing);
     provider.players = [_player(1), _player(4), _player(5)];
     provider.notifyListeners();
     await tester.pump();
-    expect(find.text('3명 참여 중'), findsOneWidget);
-    expect(find.byKey(const ValueKey('waiting-player-player-0')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('waiting-player-player-5')),
-      findsOneWidget,
-    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(person(0), findsNothing);
+    expect(person(5), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     provider.dispose();
   });
 
-  testWidgets('좁은 휴대폰에서도 목록을 가로 스크롤해 마지막 참가자를 볼 수 있다', (tester) async {
+  testWidgets('여덟 명까지는 좁은 휴대폰에서도 겹치지 않고 모두 보인다', (tester) async {
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final provider = _provider()..players = List.generate(12, _player);
+    addTearDown(tester.view.reset);
+    final provider = _provider();
+    addTearDown(provider.dispose);
     await tester.pumpWidget(_app(provider));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    final footer = find.byKey(const Key('waiting-players-bar'));
-    final before = tester.getRect(footer);
-    await tester.drag(
-      find.byKey(const Key('waiting-players-scroll')),
-      const Offset(-800, 0),
-    );
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(
-      find.byKey(const ValueKey('waiting-player-player-11')).hitTestable(),
-      findsOneWidget,
-    );
-    expect(tester.getRect(footer), before);
+    for (var count = 1; count <= 8; count++) {
+      for (final status in const ['waiting', 'seating']) {
+        provider
+          ..roomStatus = status
+          ..players = List.generate(count, _player)
+          ..notifyListeners();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(seconds: 1));
+        final rects = [
+          for (var i = 0; i < count; i++)
+            tester.getRect(
+              find.byKey(ValueKey<String>('phone-room-player-player-$i')),
+            ),
+        ];
+        for (final (i, rect) in rects.indexed) {
+          final where = '$status $count명 중 $i번';
+          expect(rect.left, greaterThanOrEqualTo(0), reason: where);
+          expect(rect.right, lessThanOrEqualTo(320), reason: where);
+          expect(rect.bottom, lessThanOrEqualTo(700), reason: where);
+          for (final other in rects.skip(i + 1)) {
+            expect(rect.deflate(3).overlaps(other), isFalse, reason: where);
+          }
+        }
+      }
+    }
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
+  });
+
+  testWidgets('설명을 펼치면 규칙이 보이고 닫으면 친구들이 돌아온다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final provider = _provider()..players = [_player(0)];
+    addTearDown(provider.dispose);
+    await tester.pumpWidget(_app(provider));
+    await tester.pump(const Duration(seconds: 1));
+    final rules = find.byKey(const ValueKey('phone-room-rules'));
+    expect(rules, findsNothing);
+    await tester.tap(find.byKey(const ValueKey('phone-room-guide')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(rules, findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('phone-room-guide-close')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(rules, findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

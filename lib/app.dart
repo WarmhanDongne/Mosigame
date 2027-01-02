@@ -7,6 +7,7 @@
 library;
 
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 
 //=======================앱 셸==============================
 
@@ -23,6 +24,7 @@ import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:game_kit/core/network/app_network_guard.dart';
 import 'package:game_kit/core/update/shorebird_patch_gate.dart';
 import 'package:game_kit/localization/game_locale.dart';
+import 'package:game_kit/phone/widgets/screen_fit.dart';
 import 'package:project00/games/game_registry.dart';
 import 'package:project00/platform/auth/widgets/auth_gate.dart';
 import 'package:project00/platform/theme/lobby_season.dart';
@@ -110,7 +112,8 @@ class _AppState extends State<App> {
     final isTablet = size.shortestSide >= DeviceLayout.tabletBreakpoint;
     final currentDesignSize = isTablet
         ? const Size(834, 1194)
-        : const Size(390, 844);
+        // PhoneScreenFit이 이미 맞춘 만큼은 여기서 다시 키우지 않습니다.
+        : const Size(390, 844) * PhoneScreenFit.scaleOf(size);
 
     return ScreenUtilInit(
       designSize: currentDesignSize,
@@ -144,8 +147,7 @@ class _AppState extends State<App> {
               builder: (context, child) {
                 // 게임의 이전 전역 팔레트도 플랫폼 행사 색상을 받지 않습니다.
                 MosiRuntimeColors.update(MosiColorTheme.base);
-                return MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: MosiTypography.maxTextScale,
+                return MosiRemoteControl(
                   child: AppUpdateGate(
                     initialUpdateRequired: widget.initialUpdateRequired,
                     checkOnStart: !widget.initialUpdateCheckCompleted,

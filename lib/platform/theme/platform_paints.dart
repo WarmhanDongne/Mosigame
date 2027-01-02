@@ -33,6 +33,9 @@ abstract final class PlatformPaints {
 
   /// 자리 비움(연결 끊김) 표시와 새로 들어온 사람 배지입니다. 시안 고정색입니다.
   static const lobbyAway = Color(0xFFF2A93B);
+
+  /// 휴대폰 방 화면에서 나를 알리는 노란색입니다.
+  static const lobbyMeMark = Color(0xFFFFC93C);
   static const lobbyFresh = Color(0xFFC81E33);
 
   /// 키 컬러가 빨강인 행사에서 '시작할 수 없음'을 나타내는 회색입니다.

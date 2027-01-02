@@ -371,6 +371,8 @@ class _PhoneHomeState extends State<PhoneHome> {
         ),
         child: Scaffold(
           backgroundColor: lobbyBackground,
+          // 키보드가 올라와도 화면을 줄이지 않고, 적는 칸만 그 위로 올립니다.
+          resizeToAvoidBottomInset: false,
           body: SafeArea(
             top: false,
             bottom: false,

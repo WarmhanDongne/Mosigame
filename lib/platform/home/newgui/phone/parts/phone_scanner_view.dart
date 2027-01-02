@@ -232,7 +232,7 @@ class _PhoneScannerViewState extends State<PhoneScannerView>
             onRetry: () => unawaited(_retryCamera()),
           )
         else ...<Widget>[
-          IgnorePointer(child: PhoneScannerFrame(scanning: scanning)),
+          IgnorePointer(child: _CenteredFrame(scanning: scanning)),
           if (!scanning)
             _JoinProgress(found: widget.phase == PhoneScannerPhase.found),
           if (scanning && _running && _sameCode && usedCode != null)
@@ -258,7 +258,25 @@ class PhoneScannerArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Stack(
     fit: StackFit.expand,
-    children: <Widget>[_ScannerBackdrop(), PhoneScannerFrame(scanning: true)],
+    children: <Widget>[_ScannerBackdrop(), _CenteredFrame(scanning: true)],
+  );
+}
+
+/// 카메라가 네모보다 길쭉해도 찍는 틀은 가운데에 정사각으로 둡니다.
+class _CenteredFrame extends StatelessWidget {
+  const _CenteredFrame({required this.scanning});
+
+  final bool scanning;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox.square(
+        dimension: LobbyMetrics.of(context).px(LobbyScannerSpec.size),
+        child: PhoneScannerFrame(scanning: scanning),
+      ),
+    ),
   );
 }
 

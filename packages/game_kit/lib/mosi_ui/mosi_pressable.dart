@@ -1,6 +1,7 @@
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/sound_effects.dart';
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/mosi_ui/mosi_ui_style.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +14,8 @@ class MosiPressable extends StatefulWidget {
     required this.builder,
     this.semanticLabel,
     this.haptic = false,
+    this.autofocus = false,
+    this.focusNode,
   });
   static const pressDuration = MosiMotion.press;
   static const releaseDuration = MosiMotion.release;
@@ -21,6 +24,12 @@ class MosiPressable extends StatefulWidget {
   final Widget Function(BuildContext context, bool pressed) builder;
   final String? semanticLabel;
   final bool haptic;
+
+  /// 리모컨으로 이 화면에 오면 처음에 골라 둘지입니다.
+  final bool autofocus;
+
+  /// 이 버튼으로 리모컨을 직접 옮길 때만 넘깁니다.
+  final FocusNode? focusNode;
   @override
   State<MosiPressable> createState() => _MosiPressableState();
 }
@@ -54,16 +63,21 @@ class _MosiPressableState extends State<MosiPressable> {
       label: widget.semanticLabel,
       excludeSemantics: widget.semanticLabel != null,
       onTap: enabled ? _activate : null,
-      child: MouseRegion(
-        cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
-        child: GestureDetector(
-          excludeFromSemantics: true,
-          behavior: HitTestBehavior.opaque,
-          onTap: enabled ? _activate : null,
-          onTapDown: enabled ? (_) => _set(true) : null,
-          onTapUp: enabled ? (_) => _set(false) : null,
-          onTapCancel: enabled ? () => _set(false) : null,
-          child: widget.builder(context, enabled && _pressed),
+      child: MosiFocusable(
+        onPressed: enabled ? _activate : null,
+        autofocus: widget.autofocus,
+        focusNode: widget.focusNode,
+        child: MouseRegion(
+          cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            behavior: HitTestBehavior.opaque,
+            onTap: enabled ? _activate : null,
+            onTapDown: enabled ? (_) => _set(true) : null,
+            onTapUp: enabled ? (_) => _set(false) : null,
+            onTapCancel: enabled ? () => _set(false) : null,
+            child: widget.builder(context, enabled && _pressed),
+          ),
         ),
       ),
     );

@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_account_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/phone_lobby_connector.dart';
+import 'package:project00/platform/home/room/providers/room_provider.dart';
+import 'package:game_kit/template_game.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -207,34 +209,47 @@ void main() {
       expect(updates.status, ProfileUpdateStatus.idle);
     });
 
-    testWidgets('내 정보에서 닉네임만 바꿔도 저장된 캐릭터가 남는다', (tester) async {
+    testWidgets('로비에서 닉네임만 바꿔도 저장된 캐릭터가 남는다', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final auth = _Auth();
       var reads = 0;
-      // 로비와 시트가 열릴 때는 못 읽고, 저장할 때 연결이 돌아온 상황입니다.
+      // 로비가 열릴 때는 못 읽고, 저장할 때 연결이 돌아온 상황입니다.
       updates.readCharacterForTest = (_) async =>
           ++reads < 3 ? throw StateError('offline') : 'owl';
       await updates.ensureLoaded('me');
+      final rooms = RoomProvider(gameCatalog: const EmptyGameCatalog());
+      addTearDown(rooms.dispose);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: PhoneAccountSheet(authService: auth, readUser: _User.new),
+            body: NewGuiPhoneLobby(
+              gameCatalog: const EmptyGameCatalog(),
+              roomProvider: rooms,
+              authService: auth,
+              readUser: _User.new,
+              onJoinFinished: () {},
+            ),
           ),
         ),
       );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byKey(const ValueKey('phone-home-name')));
       await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       await tester.enterText(
-        find.byKey(const ValueKey('phone-account-nickname')),
+        find.byKey(const ValueKey('phone-pick-nickname')),
         '철수',
       );
       await tester.pump();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('phone-account-save')),
-      );
-      await tester.tap(find.byKey(const ValueKey('phone-account-save')));
+      await tester.tap(find.byKey(const ValueKey('phone-pick-done')));
       await tester.pump();
       await tester.pump(const Duration(seconds: 3));
       expect(auth.sent, ['철수/true/owl']);
+      await tester.pump(const Duration(seconds: 3));
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
     });
   });
 }

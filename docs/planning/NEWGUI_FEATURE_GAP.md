@@ -186,8 +186,8 @@
 | 게임 | 파이널콜 옛 결과·호출·카드 공개 연출과 타이머, 라이어스포커 옛 벌칙 안내 |
 | 서버 | export하지 않던 `game-interruption/finish-now.ts` |
 
-옛 프로필 메뉴에서 보던 로그아웃·회원탈퇴 검사는 새 내 정보 시트용
-`test/phone_account_sheet_test.dart`로 옮겼다. 첫 실행 안내 `first_launch_guide.dart`, 결제에 쓸
+옛 프로필 메뉴에서 보던 로그아웃·회원탈퇴 검사는 휴대폰 설정용
+`test/phone_settings_pane_test.dart`로 옮겼다. 첫 실행 안내 `first_launch_guide.dart`, 결제에 쓸
 `game_purchase_gateway.dart`·`phone_pay_request_dialog.dart`, 자동 생성 파일, 다른 브랜치를 위한
 호환 파일, 보류 중인 예전 게임 상세는 남겼다.
 

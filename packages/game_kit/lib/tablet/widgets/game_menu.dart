@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/game_menu_style.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
 
@@ -63,9 +64,11 @@ class _TabletGameMenuState extends State<TabletGameMenu> {
         widget.fromBottom ? edge : board,
       );
   Timer? _timer;
+  final _first = FocusNode(debugLabel: 'game-menu-first');
 
   @override
   void dispose() {
+    _first.dispose();
     _timer?.cancel();
     super.dispose();
   }
@@ -74,11 +77,14 @@ class _TabletGameMenuState extends State<TabletGameMenu> {
     _timer?.cancel();
     if (open) _timer = Timer(TabletGameMenu.openFor, () => _set(false));
     if (mounted) setState(() => _open = open);
+    if (!open || !MosiRemoteControl.active) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _open) _first.requestFocus();
+    });
   }
 
   void _show(BuildContext button, WidgetBuilder builder) {
-    final box = button.findRenderObject()! as RenderBox;
-    final origin = box.localToGlobal(Offset.zero) & box.size;
+    final origin = mosiOriginOf(button);
     _set(false);
     unawaited(
       showMosiDialog<void>(context: context, origin: origin, builder: builder),
@@ -194,6 +200,7 @@ class _TabletGameMenuState extends State<TabletGameMenu> {
                 height: 52,
                 gap: 9,
                 scale: scale,
+                focusNode: glyph == GameMenuGlyph.rules ? _first : null,
                 onPressed: () => _show(button, builder),
               ),
             ),

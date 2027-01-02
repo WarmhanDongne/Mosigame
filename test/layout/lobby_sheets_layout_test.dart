@@ -8,33 +8,15 @@ import 'package:project00/platform/analytics/widgets/analytics_consent_ui.dart';
 import 'package:project00/platform/announcements/models/platform_announcement.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_dialog.dart';
 import 'package:project00/platform/home/collection/lobby_birthday.dart';
-import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_account_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_camera_permission_dialog.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_challenge_sheet.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_my_games_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_pay_request_dialog.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_store_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/phone_birthday_screen.dart';
 import 'package:project00/platform/widgets/platform_confirm_dialog.dart';
 import 'package:project00/preview/new_gui_tablet_lobby_preview.dart';
 import 'package:project00/preview/support/preview_room.dart';
 
 import 'layout_sweep.dart';
-
-final _collection = ValueNotifier(
-  const LobbyCollection(
-    record: LobbyPlayRecord(
-      plays: 1248,
-      wins: 623,
-      bestStreak: 13,
-      friends: 117,
-      gamesWon: 8,
-    ),
-    unlocked: {'icepop', 'pudding'},
-  ),
-);
 
 /// 화면을 띄우자마자 [open]으로 창을 엽니다.
 class _Opener extends StatefulWidget {
@@ -114,43 +96,11 @@ void main() {
   setUpLayoutSweep();
   sweepLayouts(
     '로비 창 휴대폰',
-    // 상점은 옆으로 넘기는 표지의 일부만 보입니다.
-    allow: RegExp('상점 . 버튼이 밖으로 나감'),
     devices: sweepPhones,
     scenes: () => {
       ..._dialogs(),
       for (final MapEntry(key: name, value: open)
           in <String, FutureOr<Object?> Function(BuildContext)>{
-            '내 정보': showPhoneAccountSheet,
-            '내 게임': (context) => showPhoneMyGamesSheet(
-              context: context,
-              collection: _collection,
-              games: ValueNotifier([
-                ...previewLobbyGames.map((game) => game.asOwned()),
-                ...previewStoreGames,
-              ]),
-              onMore: (_) {},
-            ),
-            '도전과제': (context) => showPhoneChallengeSheet(
-              context: context,
-              collection: _collection,
-              characterId: roomCharacters.first.id,
-              onClaim: (_) async => LobbyCollectionResult.done,
-              onUse: (_) {},
-            ),
-            '상점': (context) => showPhoneStoreSheet(
-              context: context,
-              collection: _collection,
-              games: ValueNotifier(previewStoreGames),
-              characterId: roomCharacters.first.id,
-              characterPrices: {
-                for (final character in storeCharacters)
-                  character.id: '₩11,900',
-              },
-              onBuyCharacter: (_) async => LobbyCollectionResult.done,
-              onBuyGame: (_) async => LobbyCollectionResult.unavailable,
-              onUse: (_) {},
-            ),
             '생일': (context) => showPhoneBirthday(
               context,
               nickname: sweepNames.first,

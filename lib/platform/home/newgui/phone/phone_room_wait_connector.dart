@@ -2,33 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
-import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_game_guide_sheet.dart';
 import 'package:project00/platform/home/room/services/room_view_service.dart';
 import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
-import 'package:game_kit/mosi_ui/mosi_text.dart';
-import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
-import 'package:project00/platform/home/newgui/common/lobby_brand.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
-import 'package:project00/platform/home/newgui/common/lobby_collection_parts.dart';
-import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
-import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
-import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_room_steps.dart';
-import 'package:project00/platform/home/newgui/phone/phone_collection_session.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_room_stage.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
-import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
 /// 방에 들어온 휴대폰이 태블릿을 기다리는 화면입니다(시안의 대기 화면).
 ///
-/// 태블릿이 게임을 고르기 전에는 고르는 중 안내를, 고른 뒤에는 그 게임의
-/// 표지·인원·시간을 보여 줍니다. 자리 배치·게임 시작은 `NewGuiPhoneRoomSeat`가
+/// 태블릿이 게임을 고르기 전에는 고르는 중 안내를, 고른 뒤에는 그 게임의 표지와
+/// 설명을 보여 줍니다. 자리 배치·게임 시작은 `NewGuiPhoneRoomSeat`가
 /// 맡습니다.
 class NewGuiPhoneRoomWait extends StatefulWidget {
   const NewGuiPhoneRoomWait({
@@ -50,16 +39,11 @@ class NewGuiPhoneRoomWait extends StatefulWidget {
   /// 나가기 버튼을 눌렀습니다. 버튼 위치를 함께 넘깁니다.
   final ValueChanged<Rect?> onLeave;
 
-  /// 화면이 바뀔 때 엇갈려 사라지고 나타나는 시간입니다(시안 값).
-  static const Duration _swap = LobbyMotion.swap;
-
   @override
   State<NewGuiPhoneRoomWait> createState() => _NewGuiPhoneRoomWaitState();
 }
 
 class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
-  final PhoneCollectionSession _collection = PhoneCollectionSession();
-
   late final RoomViewService _views = widget.views ?? RoomViewService();
   final GameService _games = GameService();
 
@@ -84,12 +68,14 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
   /// 태블릿이 상점으로 가거나 방을 비운 뒤 창을 내리기까지 기다리는 시간입니다.
   static const Duration _guideCloseDelay = Duration(milliseconds: 900);
 
+  /// 고른 게임이 바뀌어도 친구들이 다시 떨어지지 않게 화면을 이어 씁니다.
+  final GlobalKey _stageKey = GlobalKey();
+
   RoomProvider get provider => widget.provider;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_collection.collection.refresh(widget.myUid));
     _watchView();
   }
 
@@ -194,9 +180,6 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
   void didUpdateWidget(NewGuiPhoneRoomWait oldWidget) {
     super.didUpdateWidget(oldWidget);
     _watchView();
-    if (oldWidget.myUid != widget.myUid) {
-      unawaited(_collection.collection.refresh(widget.myUid));
-    }
   }
 
   @override
@@ -204,56 +187,7 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
     unawaited(_viewWatch?.cancel());
     _guideClose?.cancel();
     _views.dispose();
-    _collection.dispose();
     super.dispose();
-  }
-
-  /// 방에서 쓰는 내 이름입니다. 캐릭터만 바꿀 때 이름을 그대로 보냅니다.
-  String get _nickname {
-    for (final player in provider.players) {
-      if (player.uid == widget.myUid) return player.nickname;
-    }
-    return '';
-  }
-
-  /// 도전과제·상점 버튼입니다. 내 참가 정보를 읽기 전에는 누를 수 없습니다.
-  List<Widget> _actions(BuildContext context) {
-    final nickname = _nickname;
-    final ready = nickname.isNotEmpty;
-    return <Widget>[
-      ValueListenableBuilder<LobbyCollection>(
-        valueListenable: _collection.collection,
-        builder: (context, collection, _) => LobbyRoundIconButton(
-          key: const ValueKey('phone-room-challenges'),
-          icon: Icons.emoji_events_outlined,
-          label: LobbyChallengeText.title,
-          badge: collection.hasReady,
-          onPressed: ready
-              ? () => unawaited(
-                  _collection.openChallenges(
-                    context,
-                    uid: widget.myUid,
-                    nickname: nickname,
-                  ),
-                )
-              : null,
-        ),
-      ),
-      LobbyRoundIconButton(
-        key: const ValueKey('phone-room-store'),
-        icon: Icons.shopping_bag_outlined,
-        label: PhoneStoreText.title,
-        onPressed: ready
-            ? () => unawaited(
-                _collection.openStore(
-                  context,
-                  uid: widget.myUid,
-                  nickname: nickname,
-                ),
-              )
-            : null,
-      ),
-    ];
   }
 
   @override
@@ -274,98 +208,34 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
         ? null
         : _find(viewedId);
     final shown = viewed ?? selected;
-    final side = <LobbyGameView>[
-      for (final game in provider.groupGames)
-        if (game.id != selectedId) phoneLobbyGame(game, locale),
-    ].take(2).toList(growable: false);
-
-    final Widget body;
-    if (!hasSelection && shown == null) {
-      body = KeyedSubtree(
-        key: const ValueKey('phone-group-waiting'),
-        child: PhoneWaitStep(
+    final failed =
+        shown == null &&
+        hasSelection &&
+        provider.selectedGameLoadStatus == RoomDataLoadStatus.failure;
+    final guided = _guideOpen ? _guided : null;
+    // 설명을 펼친 동안에는 그 게임의 표지를 함께 보여 줍니다.
+    final game = guided ?? shown;
+    return PhoneRoomSurface(
+      child: KeyedSubtree(
+        key: ValueKey<String>(switch (game) {
+          final game? => 'phone-game-details-${game.id}',
+          _ when failed => 'phone-game-error-$selectedId',
+          _ when hasSelection => 'phone-game-loading-$selectedId',
+          _ => 'phone-group-waiting',
+        }),
+        child: PhoneRoomStage(
+          key: _stageKey,
           players: players,
-          watching: null,
-          sideGames: side,
           roomCode: code,
-        ),
-      );
-    } else if (shown != null) {
-      body = KeyedSubtree(
-        key: const ValueKey('phone-selected-game'),
-        child: KeyedSubtree(
-          key: ValueKey('phone-game-details-${shown.id}'),
-          child: PhoneWaitStep(
-            players: players,
-            watching: phoneLobbyGame(shown, locale),
-            onTapCard: _openGuide,
-            sideGames: side,
-            roomCode: code,
-          ),
-        ),
-      );
-    } else {
-      final failed =
-          provider.selectedGameLoadStatus == RoomDataLoadStatus.failure;
-      body = KeyedSubtree(
-        key: ValueKey(
-          failed
-              ? 'phone-game-error-$selectedId'
-              : 'phone-game-loading-$selectedId',
-        ),
-        child: PhoneWaitStep(
-          players: players,
-          watching: null,
-          sideGames: side,
-          roomCode: code,
+          phase: PhoneRoomPhase.wait,
+          onLeave: widget.onLeave,
+          game: game == null ? null : phoneLobbyGame(game, locale),
           emptyTitle: failed ? _loadFailed : null,
           onRetry: failed ? provider.retrySelectedGame : null,
           retryLabel: failed ? _retry : null,
-        ),
-      );
-    }
-
-    final guided = _guideOpen ? _guided : null;
-    final disableMotion = MediaQuery.disableAnimationsOf(context);
-    // 대기실 route에는 Scaffold가 없으므로 글자 기본 모양을 받을 바탕을 깝니다.
-    return Material(
-      type: MaterialType.transparency,
-      child: LobbyCanvas(
-        design: LobbyProtoStyle.phoneCanvas,
-        builder: (context, metrics) => Stack(
-          children: <Widget>[
-            Positioned.fill(
-              child: AnimatedSwitcher(
-                duration: disableMotion
-                    ? Duration.zero
-                    : NewGuiPhoneRoomWait._swap,
-                child: body,
-              ),
-            ),
-            Positioned(
-              left: metrics.px(20),
-              right: metrics.px(20),
-              top: metrics.px(54),
-              height: metrics.px(48),
-              child: PhoneRoomBar(
-                onLeave: widget.onLeave,
-                actions: _actions(context),
-              ),
-            ),
-            Positioned.fill(
-              child: LobbyModalPresence(
-                visible: guided != null,
-                child: switch (guided) {
-                  null => const SizedBox.shrink(),
-                  final game => PhoneGameGuideSheet(
-                    game: phoneLobbyGame(game, locale),
-                    live: _guideByTablet,
-                    onClose: () => setState(() => _guideOpen = false),
-                  ),
-                },
-              ),
-            ),
-          ],
+          guideOpen: guided != null,
+          onOpenGuide: _openGuide,
+          onCloseGuide: () => setState(() => _guideOpen = false),
         ),
       ),
     );
@@ -399,75 +269,29 @@ class _NewGuiPhoneRoomWaitState extends State<NewGuiPhoneRoomWait> {
   );
 }
 
-/// 위쪽 줄입니다. 로고, 동그란 버튼, 나가기 순서입니다(시안의 방 안 상단).
-class PhoneRoomBar extends StatelessWidget {
-  const PhoneRoomBar({
+/// 방 화면의 바탕입니다. 대기와 자리 배치가 함께 씁니다.
+///
+/// 대기실 route에는 Scaffold가 없으므로 글자 기본 모양을 받을 바탕을 깝니다.
+class PhoneRoomSurface extends StatelessWidget {
+  const PhoneRoomSurface({
     super.key,
-    required this.onLeave,
-    this.actions = const <Widget>[],
+    required this.child,
+    this.landscape = false,
   });
 
-  final ValueChanged<Rect?> onLeave;
-
-  /// 나가기 왼쪽에 놓는 동그란 버튼입니다(도전과제·상점).
-  final List<Widget> actions;
+  final Widget child;
+  final bool landscape;
 
   @override
-  Widget build(BuildContext context) {
-    final m = LobbyMetrics.of(context);
-    final locale = Localizations.maybeLocaleOf(context);
-    return Row(
-      children: <Widget>[
-        // 영어는 로고 글자와 나가기 문구가 함께 길어집니다. 버튼은 그대로 두고
-        // 로고만 남은 폭에 맞춰 줄입니다.
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: LobbyBrandMark(height: 26, label: PhoneLobbyText.logoAlt),
-          ),
-        ),
-        SizedBox(width: m.px(8)),
-        for (final action in actions) ...<Widget>[
-          action,
-          SizedBox(width: m.px(8)),
-        ],
-        Builder(
-          builder: (buttonContext) => LobbyPillButton(
-            key: const ValueKey('phone-room-leave'),
-            onPressed: () => onLeave(_rectOf(buttonContext)),
-            semanticLabel: PhoneLobbyText.leave,
-            height: 44,
-            horizontalPadding: 14,
-            background: LobbyProtoStyle.surfaceA(.88),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(
-                  Icons.logout_rounded,
-                  size: m.px(17),
-                  color: LobbyProtoStyle.ink,
-                ),
-                SizedBox(width: m.px(6)),
-                MosiText(
-                  PhoneLobbyText.leave,
-                  softWrap: false,
-                  style: LobbyProtoStyle.text(m.px(14), locale: locale),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// 나가기 확인 창이 버튼 자리에서 펼쳐지도록 화면 위치를 잽니다.
-  static Rect? _rectOf(BuildContext context) {
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize || !box.attached) return null;
-    return box.localToGlobal(Offset.zero) & box.size;
-  }
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: LobbyCanvas(
+      design: landscape
+          ? LobbyProtoStyle.phoneCanvas.flipped
+          : LobbyProtoStyle.phoneCanvas,
+      builder: (context, _) => child,
+    ),
+  );
 }
 
 /// 서버의 게임 정보를 휴대폰 화면이 쓰는 모양으로 바꿉니다.
@@ -494,4 +318,6 @@ LobbyPlayerView phoneLobbyPlayer(RoomPlayer player, String? myUid) =>
       isMe: player.uid == myUid,
       offline: !player.isConnected,
       birthday: player.birthday,
+      characterId: player.characterId,
+      seat: player.seatIndex,
     );

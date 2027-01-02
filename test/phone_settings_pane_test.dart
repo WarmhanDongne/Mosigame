@@ -7,12 +7,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
+import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_account_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_settings_pane.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/firebase_test_bootstrap.dart';
+
+const _confirm = ValueKey('phone-settings-confirm');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +36,7 @@ void main() {
     }
   }
 
-  Future<void> openSheet(WidgetTester tester, _Auth auth) async {
+  Future<void> openSettings(WidgetTester tester, _Auth auth) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -44,55 +48,49 @@ void main() {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => Scaffold(
-                    body: PhoneAccountSheet(
-                      authService: auth,
-                      readUser: _User.new,
+                    body: LobbyCanvas(
+                      design: LobbyProtoStyle.phoneCanvas,
+                      builder: (_, _) => SingleChildScrollView(
+                        child: PhoneSettingsPane(
+                          authService: auth,
+                          readUser: _User.new,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-              child: const Text('내 정보 열기'),
+              child: const Text('설정 열기'),
             ),
           ),
         ),
       ),
     );
-    await tester.tap(find.text('내 정보 열기'));
+    await tester.tap(find.text('설정 열기'));
     await settle(tester);
   }
 
   Future<void> tapRow(WidgetTester tester, String key) async {
     final row = find.byKey(ValueKey(key));
-    await tester.scrollUntilVisible(
-      row,
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(PhoneAccountSheet),
-            matching: find.byWidgetPredicate(
-              (widget) =>
-                  widget is Scrollable &&
-                  widget.axisDirection == AxisDirection.down,
-            ),
-          )
-          .first,
-    );
+    await tester.ensureVisible(row);
     await tester.pump();
     await tester.tap(row);
     await settle(tester);
   }
 
-  testWidgets('탈퇴는 취소하면 요청하지 않고, 실패하면 이유를 알린 뒤 시트를 남긴다', (tester) async {
+  testWidgets('탈퇴는 취소하면 요청하지 않고, 실패하면 이유를 알린 뒤 설정에 남는다', (tester) async {
     final auth = _Auth();
-    await openSheet(tester, auth);
+    await openSettings(tester, auth);
 
-    await tapRow(tester, 'phone-account-withdraw');
-    expect(find.text(PhoneAccountText.withdrawQuestion), findsOneWidget);
+    await tapRow(tester, 'phone-settings-withdraw');
+    expect(find.text(PhoneAccountText.withdrawMessage), findsOneWidget);
+    await tester.ensureVisible(find.text(PhoneAccountText.cancel));
     await tester.tap(find.text(PhoneAccountText.cancel));
     await settle(tester);
     expect(auth.deletions, 0);
 
-    await tapRow(tester, 'phone-account-withdraw');
+    await tapRow(tester, 'phone-settings-withdraw');
+    await tester.ensureVisible(find.text(PhoneAccountText.withdrawConfirm));
     await tester.tap(find.text(PhoneAccountText.withdrawConfirm));
     await settle(tester);
     expect(auth.deletions, 1);
@@ -104,11 +102,11 @@ void main() {
     );
     await settle(tester);
     expect(find.text('연결 실패'), findsOneWidget);
-    expect(find.byType(PhoneAccountSheet), findsOneWidget);
+    expect(find.byType(PhoneSettingsPane), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('로그아웃은 한 번만 요청하고, 실패 뒤 다시 누르면 시트를 닫는다', (tester) async {
+  testWidgets('로그아웃은 한 번만 요청하고, 실패 뒤 다시 누르면 처음으로 돌아간다', (tester) async {
     const channel =
         'dev.flutter.pigeon.firebase_auth_platform_interface.'
         'FirebaseAuthHostApi.signOut';
@@ -120,15 +118,16 @@ void main() {
       return response.future;
     });
     addTearDown(() => messenger.setMockMessageHandler(channel, null));
-    await openSheet(tester, _Auth());
+    await openSettings(tester, _Auth());
 
-    await tapRow(tester, 'phone-account-logout');
-    expect(find.text(PhoneAccountText.logoutQuestion), findsOneWidget);
-    await tester.tap(find.text(PhoneAccountText.logout).last);
+    await tapRow(tester, 'phone-settings-logout');
+    expect(find.text(PhoneAccountText.logoutMessage), findsOneWidget);
+    await tester.ensureVisible(find.byKey(_confirm));
+    await tester.tap(find.byKey(_confirm));
     await settle(tester);
     expect(calls, 1);
     expect(
-      find.byKey(const ValueKey('platform-confirm-pending')),
+      find.byKey(const ValueKey('phone-settings-working')),
       findsOneWidget,
     );
     response.complete(
@@ -139,17 +138,14 @@ void main() {
       ]),
     );
     await settle(tester);
-    expect(find.byType(PhoneAccountSheet), findsOneWidget);
+    expect(find.byType(PhoneSettingsPane), findsOneWidget);
 
     response = Completer<ByteData?>()
       ..complete(const StandardMessageCodec().encodeMessage([null]));
-    if (find.text(PhoneAccountText.logoutQuestion).evaluate().isEmpty) {
-      await tapRow(tester, 'phone-account-logout');
-    }
-    await tester.tap(find.text(PhoneAccountText.logout).last);
+    await tester.tap(find.byKey(_confirm));
     await settle(tester);
     expect(calls, 2);
-    expect(find.byType(PhoneAccountSheet), findsNothing);
+    expect(find.byType(PhoneSettingsPane), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

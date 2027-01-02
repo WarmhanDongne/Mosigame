@@ -7,6 +7,7 @@ import 'package:game_kit/core/layout/app_orientation.dart';
 import 'package:game_kit/core/layout/app_system_ui.dart';
 import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:game_kit/core/sound/providers/sound_provider.dart';
+import 'package:game_kit/phone/widgets/screen_fit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:project00/app.dart';
 import 'package:project00/platform/startup/startup_boot.dart';
@@ -15,7 +16,8 @@ import 'package:project00/platform/startup/startup_splash.dart';
 import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:provider/provider.dart';
 
-void main() async {
+void main(List<String> args) async {
+  DeviceLayout.readArguments(args);
   // 1. Flutter 프레임워크 코어와 네이티브 엔진 바인딩 초기화
   WidgetsFlutterBinding.ensureInitialized();
   // 링크 처리 인스턴스 생성. 콜드 스타트 보다 먼저 생성. 이메일 인증 링크 기능도 수행
@@ -118,35 +120,37 @@ class _StartupShellState extends State<StartupShell>
     final boot = widget.boot;
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (boot.ready)
-            ProviderScope(
-              child: ChangeNotifierProvider.value(
-                value: widget.soundProvider,
-                child: App(
-                  onInitialViewReady: _onInitialViewReady,
-                  userChanges: boot.userChanges,
-                  emailLinks: widget.emailLinks,
-                  initialEmailLink: boot.initialEmailLink,
-                  initialUpdateRequired: boot.updateRequired,
-                  initialUpdateCheckCompleted: true,
-                  initialSpecialDayTheme: boot.specialDayTheme,
-                  specialDayThemeService: boot.specialDayThemeService,
+      child: PhoneScreenFit(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (boot.ready)
+              ProviderScope(
+                child: ChangeNotifierProvider.value(
+                  value: widget.soundProvider,
+                  child: App(
+                    onInitialViewReady: _onInitialViewReady,
+                    userChanges: boot.userChanges,
+                    emailLinks: widget.emailLinks,
+                    initialEmailLink: boot.initialEmailLink,
+                    initialUpdateRequired: boot.updateRequired,
+                    initialUpdateCheckCompleted: true,
+                    initialSpecialDayTheme: boot.specialDayTheme,
+                    specialDayThemeService: boot.specialDayThemeService,
+                  ),
                 ),
               ),
-            ),
-          if (!_splashGone)
-            StartupSplash(
-              failure: boot.failure,
-              onRetry: boot.retry,
-              showPendingRetry: !boot.ready,
-              loadSeen: StartupIntroStore.readAndMark,
-              exiting: boot.ready && (boot.updateRequired || _appReady),
-              onExitDone: () => setState(() => _splashGone = true),
-            ),
-        ],
+            if (!_splashGone)
+              StartupSplash(
+                failure: boot.failure,
+                onRetry: boot.retry,
+                showPendingRetry: !boot.ready,
+                loadSeen: StartupIntroStore.readAndMark,
+                exiting: boot.ready && (boot.updateRequired || _appReady),
+                onExitDone: () => setState(() => _splashGone = true),
+              ),
+          ],
+        ),
       ),
     );
   }

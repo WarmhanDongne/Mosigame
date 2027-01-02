@@ -2,10 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:game_kit/sound/app_sounds.dart';
-import 'package:flutter/services.dart';
 import 'package:game_kit/core/constants/room_character.dart';
-import 'package:game_kit/mosi_ui/mosi_pressable.dart';
-import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/sound/sound_effects.dart';
 import 'package:project00/platform/auth/legal/signup_terms.dart';
 import 'package:project00/platform/home/collection/lobby_birthday.dart';
@@ -13,18 +10,15 @@ import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_brand.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_collection_parts.dart';
-import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
-import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_consent_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_enter_button.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_game_guide_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_legal_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_modals.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_lobby_steps.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_room_steps.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_home_stage.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/theme/lobby_motion_tokens.dart';
 
@@ -36,19 +30,8 @@ enum PhoneLobbyStep {
   /// 처음 한 번 약관에 동의합니다.
   terms,
 
-  /// QR을 비추는 홈입니다.
+  /// 로비입니다. 무엇을 보고 있는지는 [PhoneHomeView]가 정합니다.
   home,
-
-  /// 방 코드를 직접 넣습니다.
-  code,
-
-  /// 방에 들어와 태블릿을 기다립니다.
-  wait,
-
-  /// 자리 배치를 기다립니다.
-  seat;
-
-  bool get inRoom => this == PhoneLobbyStep.wait || this == PhoneLobbyStep.seat;
 }
 
 /// 시안 그대로의 휴대폰 화면입니다.
@@ -56,11 +39,8 @@ class PhoneLobbyPrototype extends StatefulWidget {
   const PhoneLobbyPrototype({
     super.key,
     required this.step,
-    required this.players,
-    this.roomCode = '',
-    this.watchingGame,
-    this.selectedGame,
-    this.sideGames = const <LobbyGameView>[],
+    this.view = PhoneHomeView.home,
+    this.onView,
     this.nickname = '',
     this.characterId = '',
     this.characters = roomCharacters,
@@ -78,37 +58,26 @@ class PhoneLobbyPrototype extends StatefulWidget {
     this.onTermsBack,
     this.termsBusy = false,
     this.termsError,
-    this.onOpenCode,
-    this.onBackToScan,
     this.onSubmitCode,
     this.onCodeChanged,
-    this.onLeave,
     this.onLanguage,
     this.onCheckNickname,
     this.onSaveProfile,
-    this.onOpenProfile,
     this.onCloseProfile,
-    this.onTapWaitCard,
-    this.collection,
-    this.onOpenChallenges,
-    this.onOpenStore,
-    this.myGames = const <LobbyGameView>[],
-    this.onOpenMyGames,
+    this.onSaveCharacter,
+    this.collection = const LobbyCollection(),
+    this.games = const <LobbyGameView>[],
+    this.characterPrices = const <String, String>{},
+    this.actions = const PhoneHomeActions(),
+    this.settings,
     this.birthday,
-    this.guideGame,
-    this.onCloseGuide,
   });
 
   final PhoneLobbyStep step;
-  final List<LobbyPlayerView> players;
-  final String roomCode;
 
-  /// 태블릿이 지금 보고 있는 게임입니다.
-  final LobbyGameView? watchingGame;
-
-  /// 태블릿이 고른 게임입니다.
-  final LobbyGameView? selectedGame;
-  final List<LobbyGameView> sideGames;
+  /// 로비가 지금 보여 주는 것과, 바꿔 달라는 요청입니다.
+  final PhoneHomeView view;
+  final ValueChanged<PhoneHomeView>? onView;
   final String nickname;
   final String characterId;
   final List<RoomCharacter> characters;
@@ -116,7 +85,7 @@ class PhoneLobbyPrototype extends StatefulWidget {
   final String? languageCode;
   final int codeLength;
 
-  /// 네모 안의 카메라입니다. 이 화면 위에 팝업이 뜨면 [TickerMode]를 꺼서
+  /// 입장 칸이 커졌을 때의 카메라입니다. 이 화면 위에 팝업이 뜨면 [TickerMode]를 꺼서
   /// 카메라도 멈추게 합니다.
   final Widget? scanner;
 
@@ -143,13 +112,10 @@ class PhoneLobbyPrototype extends StatefulWidget {
   /// 약관에 동의한 뒤 서버 응답을 기다리는 중인지와 실패한 이유입니다.
   final bool termsBusy;
   final String? termsError;
-  final VoidCallback? onOpenCode;
-  final VoidCallback? onBackToScan;
   final ValueChanged<String>? onSubmitCode;
 
   /// 코드를 고쳤습니다. 앞의 실패 안내를 지울 때 씁니다.
   final VoidCallback? onCodeChanged;
-  final VoidCallback? onLeave;
   final ValueChanged<LobbyLanguageOption>? onLanguage;
 
   /// 닉네임을 쓸 수 있는지 확인합니다. 쓸 수 없으면 보여 줄 까닭을 돌려주며, 그러면
@@ -161,22 +127,23 @@ class PhoneLobbyPrototype extends StatefulWidget {
     LobbyBirthday? birthday,
   )?
   onSaveProfile;
-  final VoidCallback? onOpenProfile;
   final VoidCallback? onCloseProfile;
-  final VoidCallback? onTapWaitCard;
 
-  /// 플레이 기록과 모은 캐릭터입니다. 있으면 홈에 도전과제 카드를 보여 줍니다.
-  final LobbyCollection? collection;
-  final VoidCallback? onOpenChallenges;
-  final VoidCallback? onOpenStore;
+  /// 로비에서 바꾼 이름과 캐릭터를 저장합니다. 저장하지 못했으면 보여 줄 까닭을
+  /// 돌려줍니다.
+  final Future<String?> Function(String nickname, String characterId)?
+  onSaveCharacter;
 
-  /// 내가 가진 게임입니다. [onOpenMyGames]가 있으면 홈에 '내 게임' 카드를 둡니다.
-  final List<LobbyGameView> myGames;
-  final VoidCallback? onOpenMyGames;
+  /// 플레이 기록과 모은 캐릭터입니다.
+  final LobbyCollection collection;
 
-  /// 있으면 이 게임의 설명 창을 띄웁니다.
-  final LobbyGameView? guideGame;
-  final VoidCallback? onCloseGuide;
+  /// 로비의 '게임'에 보이는 게임입니다. 내 것이 먼저입니다.
+  final List<LobbyGameView> games;
+  final Map<String, String> characterPrices;
+  final PhoneHomeActions actions;
+
+  /// 설정의 내용입니다.
+  final Widget? settings;
 
   /// 이미 저장된 생일입니다. 프로필 설정 창에 미리 채웁니다.
   final LobbyBirthday? birthday;
@@ -188,12 +155,10 @@ class PhoneLobbyPrototype extends StatefulWidget {
 class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
   late PhoneLobbyStep _shown = widget.step;
   bool _fading = false;
-  bool _leaveOpen = false;
   bool _languageOpen = false;
 
   /// 전문을 펼친 약관 항목입니다.
   int? _legalIndex;
-  bool _foundSeat = false;
   int _profileStep = 1;
   bool _profileTouched = false;
 
@@ -205,8 +170,6 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
   late LobbyBirthday? _draftBirthday = widget.birthday;
   final TextEditingController _nickController = TextEditingController();
   final FocusNode _nickFocus = FocusNode();
-  final FocusNode _codeFocus = FocusNode();
-  String _code = '';
 
   /// 약관 항목 순서(나이·이용약관·개인정보)에 맞춘 전문입니다.
   static final Map<int, LegalDocument> _legalDocuments = <int, LegalDocument>{
@@ -266,7 +229,6 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
   void dispose() {
     _nickController.dispose();
     _nickFocus.dispose();
-    _codeFocus.dispose();
     super.dispose();
   }
 
@@ -284,19 +246,6 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
         _fading = false;
       });
     });
-  }
-
-  bool get _codeLocked =>
-      widget.enterStatus == PhoneEnterStatus.finding ||
-      widget.enterStatus == PhoneEnterStatus.joining ||
-      widget.enterStatus == PhoneEnterStatus.success;
-
-  void _submitCode() {
-    if (_code.length < widget.codeLength ||
-        widget.enterStatus != PhoneEnterStatus.idle) {
-      return;
-    }
-    widget.onSubmitCode?.call(_code);
   }
 
   /// 약관 화면의 뒤로 가기는 열린 창부터 닫습니다.
@@ -361,16 +310,14 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
       child: LobbyCanvas(
         design: LobbyProtoStyle.phoneCanvas,
         builder: (context, metrics) {
+          final terms = _shown == PhoneLobbyStep.terms;
           return Stack(
             children: <Widget>[
               Positioned.fill(
                 child: AnimatedOpacity(
                   opacity: _fading ? 0 : 1,
                   duration: _fadeOut,
-                  child: IgnorePointer(
-                    ignoring: _fading,
-                    child: _buildStep(context, metrics),
-                  ),
+                  child: IgnorePointer(ignoring: _fading, child: _buildStep()),
                 ),
               ),
               Positioned.fill(
@@ -389,93 +336,61 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
                 ),
               ),
               // 동의 창이 떠 있어도 언어를 바꾸거나 기존 계정으로 돌아갈 수 있습니다.
-              if (_shown != PhoneLobbyStep.boot)
+              if (terms)
                 Positioned(
                   left: metrics.px(20),
                   right: metrics.px(20),
                   top: metrics.px(54),
                   height: metrics.px(48),
-                  child: _TopBar(
-                    step: _shown,
+                  child: _TermsBar(
                     languageShort: _languageShort,
-                    characterAsset: _currentCharacter.assetPath,
                     onLanguage: () => setState(() => _languageOpen = true),
-                    onLeave: () => setState(() => _leaveOpen = true),
-                    onBack:
-                        _shown == PhoneLobbyStep.terms &&
-                            widget.onTermsBack != null
-                        ? _termsBack
-                        : null,
-                    onProfile: widget.onOpenProfile,
-                    challengeReady: widget.collection?.hasReady ?? false,
-                    onChallenges: widget.onOpenChallenges,
-                    onStore: widget.onOpenStore,
+                    onBack: widget.onTermsBack == null ? null : _termsBack,
                   ),
                 ),
               Positioned.fill(
                 child: LobbyModalPresence(
                   visible: widget.showProfile,
                   child: widget.showProfile
-                      ? PhoneProfileModal(
-                          step: _profileStep,
-                          nickname: _draftNickname,
-                          characterId: _draftCharacter,
-                          characters: widget.characters,
-                          touched: _profileTouched,
-                          mustSet: widget.profileRequired,
-                          controller: _nickController,
-                          focusNode: _nickFocus,
-                          checking: _nicknameChecking,
-                          nicknameError: _nicknameChecking
-                              ? null
-                              : _nicknameError ?? widget.profileError,
-                          onNickname: (value) => setState(() {
-                            _draftNickname = value;
-                            _profileTouched = true;
-                          }),
-                          onCharacter: (character) {
-                            if (character.id == _draftCharacter) return;
-                            SoundEffects.play(context, AppSounds.pick);
-                            setState(() => _draftCharacter = character.id);
-                          },
-                          onNext: () => unawaited(_nextProfileStep()),
-                          onBack: () => setState(() => _profileStep = 1),
-                          birthday: _draftBirthday,
-                          onBirthday: (value) =>
-                              setState(() => _draftBirthday = value),
-                          onFinish: () => widget.onSaveProfile?.call(
-                            _draftNickname.trim(),
-                            _draftCharacter,
-                            _draftBirthday,
+                      ? Padding(
+                          // 키보드가 올라오면 창이 그 위 가운데로 올라갑니다.
+                          padding: EdgeInsets.only(
+                            bottom: MediaQuery.viewInsetsOf(context).bottom,
                           ),
-                          onClose: () => widget.onCloseProfile?.call(),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ),
-              Positioned.fill(
-                child: LobbyModalPresence(
-                  visible: widget.guideGame != null,
-                  child: switch (widget.guideGame) {
-                    null => const SizedBox.shrink(),
-                    final game => PhoneGameGuideSheet(
-                      game: game,
-                      live: true,
-                      onClose: () => widget.onCloseGuide?.call(),
-                    ),
-                  },
-                ),
-              ),
-              Positioned.fill(
-                child: LobbyModalPresence(
-                  visible: _leaveOpen,
-                  child: _leaveOpen
-                      ? PhoneLeaveDialog(
-                          onStay: () => setState(() => _leaveOpen = false),
-                          onLeave: () {
-                            setState(() => _leaveOpen = false);
-                            widget.onLeave?.call();
-                          },
+                          child: PhoneProfileModal(
+                            step: _profileStep,
+                            nickname: _draftNickname,
+                            characterId: _draftCharacter,
+                            characters: widget.characters,
+                            touched: _profileTouched,
+                            mustSet: widget.profileRequired,
+                            controller: _nickController,
+                            focusNode: _nickFocus,
+                            checking: _nicknameChecking,
+                            nicknameError: _nicknameChecking
+                                ? null
+                                : _nicknameError ?? widget.profileError,
+                            onNickname: (value) => setState(() {
+                              _draftNickname = value;
+                              _profileTouched = true;
+                            }),
+                            onCharacter: (character) {
+                              if (character.id == _draftCharacter) return;
+                              SoundEffects.play(context, AppSounds.pick);
+                              setState(() => _draftCharacter = character.id);
+                            },
+                            onNext: () => unawaited(_nextProfileStep()),
+                            onBack: () => setState(() => _profileStep = 1),
+                            birthday: _draftBirthday,
+                            onBirthday: (value) =>
+                                setState(() => _draftBirthday = value),
+                            onFinish: () => widget.onSaveProfile?.call(
+                              _draftNickname.trim(),
+                              _draftCharacter,
+                              _draftBirthday,
+                            ),
+                            onClose: () => widget.onCloseProfile?.call(),
+                          ),
                         )
                       : const SizedBox.shrink(),
                 ),
@@ -518,9 +433,6 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
     );
   }
 
-  /// 해금·구매 캐릭터는 고르는 목록에 아직 없을 수 있어 전체에서 찾습니다.
-  RoomCharacter get _currentCharacter => roomCharacterById(widget.characterId);
-
   String get _languageShort {
     final code = widget.languageCode;
     for (final option in widget.languages) {
@@ -532,130 +444,55 @@ class _PhoneLobbyPrototypeState extends State<PhoneLobbyPrototype> {
   Widget? get _scanner {
     final scanner = widget.scanner;
     if (scanner == null) return null;
-    final covered = widget.showProfile || _languageOpen || _leaveOpen;
+    final covered = widget.showProfile;
     return TickerMode(enabled: !covered, child: scanner);
   }
 
-  Widget _buildStep(BuildContext context, LobbyMetrics metrics) {
-    switch (_shown) {
-      case PhoneLobbyStep.boot:
-        return const PhoneBootStep();
-      case PhoneLobbyStep.terms:
-        return PhoneScanStep(onEnterCode: () {});
-      case PhoneLobbyStep.home:
-        return PhoneScanStep(
-          scanner: _scanner,
-          message: widget.enterError,
-          messageIsError: widget.enterError != null,
-          onEnterCode: () => widget.onOpenCode?.call(),
-          collection: widget.collection,
-          onChallenges: widget.onOpenChallenges,
-          myGames: widget.myGames,
-          onMyGames: widget.onOpenMyGames,
-        );
-      case PhoneLobbyStep.code:
-        return Stack(
-          children: <Widget>[
-            PhoneCodeStep(
-              code: _code,
-              length: widget.codeLength,
-              status: widget.enterStatus,
-              errorMessage: widget.enterError,
-              checkCode: widget.enterCheckCode,
-              onBack: () => widget.onBackToScan?.call(),
-              onTapBoxes: () => _codeFocus.requestFocus(),
-              onEnter: _submitCode,
-            ),
-            // 글자는 보이지 않는 입력칸이 받고, 위의 칸들이 그려 줍니다.
-            Positioned(
-              left: 0,
-              top: 0,
-              width: 1,
-              height: 1,
-              child: Opacity(
-                opacity: 0,
-                child: TextField(
-                  focusNode: _codeFocus,
-                  autofocus: true,
-                  maxLength: widget.codeLength,
-                  textCapitalization: TextCapitalization.characters,
-                  inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
-                    TextInputFormatter.withFunction(
-                      // 찾고 들어가는 동안에는 코드를 바꾸지 못합니다.
-                      (oldValue, newValue) => _codeLocked
-                          ? oldValue
-                          : newValue.copyWith(
-                              text: newValue.text.toUpperCase(),
-                            ),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    if (value == _code) return;
-                    if (value.length == widget.codeLength) {
-                      SoundEffects.play(context, AppSounds.select);
-                    }
-                    setState(() => _code = value);
-                    widget.onCodeChanged?.call();
-                  },
-                  onSubmitted: (_) => _submitCode(),
-                ),
-              ),
-            ),
-          ],
-        );
-      case PhoneLobbyStep.wait:
-        return PhoneWaitStep(
-          players: widget.players,
-          watching: widget.watchingGame,
-          sideGames: widget.sideGames,
-          roomCode: widget.roomCode,
-          onTapCard: widget.onTapWaitCard,
-        );
-      case PhoneLobbyStep.seat:
-        final game = widget.selectedGame ?? widget.watchingGame;
-        if (game == null) return const SizedBox.shrink();
-        return PhoneSeatStep(
-          game: game,
-          players: widget.players,
-          found: _foundSeat,
-          roomCode: widget.roomCode,
-          onFindMe: () => setState(() => _foundSeat = !_foundSeat),
-        );
-    }
+  Widget _buildStep() {
+    if (_shown == PhoneLobbyStep.boot) return const PhoneBootStep();
+    final terms = _shown == PhoneLobbyStep.terms;
+    return PhoneHomeStage(
+      view: terms ? PhoneHomeView.home : widget.view,
+      onView: (view) {
+        if (!terms) widget.onView?.call(view);
+      },
+      nickname: widget.nickname,
+      characterId: widget.characterId.isEmpty
+          ? widget.characters.first.id
+          : widget.characterId,
+      characters: widget.characters,
+      collection: widget.collection,
+      games: widget.games,
+      characterPrices: widget.characterPrices,
+      actions: widget.actions,
+      scanner: _scanner,
+      settings: widget.settings,
+      codeLength: widget.codeLength,
+      enterStatus: widget.enterStatus,
+      enterError: widget.enterError,
+      enterCheckCode: widget.enterCheckCode,
+      onSubmitCode: widget.onSubmitCode,
+      onCodeChanged: widget.onCodeChanged,
+      onSaveCharacter: widget.onSaveCharacter,
+    );
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.step,
+/// 약관 화면의 위쪽 줄입니다. 기존 계정으로 돌아가거나 언어를 바꿉니다.
+class _TermsBar extends StatelessWidget {
+  const _TermsBar({
     required this.languageShort,
-    required this.characterAsset,
     required this.onLanguage,
-    required this.onLeave,
     this.onBack,
-    required this.onProfile,
-    this.challengeReady = false,
-    this.onChallenges,
-    this.onStore,
   });
 
-  final PhoneLobbyStep step;
   final String languageShort;
-  final String characterAsset;
   final VoidCallback onLanguage;
-  final VoidCallback onLeave;
   final VoidCallback? onBack;
-  final VoidCallback? onProfile;
-  final bool challengeReady;
-  final VoidCallback? onChallenges;
-  final VoidCallback? onStore;
 
   @override
   Widget build(BuildContext context) {
     final m = LobbyMetrics.of(context);
-    final locale = Localizations.maybeLocaleOf(context);
-    final inRoom = step.inRoom;
     return Row(
       children: <Widget>[
         if (onBack != null) ...<Widget>[
@@ -676,111 +513,7 @@ class _TopBar extends StatelessWidget {
           ),
         ),
         SizedBox(width: m.px(8)),
-        // 홈에는 아래에 큰 도전과제 카드가 있어 대기 화면에만 버튼을 둡니다.
-        if (step == PhoneLobbyStep.wait && onChallenges != null) ...<Widget>[
-          LobbyRoundIconButton(
-            key: const ValueKey('phone-lobby-challenges'),
-            icon: Icons.emoji_events_outlined,
-            label: LobbyChallengeText.title,
-            badge: challengeReady,
-            onPressed: onChallenges,
-          ),
-          SizedBox(width: m.px(8)),
-        ],
-        if ((step == PhoneLobbyStep.home || step == PhoneLobbyStep.wait) &&
-            onStore != null) ...<Widget>[
-          LobbyRoundIconButton(
-            key: const ValueKey('phone-lobby-store'),
-            icon: Icons.shopping_bag_outlined,
-            label: PhoneStoreText.title,
-            onPressed: onStore,
-          ),
-          SizedBox(width: m.px(8)),
-        ],
-        if (!inRoom)
-          PhoneLanguageButton(short: languageShort, onPressed: onLanguage),
-        if (inRoom)
-          LobbyPillButton(
-            onPressed: onLeave,
-            height: 44,
-            horizontalPadding: 14,
-            background: LobbyProtoStyle.surfaceA(.88),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(
-                  Icons.logout_rounded,
-                  size: m.px(17),
-                  color: LobbyProtoStyle.ink,
-                ),
-                SizedBox(width: m.px(6)),
-                MosiText(
-                  PhoneLobbyText.leave,
-                  style: LobbyProtoStyle.text(m.px(14), locale: locale),
-                ),
-              ],
-            ),
-          ),
-        if (step == PhoneLobbyStep.home && onProfile != null) ...<Widget>[
-          SizedBox(width: m.px(8)),
-          MosiPressable(
-            onPressed: onProfile,
-            semanticLabel: PhoneLobbyText.editProf,
-            builder: (context, pressed) => SizedBox(
-              width: m.px(44),
-              height: m.px(44),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: <Widget>[
-                  Container(
-                    width: m.px(44),
-                    height: m.px(44),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      image: DecorationImage(
-                        image: AssetImage(characterAsset),
-                        fit: BoxFit.cover,
-                      ),
-                      boxShadow: <BoxShadow>[
-                        BoxShadow(
-                          color: LobbyProtoStyle.surface,
-                          spreadRadius: m.px(3),
-                        ),
-                        BoxShadow(
-                          color: LobbyProtoStyle.primaryA(.2),
-                          blurRadius: m.px(12),
-                          offset: Offset(0, m.px(4)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    right: -m.px(5),
-                    bottom: -m.px(5),
-                    child: Container(
-                      width: m.px(20),
-                      height: m.px(20),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: LobbyProtoStyle.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: LobbyProtoStyle.surface,
-                          width: m.px(2),
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.edit_rounded,
-                        size: m.px(11),
-                        color: LobbyProtoStyle.surface,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        PhoneLanguageButton(short: languageShort, onPressed: onLanguage),
       ],
     );
   }

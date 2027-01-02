@@ -21,6 +21,8 @@ const _again = ValueKey('phone-scan-again');
 const _failure = ValueKey('phone-camera-failure');
 const _retry = ValueKey('phone-camera-retry');
 const _dialog = Key('phone-camera-permission');
+const _enter = ValueKey('phone-home-enter');
+const _close = ValueKey('phone-home-close');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -60,6 +62,7 @@ void main() {
     WidgetTester tester, {
     bool requireProfileSetup = false,
     VoidCallback? onJoinFinished,
+    bool scan = true,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -76,6 +79,9 @@ void main() {
       ),
     );
     await frames(tester);
+    if (requireProfileSetup || !scan) return;
+    await tester.tap(find.byKey(_enter));
+    await frames(tester);
   }
 
   Future<void> close(WidgetTester tester) async {
@@ -87,11 +93,12 @@ void main() {
   }
 
   for (final size in const [Size(320, 700), Size(390, 844)]) {
-    testWidgets('${size.width.toInt()}폭 로비는 누르지 않아도 네모 안 카메라가 켜진다', (
-      tester,
-    ) async {
+    testWidgets('${size.width.toInt()}폭 로비는 입장을 눌러야 카메라가 켜진다', (tester) async {
       prepare(tester, size: size);
-      await openLobby(tester);
+      await openLobby(tester, scan: false);
+      expect(camera.starts, 0);
+      await tester.tap(find.byKey(_enter));
+      await frames(tester);
       expect(camera.starts, 1);
       expect(camera.running, isTrue);
       final view = find.byType(PhoneScannerView);
@@ -125,13 +132,16 @@ void main() {
     expect(camera.running, isFalse);
 
     provider.completeJoin(true);
-    await frames(tester);
+    await frames(tester, 1500);
     expect(find.byType(PhoneRoomWaiting), findsOneWidget);
 
     // 방에서 나왔을 때 같은 QR을 아직 비추고 있어도 저절로 다시 들어가지 않습니다.
     Navigator.of(tester.element(find.byType(PhoneRoomWaiting))).pop();
-    await frames(tester);
+    await frames(tester, 1200);
     expect(finished, 1);
+    expect(camera.running, isFalse);
+    await tester.tap(find.byKey(_enter));
+    await frames(tester);
     expect(camera.running, isTrue);
     for (var i = 0; i < 6; i++) {
       camera.show('ABCDE');
@@ -214,10 +224,13 @@ void main() {
   testWidgets('코드 입력·앱 전환 동안에는 카메라를 끄고 돌아오면 다시 켠다', (tester) async {
     prepare(tester);
     await openLobby(tester);
-    await tester.tap(find.text('또는 방 코드 입력'));
+    await tester.tap(find.byKey(const ValueKey('phone-home-code')));
     await frames(tester, 1200);
     expect(camera.running, isFalse);
-    await tester.tap(find.text('QR로 찍기'));
+    await tester.tap(find.byKey(_close));
+    await frames(tester, 1200);
+    expect(camera.running, isFalse);
+    await tester.tap(find.byKey(_enter));
     await frames(tester, 1200);
     expect(camera.running, isTrue);
 

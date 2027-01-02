@@ -481,32 +481,11 @@ abstract final class PhoneLobbyText {
     zhHant: "我的資料",
   );
 
-  static String get homeA => GameLocale.select(
-    ko: "태블릿의 ",
-    en: "Point at the tablet's ",
-    zhHans: "对准平板上的",
-    zhHant: "對準平板上的",
-  );
-
-  static String get homeB => GameLocale.select(
-    ko: "을\n비추면 바로 입장",
-    en: "\nto join instantly",
-    zhHans: "\n马上加入",
-    zhHant: "\n馬上加入",
-  );
-
   static String get aScan => GameLocale.select(
     ko: "QR 비추기",
     en: "Scan QR",
     zhHans: "扫描二维码",
     zhHant: "掃描 QR 碼",
-  );
-
-  static String get homeHint => GameLocale.select(
-    ko: "태블릿 화면의 QR을 네모 안에 맞춰 주세요",
-    en: "Fit the QR on the tablet inside the frame",
-    zhHans: "请把平板上的二维码对准方框",
-    zhHant: "請把平板上的 QR 碼對準方框",
   );
 
   static String get scanFinding => GameLocale.select(
@@ -577,34 +556,6 @@ abstract final class PhoneLobbyText {
     en: "Turn on camera access in your device settings.",
     zhHans: "请在设备设置中开启相机权限。",
     zhHant: "請在裝置設定中開啟相機權限。",
-  );
-
-  static String get orCode => GameLocale.select(
-    ko: "또는 방 코드 입력",
-    en: "Or enter a room code",
-    zhHans: "或输入房间码",
-    zhHant: "或輸入房間碼",
-  );
-
-  static String get byQR => GameLocale.select(
-    ko: "QR로 찍기",
-    en: "Scan QR",
-    zhHans: "扫码加入",
-    zhHant: "掃碼加入",
-  );
-
-  static String get codeTitle => GameLocale.select(
-    ko: "방 코드 입력",
-    en: "Enter room code",
-    zhHans: "输入房间码",
-    zhHant: "輸入房間碼",
-  );
-
-  static String get codeSub => GameLocale.select(
-    ko: "태블릿 화면에 보이는 다섯 자리를 넣어 주세요",
-    en: "Type the five characters shown on the tablet",
-    zhHans: "请输入平板上显示的五位码",
-    zhHant: "請輸入平板上顯示的五位碼",
   );
 
   static String get aCodeBoxes => GameLocale.select(
@@ -703,25 +654,11 @@ abstract final class PhoneLobbyText {
     zhHant: "正在確認你之前的房間",
   );
 
-  static String get aWaitCard => GameLocale.select(
-    ko: "태블릿에서 게임을 고르고 있어요. 눌러서 다음 화면 보기",
-    en: "The tablet is choosing a game. Tap for the next screen",
-    zhHans: "平板正在选择游戏。点击查看下一画面",
-    zhHant: "平板正在選擇遊戲。點擊查看下一畫面",
-  );
-
   static String get waitTitle => GameLocale.select(
     ko: "태블릿에서 게임을 고르고 있어요",
     en: "The tablet is choosing a game",
     zhHans: "平板正在选择游戏",
     zhHant: "平板正在選擇遊戲",
-  );
-
-  static String get waitSub => GameLocale.select(
-    ko: "고르면 이 화면에 바로 떠요",
-    en: "It will show here as soon as it's picked",
-    zhHans: "选好后会马上显示在这里",
-    zhHant: "選好後會馬上顯示在這裡",
   );
 
   static String get joined => GameLocale.select(
@@ -771,13 +708,6 @@ abstract final class PhoneLobbyText {
     en: "The tablet is\nsetting up seats",
     zhHans: "平板正在\n安排座位",
     zhHant: "平板正在\n安排座位",
-  );
-
-  static String get seatSub => GameLocale.select(
-    ko: "휴대폰을 들고 태블릿 앞에서 기다려 주세요",
-    en: "Hold your phone and wait by the tablet",
-    zhHans: "请拿着手机在平板前等待",
-    zhHant: "請拿著手機在平板前等待",
   );
 
   static String get seatTip => GameLocale.select(
@@ -848,26 +778,6 @@ abstract final class PhoneLobbyText {
 
   static String get done =>
       GameLocale.select(ko: "완료", en: "Done", zhHans: "完成", zhHant: "完成");
-
-  static String get leaveQ => GameLocale.select(
-    ko: "그룹에서 나갈까요?",
-    en: "Leave the group?",
-    zhHans: "要离开群组吗？",
-    zhHant: "要離開群組嗎？",
-  );
-
-  static String get leaveSub => GameLocale.select(
-    ko: "나가도 방 코드로 다시 들어올 수 있어요",
-    en: "You can come back with the room code",
-    zhHans: "之后可以用房间码再次加入",
-    zhHant: "之後可以用房間碼再次加入",
-  );
-
-  static String get stay =>
-      GameLocale.select(ko: "머무르기", en: "Stay", zhHans: "留下", zhHant: "留下");
-
-  static String get meTag =>
-      GameLocale.select(ko: "(나)", en: "(me)", zhHans: "（我）", zhHant: "（我）");
 
   static String get faceL => GameLocale.select(
     ko: "프로필 이미지",
@@ -1020,13 +930,6 @@ abstract final class PhoneLobbyText {
   static String get pSave =>
       GameLocale.select(ko: "저장하기", en: "Save", zhHans: "保存", zhHant: "儲存");
 
-  static String get nowView => GameLocale.select(
-    ko: "태블릿에서 지금 보는 게임",
-    en: "Now showing on the tablet",
-    zhHans: "平板正在浏览的游戏",
-    zhHant: "平板正在瀏覽的遊戲",
-  );
-
   /// 랜덤 닉네임 후보입니다.
   static List<String> get randomNames => <String>[
     GameLocale.select(ko: "반짝이", en: "Sparkle", zhHans: "闪闪", zhHant: "閃閃"),
@@ -1095,14 +998,6 @@ abstract final class PhoneLobbyText {
     en: 'Agree to $count more required item${count > 1 ? 's' : ''}',
     zhHans: '还有 $count 项必选条款未同意',
     zhHant: '還有 $count 項必填條款未同意',
-  );
-
-  /// 참여 인원 표기입니다.
-  static String joinedCount(int count) => GameLocale.select(
-    ko: '$count명 참여 중',
-    en: '$count players here',
-    zhHans: '已有 $count 人',
-    zhHant: '已有 $count 人',
   );
 
   /// 닉네임 글자 수 표시입니다.
@@ -1217,6 +1112,20 @@ abstract final class PhoneAccountText {
     zhHant: '已連結$provider',
   );
 
+  static String get guestNow => GameLocale.select(
+    ko: '지금은 게스트예요.',
+    en: "You're a guest.",
+    zhHans: '你现在是游客。',
+    zhHant: '你現在是訪客。',
+  );
+
+  static String get logoutFailed => GameLocale.select(
+    ko: '로그아웃하지 못했어요. 다시 눌러 주세요',
+    en: 'Could not log out. Try again',
+    zhHans: '无法退出登录，请重试',
+    zhHant: '無法登出，請重試',
+  );
+
   static String get guestSub => GameLocale.select(
     ko: '연결하면 기기를 바꾸거나 앱을 지워도 프로필이 남아요',
     en: 'Link to keep your profile if you change devices or reinstall',
@@ -1261,13 +1170,6 @@ abstract final class PhoneAccountText {
     zhHant: '密碼至少需要 8 碼',
   );
 
-  static String get withdrawQuestion => GameLocale.select(
-    ko: '정말 탈퇴할까요?',
-    en: 'Delete your account?',
-    zhHans: '确定要注销吗？',
-    zhHant: '確定要刪除帳號嗎？',
-  );
-
   static String get withdrawMessage => GameLocale.select(
     ko: '프로필과 구매한 게임이 모두 지워지고 되돌릴 수 없어요.',
     en: "Your profile and purchased games will be erased. This can't be undone.",
@@ -1287,13 +1189,6 @@ abstract final class PhoneAccountText {
 
   static String get cancel =>
       GameLocale.select(ko: '취소', en: 'Cancel', zhHans: '取消', zhHant: '取消');
-
-  static String get logoutQuestion => GameLocale.select(
-    ko: '로그아웃할까요?',
-    en: 'Log out?',
-    zhHans: '要退出登录吗？',
-    zhHant: '要登出嗎？',
-  );
 
   static String get logoutMessage => GameLocale.select(
     ko: '다음에 다시 로그인하면 그대로 이어져요.',

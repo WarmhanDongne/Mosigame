@@ -38,20 +38,11 @@
   "lib/platform/home/newgui/common/lobby_party.dart": {
     "radius": 1
   },
-  "lib/platform/home/newgui/phone/parts/phone_challenge_sheet.dart": {
-    "font-size": 1
-  },
   "lib/platform/home/newgui/phone/parts/phone_consent_sheet.dart": {
     "font-size": 1
   },
   "lib/platform/home/newgui/phone/parts/phone_lobby_steps.dart": {
-    "duration": 2
-  },
-  "lib/platform/home/newgui/phone/parts/phone_room_steps.dart": {
     "duration": 1
-  },
-  "lib/platform/home/newgui/phone/parts/phone_store_sheet.dart": {
-    "font-size": 2
   },
   "lib/platform/home/newgui/phone/phone_birthday_screen.dart": {
     "duration": 1
@@ -148,14 +139,8 @@
   "lib/platform/widgets/platform_components.dart": {
     "radius": 1
   },
-  "packages/game_eleven/lib/phone/noir_view.dart": {
-    "radius": 1
-  },
-  "packages/game_eleven/lib/phone/widgets/tile_rack.dart": {
-    "radius": 1
-  },
   "packages/game_eleven/lib/tablet/widgets/noir_board.dart": {
-    "radius": 5
+    "radius": 1
   },
   "packages/game_eleven/lib/tutorial/quick_tutorial.dart": {
     "color": 4,

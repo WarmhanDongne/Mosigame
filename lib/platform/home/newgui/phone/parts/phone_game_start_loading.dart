@@ -1,17 +1,17 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:game_kit/characters/character_mood.dart';
-import 'package:game_kit/characters/character_mood_view.dart';
 import 'package:game_kit/models/game_room_context.dart';
-import 'package:game_kit/mosi_ui/mosi_design.dart';
-import 'package:game_kit/mosi_ui/mosi_text.dart';
+import 'package:game_kit/mosi_ui/mosi_design.dart' show MosiBalancedText;
+import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:project00/platform/home/newgui/common/game_start_gate.dart';
 import 'package:project00/platform/home/newgui/common/game_start_parts.dart';
 import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_stage_parts.dart';
 import 'package:project00/platform/theme/game_start_tokens.dart';
+import 'package:project00/platform/theme/lobby_phone_tokens.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 
 /// 태블릿에서 게임이 열리는 동안 휴대폰에 보이는 화면입니다. 모든 게임이 함께 씁니다.
@@ -37,7 +37,7 @@ class PhoneGameStartLoading extends StatelessWidget {
   Widget build(BuildContext context) {
     final safe = MediaQuery.viewPaddingOf(context);
     return Material(
-      color: LobbyProtoStyle.ink,
+      color: PhoneLobbySpec.night,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth > constraints.maxHeight;
@@ -51,7 +51,8 @@ class PhoneGameStartLoading extends StatelessWidget {
             metrics: m,
             child: ListenableBuilder(
               listenable: room,
-              builder: (_, _) => wide ? _wide(m, safe) : _tall(m, safe),
+              builder: (context, _) =>
+                  wide ? _wide(context, m, safe) : _tall(context, m, safe),
             ),
           );
         },
@@ -67,19 +68,31 @@ class PhoneGameStartLoading extends StatelessWidget {
   bool _online(GameRoomPlayer player) =>
       player.uid == uid || player.isConnected;
 
-  Widget _character(double size) {
+  Widget _character(LobbyMetrics m, double size) {
     final me = _players.where((player) => player.uid == uid).firstOrNull;
-    return ExcludeSemantics(
-      child: GameStartBob(
-        height: size * .05,
-        child: CharacterMoodView(
-          characterId: me?.characterId,
-          size: size,
-          mood: stage == GameStartStage.ready
-              ? CharacterMood.laugh
-              : CharacterMood.happy,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(
+          child: GameStartBob(
+            height: size * .05,
+            child: SizedBox.square(
+              dimension: size,
+              child: PhoneFigure(
+                characterId: me?.characterId,
+                laugh: stage == GameStartStage.ready,
+              ),
+            ),
+          ),
         ),
-      ),
+        if (me != null)
+          PhoneNameTag(
+            name: me.nickname,
+            maxWidth: size / m.scale,
+            me: true,
+            fontSize: PhoneLobbySpec.tagTextMine,
+          ),
+      ],
     );
   }
 
@@ -133,61 +146,55 @@ class PhoneGameStartLoading extends StatelessWidget {
     );
   }
 
-  /// 함께하는 사람들의 얼굴입니다. 아직 연결되지 않은 사람은 흐립니다.
-  Widget _faces(LobbyMetrics m, WrapAlignment alignment) {
-    final players = _players;
-    final many = players.length > 4;
-    final cell = m.px(many ? 50 : 60), face = m.px(many ? 44 : 52);
-    // 긴 닉네임은 칸을 조금 넓히고, 그래도 길면 작게 씁니다.
-    final widest = m.px(many ? 76 : 96);
-    return Wrap(
-      alignment: alignment,
-      spacing: m.px(many ? 8 : 16),
-      runSpacing: m.px(8),
-      children: [
-        for (final player in players)
-          ConstrainedBox(
-            constraints: BoxConstraints(minWidth: cell, maxWidth: widest),
-            child: AnimatedOpacity(
-              opacity: _online(player) ? 1 : .45,
-              duration: GameStartSpec.state,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: face,
-                    height: face,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: LobbyProtoStyle.primarySoft,
+  /// 함께하는 친구들입니다. 아직 연결되지 않은 사람은 흐립니다.
+  Widget _friends(BuildContext context, LobbyMetrics m, {required bool start}) {
+    final players = [
+      for (final player in _players)
+        if (player.uid != uid) player,
+    ];
+    final many = players.length > 5;
+    final width = many ? 42.0 : 52.0, step = many ? 50.0 : 66.0;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: start ? Alignment.centerLeft : Alignment.center,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final player in players)
+            SizedBox(
+              width: m.px(step),
+              child: AnimatedOpacity(
+                opacity: _online(player) ? 1 : .4,
+                duration: MosiMotion.of(context, GameStartSpec.state),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ExcludeSemantics(
+                      child: SizedBox(
+                        width: m.px(width),
+                        height: m.px(width * 1.1),
+                        child: PhoneFigure(
+                          characterId: player.characterId,
+                          laugh: stage == GameStartStage.ready,
+                        ),
+                      ),
                     ),
-                    child: MosiFace(
-                      characterId: player.characterId,
-                      size: face * .88,
-                    ),
-                  ),
-                  SizedBox(height: m.px(5)),
-                  MosiFitText(
-                    player.nickname,
-                    style: LobbyProtoStyle.text(
-                      m.px(14),
-                      weight: FontWeight.w700,
-                      color: GameStartSpec.text,
-                    ),
-                  ),
-                ],
+                    PhoneNameTag(name: player.nickname, maxWidth: step - 3),
+                  ],
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _tall(LobbyMetrics m, EdgeInsets safe) => Stack(
+  Widget _tall(BuildContext context, LobbyMetrics m, EdgeInsets safe) => Stack(
     fit: StackFit.expand,
     children: [
-      GameStartBackdrop(game: game, shade: GameStartSpec.phoneShade),
+      _Arrive(
+        child: GameStartBackdrop(game: game, shade: GameStartSpec.phoneShade),
+      ),
       Padding(
         padding: EdgeInsets.fromLTRB(
           m.px(24),
@@ -199,11 +206,11 @@ class PhoneGameStartLoading extends StatelessWidget {
           children: [
             GameStartTitle(game.name, size: m.px(44)),
             const Spacer(),
-            _character(m.px(220)),
+            _character(m, m.px(236)),
             SizedBox(height: m.px(8)),
             _texts(m, align: TextAlign.center),
             SizedBox(height: m.px(32)),
-            _faces(m, WrapAlignment.center),
+            _friends(context, m, start: false),
             SizedBox(height: m.px(28)),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: m.px(16)),
@@ -215,10 +222,12 @@ class PhoneGameStartLoading extends StatelessWidget {
     ],
   );
 
-  Widget _wide(LobbyMetrics m, EdgeInsets safe) => Stack(
+  Widget _wide(BuildContext context, LobbyMetrics m, EdgeInsets safe) => Stack(
     fit: StackFit.expand,
     children: [
-      GameStartBackdrop(game: game, shade: GameStartSpec.wideShade),
+      _Arrive(
+        child: GameStartBackdrop(game: game, shade: GameStartSpec.wideShade),
+      ),
       Padding(
         padding: EdgeInsets.fromLTRB(
           math.max(m.px(48), safe.left),
@@ -230,7 +239,7 @@ class PhoneGameStartLoading extends StatelessWidget {
           children: [
             SizedBox(
               width: m.px(270),
-              child: Center(child: _character(m.px(220))),
+              child: Center(child: _character(m, m.px(236))),
             ),
             SizedBox(width: m.px(40)),
             Expanded(
@@ -244,7 +253,7 @@ class PhoneGameStartLoading extends StatelessWidget {
                   SizedBox(height: m.px(12)),
                   _texts(m, align: TextAlign.start),
                   SizedBox(height: m.px(20)),
-                  _faces(m, WrapAlignment.start),
+                  _friends(context, m, start: true),
                   const Spacer(),
                   GameStartBar(stage: stage, scale: m.scale),
                 ],
@@ -254,5 +263,42 @@ class PhoneGameStartLoading extends StatelessWidget {
         ),
       ),
     ],
+  );
+}
+
+/// 자리 배치의 탁자 위 태블릿에 있던 표지가 화면을 가득 채우며 나타납니다.
+class _Arrive extends StatelessWidget {
+  const _Arrive({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final m = LobbyMetrics.of(context);
+      final full = Offset.zero & box.biggest;
+      final from = Rect.fromCenter(
+        center: full.center,
+        width: m.px(164),
+        height: m.px(116),
+      );
+      return TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: MosiMotion.of(context, PhoneLobbySpec.cover),
+        curve: PhoneLobbySpec.curve,
+        child: child,
+        builder: (context, t, child) => Stack(
+          children: [
+            Positioned.fromRect(
+              rect: Rect.lerp(from, full, t)!,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(m.px(14) * (1 - t)),
+                child: child,
+              ),
+            ),
+          ],
+        ),
+      );
+    },
   );
 }

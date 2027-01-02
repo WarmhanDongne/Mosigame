@@ -14,6 +14,12 @@ class MosiUiStyle extends ThemeExtension<MosiUiStyle> {
     this.buttonScale = 1,
     this.panelShadowDepth = 6,
   });
+
+  /// 리모컨으로 고른 자리의 테두리입니다. 자리보다 [focusGap]만큼 바깥에 그립니다.
+  static const focusGap = 5.0;
+  static const focusWidth = 4.0;
+  static const focusRadius = 20.0;
+
   static const standard = MosiUiStyle();
   static MosiUiStyle of(BuildContext context) =>
       Theme.of(context).extension<MosiUiStyle>() ?? standard;

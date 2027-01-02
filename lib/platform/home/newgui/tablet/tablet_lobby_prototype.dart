@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_brand.dart';
+import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/sound_effects.dart';
@@ -26,6 +28,7 @@ import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_people_
 import 'package:project00/platform/home/room/services/room_view_service.dart';
 import 'package:project00/platform/sound/lobby_music.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_float_layer.dart';
+import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_game_picker.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_language_panel.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_join_layer.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_seat_layer.dart';
@@ -322,6 +325,7 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
     widget.seating?.removeListener(_syncSeating);
     _controller?.removeListener(_onControllerChanged);
     _controller?.dispose();
+    _picker.dispose();
     _float.dispose();
     _floatImages.dispose();
     super.dispose();
@@ -401,6 +405,48 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
     );
   }
 
+  //=======================[ 리모컨 ]==============================
+  final FocusNode _picker = FocusNode(debugLabel: 'lobby-game-picker');
+  TabletLobbyPhase? _focusedPhase;
+
+  /// 로비 위에 떠 있는 창이 있는지입니다. 있으면 아래 화면은 고를 수 없습니다.
+  bool get _covered => _kickTarget != null || _payGame != null;
+
+  /// 표지를 넘겨 볼 수 있는 화면인지입니다.
+  bool get _browsing =>
+      _c.phase == TabletLobbyPhase.lobby || _c.phase == TabletLobbyPhase.store;
+
+  /// 화면이 바뀌면 리모컨이 처음 가리킬 자리를 정합니다. 손으로 쓸 때는 하지 않습니다.
+  void _moveFocus() {
+    if (_focusedPhase == _c.phase) return;
+    _focusedPhase = _c.phase;
+    if (!DeviceLayout.isTv && !MosiRemoteControl.active) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _covered) return;
+      final scope = FocusScope.of(context, createDependency: false);
+      // 위에 다른 화면이나 팝업이 열려 있으면 그쪽에 둡니다.
+      if (!scope.hasFocus) return;
+      if (_browsing) {
+        _picker.requestFocus();
+      } else if (MosiRemoteControl.idle) {
+        scope.nextFocus();
+      }
+    });
+  }
+
+  /// 뒤로 가기가 닫을 화면입니다. 없으면 null입니다.
+  VoidCallback? get _goBack {
+    if (_kickTarget != null) return () => setState(() => _kickTarget = null);
+    if (_payGame != null) return _closePay;
+    return switch (_c.phase) {
+      TabletLobbyPhase.join => _c.closeJoin,
+      TabletLobbyPhase.store => _c.closeStore,
+      TabletLobbyPhase.lang => _c.closeLang,
+      TabletLobbyPhase.detail || TabletLobbyPhase.storeDetail => _c.closeDetail,
+      _ => null,
+    };
+  }
+
   Object? _shownScreen;
 
   void _onControllerChanged() {
@@ -411,6 +457,7 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
     if (!mounted || _shownScreen == _c.screen) return;
     // 구가 돌기만 하는 프레임은 [_buildSphere]가 구만 다시 그립니다.
     setState(() => _shownScreen = _c.screen);
+    _moveFocus();
   }
 
   bool _listeningStore = false;
@@ -528,237 +575,262 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
 
   @override
   Widget build(BuildContext context) {
-    return MosiTapSound(
-      child: LobbyCanvas(
-        design: LobbyProtoStyle.tabletCanvas,
-        builder: (context, metrics) {
-          final phase = _c.phase;
-          final game = _selectedGame;
-          final storeGame = _selectedStoreGame;
-          final payGame = _payGame;
-          return Stack(
-            children: <Widget>[
-              Positioned.fill(
-                child: RepaintBoundary(child: _buildSphere(metrics)),
-              ),
-              Positioned.fill(
-                child: TabletLobbyFloatLayer(
-                  field: _float,
-                  images: _floatImages,
-                  visible: _floatVisible,
-                  obstacles: _joining
-                      ? LobbyFloatSpec.joinObstacles
-                      : LobbyFloatSpec.lobbyObstacles,
-                  onRemovePlayer: phase == TabletLobbyPhase.join
-                      ? (player) => setState(() => _kickTarget = player)
-                      : null,
+    final goBack = _goBack;
+    return PopScope(
+      canPop: goBack == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) goBack?.call();
+      },
+      child: MosiTapSound(
+        child: LobbyCanvas(
+          design: LobbyProtoStyle.tabletCanvas,
+          builder: (context, metrics) {
+            final phase = _c.phase;
+            final game = _selectedGame;
+            final storeGame = _selectedStoreGame;
+            final payGame = _payGame;
+            return Stack(
+              children: <Widget>[
+                Positioned.fill(
+                  child: RepaintBoundary(child: _buildSphere(metrics)),
                 ),
-              ),
-              _layer(
-                visible: phase == TabletLobbyPhase.lobby,
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: metrics.px(40),
-                    right: metrics.px(40),
-                    top: metrics.px(28),
+                if (_browsing)
+                  Positioned.fill(
+                    child: ExcludeFocus(
+                      excluding: _covered,
+                      child: TabletLobbyGamePicker(
+                        focusNode: _picker,
+                        onMove: _c.pickBeside,
+                        onPick: () => _storeMode
+                            ? _c.pickStore(_c.storeSelected)
+                            : _handlePickGame(_c.selected),
+                      ),
+                    ),
                   ),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: TabletLobbyTopBar(
-                      roomCode: widget.roomCode,
-                      onStore: widget.storeGames.isEmpty ? null : _c.openStore,
-                      onLanguage: _c.openLang,
-                      onHowTo: _openGuide,
-                      onRoom: _openJoin,
+                Positioned.fill(
+                  child: ExcludeFocus(
+                    excluding: _covered,
+                    child: TabletLobbyFloatLayer(
+                      field: _float,
+                      images: _floatImages,
+                      visible: _floatVisible,
+                      obstacles: _joining
+                          ? LobbyFloatSpec.joinObstacles
+                          : LobbyFloatSpec.lobbyObstacles,
+                      onRemovePlayer: phase == TabletLobbyPhase.join
+                          ? (player) => setState(() => _kickTarget = player)
+                          : null,
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                top: metrics.px(104),
-                right: metrics.px(40),
-                child: IgnorePointer(
-                  child: _FadeLayer(
-                    visible: _showsPeople,
-                    duration: const Duration(milliseconds: 300),
-                    child: TabletLobbyPeopleNoticeView(notices: _notices),
-                  ),
-                ),
-              ),
-              if (game != null)
                 _layer(
                   visible: phase == TabletLobbyPhase.lobby,
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      left: metrics.px(40),
+                      right: metrics.px(40),
+                      top: metrics.px(28),
+                    ),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: TabletLobbyTopBar(
+                        roomCode: widget.roomCode,
+                        onStore: widget.storeGames.isEmpty
+                            ? null
+                            : _c.openStore,
+                        onLanguage: _c.openLang,
+                        onHowTo: _openGuide,
+                        onRoom: _openJoin,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: metrics.px(104),
+                  right: metrics.px(40),
+                  child: IgnorePointer(
+                    child: _FadeLayer(
+                      visible: _showsPeople,
+                      duration: const Duration(milliseconds: 300),
+                      child: TabletLobbyPeopleNoticeView(notices: _notices),
+                    ),
+                  ),
+                ),
+                if (game != null)
+                  _layer(
+                    visible: phase == TabletLobbyPhase.lobby,
+                    child: Align(
+                      alignment: Alignment.bottomRight,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: metrics.px(40),
+                          bottom: metrics.px(34),
+                        ),
+                        child: TabletLobbySelectionBar(
+                          game: game,
+                          startState: LobbyStartState.forGame(
+                            game,
+                            widget.playerCount ?? widget.players.length,
+                          ),
+                          starting: widget.starting,
+                          onStart: _handleStart,
+                          onDetail: _c.openDetail,
+                        ),
+                      ),
+                    ),
+                  ),
+                if (storeGame != null)
+                  _layer(
+                    visible: phase == TabletLobbyPhase.store,
+                    child: TabletLobbyStoreLayer(
+                      game: storeGame,
+                      onBuy: _openPay,
+                      onDetail: _c.openStoreDetail,
+                      onBack: _c.closeStore,
+                    ),
+                  ),
+                _layer(
+                  visible: phase == TabletLobbyPhase.lang,
                   child: Align(
                     alignment: Alignment.bottomRight,
                     child: Padding(
                       padding: EdgeInsets.only(
-                        right: metrics.px(40),
-                        bottom: metrics.px(34),
+                        right: metrics.px(48),
+                        bottom: metrics.px(40),
                       ),
-                      child: TabletLobbySelectionBar(
-                        game: game,
-                        startState: LobbyStartState.forGame(
-                          game,
-                          widget.playerCount ?? widget.players.length,
+                      child: LobbyPrimaryButton(
+                        key: const ValueKey('lobby-language-done'),
+                        label: TabletLobbyText.done,
+                        onPressed: _c.closeLang,
+                        horizontalPadding: 24,
+                        icon: Icon(
+                          Icons.check_rounded,
+                          size: metrics.px(20),
+                          color: LobbyProtoStyle.surface,
                         ),
-                        starting: widget.starting,
-                        onStart: _handleStart,
-                        onDetail: _c.openDetail,
                       ),
                     ),
                   ),
                 ),
-              if (storeGame != null)
                 _layer(
-                  visible: phase == TabletLobbyPhase.store,
-                  child: TabletLobbyStoreLayer(
-                    game: storeGame,
-                    onBuy: _openPay,
-                    onDetail: _c.openStoreDetail,
-                    onBack: _c.closeStore,
-                  ),
-                ),
-              _layer(
-                visible: phase == TabletLobbyPhase.lang,
-                child: Align(
-                  alignment: Alignment.bottomRight,
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      right: metrics.px(48),
-                      bottom: metrics.px(40),
-                    ),
-                    child: LobbyPrimaryButton(
-                      key: const ValueKey('lobby-language-done'),
-                      label: TabletLobbyText.done,
-                      onPressed: _c.closeLang,
-                      horizontalPadding: 24,
-                      icon: Icon(
-                        Icons.check_rounded,
-                        size: metrics.px(20),
-                        color: LobbyProtoStyle.surface,
+                  visible: phase.isDetail,
+                  child: Align(
+                    alignment: Alignment.bottomRight,
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        right: metrics.px(48),
+                        bottom: metrics.px(40),
                       ),
-                    ),
-                  ),
-                ),
-              ),
-              _layer(
-                visible: phase.isDetail,
-                child: Align(
-                  alignment: Alignment.bottomRight,
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      right: metrics.px(48),
-                      bottom: metrics.px(40),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        // 상점 설명은 아직 없는 게임이라 방에서 함께 볼 수 없습니다.
-                        if (!_storeMode &&
-                            game != null &&
-                            game.hasTutorial &&
-                            widget.onOpenTutorial != null) ...<Widget>[
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          // 상점 설명은 아직 없는 게임이라 방에서 함께 볼 수 없습니다.
+                          if (!_storeMode &&
+                              game != null &&
+                              game.hasTutorial &&
+                              widget.onOpenTutorial != null) ...<Widget>[
+                            LobbyPrimaryButton(
+                              key: const ValueKey('lobby-detail-tutorial'),
+                              label: TabletLobbyText.fullGuide,
+                              onPressed: () => widget.onOpenTutorial!(game),
+                              horizontalPadding: 24,
+                              icon: Icon(
+                                Icons.menu_book_rounded,
+                                size: metrics.px(20),
+                                color: LobbyProtoStyle.surface,
+                              ),
+                            ),
+                            SizedBox(width: metrics.px(12)),
+                          ],
                           LobbyPrimaryButton(
-                            key: const ValueKey('lobby-detail-tutorial'),
-                            label: TabletLobbyText.fullGuide,
-                            onPressed: () => widget.onOpenTutorial!(game),
+                            key: const ValueKey('lobby-detail-back'),
+                            label: TabletLobbyText.back,
+                            onPressed: _c.closeDetail,
                             horizontalPadding: 24,
                             icon: Icon(
-                              Icons.menu_book_rounded,
+                              Icons.chevron_left_rounded,
                               size: metrics.px(20),
                               color: LobbyProtoStyle.surface,
                             ),
                           ),
-                          SizedBox(width: metrics.px(12)),
                         ],
-                        LobbyPrimaryButton(
-                          key: const ValueKey('lobby-detail-back'),
-                          label: TabletLobbyText.back,
-                          onPressed: _c.closeDetail,
-                          horizontalPadding: 24,
-                          icon: Icon(
-                            Icons.chevron_left_rounded,
-                            size: metrics.px(20),
-                            color: LobbyProtoStyle.surface,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              _layer(
-                visible:
-                    phase == TabletLobbyPhase.seat && widget.seating == null,
-                child: TabletLobbySeatLayer(
-                  players: widget.players,
-                  mode: _c.seatMode,
-                  onMode: _c.setSeatMode,
-                  onBack: _c.closeSeat,
-                  onDone: () {
-                    final selected = _selectedGame;
-                    if (widget.demoSeating || widget.onStartGame == null) {
-                      _c.closeSeat();
-                      return;
-                    }
-                    if (selected != null) widget.onStartGame!(selected);
-                  },
-                ),
-              ),
-              _layer(
-                visible: phase == TabletLobbyPhase.join,
-                child: TabletLobbyJoinLayer(
-                  roomCode: widget.roomCode,
-                  onPickGame: _c.closeJoin,
-                ),
-              ),
-              Positioned.fill(
-                child: TabletLobbyFloatHeldLayer(
-                  field: _float,
-                  images: _floatImages,
-                ),
-              ),
-              Positioned.fill(
-                child: LobbyModalPresence(
-                  visible: _kickTarget != null,
-                  child: _kickTarget != null
-                      ? TabletLobbyKickDialog(
-                          player: _kickTarget!,
-                          onCancel: () => setState(() => _kickTarget = null),
-                          onConfirm: () {
-                            final target = _kickTarget;
-                            setState(() => _kickTarget = null);
-                            if (target != null) {
-                              widget.onRemovePlayer?.call(target);
-                            }
-                          },
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ),
-              if (payGame != null)
-                Positioned.fill(
-                  child: TabletLobbyPayLayer(
-                    game: payGame,
-                    raised: _payRaised,
+                _layer(
+                  visible:
+                      phase == TabletLobbyPhase.seat && widget.seating == null,
+                  child: TabletLobbySeatLayer(
                     players: widget.players,
-                    onRequest: (payer) =>
-                        widget.onRequestPayment?.call(payGame, payer) ??
-                        Stream<LobbyPayRequestStatus>.value(
-                          LobbyPayRequestStatus.unavailable,
-                        ),
-                    onClose: _closePay,
+                    mode: _c.seatMode,
+                    onMode: _c.setSeatMode,
+                    onBack: _c.closeSeat,
+                    onDone: () {
+                      final selected = _selectedGame;
+                      if (widget.demoSeating || widget.onStartGame == null) {
+                        _c.closeSeat();
+                        return;
+                      }
+                      if (selected != null) widget.onStartGame!(selected);
+                    },
                   ),
                 ),
-              Positioned.fill(
-                child: TabletLobbyPartyLayer(nickname: _partyFor),
-              ),
-              Positioned.fill(
-                child: _BootOverlay(visible: phase == TabletLobbyPhase.boot),
-              ),
-            ],
-          );
-        },
+                _layer(
+                  visible: phase == TabletLobbyPhase.join,
+                  child: TabletLobbyJoinLayer(
+                    roomCode: widget.roomCode,
+                    onPickGame: _c.closeJoin,
+                  ),
+                ),
+                Positioned.fill(
+                  child: TabletLobbyFloatHeldLayer(
+                    field: _float,
+                    images: _floatImages,
+                  ),
+                ),
+                Positioned.fill(
+                  child: LobbyModalPresence(
+                    visible: _kickTarget != null,
+                    child: _kickTarget != null
+                        ? TabletLobbyKickDialog(
+                            player: _kickTarget!,
+                            onCancel: () => setState(() => _kickTarget = null),
+                            onConfirm: () {
+                              final target = _kickTarget;
+                              setState(() => _kickTarget = null);
+                              if (target != null) {
+                                widget.onRemovePlayer?.call(target);
+                              }
+                            },
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+                if (payGame != null)
+                  Positioned.fill(
+                    child: TabletLobbyPayLayer(
+                      game: payGame,
+                      raised: _payRaised,
+                      players: widget.players,
+                      onRequest: (payer) =>
+                          widget.onRequestPayment?.call(payGame, payer) ??
+                          Stream<LobbyPayRequestStatus>.value(
+                            LobbyPayRequestStatus.unavailable,
+                          ),
+                      onClose: _closePay,
+                    ),
+                  ),
+                Positioned.fill(
+                  child: TabletLobbyPartyLayer(nickname: _partyFor),
+                ),
+                Positioned.fill(
+                  child: _BootOverlay(visible: phase == TabletLobbyPhase.boot),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -877,15 +949,18 @@ class _TabletLobbyPrototypeState extends State<TabletLobbyPrototype>
     _c.pickGame(index);
   }
 
-  /// 화면 전체를 덮는 한 층입니다. 보이지 않을 때는 눌러도 반응하지 않습니다.
+  /// 화면 전체를 덮는 한 층입니다. 보이지 않을 때는 누르거나 고를 수 없습니다.
   Widget _layer({required bool visible, required Widget child}) {
     return Positioned.fill(
       child: IgnorePointer(
         ignoring: !visible,
-        child: _FadeLayer(
-          visible: visible,
-          duration: LobbyMotion.rise,
-          child: child,
+        child: ExcludeFocus(
+          excluding: !visible || _covered,
+          child: _FadeLayer(
+            visible: visible,
+            duration: LobbyMotion.rise,
+            child: child,
+          ),
         ),
       ),
     );

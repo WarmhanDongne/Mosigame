@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/mosi_ui/game_menu_style.dart';
 import 'package:game_kit/mosi_ui/mosi_alert_style.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
@@ -297,21 +298,25 @@ class _AlertButton extends StatelessWidget {
     color: strong ? GameMenuStyle.primary : GameMenuStyle.primarySoft,
     borderRadius: BorderRadius.circular(MosiAlertStyle.buttonRadius),
     clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: action.onPressed,
-      child: Container(
-        constraints: const BoxConstraints(
-          minHeight: MosiAlertStyle.buttonHeight,
-        ),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: MosiText(
-          action.label,
-          maxLines: 1,
-          style: GameMenuStyle.text(
-            fontSize,
-            weight: FontWeight.w700,
-            color: strong ? GameMenuStyle.surface : GameMenuStyle.primaryDeep,
+    child: MosiFocusable(
+      onPressed: action.onPressed,
+      child: InkWell(
+        canRequestFocus: false,
+        onTap: action.onPressed,
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: MosiAlertStyle.buttonHeight,
+          ),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: MosiText(
+            action.label,
+            maxLines: 1,
+            style: GameMenuStyle.text(
+              fontSize,
+              weight: FontWeight.w700,
+              color: strong ? GameMenuStyle.surface : GameMenuStyle.primaryDeep,
+            ),
           ),
         ),
       ),
@@ -349,23 +354,26 @@ class MosiAlertMini extends StatelessWidget {
           button: true,
           liveRegion: true,
           label: message,
-          child: GestureDetector(
-            key: const ValueKey('mosi-alert-mini'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: Container(
-              width: MosiAlertStyle.miniSize,
-              height: MosiAlertStyle.miniSize,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: MosiAlertStyle.surface,
-                shape: BoxShape.circle,
-                boxShadow: MosiAlertStyle.miniShadow,
-              ),
-              child: MosiAlertBadge(
-                kind: kind,
-                size: MosiAlertStyle.miniIconSize,
-                glyphSize: MosiAlertStyle.miniGlyphSize,
+          child: MosiFocusable(
+            onPressed: onTap,
+            child: GestureDetector(
+              key: const ValueKey('mosi-alert-mini'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: Container(
+                width: MosiAlertStyle.miniSize,
+                height: MosiAlertStyle.miniSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: MosiAlertStyle.surface,
+                  shape: BoxShape.circle,
+                  boxShadow: MosiAlertStyle.miniShadow,
+                ),
+                child: MosiAlertBadge(
+                  kind: kind,
+                  size: MosiAlertStyle.miniIconSize,
+                  glyphSize: MosiAlertStyle.miniGlyphSize,
+                ),
               ),
             ),
           ),

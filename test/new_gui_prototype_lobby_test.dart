@@ -1,16 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/mosi_ui/mosi_text.dart';
 import 'package:game_kit/sound/providers/sound_provider.dart';
 import 'package:project00/generated/l10n/app_localizations.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
-import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
 import 'package:project00/platform/home/newgui/common/lobby_controls.dart';
 import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_sphere.dart';
 import 'package:project00/platform/home/newgui/common/lobby_start_state.dart';
+import 'package:project00/platform/home/newgui/common/lobby_welcome_strings.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_enter_button.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_my_games_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_home_stage.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_scanner_view.dart';
 import 'package:project00/platform/home/newgui/phone/phone_lobby_prototype.dart';
 import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_language_panel.dart';
@@ -522,9 +526,8 @@ void main() {
     await tester.pumpWidget(
       _app(
         PhoneLobbyPrototype(
-          step: PhoneLobbyStep.code,
-          players: const <LobbyPlayerView>[],
-          roomCode: '',
+          step: PhoneLobbyStep.home,
+          view: PhoneHomeView.code,
           onSubmitCode: (code) => submitted = code,
         ),
       ),
@@ -558,8 +561,8 @@ void main() {
       await tester.pumpWidget(
         _app(
           PhoneLobbyPrototype(
-            step: PhoneLobbyStep.code,
-            players: const <LobbyPlayerView>[],
+            step: PhoneLobbyStep.home,
+            view: PhoneHomeView.code,
             enterStatus: status,
             enterError: error,
             enterCheckCode: checkCode,
@@ -614,7 +617,6 @@ void main() {
       _app(
         const PhoneLobbyPrototype(
           step: PhoneLobbyStep.home,
-          players: <LobbyPlayerView>[],
           nickname: '사용자',
           showProfile: true,
         ),
@@ -651,47 +653,214 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('내 게임은 읽기 전에 회색 캐릭터를, 읽은 뒤에 표지를 보여 준다', (tester) async {
-    tester.view.physicalSize = const Size(320, 700);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    const placeholder = ValueKey('phone-my-games-placeholder');
-    final card = find.byType(PhoneMyGamesCard);
-    final covers = find.descendant(
-      of: card,
-      matching: find.byType(LobbyGameCover),
-    );
-    Future<void> show(List<LobbyGameView> games) async {
+  group('한 화면에서 바뀌는 휴대폰 로비', () {
+    Future<void> show(
+      WidgetTester tester, {
+      Size size = const Size(390, 844),
+      PhoneHomeActions actions = const PhoneHomeActions(),
+      LobbyCollection collection = const LobbyCollection(),
+      Future<String?> Function(String, String)? onSave,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var view = PhoneHomeView.home;
       await tester.pumpWidget(
         _app(
-          PhoneLobbyPrototype(
-            step: PhoneLobbyStep.home,
-            players: const <LobbyPlayerView>[],
-            myGames: games,
-            onOpenMyGames: () {},
-            collection: const LobbyCollection(),
-            onOpenChallenges: () {},
+          StatefulBuilder(
+            builder: (context, setState) => PhoneLobbyPrototype(
+              step: PhoneLobbyStep.home,
+              view: view,
+              onView: (next) => setState(() => view = next),
+              nickname: '진성',
+              characterId: 'cat',
+              games: <LobbyGameView>[_games.first.asOwned(), _storeGames.first],
+              collection: collection,
+              characterPrices: const <String, String>{'eiffel': '₩1,900'},
+              actions: actions,
+              onSaveCharacter: onSave,
+            ),
           ),
         ),
       );
-      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
     }
 
-    await show(const <LobbyGameView>[]);
-    expect(find.byKey(placeholder), findsOneWidget);
-    expect(covers, findsNothing);
-    expect(find.bySemanticsLabel('내 게임'), findsOneWidget);
+    Future<void> settle(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.pump(const Duration(milliseconds: 1300));
+    }
 
-    // 바로 아래 도전과제 카드와 그림·제목 줄이 맞습니다.
-    expect(
-      tester.getTopLeft(find.text('내 게임')).dx,
-      tester.getTopLeft(find.text(LobbyChallengeText.title)).dx,
-    );
+    Finder word(int i) => find.byKey(ValueKey<String>('phone-home-word-$i'));
+    const block = ValueKey<String>('phone-home-enter');
+    const close = ValueKey<String>('phone-home-close');
 
-    await show(_games);
-    expect(find.byKey(placeholder), findsNothing);
-    expect(covers, findsNWidgets(_games.length));
-    expect(tester.takeException(), isNull);
+    testWidgets('상점을 누르면 글자가 제목으로 커지고 입장 칸은 아래에 작게 남는다', (tester) async {
+      await show(tester);
+      final before = tester.getRect(find.byKey(block));
+      double size() => tester
+          .getRect(
+            find.descendant(of: word(0), matching: find.byType(MosiText)),
+          )
+          .height;
+      final small = size();
+      // 첫 화면 맨 위에는 상점, 게임, 도전과제 순서로 놓입니다.
+      final x = <double>[
+        for (final i in const <int>[0, 2, 1]) tester.getTopLeft(word(i)).dx,
+      ];
+      expect(x[0], lessThan(x[1]));
+      expect(x[1], lessThan(x[2]));
+      await tester.tap(word(0));
+      await settle(tester);
+      expect(size(), greaterThan(small * 1.5));
+      final after = tester.getRect(find.byKey(block));
+      expect(after.top, greaterThan(before.top));
+      expect(after.height, lessThan(before.height));
+      expect(find.byKey(const ValueKey('phone-store-eiffel')), findsOneWidget);
+
+      // 옆 글자를 누르면 바로 옮겨 가고, 닫으면 처음 자리로 돌아옵니다.
+      await tester.tap(word(1));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('phone-store-eiffel')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('phone-challenge-firstWin')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(close));
+      await settle(tester);
+      expect(tester.getRect(find.byKey(block)), before);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('입장을 누르면 그 칸이 카메라로 커지고, 방 코드로도 이어진다', (tester) async {
+      await show(tester);
+      await tester.tap(find.byKey(block));
+      await settle(tester);
+      expect(find.byType(PhoneScannerArt), findsOneWidget);
+      expect(tester.getSize(find.byKey(block)).height, greaterThan(500));
+      await tester.tap(find.byKey(const ValueKey('phone-home-code')));
+      await settle(tester);
+      expect(find.byType(PhoneScannerArt), findsNothing);
+      expect(find.byKey(const ValueKey('phone-code-field')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('게임을 누르면 설명이 펼쳐지고 없는 게임은 거기서 산다', (tester) async {
+      final bought = <String>[];
+      await show(
+        tester,
+        actions: PhoneHomeActions(
+          onBuyGame: (game) async {
+            bought.add(game.id);
+            return LobbyCollectionResult.unavailable;
+          },
+        ),
+      );
+      await tester.tap(word(2));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('phone-game-final_call')));
+      await settle(tester);
+      final guide = LobbyGameGuide.of('final_call')!;
+      for (final line in <String>[guide.start, guide.turn, guide.win]) {
+        expect(find.text(line), findsOneWidget);
+      }
+      const buy = ValueKey('phone-game-detail-buy');
+      expect(find.byKey(buy), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('phone-game-detail-back')));
+      await settle(tester);
+
+      await tester.tap(find.byKey(const ValueKey('phone-game-liars_poker')));
+      await settle(tester);
+      await tester.tap(find.byKey(buy));
+      await tester.pump();
+      expect(bought, <String>['liars_poker']);
+      await settle(tester);
+
+      // 뒤로 가기는 설명, 목록 순서로 닫습니다.
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.byKey(const ValueKey('phone-game-detail')), findsNothing);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.byKey(const ValueKey('phone-game-final_call')), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('캐릭터를 눌러 이름과 함께 바꾸고, 저장하지 못하면 까닭을 보여 준다', (tester) async {
+      final saved = <String>[];
+      String? answer = '이미 있는 이름';
+      await show(
+        tester,
+        size: const Size(320, 568),
+        onSave: (nickname, character) async {
+          saved.add('$nickname/$character');
+          return answer;
+        },
+      );
+      await tester.tap(find.byKey(const ValueKey('phone-home-character')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('phone-pick-bear')));
+      await settle(tester);
+      expect(find.text('사르르'), findsOneWidget);
+
+      const field = ValueKey('phone-pick-nickname');
+      const done = ValueKey('phone-pick-done');
+      await tester.enterText(find.byKey(field), '가');
+      await tester.tap(find.byKey(done));
+      await settle(tester);
+      expect(saved, isEmpty);
+
+      await tester.enterText(find.byKey(field), '철수');
+      await tester.tap(find.byKey(done));
+      await settle(tester);
+      expect(saved, <String>['철수/bear']);
+      expect(find.text('이미 있는 이름'), findsOneWidget);
+
+      answer = null;
+      await tester.tap(find.byKey(done));
+      await settle(tester);
+      expect(find.byKey(field), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('도전과제는 받을 수 있는 것이 먼저이고 한 번만 요청한다', (tester) async {
+      final gate = Completer<LobbyCollectionResult>();
+      var claims = 0;
+      await show(
+        tester,
+        collection: const LobbyCollection(
+          record: LobbyPlayRecord(plays: 12, bestStreak: 1),
+        ),
+        actions: PhoneHomeActions(
+          onClaim: (challenge) {
+            claims++;
+            expect(challenge, LobbyChallenge.regular);
+            return gate.future;
+          },
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey('phone-home-challenge-dot')),
+        findsOneWidget,
+      );
+      await tester.tap(word(1));
+      await settle(tester);
+      double top(String name) => tester
+          .getTopLeft(find.byKey(ValueKey<String>('phone-challenge-$name')))
+          .dy;
+      expect(top('regular'), lessThan(top('firstWin')));
+      const claim = ValueKey('phone-challenge-claim-regular');
+      await tester.tap(find.byKey(claim));
+      await tester.pump();
+      await tester.tap(find.byKey(claim), warnIfMissed: false);
+      await tester.pump();
+      expect(claims, 1);
+      gate.complete(LobbyCollectionResult.done);
+      await tester.pump(const Duration(seconds: 5));
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('시작 버튼 인원 상태', () {

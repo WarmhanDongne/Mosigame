@@ -93,6 +93,8 @@ class LobbyPlayerView {
     this.left = false,
     this.birthday = false,
     this.moodAsset,
+    this.characterId,
+    this.seat = -1,
   });
 
   final String id;
@@ -118,6 +120,12 @@ class LobbyPlayerView {
 
   /// 오늘이 생일이면 고깔모자를 씁니다.
   final bool birthday;
+
+  /// 캐릭터의 저장 ID입니다. 휴대폰 방 화면이 온몸 그림을 고를 때 씁니다.
+  final String? characterId;
+
+  /// 태블릿에서 맞춘 자리 번호입니다. 아직 없으면 음수입니다.
+  final int seat;
 
   /// 방에서 나간 사람입니다. 로비에 떠다니지 않습니다.
   final bool left;

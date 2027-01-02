@@ -17,6 +17,18 @@ import 'package:flutter/widgets.dart';
 abstract final class DeviceLayout {
   static const double tabletBreakpoint = 600;
 
+  /// Android가 TV에서 앱을 켤 때 넘기는 인자입니다(`MainActivity.kt`).
+  static const _tvArgument = '--tv';
+
+  /// TV인지입니다. TV는 태블릿 화면을 그대로 쓰되, 모두 같은 쪽에서 보고 리모컨으로
+  /// 조작합니다.
+  static bool get isTv => _isTv;
+  static bool _isTv = false;
+
+  /// 앱이 켜질 때 한 번 읽습니다.
+  static void readArguments(List<String> args) =>
+      _isTv = args.contains(_tvArgument);
+
   static bool isTablet(BoxConstraints constraints) {
     return constraints.biggest.shortestSide >= tabletBreakpoint;
   }

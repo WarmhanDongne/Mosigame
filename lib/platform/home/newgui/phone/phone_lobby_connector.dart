@@ -10,10 +10,11 @@ import 'package:game_kit/template_game.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/home/collection/lobby_birthday.dart';
 import 'package:project00/platform/home/newgui/common/lobby_welcome_strings.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_my_games_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_games_pane.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_home_stage.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_strings.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_account_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_settings_pane.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_camera_permission_dialog.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_enter_button.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_scanner_view.dart';
@@ -28,6 +29,7 @@ import 'package:project00/platform/localization/locale_settings.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
 import 'package:project00/platform/profile/services/phone_profile_setup.dart';
 import 'package:project00/platform/theme/lobby_enter_button_tokens.dart';
+import 'package:project00/platform/theme/lobby_phone_tokens.dart';
 
 /// 시안 휴대폰 화면을 실제 방 입장·프로필에 연결합니다.
 ///
@@ -76,16 +78,13 @@ class NewGuiPhoneLobby extends StatefulWidget {
 class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
   late final FirebaseAuthService _auth =
       widget.authService ?? FirebaseAuthService();
-  PhoneLobbyStep _step = PhoneLobbyStep.home;
+  PhoneHomeView _view = PhoneHomeView.home;
 
-  /// QR과 방 코드 입장이 함께 쓰는 진행 상태입니다. 입장하기 버튼과 네모 안의
+  /// QR과 방 코드 입장이 함께 쓰는 진행 상태입니다. 입장하기 버튼과 카메라 위
   /// 표시가 모두 이 값을 따릅니다.
   PhoneEnterStatus _enter = PhoneEnterStatus.idle;
   Timer? _enterTimer;
 
-  /// 프로필을 정한 뒤에만 카메라를 켭니다. 처음 온 사람에게 권한 창이 프로필
-  /// 창과 겹쳐 뜨지 않게 합니다.
-  bool _cameraReady = false;
   bool _profileOpen = false;
   bool _profileRequired = false;
 
@@ -117,7 +116,6 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
     _characterId = ProfileUpdateController.instance.characterIdFor(_user?.uid);
     _collection.collection.addListener(_onCollection);
     _collection.games.addListener(_onCollection);
-    unawaited(_prepareCamera());
     if (widget.requireProfileSetup) _openSetup();
   }
 
@@ -196,23 +194,70 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
         : error.message.localized;
   }
 
-  /// 오른쪽 위 얼굴을 눌렀습니다. 프로필을 아직 정하지 않았으면 두 단계
-  /// 설정 창을, 이미 정했으면 아래에서 올라오는 '내 정보' 시트를 엽니다.
-  Future<void> _openProfile() async {
-    final needsSetup = await PhoneProfileSetup.needsSetup(_user);
-    if (!mounted) return;
-    if (needsSetup) {
-      setState(_openSetup);
+  /// 로비가 보여 주는 것을 바꿉니다. 프로필을 아직 정하지 않은 사람이 내 캐릭터를
+  /// 누르면 두 단계 설정 창을 엽니다.
+  Future<void> _show(PhoneHomeView view) async {
+    _clearEnterError();
+    if (view == PhoneHomeView.character &&
+        await PhoneProfileSetup.needsSetup(_user)) {
+      if (mounted) setState(_openSetup);
       return;
     }
-    await showPhoneAccountSheet(
-      context,
-      authService: _auth,
-      characters: _collection.collection.value.selectable,
-      birthday: _birthday,
-      onSaveBirthday: _user == null ? null : _collection.saveBirthday,
-    );
-    if (mounted) await _loadProfile();
+    if (!mounted) return;
+    setState(() => _view = view);
+    if (view.isList) {
+      unawaited(_collection.collection.refresh(_user?.uid));
+    }
+    if (view == PhoneHomeView.games) {
+      _collection.loadGames(Localizations.maybeLocaleOf(context));
+    }
+  }
+
+  /// 로비에서 바꾼 이름과 캐릭터를 저장합니다. 저장하지 못했으면 이름 칸 위에
+  /// 보여 줄 까닭을 돌려줍니다.
+  Future<String?> _saveCharacter(String nickname, String characterId) async {
+    final updates = ProfileUpdateController.instance;
+    final nicknameChanged = nickname != _nickname;
+    final characterChanged = characterId != _characterId;
+    if (!nicknameChanged && !characterChanged) return null;
+    try {
+      await updates.save(
+        PendingProfileUpdate(
+          ownerUid: _user?.uid,
+          nickname: nickname,
+          nicknameChanged: nicknameChanged,
+          profileCharacterId: characterId,
+          characterChanged: characterChanged,
+        ),
+        service: _auth,
+      );
+      if (!mounted) return null;
+      setState(() {
+        _nickname = nickname;
+        // 닉네임만 바꿨으면 서버에 있던 캐릭터가 그대로 남아 있습니다.
+        _characterId = updates.characterIdFor(_user?.uid);
+      });
+      MosiAlert.show(context, PhoneAccountText.saved, kind: MosiAlertKind.done);
+      return null;
+    } on Object catch (error) {
+      if (!mounted) return null;
+      // 연결이 끊긴 것이면 뒤에서 계속 다시 보냅니다. 그동안 화면도 새 값을 씁니다.
+      if (updates.shouldAutoRetry(error)) {
+        setState(() {
+          _nickname = nickname;
+          _characterId = characterId;
+        });
+        MosiAlert.show(
+          context,
+          PhoneAccountText.saveLater,
+          kind: MosiAlertKind.unstable,
+        );
+        return null;
+      }
+      return error is AuthServiceException
+          ? error.message.localized
+          : PhoneAccountText.saveFailed;
+    }
   }
 
   LobbyBirthday? get _birthday =>
@@ -255,6 +300,7 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
   /// 생일 축하는 홈에 있고 다른 창이 없을 때만 띄웁니다.
   Future<void> _celebrate() async {
     if (!mounted ||
+        _view != PhoneHomeView.home ||
         _profileOpen ||
         _entering ||
         !(ModalRoute.of(context)?.isCurrent ?? true)) {
@@ -286,38 +332,6 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
 
   void _onCharacterUsed(String characterId) {
     if (mounted) setState(() => _characterId = characterId);
-  }
-
-  void _openChallenges() => unawaited(
-    _collection.openChallenges(
-      context,
-      uid: _user?.uid,
-      nickname: _nickname,
-      onUsed: _onCharacterUsed,
-    ),
-  );
-
-  void _openStore() => unawaited(
-    _collection.openStore(
-      context,
-      uid: _user?.uid,
-      nickname: _nickname,
-      onUsed: _onCharacterUsed,
-    ),
-  );
-
-  void _openMyGames() => unawaited(
-    _collection.openMyGames(
-      context,
-      uid: _user?.uid,
-      nickname: _nickname,
-      onUsed: _onCharacterUsed,
-    ),
-  );
-
-  Future<void> _prepareCamera() async {
-    final needsSetup = await PhoneProfileSetup.needsSetup(_user);
-    if (mounted && !needsSetup) setState(() => _cameraReady = true);
   }
 
   /// 카메라 권한을 거절한 사람을 기기 설정으로 보냅니다.
@@ -358,10 +372,9 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
     if (!mounted) return;
     if (!joined) return _failEnter(provider.errorMessage);
     setState(() => _enter = PhoneEnterStatus.success);
-    // 방 코드 화면은 버튼의 '입장했어요'를 잠깐 보여 준 뒤 넘어갑니다.
-    if (_step == PhoneLobbyStep.code &&
-        !MediaQuery.disableAnimationsOf(context)) {
-      await Future<void>.delayed(LobbyEnterButtonSpec.successHold);
+    // 입장 칸이 화면을 가득 채운 뒤 같은 색의 방 화면으로 이어집니다.
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      await Future<void>.delayed(PhoneLobbySpec.fly);
       if (!mounted) return;
     }
     await Navigator.of(context).push<void>(
@@ -373,7 +386,7 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
     setState(() {
       _enter = PhoneEnterStatus.idle;
       _enterError = null;
-      _step = PhoneLobbyStep.home;
+      _view = PhoneHomeView.home;
     });
     // 방에서 놀고 온 사이 기록이나 캐릭터가 바뀌었을 수 있습니다.
     unawaited(_loadProfile());
@@ -427,7 +440,6 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
       _setupError = null;
       _profileOpen = false;
       _profileRequired = false;
-      _cameraReady = true;
     });
     widget.onProfileSetupDone?.call();
     if (user == null) return;
@@ -497,11 +509,14 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
   @override
   Widget build(BuildContext context) {
     final settings = LocaleSettingsScope.maybeOf(context);
+    final uid = _user?.uid;
     return PhoneLobbyPrototype(
-      step: _step,
-      players: const <LobbyPlayerView>[],
+      step: PhoneLobbyStep.home,
+      view: _view,
+      onView: (view) => unawaited(_show(view)),
       nickname: _profileRequired ? _setupNickname : _nickname,
       characterId: _characterId,
+      characters: _collection.collection.value.selectable,
       languageCode: settings?.language.name,
       enterStatus: widget.busy && _enter == PhoneEnterStatus.idle
           ? PhoneEnterStatus.preparing
@@ -512,10 +527,10 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
       profileError: _setupError,
       profileRequired: _profileRequired,
       scanner: PhoneScannerView(
+        // 카메라는 입장을 눌렀을 때만 켭니다.
         enabled:
-            _cameraReady &&
             !_profileRequired &&
-            _step == PhoneLobbyStep.home &&
+            _view == PhoneHomeView.scan &&
             !_entering &&
             !widget.busy,
         phase: switch (_enter) {
@@ -528,20 +543,27 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
         onCode: (code) => unawaited(_join(code, source: 'new_gui_qr')),
         onPermissionDenied: () => unawaited(_askCameraPermission()),
       ),
-      onOpenCode: () {
-        _clearEnterError();
-        setState(() => _step = PhoneLobbyStep.code);
-      },
-      onBackToScan: () {
-        _clearEnterError();
-        setState(() => _step = PhoneLobbyStep.home);
-      },
       onSubmitCode: (code) => unawaited(_join(code)),
       onCodeChanged: _clearEnterError,
+      onSaveCharacter: _saveCharacter,
       collection: _collection.collection.value,
-      onOpenChallenges: _openChallenges,
-      onOpenStore: _openStore,
-      onOpenProfile: () => unawaited(_openProfile()),
+      games: PhoneMyGames(
+        _collection.collection.value,
+        _collection.games.value,
+      ).all,
+      actions: _collection.actions(
+        uid: uid,
+        nickname: _nickname,
+        onUsed: _onCharacterUsed,
+      ),
+      settings: PhoneSettingsPane(
+        authService: _auth,
+        readUser: widget.readUser,
+        languageCode: settings?.language.name,
+        onLanguage: (option) => _saveLanguage(settings, option),
+        birthday: _birthday,
+        onSaveBirthday: uid == null ? null : _collection.saveBirthday,
+      ),
       onCloseProfile: () {
         if (!_profileRequired) setState(() => _profileOpen = false);
       },
@@ -549,15 +571,13 @@ class _NewGuiPhoneLobbyState extends State<NewGuiPhoneLobby> {
       onSaveProfile: (nickname, characterId, birthday) =>
           unawaited(_saveProfile(nickname, characterId, birthday)),
       birthday: _birthday,
-      myGames: PhoneMyGames(
-        _collection.collection.value,
-        _collection.games.value,
-      ).mine,
-      onOpenMyGames: _openMyGames,
-      onLanguage: (option) => unawaited(
-        settings?.save(option.language, settings.region) ??
-            Future<bool>.value(false),
-      ),
+      onLanguage: (option) => _saveLanguage(settings, option),
     );
   }
+
+  void _saveLanguage(LocaleSettings? settings, LobbyLanguageOption option) =>
+      unawaited(
+        settings?.save(option.language, settings.region) ??
+            Future<bool>.value(false),
+      );
 }

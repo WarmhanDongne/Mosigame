@@ -46,6 +46,11 @@ class RoomPerson {
   /// 이름표 가운데 자리와 각도입니다. 맞은편에서 바로 읽습니다.
   Offset get tagAt => at - out * (1.62 * scale);
   double get facing => math.atan2(out.dx, -out.dy);
+
+  /// 이름표를 바로 세웠을 때 몸을 가리지 않게 테이블 쪽으로 비키는 정도입니다.
+  /// 옆에 앉은 사람일수록 크고, 위아래에 앉은 사람은 그대로입니다.
+  Offset get uprightNudge =>
+      Offset(-out.dx.sign * math.max(0, out.dx.abs() - out.dy.abs()) / 2, 0);
 }
 
 class RoomPuff {

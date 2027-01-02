@@ -879,7 +879,7 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
                     startsGameAfterTutorial: false,
                     header: roomHeader,
                     // 대기·고른 게임 안내는 시안의 대기 화면이 맡습니다. 시즌 배경
-                    // 대신 로비와 같은 밝은 바탕을 쓰고, 나가기는 기존 확인 흐름으로
+                    // 대신 표지와 짙은 바탕을 쓰고, 나가기는 기존 확인 흐름으로
                     // 이어집니다.
                     child: NewGuiPhoneRoomWait(
                       key: const ValueKey('new-gui-phone-room-wait'),
@@ -888,10 +888,10 @@ class _PhoneRoomWaitingState extends State<PhoneRoomWaiting>
                       onLeave: (_) => unawaited(_confirmLeave()),
                     ),
                   );
-            // 대기·자리 배치 화면은 밝은 바탕을 스스로 그리므로 시즌 장면이나
+            // 대기·자리 배치 화면은 짙은 바탕을 스스로 그리므로 시즌 장면이나
             // 게임 색 배경을 씌우지 않습니다.
             return AnnotatedRegion<SystemUiOverlayStyle>(
-              value: SystemUiOverlayStyle.dark,
+              value: SystemUiOverlayStyle.light,
               child: content,
             );
           },

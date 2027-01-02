@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/template_game.dart';
 import 'package:project00/platform/home/gamelist/models/game_info.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_game_guide_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_room_stage.dart';
 import 'package:project00/platform/home/newgui/phone/phone_room_wait_connector.dart';
 import 'package:project00/platform/home/room/providers/room_provider.dart';
 import 'package:project00/platform/home/room/services/room_view_service.dart';
@@ -42,13 +42,13 @@ void main() {
     );
     views.show('final_call', detail: true);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(_sheet(tester).game.id, 'final_call');
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(_guide(tester), 'final_call');
   }
 
   testWidgets('다른 게임으로 넘어가는 동안 창이 그대로 있고 내용만 바뀐다', (tester) async {
     await open(tester);
-    final sheet = tester.element(find.byType(PhoneGameGuideSheet));
+    final sheet = tester.element(find.byType(PhoneRoomStage));
     final top = tester.getTopLeft(_done).dy;
 
     // 태블릿은 앞 게임을 닫고, 옆 게임으로 넘긴 뒤, 새 게임을 엽니다.
@@ -56,18 +56,18 @@ void main() {
       views.show(next);
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 80));
-        expect(_sheet(tester).game.id, next);
+        expect(_guide(tester), next);
         expect(tester.getTopLeft(_done).dy, top);
       }
     }
     views.show('liars_poker', detail: true);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(_sheet(tester).game.id, 'liars_poker');
-    expect(tester.element(find.byType(PhoneGameGuideSheet)), sheet);
+    expect(_guide(tester), 'liars_poker');
+    expect(tester.element(find.byType(PhoneRoomStage)), sheet);
 
     await tester.pump(const Duration(seconds: 2));
-    expect(find.byType(PhoneGameGuideSheet), findsOneWidget);
+    expect(_guide(tester), isNotNull);
   });
 
   testWidgets('직접 닫은 창은 태블릿이 게임을 바꿔도 다시 올라오지 않는다', (tester) async {
@@ -78,14 +78,14 @@ void main() {
     views.show('liars_poker', detail: true);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.byType(PhoneGameGuideSheet), findsNothing);
+    expect(_guide(tester), isNull);
 
     // 태블릿이 설명을 닫았다가 새로 열면 다시 보여 줍니다.
     views.show('liars_poker');
     views.show('final_call', detail: true);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(_sheet(tester).game.id, 'final_call');
+    expect(_guide(tester), 'final_call');
   });
 
   testWidgets('모르는 게임을 읽는 동안에는 앞 게임을 보여 준다', (tester) async {
@@ -93,7 +93,7 @@ void main() {
     views.show('store_only', detail: true);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(_sheet(tester).game.id, 'final_call');
+    expect(_guide(tester), 'final_call');
   });
 
   testWidgets('태블릿이 설명을 닫아도 직접 닫기 전까지 남아 있다', (tester) async {
@@ -102,7 +102,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(_sheet(tester).game.id, 'final_call');
+    expect(_guide(tester), 'final_call');
   });
 
   testWidgets('태블릿이 상점으로 가면 잠시 뒤 닫힌다', (tester) async {
@@ -111,14 +111,17 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 950));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.byType(PhoneGameGuideSheet), findsNothing);
+    expect(_guide(tester), isNull);
   });
 }
 
-final Finder _done = find.byKey(const ValueKey('phone-game-guide-done'));
+final Finder _done = find.byKey(const ValueKey('phone-room-guide-close'));
 
-PhoneGameGuideSheet _sheet(WidgetTester tester) =>
-    tester.widget(find.byType(PhoneGameGuideSheet));
+/// 지금 설명을 펼친 게임입니다. 접혀 있으면 null입니다.
+String? _guide(WidgetTester tester) {
+  final stage = tester.widget<PhoneRoomStage>(find.byType(PhoneRoomStage));
+  return stage.guideOpen ? stage.game?.id : null;
+}
 
 GameInfo _game(String id) => GameInfo.fromJson(<String, dynamic>{
   'id': id,

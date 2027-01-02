@@ -574,21 +574,25 @@ class _TabletHomeState extends State<TabletHome> with WidgetsBindingObserver {
               bottom: false,
               child: IgnorePointer(
                 ignoring: _isStarting || _isOpeningTutorial,
-                child: NewGuiTabletLobby(
-                  key: const ValueKey('new-gui-tablet-lobby'),
-                  gameProvider: gameProvider,
-                  roomProvider: roomProvider,
-                  storeProvider: storeProvider,
-                  selectedGameId: _selectedGameId,
-                  starting: _isStarting,
-                  onSelect: (game) => setState(() => _selectedGameId = game.id),
-                  onStart: (game) =>
-                      unawaited(_startSelectedGame(context, selected: game)),
-                  onOpenTutorial: (game) => unawaited(_openTutorial(game)),
-                  openStoreRequests: _storeRequests,
-                  seating: _seating,
-                  onViewGame: (view) =>
-                      _views.send(roomProvider.roomCode ?? '', view),
+                child: ExcludeFocus(
+                  excluding: _isStarting || _isOpeningTutorial,
+                  child: NewGuiTabletLobby(
+                    key: const ValueKey('new-gui-tablet-lobby'),
+                    gameProvider: gameProvider,
+                    roomProvider: roomProvider,
+                    storeProvider: storeProvider,
+                    selectedGameId: _selectedGameId,
+                    starting: _isStarting,
+                    onSelect: (game) =>
+                        setState(() => _selectedGameId = game.id),
+                    onStart: (game) =>
+                        unawaited(_startSelectedGame(context, selected: game)),
+                    onOpenTutorial: (game) => unawaited(_openTutorial(game)),
+                    openStoreRequests: _storeRequests,
+                    seating: _seating,
+                    onViewGame: (view) =>
+                        _views.send(roomProvider.roomCode ?? '', view),
+                  ),
                 ),
               ),
             ),

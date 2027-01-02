@@ -22,6 +22,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
@@ -1272,50 +1273,53 @@ class _TutorialButton extends StatelessWidget {
       button: true,
       label: GameRuleCopy.replay,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onPressed,
-        child: Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: palette.tutorialBg,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: palette.line, width: 3),
-            boxShadow: [
-              BoxShadow(
-                color: MosiPressShadow.color,
-                offset: Offset(height >= 52 ? 5 : 4, height >= 52 ? 5 : 4),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: dot,
-                height: dot,
-                decoration: BoxDecoration(
-                  color: palette.tutorialFg,
-                  shape: BoxShape.circle,
+      child: MosiFocusable(
+        onPressed: onPressed,
+        child: GestureDetector(
+          onTap: onPressed,
+          child: Container(
+            height: height,
+            decoration: BoxDecoration(
+              color: palette.tutorialBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: palette.line, width: 3),
+              boxShadow: [
+                BoxShadow(
+                  color: MosiPressShadow.color,
+                  offset: Offset(height >= 52 ? 5 : 4, height >= 52 ? 5 : 4),
                 ),
-                child: Icon(
-                  Icons.play_arrow_rounded,
-                  color: palette.tutorialBg,
-                  size: dot * .78,
-                ),
-              ),
-              const SizedBox(width: 9),
-              Flexible(
-                child: MosiFitText(
-                  GameRuleCopy.replay,
-                  style: MosiFonts.sans(
-                    size: fontSize,
-                    weight: FontWeight.w700,
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: dot,
+                  height: dot,
+                  decoration: BoxDecoration(
                     color: palette.tutorialFg,
+                    shape: BoxShape.circle,
                   ),
-                  alignment: Alignment.centerLeft,
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    color: palette.tutorialBg,
+                    size: dot * .78,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 9),
+                Flexible(
+                  child: MosiFitText(
+                    GameRuleCopy.replay,
+                    style: MosiFonts.sans(
+                      size: fontSize,
+                      weight: FontWeight.w700,
+                      color: palette.tutorialFg,
+                    ),
+                    alignment: Alignment.centerLeft,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1336,28 +1340,31 @@ class _OkButton extends StatelessWidget {
       button: true,
       label: GameRuleCopy.ok,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () => Navigator.of(context).pop(),
-        child: Container(
-          height: height,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: palette.button,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: palette.line, width: 3),
-            boxShadow: [
-              BoxShadow(
-                color: MosiPressShadow.color,
-                offset: Offset(height >= 52 ? 5 : 4, height >= 52 ? 5 : 4),
+      child: MosiFocusable(
+        onPressed: () => Navigator.of(context).pop(),
+        child: GestureDetector(
+          onTap: () => Navigator.of(context).pop(),
+          child: Container(
+            height: height,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: palette.button,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: palette.line, width: 3),
+              boxShadow: [
+                BoxShadow(
+                  color: MosiPressShadow.color,
+                  offset: Offset(height >= 52 ? 5 : 4, height >= 52 ? 5 : 4),
+                ),
+              ],
+            ),
+            child: MosiText(
+              GameRuleCopy.ok,
+              style: MosiFonts.sans(
+                size: fontSize,
+                weight: FontWeight.w700,
+                color: palette.buttonFg,
               ),
-            ],
-          ),
-          child: MosiText(
-            GameRuleCopy.ok,
-            style: MosiFonts.sans(
-              size: fontSize,
-              weight: FontWeight.w700,
-              color: palette.buttonFg,
             ),
           ),
         ),

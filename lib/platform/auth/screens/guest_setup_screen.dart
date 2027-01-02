@@ -8,7 +8,6 @@ import 'package:project00/platform/analytics/analytics_consent.dart';
 import 'package:project00/platform/auth/legal/signup_terms.dart';
 import 'package:project00/platform/auth/services/auth_service.dart';
 import 'package:project00/platform/auth/services/onboarding_service.dart';
-import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/phone/phone_lobby_prototype.dart';
 import 'package:project00/platform/localization/locale_settings.dart';
 
@@ -115,7 +114,6 @@ class _GuestSetupScreenState extends State<GuestSetupScreen> {
     return Material(
       child: PhoneLobbyPrototype(
         step: PhoneLobbyStep.terms,
-        players: const <LobbyPlayerView>[],
         languageCode: settings?.language.name,
         termsBusy: _busy,
         termsError: _error,
