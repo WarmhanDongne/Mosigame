@@ -73,6 +73,16 @@ class RoomCharacter {
     return 'packages/game_kit/assets/images/character_top/$art.webp';
   }
 
+  /// 화면 가득 크게 보여 줄 때 쓰는 온몸 그림입니다. [laugh]는 눈을 질끈 감고 웃는
+  /// 얼굴입니다. 기본 여덟 캐릭터에만 있고, 나머지는 null이라 [moodAssetPath]로
+  /// 그립니다.
+  String? heroAssetPath({bool laugh = false}) {
+    final art = _artById[id] ?? id;
+    if (!_heroArts.contains(art)) return null;
+    return 'packages/game_kit/assets/images/character_hero/'
+        '$art${laugh ? '_laugh' : ''}.webp';
+  }
+
   /// [topAssetPath]와 같은 크기·자리에서 뒤로 돌아서는 그림입니다. 한 장에 네 칸
   /// (45°, 옆, 135°, 뒷모습)이 있습니다. 없는 캐릭터는 null이라 앞모습 그대로 둡니다.
   String? get turnAssetPath {
@@ -185,6 +195,18 @@ const _floatArts = <String>{
   'liberty',
   'windmill',
   'cheomseongdae',
+};
+
+// 크게 보여 주는 온몸 그림(`character_hero/`)이 있는 그림입니다.
+const _heroArts = <String>{
+  'pawn',
+  'sandglass',
+  'card',
+  'chip',
+  'puzzle',
+  'yut',
+  'top',
+  'bell',
 };
 
 // 정산 화면의 승리·패배 움직임(`character_move/`)이 있는 그림입니다.

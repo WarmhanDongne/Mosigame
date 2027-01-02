@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.content.Context
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.provider.Settings
 import android.hardware.Sensor
@@ -12,6 +13,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Bundle
+import android.util.DisplayMetrics
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.EventChannel
@@ -21,6 +23,31 @@ class MainActivity : FlutterActivity() {
     private val appIconChannel = "mosigame/app_icon"
     private var motionChannel: EventChannel? = null
     private var motionListener: SensorEventListener? = null
+
+    // TV는 1080p여도 540dp로 알려져 휴대폰 화면이 됩니다. 태블릿과 같은 크기로 보이게
+    // 배율을 맞추면 로비와 게임판을 그대로 쓸 수 있습니다.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        if (!isTv(newBase)) return
+        val metrics = newBase.resources.displayMetrics
+        val shortSide = minOf(metrics.widthPixels, metrics.heightPixels)
+        val longSide = maxOf(metrics.widthPixels, metrics.heightPixels)
+        applyOverrideConfiguration(
+            Configuration().apply {
+                densityDpi = shortSide * DisplayMetrics.DENSITY_DEFAULT / TV_SHORT_SIDE_DP
+                smallestScreenWidthDp = TV_SHORT_SIDE_DP
+                screenHeightDp = TV_SHORT_SIDE_DP
+                screenWidthDp = longSide * TV_SHORT_SIDE_DP / shortSide
+            },
+        )
+    }
+
+    // Dart의 main이 첫 화면을 그리기 전에 TV인지 알 수 있게 넘깁니다.
+    override fun getDartEntrypointArgs(): List<String>? =
+        if (isTv(this)) listOf(TV_ARGUMENT) else super.getDartEntrypointArgs()
+
+    private fun isTv(context: Context) =
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Flutter가 첫 프레임을 그린 뒤 방향을 바꾸면 시작 화면이 잠깐 세로로
@@ -116,5 +143,10 @@ class MainActivity : FlutterActivity() {
         motionChannel?.setStreamHandler(null)
         motionChannel = null
         super.onDestroy()
+    }
+
+    private companion object {
+        const val TV_SHORT_SIDE_DP = 720
+        const val TV_ARGUMENT = "--tv"
     }
 }

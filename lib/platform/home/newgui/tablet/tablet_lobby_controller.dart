@@ -706,6 +706,33 @@ class TabletLobbyController extends ChangeNotifier {
     notifyListeners();
   }
 
+  //=======================[ 방향키로 고르기 ]==============================
+
+  /// 고른 표지 옆의 표지로 옮깁니다. ([rows], [columns])는 위로 몇 줄, 오른쪽으로 몇
+  /// 칸인지입니다. 그쪽에 표지가 없으면 그대로 두고 false를 돌려줍니다.
+  bool pickBeside({int rows = 0, int columns = 0}) {
+    if (!_swipeable) return false;
+    final angles = _store
+        ? LobbySphereGeometry.storeAngles.take(storeCount)
+        : LobbySphereGeometry.slotOrder.take(slotCount);
+    final from = angles.elementAtOrNull(_store ? _storeSelected : _selected);
+    if (from == null) return false;
+    int? best;
+    var shortest = double.infinity;
+    for (final (index, angle) in angles.indexed) {
+      final up = angle[0] - from[0], right = angle[1] - from[1];
+      final ahead = up * rows + right * columns;
+      // 같은 줄이나 같은 칸에 있는 표지로만 옮깁니다.
+      if (ahead <= 0 || (rows == 0 ? up : right) != 0) continue;
+      if (ahead >= shortest) continue;
+      shortest = ahead;
+      best = index;
+    }
+    if (best == null) return false;
+    _store ? pickStore(best) : select(best);
+    return true;
+  }
+
   //=======================[ 손으로 돌리기 ]==============================
 
   /// 1px 끌면 구가 도는 각도입니다.

@@ -6,22 +6,29 @@ import 'package:game_kit/localization/game_locale.dart';
 import 'package:project00/generated/l10n/app_localizations.dart';
 import 'package:project00/platform/auth/widgets/first_launch_guide.dart';
 import 'package:project00/platform/home/collection/lobby_birthday.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_my_games_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_games_pane.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_home_stage.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_settings_pane.dart';
+import 'package:project00/platform/home/phone/widgets/phone_flow_transition.dart';
 import 'package:project00/platform/home/newgui/phone/phone_birthday_screen.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_challenge_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_enter_button.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_scanner_view.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_store_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/phone_lobby_prototype.dart';
 import 'package:project00/platform/home/phone/models/room_join_feedback.dart';
 import 'package:project00/platform/localization/locale_settings.dart';
 import 'package:project00/platform/theme/lobby_enter_button_tokens.dart';
+import 'package:project00/platform/theme/lobby_phone_tokens.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
+import 'package:project00/preview/new_gui_phone_room_preview.dart';
 import 'package:project00/preview/new_gui_tablet_lobby_preview.dart';
 
-/// 새 휴대폰 화면(시안) 미리보기입니다.
+/// 휴대폰 로비(디자인 캔버스 '휴대폰 로비 2안') 미리보기입니다.
+///
+/// 상점·도전과제·게임·설정·캐릭터·입장이 창 없이 한 화면에서 바뀝니다. 입장에서
+/// 카메라 그림을 누르면 QR을 읽은 것처럼 방(`new_gui_phone_room_preview.dart`)으로
+/// 이어집니다.
 ///
 /// ```bash
 /// flutter run -t lib/preview/new_gui_phone_lobby_preview.dart
@@ -29,7 +36,10 @@ import 'package:project00/preview/new_gui_tablet_lobby_preview.dart';
 void main() => runApp(const NewGuiPhoneLobbyPreview());
 
 class NewGuiPhoneLobbyPreview extends StatefulWidget {
-  const NewGuiPhoneLobbyPreview({super.key});
+  const NewGuiPhoneLobbyPreview({super.key, this.startAt});
+
+  /// 있으면 첫 안내와 프로필 설정을 건너뛰고 이 모습부터 보여 줍니다.
+  final PhoneHomeView? startAt;
 
   @override
   State<NewGuiPhoneLobbyPreview> createState() =>
@@ -44,9 +54,10 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
   bool _enterFailed = false;
   bool _enterCheckCode = true;
   String _nickname = '';
+  static const String _sampleName = '진성';
   LobbyBirthday? _birthday;
   bool _guide = true;
-  LobbyGameView? _guideGame;
+  PhoneHomeView _view = PhoneHomeView.home;
   String _character = roomCharacters.first.id;
 
   /// 시안과 같은 예시 기록입니다. 하나는 바로 풀 수 있는 상태입니다.
@@ -64,12 +75,21 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
         ),
       );
   final ValueNotifier<List<LobbyGameView>> _storeGames =
-      ValueNotifier<List<LobbyGameView>>(previewStoreGames);
+      ValueNotifier<List<LobbyGameView>>(<LobbyGameView>[
+        for (final game in previewLobbyGames) game.asOwned(),
+        ...previewStoreGames,
+      ]);
 
   @override
   void initState() {
     super.initState();
     _step = PhoneLobbyStep.terms;
+    if (widget.startAt case final view?) {
+      _step = PhoneLobbyStep.home;
+      _view = view;
+      _guide = false;
+      _nickname = _sampleName;
+    }
   }
 
   /// 오늘을 생일로 고르면 선물 화면까지 봅니다.
@@ -118,20 +138,34 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
       return;
     }
     if (!await show(PhoneEnterStatus.joining, wait)) return;
-    if (!await show(
-      PhoneEnterStatus.success,
-      LobbyEnterButtonSpec.successHold,
-    )) {
-      return;
-    }
-    _go(PhoneLobbyStep.wait);
-    setState(() => _enter = PhoneEnterStatus.idle);
+    await _enterRoom();
   }
 
-  Future<void> _openChallenges(BuildContext context) => showPhoneChallengeSheet(
-    context: context,
-    collection: _collection,
-    characterId: _character,
+  /// 입장 칸이 화면을 채운 뒤 방으로 갑니다. 나가면 로비로 돌아옵니다.
+  Future<void> _enterRoom() async {
+    setState(() => _enter = PhoneEnterStatus.success);
+    await Future<void>.delayed(PhoneLobbySpec.fly);
+    final navigator = _navigator.currentState;
+    if (!mounted || navigator == null) return;
+    await navigator.push(
+      PhoneFlowRoute<void>(
+        builder: (_) => PhoneRoomPreviewBody(
+          nickname: _nickname,
+          characterId: _character,
+          onLeave: navigator.pop,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      _enter = PhoneEnterStatus.idle;
+      _view = PhoneHomeView.home;
+    });
+  }
+
+  final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
+
+  PhoneHomeActions get _actions => PhoneHomeActions(
     onClaim: (challenge) async {
       _collection.value = _collection.value.copyWith(
         unlocked: <String>{
@@ -141,17 +175,6 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
       );
       return LobbyCollectionResult.done;
     },
-    onUse: (id) => setState(() => _character = id),
-  );
-
-  Future<void> _openStore(BuildContext context) => showPhoneStoreSheet(
-    context: context,
-    collection: _collection,
-    games: _storeGames,
-    characterId: _character,
-    characterPrices: <String, String>{
-      for (final character in storeCharacters) character.id: '₩1,900',
-    },
     onBuyCharacter: (id) async {
       _collection.value = _collection.value.copyWith(
         owned: <String>{..._collection.value.owned, id},
@@ -159,19 +182,21 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
       return LobbyCollectionResult.done;
     },
     onBuyGame: (game) async => LobbyCollectionResult.unavailable,
-    onUse: (id) => setState(() => _character = id),
+    onUseCharacter: (id) => setState(() => _character = id),
   );
 
   @override
   Widget build(BuildContext context) {
     GameLocale.current = _language.locale;
     return MaterialApp(
+      navigatorKey: _navigator,
       debugShowCheckedModeBanner: false,
       locale: _language.locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       theme: PlatformTheme.light(),
       home: Scaffold(
+        resizeToAvoidBottomInset: false,
         body: _guide
             ? FirstLaunchGuide(
                 forTablet: false,
@@ -191,36 +216,31 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
   Widget _lobby(BuildContext context, LobbyCollection collection) =>
       PhoneLobbyPrototype(
         step: _step,
-        players: previewPhonePlayers(
-          _nickname,
-          _character,
-          birthday: _birthday?.isToday(DateTime.now()) ?? false,
-        ),
-        roomCode: 'K7M2Q',
-        watchingGame: previewLobbyGames.first,
-        selectedGame: previewLobbyGames.first,
-        myGames: previewLobbyGames,
-        onOpenMyGames: () => unawaited(
-          showPhoneMyGamesSheet(
-            context: context,
-            collection: _collection,
-            games: ValueNotifier<List<LobbyGameView>>(<LobbyGameView>[
-              ...previewLobbyGames.map((game) => game.asOwned()),
-              ...previewStoreGames,
-            ]),
-            onMore: (_) => unawaited(_openStore(context)),
-          ),
-        ),
+        view: _view,
+        onView: (view) => setState(() {
+          _view = view;
+          _enterFailed = false;
+        }),
+        games: PhoneMyGames(collection, _storeGames.value).all,
         birthday: _birthday,
-        guideGame: _guideGame,
-        onCloseGuide: () => setState(() => _guideGame = null),
-        sideGames: previewLobbyGames.sublist(1, 3),
         nickname: _nickname,
         characterId: _character,
         characters: collection.selectable,
         collection: collection,
-        onOpenChallenges: () => unawaited(_openChallenges(context)),
-        onOpenStore: () => unawaited(_openStore(context)),
+        characterPrices: <String, String>{
+          for (final character in storeCharacters) character.id: '₩1,900',
+        },
+        actions: _actions,
+        // 로그인이 없는 미리보기라 게스트로 보입니다.
+        settings: PhoneSettingsPane(
+          languageCode: _language.name,
+          onLanguage: (option) => setState(() => _language = option.language),
+          birthday: _birthday,
+          onSaveBirthday: (birthday) async {
+            setState(() => _birthday = birthday);
+            return LobbyBirthdaySave.done;
+          },
+        ),
         languageCode: _language.name,
         showProfile: _profile,
         profileRequired: _nickname.isEmpty,
@@ -229,13 +249,11 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
           setState(() => _profile = true);
         },
         onTermsBack: () => _go(PhoneLobbyStep.boot),
-        // 카메라 대신 그림을 두고, 누르면 QR을 읽은 것처럼 대기실로 갑니다.
+        // 카메라 대신 그림을 두고, 누르면 QR을 읽은 것처럼 방으로 갑니다.
         scanner: GestureDetector(
-          onTap: () => _go(PhoneLobbyStep.wait),
+          onTap: () => unawaited(_enterRoom()),
           child: const PhoneScannerArt(),
         ),
-        onOpenCode: () => _go(PhoneLobbyStep.code),
-        onBackToScan: () => _go(PhoneLobbyStep.home),
         enterStatus: _enter,
         enterCheckCode: _enterCheckCode,
         enterError: _enterFailed
@@ -245,10 +263,16 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
             : null,
         onSubmitCode: (code) => unawaited(_submitCode(code)),
         onCodeChanged: () => setState(() => _enterFailed = false),
-        onTapWaitCard: () =>
-            setState(() => _guideGame = previewLobbyGames.first),
-        onLeave: () => _go(PhoneLobbyStep.home),
-        onOpenProfile: () => setState(() => _profile = true),
+        onSaveCharacter: (nickname, character) async {
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          if (mounted) {
+            setState(() {
+              _nickname = nickname;
+              _character = character;
+            });
+          }
+          return null;
+        },
         onCloseProfile: () => setState(() => _profile = false),
         onSaveProfile: (nickname, character, birthday) {
           setState(() {
@@ -261,33 +285,4 @@ class _NewGuiPhoneLobbyPreviewState extends State<NewGuiPhoneLobbyPreview> {
         },
         onLanguage: (option) => setState(() => _language = option.language),
       );
-}
-
-/// 미리보기용 참여자입니다. 내 프로필은 지금 고른 값을 따라갑니다.
-List<LobbyPlayerView> previewPhonePlayers(
-  String nickname,
-  String character, {
-  bool birthday = false,
-}) {
-  final me = roomCharacterById(character);
-  return <LobbyPlayerView>[
-    LobbyPlayerView(
-      id: 'mj',
-      name: '민준',
-      characterAsset: roomCharacters[5].assetPath,
-    ),
-    LobbyPlayerView(
-      id: 'jw',
-      name: '지우',
-      characterAsset: roomCharacters[1].assetPath,
-      offline: true,
-    ),
-    LobbyPlayerView(
-      id: 'me',
-      name: nickname,
-      characterAsset: me.assetPath,
-      isMe: true,
-      birthday: birthday,
-    ),
-  ];
 }

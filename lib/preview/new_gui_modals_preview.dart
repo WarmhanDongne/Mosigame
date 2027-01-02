@@ -6,7 +6,6 @@ import 'package:project00/platform/analytics/widgets/analytics_consent_ui.dart';
 import 'package:project00/platform/announcements/models/platform_announcement.dart';
 import 'package:project00/platform/announcements/widgets/platform_announcement_dialog.dart';
 import 'package:project00/platform/home/newgui/common/lobby_modal.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_account_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_camera_permission_dialog.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_pay_request_dialog.dart';
 import 'package:project00/platform/widgets/platform_confirm_dialog.dart';
@@ -47,10 +46,6 @@ Widget buildNewGuiModalsPreview() => PalettePreviewApp(
             ),
           ),
           child: const Text('나가기 확인 → 나가는 중'),
-        ),
-        TextButton(
-          onPressed: () => unawaited(showPhoneAccountSheet(context)),
-          child: const Text('내 정보 시트'),
         ),
         TextButton(
           onPressed: () => unawaited(

@@ -6,11 +6,11 @@ import 'package:project00/platform/theme/platform_paints.dart';
 ///
 /// 상태가 바뀌어도 버튼 크기와 모양은 그대로이고 색과 내용만 바뀝니다.
 abstract final class LobbyEnterButtonSpec {
-  static const double height = 58;
-  static const double radius = 18;
-  static const double font = 17;
+  static const double height = 62;
+  static const double radius = 31;
+  static const double font = 18;
   static const double countFont = 16;
-  static const double messageFont = 14;
+  static const double messageFont = 16;
   static const double icon = 20;
   static const double iconGap = 8;
   static const double pip = 9;
@@ -54,7 +54,11 @@ final class LobbyEnterButtonLook {
   final double shadowAlpha;
 
   static LobbyEnterButtonLook get typing => LobbyEnterButtonLook._(
-    background: LobbyProtoStyle.primaryA(0.059),
+    // 뒤의 무늬가 비치지 않게 흰색 위에 섞어 둡니다.
+    background: Color.alphaBlend(
+      LobbyProtoStyle.primaryA(0.059),
+      LobbyProtoStyle.surface,
+    ),
     foreground: LobbyProtoStyle.primaryDeep,
     border: LobbyProtoStyle.primaryA(0.22),
   );

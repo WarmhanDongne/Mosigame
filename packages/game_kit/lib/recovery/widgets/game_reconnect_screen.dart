@@ -9,6 +9,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/mosi_ui/mosi_motion.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_balanced_text.dart';
@@ -312,29 +313,32 @@ class _GameReconnectScreenState extends State<GameReconnectScreen>
     return Semantics(
       button: true,
       label: widget.homeLabel.localized,
-      child: GestureDetector(
-        onTap: widget.onHome,
-        child: Container(
-          height: _homeSlotHeight(unit),
-          alignment: Alignment.center,
-          padding: EdgeInsets.symmetric(horizontal: unit * 0.075),
-          decoration: BoxDecoration(
-            color: GameReconnectScreen.accent,
-            borderRadius: BorderRadius.circular(unit * 0.06),
-            boxShadow: [
-              BoxShadow(
-                color: GameReconnectScreen.accent.withValues(alpha: 0.35),
-                blurRadius: unit * 0.04,
-                offset: Offset(0, unit * 0.012),
+      child: MosiFocusable(
+        onPressed: widget.onHome,
+        child: GestureDetector(
+          onTap: widget.onHome,
+          child: Container(
+            height: _homeSlotHeight(unit),
+            alignment: Alignment.center,
+            padding: EdgeInsets.symmetric(horizontal: unit * 0.075),
+            decoration: BoxDecoration(
+              color: GameReconnectScreen.accent,
+              borderRadius: BorderRadius.circular(unit * 0.06),
+              boxShadow: [
+                BoxShadow(
+                  color: GameReconnectScreen.accent.withValues(alpha: 0.35),
+                  blurRadius: unit * 0.04,
+                  offset: Offset(0, unit * 0.012),
+                ),
+              ],
+            ),
+            child: MosiText(
+              widget.homeLabel.localized,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: unit * (unit > 700 ? 0.028 : 0.038),
+                fontWeight: FontWeight.w700,
               ),
-            ],
-          ),
-          child: MosiText(
-            widget.homeLabel.localized,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: unit * (unit > 700 ? 0.028 : 0.038),
-              fontWeight: FontWeight.w700,
             ),
           ),
         ),

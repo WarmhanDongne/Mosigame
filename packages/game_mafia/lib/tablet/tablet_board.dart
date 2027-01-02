@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'package:game_kit/characters/character_top_art.dart';
+import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:game_kit/core/time/server_clock.dart';
 import 'package:game_kit/models/game_room_context.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
@@ -43,6 +44,7 @@ class MafiaTabletGame extends StatelessWidget {
     required this.roomCode,
     required this.provider,
     required this.corners,
+    this.sameSide,
   });
 
   final MafiaCommands commands;
@@ -51,6 +53,9 @@ class MafiaTabletGame extends StatelessWidget {
 
   /// 자리 배치 화면에서 고른 앉은 방식입니다(모서리 또는 면).
   final bool corners;
+
+  /// 모두 화면 앞쪽에서 보는지입니다. 비우면 TV인지로 정합니다.
+  final bool? sameSide;
 
   static bool cornersOf(PlayerLayoutModel layout) =>
       layout.seatLayoutMode != SeatLayoutMode.sides;
@@ -67,6 +72,7 @@ class MafiaTabletGame extends StatelessWidget {
     builder: (_, scope) => MafiaTabletBoard(
       view: MafiaView.fromPublic(scope.session.publicState),
       corners: corners,
+      sameSide: sameSide ?? DeviceLayout.isTv,
       settings: scope.settings,
       onRestart: scope.restart,
       onLobby: scope.lobby,
@@ -83,10 +89,15 @@ class MafiaTabletBoard extends StatefulWidget {
     required this.settings,
     required this.onRestart,
     required this.onLobby,
+    this.sameSide = false,
   });
 
   final MafiaView view;
   final bool corners;
+
+  /// 모두 화면 앞쪽에서 보는지입니다. 둘러앉으면 이름표를 맞은편에서 읽게 돌리고,
+  /// TV처럼 같은 쪽에서 보면 모두 바로 세웁니다.
+  final bool sameSide;
   final WidgetBuilder settings;
   final VoidCallback onRestart;
   final VoidCallback onLobby;
@@ -228,7 +239,8 @@ class _MafiaTabletBoardState extends State<MafiaTabletBoard>
         for (final person in people)
           TableSign(
             at: camera.project(person.tagAt.dx, person.tagAt.dy, .1),
-            angle: person.facing,
+            angle: widget.sameSide ? 0 : person.facing,
+            nudge: widget.sameSide ? person.uprightNudge : Offset.zero,
             scale: unit,
             child: RoomNameTag(
               name: view.player(person.uid)?.nickname ?? '',

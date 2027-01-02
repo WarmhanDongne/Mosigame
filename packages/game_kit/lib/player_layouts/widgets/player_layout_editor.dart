@@ -9,6 +9,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/sound/app_sounds.dart';
 import 'package:game_kit/sound/sound_effects.dart';
 import 'package:game_kit/core/layout/app_system_ui.dart';
@@ -612,9 +613,12 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
       },
       child: Scaffold(
         backgroundColor: widget.skin?.baseColor ?? theme.ground,
-        body:
-            widget.skin?.buildCanvas(context, _buildStage(theme)) ??
-            _buildStage(theme),
+        body: ExcludeFocus(
+          excluding: _isCompleting,
+          child:
+              widget.skin?.buildCanvas(context, _buildStage(theme)) ??
+              _buildStage(theme),
+        ),
       ),
     );
   }
@@ -1280,28 +1284,31 @@ class _PlayerLayoutEditorState extends State<PlayerLayoutEditor>
         : null;
     final inputLocked = _isCompleting || _layoutModeController.isAnimating;
 
-    final child = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: inputLocked ? null : () => _tapPlayer(playerIndex),
-      onPanStart: inputLocked ? null : (_) => _startDragging(playerIndex),
-      onPanUpdate: inputLocked
-          ? null
-          : (details) => _movePlayer(
-              playerIndex: playerIndex,
-              details: details,
-              boardSize: boardSize,
-              cardSize: metrics.size,
-            ),
-      onPanEnd: inputLocked ? null : (_) => _finishDragging(playerIndex),
-      onPanCancel: inputLocked ? null : () => _finishDragging(playerIndex),
-      child: _card(
-        player: player,
-        seatNumber: slotIndex + 1,
-        teamSide: teamSide,
-        teamSeatNumber: slotIndex ~/ 2 + 1,
-        metrics: metrics,
-        isDragging: isDragging,
-        isSelected: _selectedSlotIndex == slotIndex,
+    final child = MosiFocusable(
+      onPressed: inputLocked ? null : () => _tapPlayer(playerIndex),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: inputLocked ? null : () => _tapPlayer(playerIndex),
+        onPanStart: inputLocked ? null : (_) => _startDragging(playerIndex),
+        onPanUpdate: inputLocked
+            ? null
+            : (details) => _movePlayer(
+                playerIndex: playerIndex,
+                details: details,
+                boardSize: boardSize,
+                cardSize: metrics.size,
+              ),
+        onPanEnd: inputLocked ? null : (_) => _finishDragging(playerIndex),
+        onPanCancel: inputLocked ? null : () => _finishDragging(playerIndex),
+        child: _card(
+          player: player,
+          seatNumber: slotIndex + 1,
+          teamSide: teamSide,
+          teamSeatNumber: slotIndex ~/ 2 + 1,
+          metrics: metrics,
+          isDragging: isDragging,
+          isSelected: _selectedSlotIndex == slotIndex,
+        ),
       ),
     );
 

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:project00/generated/l10n/app_localizations.dart';
-import 'package:project00/platform/home/newgui/common/lobby_models.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_home_stage.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_camera_permission_dialog.dart';
 import 'package:project00/platform/home/newgui/phone/parts/phone_scanner_view.dart';
 import 'package:project00/platform/home/newgui/phone/phone_lobby_prototype.dart';
@@ -12,7 +12,7 @@ import 'package:project00/platform/home/phone/models/room_join_feedback.dart';
 import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/theme/platform_theme.dart';
 
-/// 휴대폰 로비 네모 안 카메라의 상태를 하나씩 골라 봅니다. 진짜 카메라 대신
+/// 휴대폰 로비에서 입장을 눌렀을 때 카메라의 상태를 하나씩 골라 봅니다. 진짜 카메라 대신
 /// 가짜 카메라를 쓰므로 시뮬레이터에서도 볼 수 있습니다.
 ///
 /// ```bash
@@ -114,7 +114,7 @@ class _PhoneScannerPreviewState extends State<PhoneScannerPreview> {
 
   Widget _lobby(BuildContext context) => PhoneLobbyPrototype(
     step: PhoneLobbyStep.home,
-    players: const <LobbyPlayerView>[],
+    view: PhoneHomeView.scan,
     nickname: '현서',
     characterId: roomCharacters.first.id,
     enterError: _case == _ScannerCase.rejected

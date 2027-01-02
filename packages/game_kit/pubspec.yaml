@@ -39,6 +39,7 @@ flutter:
     - assets/images/character/
     - assets/images/character/christmas/
     - assets/images/character_float/
+    - assets/images/character_hero/
     - assets/images/covers/
   fonts:
     - family: IBMPlexSansKR

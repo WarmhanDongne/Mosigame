@@ -20,8 +20,17 @@ class LobbyMetrics {
   /// 시안을 그린 캔버스 크기입니다.
   final Size design;
 
-  double get scale =>
-      math.min(size.width / design.width, size.height / design.height);
+  double get scale {
+    final fit = math.min(
+      size.width / design.width,
+      size.height / design.height,
+    );
+    // 시안과 거의 같은 비율이면 그대로 그립니다. 조금만 어긋나도 글자 폭이 반올림돼
+    // 줄이 다른 곳에서 바뀝니다.
+    return (fit - 1).abs() < _sameSize ? 1 : fit;
+  }
+
+  static const double _sameSize = .005;
 
   /// 시안 치수(px)를 실제 치수로 바꿉니다.
   double px(double value) => value * scale;

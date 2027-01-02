@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_pressable.dart';
 import 'package:game_kit/mosi_ui/mosi_text.dart';
@@ -217,6 +218,165 @@ class _Choice extends StatelessWidget {
                 : (value) => value == null ? null : onChanged(value),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 월과 일을 숫자로 적는 생일 칸입니다. 설정에서 씁니다.
+///
+/// 둘 다 적으면 [onChanged]에 생일이, 둘 다 지우면 null이 갑니다.
+class PhoneBirthdayInput extends StatefulWidget {
+  const PhoneBirthdayInput({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.enabled = true,
+  });
+
+  /// 저장된 생일입니다. 바뀌면 칸도 따라 바뀝니다.
+  final LobbyBirthday? value;
+  final ValueChanged<LobbyBirthday?> onChanged;
+  final bool enabled;
+
+  @override
+  State<PhoneBirthdayInput> createState() => _PhoneBirthdayInputState();
+}
+
+class _PhoneBirthdayInputState extends State<PhoneBirthdayInput> {
+  late final TextEditingController _month = TextEditingController(
+    text: _shown(widget.value?.month),
+  );
+  late final TextEditingController _day = TextEditingController(
+    text: _shown(widget.value?.day),
+  );
+
+  static String _shown(int? value) => value == null ? '' : '$value';
+
+  @override
+  void didUpdateWidget(PhoneBirthdayInput old) {
+    super.didUpdateWidget(old);
+    if (old.value == widget.value) return;
+    _month.text = _shown(widget.value?.month);
+    _day.text = _shown(widget.value?.day);
+  }
+
+  @override
+  void dispose() {
+    _month.dispose();
+    _day.dispose();
+    super.dispose();
+  }
+
+  /// 달력에 없는 수는 가장 가까운 수로 고칩니다(13월 → 12월, 2월 31일 → 29일).
+  void _typed() {
+    int? read(TextEditingController field, int last) {
+      final value = int.tryParse(field.text);
+      if (value == null || value < 1) return null;
+      if (value > last) {
+        field.value = TextEditingValue(
+          text: '$last',
+          selection: TextSelection.collapsed(offset: '$last'.length),
+        );
+        return last;
+      }
+      return value;
+    }
+
+    final month = read(_month, DateTime.monthsPerYear);
+    final day = read(_day, LobbyBirthday.daysIn(month));
+    if (month != null && day != null) {
+      widget.onChanged(LobbyBirthday(month, day));
+    } else {
+      // 하나만 적은 동안에는 저장된 생일을 그대로 둡니다. 둘 다 지워야 지웁니다.
+      final cleared = _month.text.isEmpty && _day.text.isEmpty;
+      widget.onChanged(cleared ? null : widget.value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = LobbyMetrics.of(context);
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: _field(
+            m,
+            'phone-birthday-month',
+            _month,
+            LobbyBirthdayText.month,
+          ),
+        ),
+        SizedBox(width: m.px(8)),
+        Expanded(
+          child: _field(m, 'phone-birthday-day', _day, LobbyBirthdayText.day),
+        ),
+      ],
+    );
+  }
+
+  Widget _field(
+    LobbyMetrics m,
+    String key,
+    TextEditingController controller,
+    String unit,
+  ) {
+    final locale = Localizations.maybeLocaleOf(context);
+    final style = LobbyProtoStyle.text(m.px(26), weight: FontWeight.w900);
+    return Container(
+      height: m.px(60),
+      padding: EdgeInsets.symmetric(horizontal: m.px(20)),
+      decoration: BoxDecoration(
+        color: LobbyProtoStyle.surface,
+        borderRadius: BorderRadius.circular(m.px(20)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Semantics(
+              label: unit,
+              child: TextField(
+                key: ValueKey<String>(key),
+                controller: controller,
+                enabled: widget.enabled,
+                maxLength: 2,
+                textAlign: TextAlign.end,
+                keyboardType: TextInputType.number,
+                inputFormatters: <TextInputFormatter>[
+                  FilteringTextInputFormatter.digitsOnly,
+                ],
+                onChanged: (_) => _typed(),
+                cursorColor: LobbyProtoStyle.primary,
+                style: style,
+                decoration: InputDecoration(
+                  filled: false,
+                  contentPadding: EdgeInsets.zero,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  counterText: '',
+                  isCollapsed: true,
+                  hintText: '1',
+                  hintStyle: style.copyWith(
+                    color: LobbyProtoStyle.primaryA(.35),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: m.px(8)),
+          ExcludeSemantics(
+            child: MosiText(
+              unit,
+              style: LobbyProtoStyle.text(
+                m.px(17),
+                weight: FontWeight.w700,
+                locale: locale,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

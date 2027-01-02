@@ -9,6 +9,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 
@@ -405,17 +406,20 @@ class MosiSquareCloseButton extends StatelessWidget {
         button: true,
         label: '닫기'.localized,
         excludeSemantics: true,
-        child: GestureDetector(
-          onTap: onPressed,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ink, width: 3),
+        child: MosiFocusable(
+          onPressed: onPressed,
+          child: GestureDetector(
+            onTap: onPressed,
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ink, width: 3),
+              ),
+              child: Icon(Icons.close_rounded, size: size * 0.5, color: ink),
             ),
-            child: Icon(Icons.close_rounded, size: size * 0.5, color: ink),
           ),
         ),
       ),

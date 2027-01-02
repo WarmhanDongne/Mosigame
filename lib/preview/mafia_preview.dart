@@ -36,6 +36,7 @@ class _MafiaPreviewState extends State<MafiaPreview> {
   Timer? _others;
   bool _corners = true;
   bool _auto = true;
+  bool _tv = false;
 
   @override
   void initState() {
@@ -84,6 +85,11 @@ class _MafiaPreviewState extends State<MafiaPreview> {
                   onSelected: (value) => setState(() => _corners = value),
                 ),
                 ChoiceChip(
+                  label: const Text('TV로 보기'),
+                  selected: _tv,
+                  onSelected: (value) => setState(() => _tv = value),
+                ),
+                ChoiceChip(
                   label: const Text('나머지 자동'),
                   selected: _auto,
                   onSelected: (value) => setState(() => _auto = value),
@@ -119,6 +125,7 @@ class _MafiaPreviewState extends State<MafiaPreview> {
                       roomCode: GamePlayPreviewServer.roomCode,
                       provider: PreviewRoom(),
                       corners: _corners,
+                      sameSide: _tv,
                     ),
                   ),
                 ),

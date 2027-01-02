@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/core/time/server_clock.dart';
+import 'package:game_kit/tablet/widgets/table_sign.dart';
 import 'package:game_mafia/game_copy.dart';
 import 'package:game_mafia/game_mafia.dart';
 import 'package:game_mafia/phone/phone_board.dart';
@@ -8,6 +9,7 @@ import 'package:game_mafia/phone/providers/game_stage.dart';
 import 'package:game_mafia/shared/data/trivia.dart';
 import 'package:game_mafia/shared/models/game_state.dart';
 import 'package:game_mafia/tablet/src/room_director.dart';
+import 'package:game_mafia/tablet/tablet_board.dart';
 
 const _now = 1000000;
 const _names = ['지우', '하준', '민서', '서연', '도윤'];
@@ -190,6 +192,46 @@ void main() {
       expect(answers.toSet(), hasLength(4), reason: question);
       expect(story, isNotEmpty, reason: question);
     }
+  });
+
+  testWidgets('둘러앉으면 이름표를 돌리고, TV처럼 같은 쪽에서 보면 바로 세운다', (tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.reset);
+    ServerClock.debugSetOffset(0);
+    Future<Iterable<TableSign>> signs({required bool sameSide}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MafiaTabletBoard(
+            key: ValueKey(sameSide),
+            view: MafiaView.fromPublic(
+              _public('meet', deadline: ServerClock.nowMillis() + 50000),
+            ),
+            corners: false,
+            sameSide: sameSide,
+            settings: (_) => const SizedBox(),
+            onRestart: () {},
+            onLobby: () {},
+          ),
+        ),
+      );
+      // 방 그림을 읽은 뒤에 사람이 앉습니다.
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      return tester.widgetList<TableSign>(find.byType(TableSign));
+    }
+
+    final around = await signs(sameSide: false);
+    expect(around, hasLength(5));
+    expect(around.any((sign) => sign.angle != 0), isTrue);
+    final upright = await signs(sameSide: true);
+    expect(upright, hasLength(5));
+    expect(upright.every((sign) => sign.angle == 0), isTrue);
   });
 
   testWidgets('투표가 실패하면 다시 고를 수 있다', (tester) async {

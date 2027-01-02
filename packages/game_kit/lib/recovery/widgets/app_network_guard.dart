@@ -9,6 +9,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_alert_style.dart';
 import 'package:game_kit/mosi_ui/mosi_connection_alert.dart';
@@ -380,11 +381,14 @@ class _AppNetworkGuardState extends State<AppNetworkGuard>
                   zhHans: '点按屏幕重新连接',
                   zhHant: '點按螢幕重新連線',
                 ),
-                child: GestureDetector(
-                  key: const ValueKey('network-recovery-tap-surface'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _retryFromUserTap,
-                  child: const SizedBox.expand(),
+                child: MosiFocusable(
+                  onPressed: _retryFromUserTap,
+                  child: GestureDetector(
+                    key: const ValueKey('network-recovery-tap-surface'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _retryFromUserTap,
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
             ),

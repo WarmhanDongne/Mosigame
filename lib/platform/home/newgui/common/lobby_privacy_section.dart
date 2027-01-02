@@ -22,12 +22,16 @@ class LobbyPrivacySection extends StatefulWidget {
     this.tracker,
     this.statsKey,
     this.policyKey,
+    this.plain = false,
   });
 
   final AnalyticsConsentStore? store;
   final MosigameAnalytics? tracker;
   final Key? statsKey;
   final Key? policyKey;
+
+  /// 바깥이 이미 칸을 그렸으면 켭니다. 테두리와 바탕 없이 내용만 그립니다.
+  final bool plain;
 
   @override
   State<LobbyPrivacySection> createState() => _LobbyPrivacySectionState();
@@ -66,12 +70,18 @@ class _LobbyPrivacySectionState extends State<LobbyPrivacySection> {
     final locale = Localizations.maybeLocaleOf(context);
     final on = _on;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: m.px(16), vertical: m.px(6)),
-      decoration: BoxDecoration(
-        color: LobbyProtoStyle.surface,
-        borderRadius: BorderRadius.circular(m.px(LobbySheetSpec.sectionRadius)),
-        border: Border.all(color: LobbyProtoStyle.border),
-      ),
+      padding: widget.plain
+          ? EdgeInsets.zero
+          : EdgeInsets.symmetric(horizontal: m.px(16), vertical: m.px(6)),
+      decoration: widget.plain
+          ? null
+          : BoxDecoration(
+              color: LobbyProtoStyle.surface,
+              borderRadius: BorderRadius.circular(
+                m.px(LobbySheetSpec.sectionRadius),
+              ),
+              border: Border.all(color: LobbyProtoStyle.border),
+            ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -93,7 +103,7 @@ class _LobbyPrivacySectionState extends State<LobbyPrivacySection> {
                           MosiText(
                             PhoneAccountText.stats,
                             style: LobbyProtoStyle.text(
-                              m.px(LobbySheetSpec.rowTitle),
+                              m.px(widget.plain ? 19 : LobbySheetSpec.rowTitle),
                               weight: FontWeight.w900,
                               locale: locale,
                             ),
@@ -106,7 +116,9 @@ class _LobbyPrivacySectionState extends State<LobbyPrivacySection> {
                               false => PhoneAccountText.statsOff,
                             },
                             style: LobbyProtoStyle.text(
-                              m.px(LobbySheetSpec.labelText),
+                              m.px(
+                                widget.plain ? 15 : LobbySheetSpec.labelText,
+                              ),
                               weight: FontWeight.w500,
                               color: LobbyProtoStyle.textMuted,
                               locale: locale,
@@ -126,6 +138,7 @@ class _LobbyPrivacySectionState extends State<LobbyPrivacySection> {
           LobbyRowButton(
             key: widget.policyKey,
             label: PhoneAccountText.policy,
+            large: widget.plain,
             onTap: () => showAnalyticsPrivacyPolicy(context),
           ),
         ],
@@ -136,10 +149,18 @@ class _LobbyPrivacySectionState extends State<LobbyPrivacySection> {
 
 /// 오른쪽 화살표가 있는 한 줄 단추입니다(처리방침·로그아웃).
 class LobbyRowButton extends StatelessWidget {
-  const LobbyRowButton({super.key, required this.label, required this.onTap});
+  const LobbyRowButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.large = false,
+  });
 
   final String label;
   final VoidCallback onTap;
+
+  /// 휴대폰 설정처럼 큰 글자를 쓰는 화면인지입니다.
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -155,8 +176,8 @@ class LobbyRowButton extends StatelessWidget {
               child: MosiText(
                 label,
                 style: LobbyProtoStyle.text(
-                  m.px(LobbySheetSpec.bodyText),
-                  weight: FontWeight.w700,
+                  m.px(large ? 19 : LobbySheetSpec.bodyText),
+                  weight: large ? FontWeight.w900 : FontWeight.w700,
                   locale: Localizations.maybeLocaleOf(context),
                 ),
               ),

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:game_kit/core/time/server_clock.dart';
 import 'package:project00/platform/home/collection/lobby_birthday.dart';
 import 'package:project00/platform/home/gamelist/service/game_list_service.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_my_games_sheet.dart';
 import 'package:project00/platform/home/newgui/phone/phone_birthday_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
@@ -14,14 +13,11 @@ import 'package:project00/platform/home/collection/lobby_collection_gateway.dart
 import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/gamelist/provider/game_list_provider.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_challenge_sheet.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_store_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_home_stage.dart';
 import 'package:project00/platform/home/newgui/phone/phone_room_wait_connector.dart';
 import 'package:project00/platform/profile/providers/profile_update_controller.dart';
 
-/// 휴대폰의 도전과제·상점을 실제 기록·게임 목록에 연결합니다.
-///
-/// 홈과 방 안 대기 화면이 같은 시트를 쓰도록 여는 방법을 한곳에 둡니다.
+/// 휴대폰 로비의 도전과제·상점·게임을 실제 기록과 게임 목록에 연결합니다.
 class PhoneCollectionSession {
   PhoneCollectionSession({
     this._gateway = const FirebaseLobbyCollectionGateway(),
@@ -41,70 +37,21 @@ class PhoneCollectionSession {
   Locale _locale = const Locale('ko');
   bool _disposed = false;
 
-  Future<void> openChallenges(
-    BuildContext context, {
+  /// 상점·도전과제·게임에서 누르는 일을 서버에 연결합니다.
+  PhoneHomeActions actions({
     required String? uid,
     required String nickname,
     ValueChanged<String>? onUsed,
-  }) {
-    unawaited(collection.refresh(uid));
-    return showPhoneChallengeSheet(
-      context: context,
-      collection: collection,
-      characterId: ProfileUpdateController.instance.characterIdFor(uid),
-      onClaim: _claim,
-      onUse: (id) => _use(uid, nickname, id, onUsed),
-    );
-  }
-
-  Future<void> openStore(
-    BuildContext context, {
-    required String? uid,
-    required String nickname,
-    ValueChanged<String>? onUsed,
-    String? gameId,
-  }) {
-    unawaited(collection.refresh(uid));
-    loadGames(Localizations.maybeLocaleOf(context));
-    return showPhoneStoreSheet(
-      context: context,
-      collection: collection,
-      games: games,
-      characterId: ProfileUpdateController.instance.characterIdFor(uid),
-      onBuyCharacter: (id) => _changed(uid, _gateway.buyCharacter(id), id),
-      onBuyGame: (game) async {
-        final result = await _gateway.buyGame(game.id);
-        if (result == LobbyCollectionResult.done) loadGames();
-        return result;
-      },
-      onUse: (id) => _use(uid, nickname, id, onUsed),
-      gameId: gameId,
-    );
-  }
-
-  /// 내가 할 수 있는 게임을 모아 보여 줍니다. 없는 게임을 누르면 상점을 엽니다.
-  Future<void> openMyGames(
-    BuildContext context, {
-    required String? uid,
-    required String nickname,
-    ValueChanged<String>? onUsed,
-  }) {
-    loadGames(Localizations.maybeLocaleOf(context));
-    return showPhoneMyGamesSheet(
-      context: context,
-      collection: collection,
-      games: games,
-      onMore: (game) => unawaited(
-        openStore(
-          context,
-          uid: uid,
-          nickname: nickname,
-          onUsed: onUsed,
-          gameId: game.id,
-        ),
-      ),
-    );
-  }
+  }) => PhoneHomeActions(
+    onClaim: _claim,
+    onBuyCharacter: (id) => _changed(uid, _gateway.buyCharacter(id), id),
+    onBuyGame: (game) async {
+      final result = await _gateway.buyGame(game.id);
+      if (result == LobbyCollectionResult.done) loadGames();
+      return result;
+    },
+    onUseCharacter: (id) => _use(uid, nickname, id, onUsed),
+  );
 
   /// 생일을 서버에 저장합니다. 저장됐으면 화면 값도 바로 바꿉니다.
   Future<LobbyBirthdaySave> saveBirthday(LobbyBirthday? birthday) async {
@@ -241,8 +188,8 @@ class PhoneCollectionSession {
     _retryGames(store);
   }
 
-  /// 목록을 못 읽었으면 1·2·4·8초, 그 뒤로는 15초마다 다시 읽습니다. 시트를 닫고
-  /// 다시 열지 않아도 연결되면 저절로 채워집니다.
+  /// 목록을 못 읽었으면 1·2·4·8초, 그 뒤로는 15초마다 다시 읽습니다. 화면을 나갔다
+  /// 다시 오지 않아도 연결되면 저절로 채워집니다.
   void _retryGames(GameProvider store) {
     if (store.isLoading) return;
     if (store.errorMessage == null) {

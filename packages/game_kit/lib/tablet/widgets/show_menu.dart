@@ -117,6 +117,7 @@ class ShowTabletResult extends StatelessWidget {
                 primary,
                 Colors.white,
                 onRestart,
+                autofocus: true,
               ),
             ],
           ),
@@ -174,7 +175,9 @@ class ShowTabletResult extends StatelessWidget {
     Color foreground,
     VoidCallback onPressed, {
     Color? line,
+    bool autofocus = false,
   }) => MosiPressable(
+    autofocus: autofocus,
     onPressed: onPressed,
     semanticLabel: label,
     builder: (_, pressed) => AnimatedScale(
@@ -233,16 +236,23 @@ class ShowLate extends StatelessWidget {
                     _length.inMilliseconds)
                 .clamp(0.0, 1.0);
         final ease = Curves.easeOutBack.transform(t);
-        return IgnorePointer(
-          ignoring: t < 1,
-          child: Opacity(
-            opacity: t,
-            child: slam
-                ? Transform.scale(scale: 1.9 - .9 * ease, child: child)
-                : Transform.translate(
-                    offset: Offset(0, 16 * (1 - t)),
-                    child: child,
-                  ),
+        // 다 나타나기 전에는 손으로도 리모컨으로도 누르지 못합니다.
+        return Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: (_, _) =>
+              t < 1 ? KeyEventResult.handled : KeyEventResult.ignored,
+          child: IgnorePointer(
+            ignoring: t < 1,
+            child: Opacity(
+              opacity: t,
+              child: slam
+                  ? Transform.scale(scale: 1.9 - .9 * ease, child: child)
+                  : Transform.translate(
+                      offset: Offset(0, 16 * (1 - t)),
+                      child: child,
+                    ),
+            ),
           ),
         );
       },

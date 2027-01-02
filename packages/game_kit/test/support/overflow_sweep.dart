@@ -513,6 +513,47 @@ class OverflowSweep {
     return decoration is ShapeDecoration && (decoration.color?.a ?? 0) > .3;
   }
 
+  /// 보이는 글마다 줄이 어디에서 바뀌었는지입니다.
+  ///
+  /// 기기끼리 견주어 같은 화면으로 보이는지 확인할 때 씁니다.
+  Map<String, String> textLines(WidgetTester tester) {
+    final shapes = <String, String>{};
+    for (final element in find.byType(RichText).evaluate()) {
+      final render = element.renderObject;
+      if (render is! RenderParagraph || !render.hasSize || !render.attached) {
+        continue;
+      }
+      final text = render.text.toPlainText();
+      if (text.trim().isEmpty || _invisible(render)) continue;
+      final bands = _textLineBands(
+        render.getBoxesForSelection(
+          TextSelection(baseOffset: 0, extentOffset: text.length),
+        ),
+      );
+      final starts = [
+        for (final band in bands)
+          render
+              .getPositionForOffset(Offset(0, (band[0] + band[1]) / 2))
+              .offset,
+      ];
+      final lines = [
+        for (final (i, start) in starts.indexed)
+          text
+              .substring(start, i + 1 < starts.length ? starts[i + 1] : null)
+              .replaceAll('\u2060', '')
+              .replaceAll('\u00a0', ' ')
+              .trim(),
+      ].join(' / ');
+      var key = lines.replaceAll(' / ', ' ');
+      // 같은 글이 여러 번 나오면 순서로 구별합니다.
+      for (var i = 2; shapes.containsKey(key); i++) {
+        key = '${lines.replaceAll(' / ', ' ')} #$i';
+      }
+      shapes[key] = lines;
+    }
+    return shapes;
+  }
+
   static List<List<double>> _textLineBands(List<TextBox> boxes) {
     final bands = <List<double>>[];
     for (final box in boxes) {

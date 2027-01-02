@@ -673,12 +673,20 @@ class _MosiStaggeredTextState extends State<MosiStaggeredText>
 // ---------------------------------------------------------------------------
 // 8. 누른 자리에서 펼쳐지는 모달
 // ---------------------------------------------------------------------------
-/// 위젯이 화면에서 차지하는 영역입니다. 모달을 그 자리에서 펼칠 때 씁니다.
+/// 위젯이 앱 화면에서 차지하는 영역입니다. 모달을 그 자리에서 펼칠 때 씁니다.
+///
+/// 앱 전체나 화면 일부가 기기에 맞춰 커지거나 작아져 있어도 모달과 같은 자로 잽니다.
 Rect? mosiOriginOf(BuildContext context) {
   final box = context.findRenderObject();
   if (box is! RenderBox || !box.hasSize || !box.attached) return null;
-  final topLeft = box.localToGlobal(Offset.zero);
-  return topLeft & box.size;
+  final screen = Navigator.maybeOf(
+    context,
+    rootNavigator: true,
+  )?.context.findRenderObject();
+  return MatrixUtils.transformRect(
+    box.getTransformTo(screen),
+    Offset.zero & box.size,
+  );
 }
 
 /// 그림자가 없는 글자·아이콘 버튼도 공용 버튼처럼 누르는 순간 가라앉게 합니다.

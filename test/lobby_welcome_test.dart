@@ -4,12 +4,10 @@ import 'package:game_kit/characters/character_mood.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:project00/platform/home/collection/lobby_birthday.dart';
 import 'package:project00/platform/home/collection/lobby_collection_controller.dart';
-import 'package:project00/platform/home/collection/lobby_progress.dart';
 import 'package:project00/platform/home/newgui/common/lobby_float_field.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
 import 'package:project00/platform/home/newgui/common/lobby_welcome_strings.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_game_guide_sheet.dart';
-import 'package:project00/platform/home/newgui/phone/parts/phone_my_games_sheet.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_games_pane.dart';
 import 'package:project00/platform/home/newgui/phone/phone_birthday_screen.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_controller.dart';
 import 'package:project00/platform/home/room/models/room_player.dart';
@@ -103,48 +101,12 @@ void main() {
     ]);
     expect(games.mine.map((game) => game.id), ['gifted', 'bought', 'free']);
     expect(games.more.map((game) => game.id), ['other']);
-  });
-
-  testWidgets('내 게임에서 게임을 누르면 1~3단계 설명이 뜨고 닫으면 목록으로 돌아온다', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final collection = ValueNotifier(const LobbyCollection());
-    final games = ValueNotifier([
-      _game('final_call', owned: true),
-      _game('heavy_thirteen', owned: true),
+    expect(games.all.map((game) => game.id), [
+      'gifted',
+      'bought',
+      'free',
+      'other',
     ]);
-    addTearDown(collection.dispose);
-    addTearDown(games.dispose);
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('ko'),
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => showPhoneMyGamesSheet(
-              context: context,
-              collection: collection,
-              games: games,
-              onMore: (_) {},
-            ),
-            child: const Text('열기'),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('열기'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('my-game-final_call')));
-    await tester.pumpAndSettle();
-    expect(find.byType(PhoneGameGuideSheet), findsOneWidget);
-    for (final (title, _) in LobbyGameGuide.of('final_call')!.steps) {
-      expect(find.text(title), findsOneWidget);
-    }
-    expect(find.text(LobbyGameGuide.live), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('phone-game-guide-done')));
-    await tester.pumpAndSettle();
-    expect(find.byType(PhoneGameGuideSheet), findsNothing);
-    expect(find.byType(PhoneMyGamesSheet), findsOneWidget);
   });
 
   test('태블릿이 보는 게임은 모양이 맞을 때만 읽는다', () {

@@ -5,10 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:project00/platform/home/collection/lobby_collection_controller.dart';
 import 'package:project00/platform/home/collection/lobby_collection_gateway.dart';
 import 'package:project00/platform/home/collection/lobby_progress.dart';
+import 'package:project00/platform/home/newgui/common/lobby_canvas.dart';
 import 'package:project00/platform/home/newgui/common/lobby_collection_strings.dart';
 import 'package:project00/platform/home/newgui/common/lobby_game_cover.dart';
 import 'package:project00/platform/home/newgui/common/lobby_models.dart';
+import 'package:project00/platform/home/newgui/common/phone_home_strings.dart';
+import 'package:project00/platform/home/newgui/phone/parts/phone_challenge_pane.dart';
 import 'package:project00/platform/home/newgui/phone/phone_collection_session.dart';
+import 'package:project00/platform/theme/lobby_prototype_style.dart';
 import 'package:project00/platform/home/newgui/tablet/parts/tablet_lobby_seat_parts.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_prototype.dart';
 import 'package:project00/platform/home/newgui/tablet/tablet_lobby_seat_skin.dart';
@@ -20,9 +24,8 @@ import 'package:project00/preview/new_gui_tablet_lobby_preview.dart';
 /// 누른 것이 서버를 기다리지 않고 바로 보이는지 확인합니다.
 void main() {
   const claim = ValueKey<String>('phone-challenge-claim-firstWin');
-  const use = ValueKey<String>('phone-challenge-use-firstWin');
 
-  Future<(_Gateway, _Collection)> openSheet(WidgetTester tester) async {
+  Future<(_Gateway, _Collection)> openChallenges(WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -36,40 +39,44 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ko'),
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => unawaited(
-              session.openChallenges(context, uid: null, nickname: '나'),
+        home: Scaffold(
+          body: LobbyCanvas(
+            design: LobbyProtoStyle.phoneCanvas,
+            builder: (_, _) => SingleChildScrollView(
+              child: ValueListenableBuilder<LobbyCollection>(
+                valueListenable: collection,
+                builder: (_, value, _) => PhoneChallengePane(
+                  collection: value,
+                  onClaim: session.actions(uid: null, nickname: '나').onClaim,
+                ),
+              ),
             ),
-            child: const Text('열기'),
           ),
         ),
       ),
     );
-    await tester.tap(find.text('열기'));
-    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     return (gateway, collection);
   }
 
   testWidgets('해금하기는 서버 답이 오기 전에 바로 풀린다', (tester) async {
-    final (gateway, collection) = await openSheet(tester);
+    final (gateway, collection) = await openChallenges(tester);
     await tester.tap(find.byKey(claim));
     await tester.pump();
 
     expect(gateway.requests, 1);
     expect(gateway.answer.isCompleted, isFalse);
     expect(find.byKey(claim), findsNothing);
-    expect(find.byKey(use), findsOneWidget);
+    expect(find.text(PhoneHomeText.claimed), findsOneWidget);
 
     gateway.answer.complete(LobbyCollectionResult.done);
     await tester.pump(const Duration(seconds: 5));
-    expect(find.byKey(use), findsOneWidget);
+    expect(find.text(PhoneHomeText.claimed), findsOneWidget);
     expect(collection.reads, 0, reason: '성공하면 다시 읽느라 기다리지 않습니다.');
   });
 
   testWidgets('저장하지 못하면 다시 잠그고 알려 준다', (tester) async {
-    final (gateway, _) = await openSheet(tester);
+    final (gateway, _) = await openChallenges(tester);
     await tester.tap(find.byKey(claim));
     await tester.pump();
     gateway.answer.complete(LobbyCollectionResult.failed);
@@ -81,14 +88,14 @@ void main() {
   });
 
   testWidgets('답만 끊겼고 서버에 저장됐으면 풀린 채로 둔다', (tester) async {
-    final (gateway, collection) = await openSheet(tester);
+    final (gateway, collection) = await openChallenges(tester);
     collection.saved = true;
     await tester.tap(find.byKey(claim));
     await tester.pump();
     gateway.answer.complete(LobbyCollectionResult.failed);
     await tester.pump();
     await tester.pump();
-    expect(find.byKey(use), findsOneWidget);
+    expect(find.text(PhoneHomeText.claimed), findsOneWidget);
     expect(find.text(LobbyChallengeText.claimFailed), findsNothing);
     await tester.pump(const Duration(seconds: 5));
   });

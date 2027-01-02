@@ -26,7 +26,7 @@ import 'support/firebase_test_bootstrap.dart';
 const _nickname = ValueKey<String>('phone-profile-nickname');
 const _next = ValueKey<String>('phone-profile-next');
 const _finish = ValueKey<String>('phone-profile-finish');
-const _account = ValueKey<String>('phone-account-sheet');
+const _pick = ValueKey<String>('phone-pick-nickname');
 const _offline = AuthServiceException('unavailable', '연결 실패');
 const _taken = AuthServiceException('already-exists', '이미 사용 중인 닉네임입니다.');
 
@@ -109,11 +109,11 @@ void main() {
       tester.widget<TextField>(find.byKey(_nickname)).controller!.text;
 
   Future<void> tapProfile(WidgetTester tester) async {
-    await tester.tap(find.bySemanticsLabel(PhoneLobbyText.editProf).first);
+    await tester.tap(find.byKey(const ValueKey('phone-home-character')));
     await frames(tester);
   }
 
-  testWidgets('저장이 끝나지 않았어도 오른쪽 위를 누르면 내 정보가 열린다', (tester) async {
+  testWidgets('저장이 끝나지 않았어도 내 캐릭터를 누르면 바로 바꿀 수 있다', (tester) async {
     final auth = _Auth(saveGate: Completer<void>());
     await open(tester, auth, requireSetup: true);
     await setUpProfile(tester, '팝콘');
@@ -122,7 +122,7 @@ void main() {
 
     await tapProfile(tester);
     expect(find.byKey(_nickname), findsNothing);
-    expect(find.byKey(_account), findsOneWidget);
+    expect(find.byKey(_pick), findsOneWidget);
     auth.saveGate!.complete();
     await frames(tester);
   });

@@ -26,28 +26,12 @@ abstract final class LobbyChallengeText {
     zhHant: '創造紀錄，解鎖角色',
   );
 
-  static String get played =>
-      GameLocale.select(ko: '플레이', en: 'Played', zhHans: '已玩', zhHant: '已玩');
-
-  static String get winRate =>
-      GameLocale.select(ko: '승률', en: 'Win rate', zhHans: '胜率', zhHant: '勝率');
-
-  static String get bestStreak => GameLocale.select(
-    ko: '최고 연승',
-    en: 'Best streak',
-    zhHans: '最高连胜',
-    zhHant: '最高連勝',
-  );
-
   static String get unlocked => GameLocale.select(
     ko: '캐릭터 해금',
     en: 'Characters unlocked',
     zhHans: '已解锁角色',
     zhHant: '已解鎖角色',
   );
-
-  static String get claim =>
-      GameLocale.select(ko: '해금하기', en: 'Unlock', zhHans: '解锁', zhHant: '解鎖');
 
   static String get use => GameLocale.select(
     ko: '프로필로 쓰기',
@@ -59,9 +43,6 @@ abstract final class LobbyChallengeText {
   static String get using =>
       GameLocale.select(ko: '쓰는 중', en: 'In use', zhHans: '使用中', zhHant: '使用中');
 
-  static String get locked =>
-      GameLocale.select(ko: '잠김', en: 'Locked', zhHans: '未解锁', zhHant: '未解鎖');
-
   static String get ready => GameLocale.select(
     ko: '새 캐릭터를 해금할 수 있어요',
     en: 'A new character is ready to unlock',
@@ -69,32 +50,11 @@ abstract final class LobbyChallengeText {
     zhHant: '可以解鎖新角色了',
   );
 
-  static String get nextGoal => GameLocale.select(
-    ko: '다음 목표',
-    en: 'Next up',
-    zhHans: '下一个目标',
-    zhHant: '下一個目標',
-  );
-
   static String get profileChanged => GameLocale.select(
     ko: '프로필 캐릭터를 바꿨어요',
     en: 'Profile character changed',
     zhHans: '已更换头像角色',
     zhHant: '已更換頭像角色',
-  );
-
-  static String playCount(int count) => GameLocale.select(
-    ko: '$count판',
-    en: '$count',
-    zhHans: '$count局',
-    zhHant: '$count局',
-  );
-
-  static String streakCount(int count) => GameLocale.select(
-    ko: '$count연승',
-    en: '$count wins',
-    zhHans: '$count连胜',
-    zhHant: '$count連勝',
   );
 
   static String opened(String name) => GameLocale.select(
@@ -248,13 +208,6 @@ abstract final class PhoneStoreText {
   static String get title =>
       GameLocale.select(ko: '상점', en: 'Store', zhHans: '商店', zhHant: '商店');
 
-  static String get tabs => GameLocale.select(
-    ko: '상점 종류',
-    en: 'Store sections',
-    zhHans: '商店分类',
-    zhHant: '商店分類',
-  );
-
   static String get characters => GameLocale.select(
     ko: '캐릭터',
     en: 'Characters',
@@ -299,13 +252,6 @@ abstract final class PhoneStoreText {
     zhHant: '已更換頭像角色',
   );
 
-  static String get gameReady => GameLocale.select(
-    ko: '태블릿 게임 목록에서 바로 플레이할 수 있어요',
-    en: 'Ready to play from the games on the tablet.',
-    zhHans: '现在就可以在平板的游戏列表中开始玩。',
-    zhHant: '現在就可以在平板的遊戲列表中開始玩。',
-  );
-
   static String get bought => GameLocale.select(
     ko: '구매 완료',
     en: 'Purchase complete',
@@ -334,13 +280,6 @@ abstract final class PhoneStoreText {
     en: 'Purchase failed. Please try again',
     zhHans: '购买失败，请重试',
     zhHant: '購買失敗，請重試',
-  );
-
-  static String get noGames => GameLocale.select(
-    ko: '진열된 게임이 아직 없어요',
-    en: 'No games on display yet',
-    zhHans: '暂时没有上架的游戏',
-    zhHant: '暫時沒有上架的遊戲',
   );
 
   /// 상점 캐릭터의 소개입니다. 순서는 `storeCharacters`와 같습니다.

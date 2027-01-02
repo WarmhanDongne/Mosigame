@@ -21,6 +21,10 @@ class $AssetsImagesGen {
   $AssetsImagesCharacterFloatGen get characterFloat =>
       const $AssetsImagesCharacterFloatGen();
 
+  /// Directory path: assets/images/character_hero
+  $AssetsImagesCharacterHeroGen get characterHero =>
+      const $AssetsImagesCharacterHeroGen();
+
   /// Directory path: assets/images/character_mood
   $AssetsImagesCharacterMoodGen get characterMood =>
       const $AssetsImagesCharacterMoodGen();
@@ -656,6 +660,94 @@ class $AssetsImagesCharacterFloatGen {
     tteokbokki,
     windmill,
     yut,
+  ];
+}
+
+class $AssetsImagesCharacterHeroGen {
+  const $AssetsImagesCharacterHeroGen();
+
+  /// File path: assets/images/character_hero/bell.webp
+  AssetGenImage get bell =>
+      const AssetGenImage('assets/images/character_hero/bell.webp');
+
+  /// File path: assets/images/character_hero/bell_laugh.webp
+  AssetGenImage get bellLaugh =>
+      const AssetGenImage('assets/images/character_hero/bell_laugh.webp');
+
+  /// File path: assets/images/character_hero/card.webp
+  AssetGenImage get card =>
+      const AssetGenImage('assets/images/character_hero/card.webp');
+
+  /// File path: assets/images/character_hero/card_laugh.webp
+  AssetGenImage get cardLaugh =>
+      const AssetGenImage('assets/images/character_hero/card_laugh.webp');
+
+  /// File path: assets/images/character_hero/chip.webp
+  AssetGenImage get chip =>
+      const AssetGenImage('assets/images/character_hero/chip.webp');
+
+  /// File path: assets/images/character_hero/chip_laugh.webp
+  AssetGenImage get chipLaugh =>
+      const AssetGenImage('assets/images/character_hero/chip_laugh.webp');
+
+  /// File path: assets/images/character_hero/pawn.webp
+  AssetGenImage get pawn =>
+      const AssetGenImage('assets/images/character_hero/pawn.webp');
+
+  /// File path: assets/images/character_hero/pawn_laugh.webp
+  AssetGenImage get pawnLaugh =>
+      const AssetGenImage('assets/images/character_hero/pawn_laugh.webp');
+
+  /// File path: assets/images/character_hero/puzzle.webp
+  AssetGenImage get puzzle =>
+      const AssetGenImage('assets/images/character_hero/puzzle.webp');
+
+  /// File path: assets/images/character_hero/puzzle_laugh.webp
+  AssetGenImage get puzzleLaugh =>
+      const AssetGenImage('assets/images/character_hero/puzzle_laugh.webp');
+
+  /// File path: assets/images/character_hero/sandglass.webp
+  AssetGenImage get sandglass =>
+      const AssetGenImage('assets/images/character_hero/sandglass.webp');
+
+  /// File path: assets/images/character_hero/sandglass_laugh.webp
+  AssetGenImage get sandglassLaugh =>
+      const AssetGenImage('assets/images/character_hero/sandglass_laugh.webp');
+
+  /// File path: assets/images/character_hero/top.webp
+  AssetGenImage get top =>
+      const AssetGenImage('assets/images/character_hero/top.webp');
+
+  /// File path: assets/images/character_hero/top_laugh.webp
+  AssetGenImage get topLaugh =>
+      const AssetGenImage('assets/images/character_hero/top_laugh.webp');
+
+  /// File path: assets/images/character_hero/yut.webp
+  AssetGenImage get yut =>
+      const AssetGenImage('assets/images/character_hero/yut.webp');
+
+  /// File path: assets/images/character_hero/yut_laugh.webp
+  AssetGenImage get yutLaugh =>
+      const AssetGenImage('assets/images/character_hero/yut_laugh.webp');
+
+  /// List of all assets
+  List<AssetGenImage> get values => [
+    bell,
+    bellLaugh,
+    card,
+    cardLaugh,
+    chip,
+    chipLaugh,
+    pawn,
+    pawnLaugh,
+    puzzle,
+    puzzleLaugh,
+    sandglass,
+    sandglassLaugh,
+    top,
+    topLaugh,
+    yut,
+    yutLaugh,
   ];
 }
 

@@ -131,9 +131,16 @@ class _SphereChild extends StatelessWidget {
       alignment: Alignment.center,
       child: IgnorePointer(
         ignoring: !interactive,
-        child: Opacity(
-          opacity: opacity.clamp(0.0, 1.0),
-          child: SizedBox(width: size.width, height: size.height, child: child),
+        child: ExcludeFocus(
+          excluding: !interactive,
+          child: Opacity(
+            opacity: opacity.clamp(0.0, 1.0),
+            child: SizedBox(
+              width: size.width,
+              height: size.height,
+              child: child,
+            ),
+          ),
         ),
       ),
     );

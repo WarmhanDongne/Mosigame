@@ -3,7 +3,7 @@ import {FieldValue, Firestore, getFirestore} from "firebase-admin/firestore";
 import {onValueWritten} from "firebase-functions/v2/database";
 import {SETTLED_REASONS} from "./play-record.js";
 import {DATABASE_REGION} from "../common/regions.js";
-import {KST_OFFSET_MS} from "../common/time.js";
+import {KST_OFFSET_MS, SECOND_MS} from "../common/time.js";
 
 // =========================================================================
 // 서버가 직접 세는 하루 판 수입니다. 통계 동의와 상관없이 모든 판을 셉니다.
@@ -27,7 +27,8 @@ export interface GameUsageChange {
   key: string;
   date: string;
   gameId: string;
-  counts: Partial<Record<"starts" | "completed" | "abandoned" | "players" | "durationSeconds", number>>;
+  counts: Partial<Record<"starts" | "completed" | "abandoned" | "players" |
+    "durationSeconds" | "completedSeconds", number>>;
 }
 
 type UsageRoom = {
@@ -59,8 +60,11 @@ export function koreanDate(at: number): string {
 }
 
 function ended(usage: GameUsage, state: "completed" | "abandoned", at: number): GameUsageChange {
+  const seconds = Math.max(0, Math.round((at - usage.startedAt) / SECOND_MS));
   return {key: `${usage.gameInstanceId}/end`, date: koreanDate(at), gameId: usage.gameId, counts: {
-    [state]: 1, durationSeconds: Math.max(0, Math.round((at - usage.startedAt) / 1000)),
+    [state]: 1, durationSeconds: seconds,
+    // 중도 종료에는 켜 둔 채 비운 시간이 섞이므로, 끝까지 한 판의 시간을 따로 더합니다.
+    ...(state === "completed" ? {completedSeconds: seconds} : {}),
   }};
 }
 

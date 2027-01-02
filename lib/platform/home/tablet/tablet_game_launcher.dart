@@ -690,7 +690,7 @@ class _TabletGameLauncher {
     name: game.localizedName(
       Localizations.maybeLocaleOf(context) ?? const Locale('ko'),
     ),
-    players: '${game.minPlayers}–${game.maxPlayers}',
+    players: game.playerRange,
     playTime: game.playTime,
     imageUrl: game.imageUrl,
   );

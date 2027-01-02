@@ -52,6 +52,8 @@
 
 - 판을 시작·종료하는 transaction이 `rooms/{code}/gameUsage`를 함께 쓰고, `recordGameUsage`가
   Firestore `gameStatsDaily/{한국 날짜}`에 게임별 시작·정상 종료·중도 종료·인원·시간을 더합니다.
+  시간은 끝난 판 전체(`durationSeconds`)와 끝까지 한 판(`completedSeconds`, 2027-01-03 추가, 배포 전)을
+  따로 더하고, 운영페이지의 평균 시간은 끝까지 한 판만 씁니다.
 - 통계 동의와 상관없는 전체 판 수이며 사람·방 코드·닉네임은 남기지 않습니다. 운영자만 읽습니다.
 - 같은 이벤트가 다시 와도 `gameStatsRecent/events`의 최근 500개 판 번호로 한 번만 셉니다.
 - 진행 중에 방을 닫거나 새 판을 시작하면 중도 종료입니다.

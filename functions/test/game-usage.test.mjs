@@ -55,7 +55,7 @@ test('게임을 시작하고 끝낸 트랜잭션이 판 상태를 함께 남긴�
 test('시작·정상 종료·중도 종료를 한 번씩 센다', () => {
   const kinds = (before, after) => gameUsageChanges(before, after, at + 90000).map(change => [change.key, change.counts]);
   assert.deepEqual(kinds(null, usage()), [['g1/start', {starts: 1, players: 4}]]);
-  assert.deepEqual(kinds(usage(), usage({state: 'completed', endedAt: at + 60000})), [['g1/end', {completed: 1, durationSeconds: 60}]]);
+  assert.deepEqual(kinds(usage(), usage({state: 'completed', endedAt: at + 60000})), [['g1/end', {completed: 1, durationSeconds: 60, completedSeconds: 60}]]);
   // 진행 중에 방이 닫히거나 바로 새 판을 시작한 경우입니다.
   assert.deepEqual(kinds(usage(), null), [['g1/end', {abandoned: 1, durationSeconds: 90}]]);
   assert.deepEqual(kinds(usage(), usage({gameInstanceId: 'g2'})), [
@@ -79,8 +79,12 @@ test('한국 날짜로 나누고 같은 이벤트가 다시 와도 한 번만 �
   assert.equal(await addGameUsage(store, []), 0);
   const day = store.docs['gameStatsDaily/2026-12-25'];
   assert.equal(day.date, '2026-12-25');
-  assert.deepEqual(day.games, {yut: {starts: 2, players: 6, completed: 1, durationSeconds: 60}});
+  assert.deepEqual(day.games, {yut: {starts: 2, players: 6, completed: 1, durationSeconds: 60, completedSeconds: 60}});
+  // 오래 비워 둔 중도 종료는 전체 시간에만 더합니다.
+  await addGameUsage(store, gameUsageChanges(usage({gameInstanceId: 'g2'}), null, at + 7200000));
+  assert.deepEqual(store.docs['gameStatsDaily/2026-12-25'].games.yut,
+    {starts: 2, players: 6, completed: 1, abandoned: 1, durationSeconds: 7260, completedSeconds: 60});
   // 합계 문서에는 판 번호가 남지 않습니다.
   assert.ok(!JSON.stringify(day).includes('g1'));
-  assert.deepEqual(store.docs['gameStatsRecent/events'].keys, ['g1/start', 'g1/end', 'g2/start']);
+  assert.deepEqual(store.docs['gameStatsRecent/events'].keys, ['g1/start', 'g1/end', 'g2/start', 'g2/end']);
 });
