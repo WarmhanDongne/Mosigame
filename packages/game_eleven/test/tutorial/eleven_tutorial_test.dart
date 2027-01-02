@@ -1,6 +1,7 @@
 // ELEVEN 튜토리얼 두 개(1분 요약·첫 플레이)가 모든 단계·장면을 넘침 없이 그리는지,
 // 그리고 진행 규칙(단계 수·자동 시간·연습 단계·완료 키)이 시안과 같은지 확인합니다.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/game_eleven.dart';
 import 'package:game_eleven/shared/widgets/rule_summary.dart';
@@ -292,5 +293,28 @@ void main() {
     );
     await tester.tapAt(const Offset(689, 296));
     expect(reports['b-submit'], 'submit');
+  });
+
+  testWidgets('선공 뽑기 연습의 카드는 리모컨의 확인으로도 뽑는다', (tester) async {
+    addTearDown(tester.view.reset);
+    const full = ElevenFirstPlayTutorial();
+    var advanced = 0;
+    await _pump(
+      tester,
+      full.tabletDesignSize,
+      Builder(
+        builder: (c) =>
+            full.buildTablet(c, _tablet(full, 2, 0, advance: () => advanced++)),
+      ),
+    );
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('eleven-tutorial-draw-card')),
+      findsNothing,
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(advanced, 1);
   });
 }

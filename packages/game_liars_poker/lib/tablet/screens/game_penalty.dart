@@ -29,20 +29,23 @@ class LiarsPokerTabletGamePenalty extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(
-          child: AbsorbPointer(
-            absorbing: isResolving,
-            child: Center(
-              child: PenaltyRoulette(
-                attemptCount: attemptCount,
-                centerCharacterId: characterId,
-                onPrepareResult: onPrepareResult,
-                onResult: onResult,
+          child: ExcludeFocus(
+            excluding: isResolving,
+            child: AbsorbPointer(
+              absorbing: isResolving,
+              child: Center(
+                child: PenaltyRoulette(
+                  attemptCount: attemptCount,
+                  centerCharacterId: characterId,
+                  onPrepareResult: onPrepareResult,
+                  onResult: onResult,
+                ),
               ),
             ),
           ),
         ),
 
-        // 룰렛 결과를 서버에 반영하는 동안에는 위쪽 AbsorbPointer가 입력만
+        // 룰렛 결과를 서버에 반영하는 동안에는 위쪽 AbsorbPointer와 ExcludeFocus가 입력만
         // 막습니다. 결과가 나온 화면을 로딩 표시로 가리면 연출이 끊겨 보여
         // 별도 스피너나 어두운 막은 그리지 않습니다.
       ],

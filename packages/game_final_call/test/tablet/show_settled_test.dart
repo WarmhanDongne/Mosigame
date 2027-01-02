@@ -1,7 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/tablet/screens/seat_geometry.dart';
@@ -188,5 +187,32 @@ void main() {
       );
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('결과 버튼은 리모컨의 확인으로도 눌린다', (tester) async {
+    final log = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Row(
+          children: [
+            for (final name in ['home', 'restart'])
+              FinalCallShowButton(
+                text: name,
+                width: 240,
+                back: Colors.white,
+                fore: Colors.black,
+                onTap: () => log.add(name),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    expect(log, ['home', 'restart']);
   });
 }

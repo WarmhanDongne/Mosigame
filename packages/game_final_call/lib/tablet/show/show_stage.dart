@@ -13,6 +13,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:game_final_call/game_theme.dart';
 import 'package:game_final_call/shared/models/game_models.dart';
 import 'package:game_final_call/tablet/show/show_tokens.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/characters/character_mood.dart';
 import 'package:game_kit/characters/character_top_art.dart';
 import 'package:game_kit/localization/game_locale.dart';
@@ -648,9 +649,13 @@ class _FinalCallShowStageState extends State<FinalCallShowStage>
         valueListenable: _clock,
         builder: (_, now, child) {
           final p = ((now - _winAt - 1.3) / .4).clamp(0.0, 1.0);
-          return IgnorePointer(
-            ignoring: p < .5,
-            child: Opacity(opacity: p, child: child),
+          // 다 나타나기 전에는 손으로도 리모컨으로도 누르지 못합니다.
+          return ExcludeFocus(
+            excluding: p < .5,
+            child: IgnorePointer(
+              ignoring: p < .5,
+              child: Opacity(opacity: p, child: child),
+            ),
           );
         },
         child: Row(
@@ -811,34 +816,37 @@ class _FinalCallShowButtonState extends State<FinalCallShowButton> {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    child: GestureDetector(
-      onTapDown: (_) => setState(() => _down = true),
-      onTapCancel: () => setState(() => _down = false),
-      onTapUp: (_) => setState(() => _down = false),
-      onTap: widget.onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 80),
-        width: widget.width,
-        height: 68,
-        alignment: Alignment.center,
-        transform: Matrix4.translationValues(0, _down ? 5 : 0, 0),
-        decoration: BoxDecoration(
-          color: widget.back,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: FinalCallColors.ink, width: 3),
-          boxShadow: [
-            BoxShadow(
-              color: FinalCallColors.ink,
-              offset: Offset(0, _down ? 0 : 5),
+    child: MosiFocusable(
+      onPressed: widget.onTap,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 80),
+          width: widget.width,
+          height: 68,
+          alignment: Alignment.center,
+          transform: Matrix4.translationValues(0, _down ? 5 : 0, 0),
+          decoration: BoxDecoration(
+            color: widget.back,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: FinalCallColors.ink, width: 3),
+            boxShadow: [
+              BoxShadow(
+                color: FinalCallColors.ink,
+                offset: Offset(0, _down ? 0 : 5),
+              ),
+            ],
+          ),
+          child: MosiText(
+            widget.text,
+            style: MosiFonts.sans(
+              size: 21,
+              weight: FontWeight.w900,
+              color: widget.fore,
             ),
-          ],
-        ),
-        child: MosiText(
-          widget.text,
-          style: MosiFonts.sans(
-            size: 21,
-            weight: FontWeight.w900,
-            color: widget.fore,
           ),
         ),
       ),

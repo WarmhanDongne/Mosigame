@@ -1,4 +1,5 @@
 // [tutorial.dart] 는 ELEVEN 튜토리얼 두 개(1분 요약·첫 플레이)와 공용 부품을 담는 파일이다.
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
 //
 // - [Package] : ELEVEN

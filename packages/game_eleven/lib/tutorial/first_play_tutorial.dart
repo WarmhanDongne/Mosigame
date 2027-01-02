@@ -369,10 +369,15 @@ class _BoardTouch extends StatelessWidget {
                   top: card.dy - hit.height / 2,
                   width: hit.width,
                   height: hit.height,
-                  child: GestureDetector(
-                    key: const ValueKey('eleven-tutorial-draw-card'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onTap,
+                  // 이 장면에서 누를 것은 이 카드뿐이라 리모컨도 처음부터 골라 둡니다.
+                  child: MosiFocusable(
+                    autofocus: true,
+                    onPressed: onTap,
+                    child: GestureDetector(
+                      key: const ValueKey('eleven-tutorial-draw-card'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onTap,
+                    ),
                   ),
                 ),
               ],

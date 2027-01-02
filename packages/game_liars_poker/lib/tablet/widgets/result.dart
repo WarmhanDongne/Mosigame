@@ -5,6 +5,7 @@
 // ========================[ import ]==========================
 import 'package:flutter/material.dart';
 import 'package:game_liars_poker/shared/widgets/card_face_view.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/player_layouts/models/player_layout.dart';
 import 'package:game_kit/core/constants/room_character.dart';
 import 'package:game_kit/localization/game_locale.dart';
@@ -383,34 +384,37 @@ class _ResultActionButtonState extends State<_ResultActionButton> {
       enabled: _enabled,
       label: widget.label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: _enabled ? (_) => _setPressed(true) : null,
-        onTapUp: _enabled ? (_) => _setPressed(false) : null,
-        onTapCancel: _enabled ? () => _setPressed(false) : null,
-        onTap: widget.action,
-        child: Opacity(
-          opacity: _enabled ? 1 : 0.5,
-          child: AnimatedContainer(
-            duration: _pressDuration,
-            curve: Curves.easeOutCubic,
-            // 누르는 버튼 규칙: 오른쪽 아래 먹색 그림자 6, 누르면 그림자 쪽으로 내려앉습니다.
-            transform: Matrix4.translationValues(
-              _pressed ? 6 : 0,
-              _pressed ? 6 : 0,
-              0,
+      child: MosiFocusable(
+        onPressed: widget.action,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: _enabled ? (_) => _setPressed(true) : null,
+          onTapUp: _enabled ? (_) => _setPressed(false) : null,
+          onTapCancel: _enabled ? () => _setPressed(false) : null,
+          onTap: widget.action,
+          child: Opacity(
+            opacity: _enabled ? 1 : 0.5,
+            child: AnimatedContainer(
+              duration: _pressDuration,
+              curve: Curves.easeOutCubic,
+              // 누르는 버튼 규칙: 오른쪽 아래 먹색 그림자 6, 누르면 그림자 쪽으로 내려앉습니다.
+              transform: Matrix4.translationValues(
+                _pressed ? 6 : 0,
+                _pressed ? 6 : 0,
+                0,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  if (_enabled && !_pressed)
+                    const BoxShadow(
+                      color: MosiPressShadow.color,
+                      offset: Offset(6, 6),
+                    ),
+                ],
+              ),
+              child: card,
             ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [
-                if (_enabled && !_pressed)
-                  const BoxShadow(
-                    color: MosiPressShadow.color,
-                    offset: Offset(6, 6),
-                  ),
-              ],
-            ),
-            child: card,
           ),
         ),
       ),

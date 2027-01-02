@@ -20,6 +20,7 @@
 //   누르면 처음부터 다시
 
 // ========================[ import ]==========================
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/analytics/usage_telemetry.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -2573,12 +2574,15 @@ class _TutorialTimedState extends State<TutorialTimed> {
   }
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    ignoring: !_shown,
-    child: AnimatedOpacity(
-      opacity: _shown ? 1 : 0,
-      duration: widget.fade,
-      child: widget.child,
+  Widget build(BuildContext context) => ExcludeFocus(
+    excluding: !_shown,
+    child: IgnorePointer(
+      ignoring: !_shown,
+      child: AnimatedOpacity(
+        opacity: _shown ? 1 : 0,
+        duration: widget.fade,
+        child: widget.child,
+      ),
     ),
   );
 }
@@ -2881,64 +2885,69 @@ class TutorialAutoEnd extends StatelessWidget {
   Widget _replay(int seconds, TutorialEndStyle style) => Semantics(
     button: true,
     label: _t('튜토리얼 다시 보기', 'Watch again', '再看一遍', '再看一遍'),
-    child: GestureDetector(
-      onTap: onReplay,
-      child: Container(
-        height: 60,
-        padding: const EdgeInsets.fromLTRB(8, 0, 24, 0),
-        decoration: BoxDecoration(
-          color: style.cream,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: style.ink, width: 3),
-          boxShadow: [BoxShadow(color: style.ink, offset: const Offset(0, 5))],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 44,
-              height: 44,
-              child: ClipOval(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: style.accent,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: style.ink, width: 3),
-                  ),
-                  child: Stack(
-                    children: [
-                      for (var k = 0; k < seconds; k++)
-                        Positioned.fill(
-                          child: _CountNumber(
-                            text: '${seconds - k}',
-                            delay: _first + Duration(seconds: k),
-                            style:
-                                style.numStyle ??
-                                TextStyle(
-                                  color: style.ink,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 26,
-                                  height: 1,
-                                ),
+    child: MosiFocusable(
+      onPressed: onReplay,
+      child: GestureDetector(
+        onTap: onReplay,
+        child: Container(
+          height: 60,
+          padding: const EdgeInsets.fromLTRB(8, 0, 24, 0),
+          decoration: BoxDecoration(
+            color: style.cream,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: style.ink, width: 3),
+            boxShadow: [
+              BoxShadow(color: style.ink, offset: const Offset(0, 5)),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: ClipOval(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: style.accent,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: style.ink, width: 3),
+                    ),
+                    child: Stack(
+                      children: [
+                        for (var k = 0; k < seconds; k++)
+                          Positioned.fill(
+                            child: _CountNumber(
+                              text: '${seconds - k}',
+                              delay: _first + Duration(seconds: k),
+                              style:
+                                  style.numStyle ??
+                                  TextStyle(
+                                    color: style.ink,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 26,
+                                    height: 1,
+                                  ),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            MosiText(
-              _t('다시 보기', 'Watch again', '再看一遍', '再看一遍'),
-              style:
-                  style.labelStyle ??
-                  TextStyle(
-                    color: style.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 20,
-                  ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              MosiText(
+                _t('다시 보기', 'Watch again', '再看一遍', '再看一遍'),
+                style:
+                    style.labelStyle ??
+                    TextStyle(
+                      color: style.ink,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 20,
+                    ),
+              ),
+            ],
+          ),
         ),
       ),
     ),

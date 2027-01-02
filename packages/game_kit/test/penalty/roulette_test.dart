@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/penalty/roulette.dart';
 
@@ -200,6 +201,44 @@ void main() {
     expect(find.byKey(const Key('roulette-drag-hint')), findsNothing);
 
     await gesture.up();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('TV에서는 확인으로 한 번만 돌고, 서버 결과에 멈춘다', (tester) async {
+    DeviceLayout.readArguments(const ['--tv']);
+    addTearDown(() => DeviceLayout.readArguments(const []));
+    final prepared = Completer<RouletteResult?>();
+    final results = <RouletteResult>[];
+    var asked = 0;
+    await _mountRoulette(
+      tester,
+      prepared: prepared,
+      onResult: results.add,
+      onPrepare: () => asked++,
+    );
+    expect(find.text('확인을 눌러 돌려요'), findsOneWidget);
+    expect(find.byKey(const Key('roulette-drag-hint')), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(asked, 1);
+    expect(find.text('확인을 눌러 돌려요'), findsNothing);
+    expect(
+      await _sampleSpeed(tester),
+      inInclusiveRange(
+        PenaltyRoulette.minSpinSpeed - 0.8,
+        PenaltyRoulette.maxSpinSpeed + 0.8,
+      ),
+    );
+
+    prepared.complete(RouletteResult.safe);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pump();
+    expect(results, [RouletteResult.safe]);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

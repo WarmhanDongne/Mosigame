@@ -4,7 +4,8 @@
 //   탈락 칸은 붉은 네온과 X로 빛나며, 가운데에 LIAR WHEEL 간판이 있습니다.
 //   멈추면 가운데 간판이 결과에 따라 '생존'(초록) 또는 '탈락'(빨강)으로 바뀝니다.
 // - 조작: 레버 대신 손가락으로 원판을 잡고 휙 돌립니다. 끄는 동안 원판이
-//   손가락을 따라오고, 손을 떼는 속도로 돌기 시작합니다.
+//   손가락을 따라오고, 손을 떼는 속도로 돌기 시작합니다. TV에서는 리모컨의
+//   확인을 누르면 돕니다.
 // - 결과: 클라이언트가 정하지 않습니다. 돌기 시작하면 서버 추첨을 기다리며
 //   같은 속도로 돌고, 결과가 오면 그 칸에 맞춰 천천히 멈춥니다.
 
@@ -15,7 +16,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:game_kit/mosi_ui/mosi_focusable.dart';
 import 'package:game_kit/core/diagnostics/game_communication_log.dart';
+import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:game_kit/game_feedback.dart';
 import 'package:game_kit/localization/game_locale.dart';
 import 'package:game_kit/mosi_ui/mosi_design.dart';
@@ -235,6 +238,20 @@ class _PenaltyRouletteState extends State<PenaltyRoulette>
     });
   }
 
+  /// 리모컨의 확인으로 돌립니다. 세기만 매번 다르고 결과는 서버가 정합니다.
+  void _spinByRemote() {
+    setState(() => _shownResult = null);
+    _signPop.value = 0;
+    GameFeedback.commit();
+    unawaited(
+      _spin(
+        PenaltyRoulette.minSpinSpeed +
+            _random.nextDouble() *
+                (PenaltyRoulette.maxSpinSpeed - PenaltyRoulette.minSpinSpeed),
+      ),
+    );
+  }
+
   // ============================================================
   // 회전
   // ============================================================
@@ -433,7 +450,7 @@ class _PenaltyRouletteState extends State<PenaltyRoulette>
                     resultAnimation: _signPop,
                   ),
                 ),
-                if (showHint)
+                if (showHint && !DeviceLayout.isTv)
                   Positioned.fill(
                     key: const Key('roulette-drag-hint'),
                     child: IgnorePointer(
@@ -442,9 +459,13 @@ class _PenaltyRouletteState extends State<PenaltyRoulette>
                       ),
                     ),
                   ),
-                if (_phase == _Phase.weak)
+                if (_phase == _Phase.weak || (showHint && DeviceLayout.isTv))
                   Positioned(
-                    key: const Key('roulette-weak-hint'),
+                    key: Key(
+                      DeviceLayout.isTv
+                          ? 'roulette-remote-hint'
+                          : 'roulette-weak-hint',
+                    ),
                     left: 210,
                     right: 210,
                     bottom: 90,
@@ -467,12 +488,19 @@ class _PenaltyRouletteState extends State<PenaltyRoulette>
                           ),
                         ),
                         child: MosiText(
-                          GameLocale.select(
-                            ko: '조금 더 세게 휙 돌려요',
-                            en: 'Give it a stronger flick',
-                            zhHans: '再用力甩一下',
-                            zhHant: '再用力甩一下',
-                          ),
+                          DeviceLayout.isTv
+                              ? GameLocale.select(
+                                  ko: '확인을 눌러 돌려요',
+                                  en: 'Press OK to spin',
+                                  zhHans: '按确认键转动',
+                                  zhHant: '按確認鍵轉動',
+                                )
+                              : GameLocale.select(
+                                  ko: '조금 더 세게 휙 돌려요',
+                                  en: 'Give it a stronger flick',
+                                  zhHans: '再用力甩一下',
+                                  zhHant: '再用力甩一下',
+                                ),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: MosiColorTheme.of(
@@ -485,6 +513,19 @@ class _PenaltyRouletteState extends State<PenaltyRoulette>
                       ),
                     ),
                   ),
+                // 리모컨으로 고르는 자리입니다. 테두리가 화면 밖으로 나가지 않게
+                // 원판에 맞춥니다.
+                Positioned.fromRect(
+                  rect: Rect.fromCircle(
+                    center: _center,
+                    radius: _WheelGeometry.outer,
+                  ),
+                  child: MosiFocusable(
+                    autofocus: true,
+                    onPressed: _isBusy ? null : _spinByRemote,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
                 // 원판 전체가 손가락 영역입니다. 도는 동안에는 막습니다.
                 Positioned.fill(
                   child: IgnorePointer(

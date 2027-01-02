@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_eleven/game_copy.dart';
 import 'package:game_eleven/shared/models/game_state.dart';
@@ -290,5 +291,26 @@ void main() {
     );
     expect(find.text(ElevenScreenCopy.toastGameOver), findsOneWidget);
     expect(buttons.first, findsNothing);
+  });
+
+  testWidgets('뽑기 칸은 리모컨으로 옮겨 가며 고르고 확인으로 뽑는다', (tester) async {
+    final picks = <int>[];
+    await pump(
+      tester,
+      deskGame(phase: 'drawPick', picks: {'a': 4}, picker: 'b'),
+      onPick: picks.add,
+    );
+    Focus.of(
+      tester.element(
+        find.descendant(of: slot(3), matching: find.byType(SizedBox)).first,
+      ),
+    ).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    // 가져간 4번 칸은 건너뜁니다.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    expect(picks, [3, 5]);
   });
 }

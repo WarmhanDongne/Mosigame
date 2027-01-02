@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:game_kit/core/layout/device_layout.dart';
 import 'package:game_kit/penalty/roulette.dart';
 import 'support/palette_preview_app.dart';
 
@@ -32,6 +33,15 @@ class _PenaltyState extends State<_Penalty> {
           TextButton(
             onPressed: () => setState(() => eliminated = !eliminated),
             child: Text(eliminated ? '탈락 결과' : '생존 결과'),
+          ),
+          TextButton(
+            onPressed: () => setState(() {
+              DeviceLayout.readArguments(
+                DeviceLayout.isTv ? const [] : const ['--tv'],
+              );
+              restart++;
+            }),
+            child: Text(DeviceLayout.isTv ? '태블릿으로 보기' : 'TV로 보기'),
           ),
           TextButton(
             onPressed: () => setState(() => restart++),
