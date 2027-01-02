@@ -1,9 +1,14 @@
-/// 무거운 13의 효과음입니다. 배경음악은 없습니다.
+/// 무거운 13의 소리입니다.
 ///
-/// 한 방에서 겹쳐 울리지 않도록 무대 소리는 태블릿만 내고, 휴대폰은 고르는 소리만 냅니다.
+/// 한 방에서 겹쳐 울리지 않도록 무대 소리와 음악은 태블릿만 내고, 휴대폰은 고르는 소리만 냅니다.
 abstract final class HeavySounds {
   static const _root =
       'packages/game_heavy_thirteen/assets/games/heavy_thirteen/sounds';
+
+  /// 판 내내 되풀이하는 배경음악입니다. 마디 끝에서 잘라 이어 들어도 박자가 맞습니다.
+  ///
+  /// 받은 원본 파일: maksymmalko-game-game-music-581017.mp3
+  static const background = '$_root/background.m4a';
 
   /// 시작: 짐꾼이 솟아올라 인사하고, 모두 떠오르면 울립니다.
   static const hello = '$_root/hello.mp3';

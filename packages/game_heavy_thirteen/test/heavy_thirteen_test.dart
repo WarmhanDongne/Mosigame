@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_heavy_thirteen/game_copy.dart';
 import 'package:game_heavy_thirteen/game_heavy_thirteen.dart';
+import 'package:game_heavy_thirteen/game_sounds.dart';
 import 'package:game_heavy_thirteen/phone/phone_board.dart';
 import 'package:game_heavy_thirteen/phone/providers/game_stage.dart';
 import 'package:game_heavy_thirteen/shared/models/game_state.dart';
@@ -52,6 +54,15 @@ HeavyPhoneStage _stage(
 );
 
 void main() {
+  testWidgets('배경음악과 무대 소리 파일이 모두 앱에 들어 있다', (tester) async {
+    for (final sound in [HeavySounds.background, ...HeavySounds.tablet]) {
+      // 패키지 안에서 돌리는 테스트는 앞의 패키지 이름 없이 읽습니다.
+      final file = sound.replaceFirst('packages/game_heavy_thirteen/', '');
+      final data = await tester.runAsync(() => rootBundle.load(file));
+      expect(data?.lengthInBytes, greaterThan(0), reason: sound);
+    }
+  });
+
   test('게임 정보', () {
     const game = HeavyThirteenGame();
     expect(game.id, 'heavy_thirteen');

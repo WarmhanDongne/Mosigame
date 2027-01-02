@@ -60,6 +60,7 @@ class HeavyTabletGame extends StatelessWidget {
     background: HeavyColors.sea,
     indicator: HeavyColors.gold,
     sounds: HeavySounds.tablet,
+    music: HeavySounds.background,
     builder: (_, scope) => HeavyTabletBoard(
       view: HeavyView.fromPublic(scope.session.publicState),
       corners: corners,
